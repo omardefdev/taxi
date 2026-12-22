@@ -1,25 +1,25 @@
 # Open questions
 
-Every point that BUILD-PLAN leaves open and that somebody has to decide. Each one has a proposed default, and the specs are written with it. If the answer differs, the setting or the spec changes before the named plan starts.
+Every point that BUILD-PLAN leaves open and that somebody has to decide. Q-65 to Q-67 come from the reading of the regulation in PLAN-02. Each one has a proposed default, and the specs are written with it. If the answer differs, the setting or the spec changes before the named plan starts.
 
 - **Owner:** `Company` decides about business, `Team` about technology, `Authority` about the licensing rules.
 - **Needed before:** the plan that cannot be finished without the answer.
-- **Status:** `Open` until the owner of the project records an answer. PLAN-01 closes none.
+- **Status:** `Open` until the owner of the project records an answer. PLAN-01 and PLAN-02 close none.
 
 ## 1. Overview
 
-64 questions: 42 for the company, 17 for the team, 5 for the authority.
+67 questions: 42 for the company, 17 for the team, 8 for the authority.
 
 | Owner | Questions |
 | --- | --- |
 | Company | Q-02, Q-03, Q-04, Q-05, Q-06, Q-07, Q-08, Q-09, Q-11, Q-12, Q-14, Q-16, Q-22, Q-23, Q-24, Q-27, Q-29, Q-30, Q-31, Q-32, Q-33, Q-36, Q-37, Q-41, Q-42, Q-43, Q-44, Q-45, Q-46, Q-47, Q-48, Q-49, Q-50, Q-52, Q-53, Q-54, Q-55, Q-56, Q-57, Q-61, Q-62, Q-64 |
 | Team | Q-01, Q-10, Q-13, Q-15, Q-25, Q-26, Q-28, Q-34, Q-35, Q-38, Q-39, Q-40, Q-51, Q-58, Q-59, Q-60, Q-63 |
-| Authority | Q-17, Q-18, Q-19, Q-20, Q-21 |
+| Authority | Q-17, Q-18, Q-19, Q-20, Q-21, Q-65, Q-66, Q-67 |
 
 | Needed for | Questions |
 | --- | --- |
 | Foundation (PLAN-01 to PLAN-13) | Q-01, Q-14, Q-15, Q-26, Q-34, Q-35, Q-39, Q-40, Q-43, Q-45 |
-| Release 1 (PLAN-14 to PLAN-45) | Q-02, Q-03, Q-04, Q-05, Q-06, Q-08, Q-09, Q-10, Q-12, Q-16, Q-17, Q-18, Q-19, Q-20, Q-21, Q-22, Q-23, Q-25, Q-27, Q-28, Q-29, Q-30, Q-31, Q-32, Q-33, Q-36, Q-37, Q-38, Q-41, Q-42, Q-44, Q-59, Q-62, Q-63, Q-64 |
+| Release 1 (PLAN-14 to PLAN-45) | Q-02, Q-03, Q-04, Q-05, Q-06, Q-08, Q-09, Q-10, Q-12, Q-16, Q-17, Q-18, Q-19, Q-20, Q-21, Q-22, Q-23, Q-25, Q-27, Q-28, Q-29, Q-30, Q-31, Q-32, Q-33, Q-36, Q-37, Q-38, Q-41, Q-42, Q-44, Q-59, Q-62, Q-63, Q-64, Q-65, Q-66, Q-67 |
 | Release 2 (PLAN-46 to PLAN-59) | Q-07, Q-24, Q-46, Q-47, Q-48, Q-49 |
 | Release 3 (PLAN-60 to PLAN-74) | Q-11, Q-13, Q-50, Q-51, Q-52, Q-53, Q-54, Q-55, Q-56, Q-57, Q-58, Q-60, Q-61 |
 
@@ -937,5 +937,47 @@ Every point that BUILD-PLAN leaves open and that somebody has to decide. Each on
 **Owner:** Company
 
 **Needed before:** PLAN-29
+
+**Status:** Open
+
+### Q-65 — Launch with cash only
+
+**Question:** Is a launch with cash only accepted, with electronic payment in release 2?
+
+**Why it matters:** Annex 1, item 9, as read in PLAN-02, asks for a link with electronic payment systems. Release 1 has none.
+
+**Proposed default:** Yes. The item, as read, depends on such services being in operation.
+
+**Owner:** Authority
+
+**Needed before:** PLAN-45
+
+**Status:** Open
+
+### Q-66 — Template of the technical specifications
+
+**Question:** Does the authority have its own template or order for the technical specifications?
+
+**Why it matters:** A file in another order would have to be arranged again before the submission.
+
+**Proposed default:** No. The order of the files in [../licensing/README.md](../licensing/README.md) is used.
+
+**Owner:** Authority
+
+**Needed before:** PLAN-45
+
+**Status:** Open
+
+### Q-67 — Body and time of the security tests
+
+**Question:** Which body runs the security tests, and is the first one due before the license or after it?
+
+**Why it matters:** A test before the license needs a running system and time in the schedule.
+
+**Proposed default:** After the license. An internal test comes before gate G1.
+
+**Owner:** Authority
+
+**Needed before:** PLAN-41
 
 **Status:** Open

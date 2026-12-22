@@ -1,10 +1,10 @@
 # Compliance requirements
 
-The twenty requirements come from the compliance table of BUILD-PLAN, in its order.
+R-01 to R-20 come from the compliance table of BUILD-PLAN, in its order. R-21 to R-24 come from the reading of the regulation in PLAN-02, section 3.4: Annex 1, items 8 and 9, and Article 3, item 3.
 
 - This file is not legal advice.
-- The regulation text is from 2021. It was read from a scan, and some passages were not clear.
-- Every row is to be confirmed with the authority before the design is approved. PLAN-02 prepares the licensing file.
+- The regulation text is from 2021. It was read from a scan, and some passages were not clear. The reading of R-21 to R-24 was not checked against the source in PLAN-02, because the document could not be downloaded ([licensing/README.md](../licensing/README.md)).
+- Every row is to be confirmed with the authority before the design is approved. PLAN-02 prepares the licensing file under [licensing/](../licensing/README.md).
 - "Met by" names what the system does. Some requirements also need an action of the company. The row says so.
 
 ## R-01 — Hosting inside Syria
@@ -324,5 +324,69 @@ The twenty requirements come from the compliance table of BUILD-PLAN, in its ord
 **Evidence expected:** The appointment letter, and a panel account with the role `Auditor`.
 
 **Company action:** Appoint the person.
+
+**Status:** to be confirmed with the authority
+
+## R-21 — Rider's phone number for the pickup call
+
+**Requirement (Arabic):** رقم هاتف الزبون متاح للسائق ليتصل به ويتفق معه على نقطة الانطلاق
+
+**Requirement (English):** The rider's phone number is available to the driver for a call about the pickup point.
+
+**Met by:** F-07, F-01
+
+**Plans:** PLAN-05, PLAN-25, PLAN-29
+
+**Evidence expected:** A call from the driver app to the rider after the acceptance, and a trip page without the number after the payment.
+
+**Company action:** None. The number is visible only during the trip (D-037). The authority should confirm that this limit is accepted. `Q-36` asks the company about the numbers.
+
+**Status:** to be confirmed with the authority
+
+## R-22 — Link with electronic payment systems
+
+**Requirement (Arabic):** دعم الربط مع أنظمة الدفع الإلكتروني عند توفر هذه الخدمات
+
+**Requirement (English):** The app supports the link with electronic payment systems when such services are in operation.
+
+**Met by:** F-18, F-24
+
+**Plans:** PLAN-48, PLAN-49
+
+**Evidence expected:** In release 2, one trip that is paid through the gateway in its test mode. Release 1 is paid in cash.
+
+**Company action:** Choose the gateway and sign with it (`Q-24`). `Q-65` asks whether a launch with cash only is accepted.
+
+**Status:** to be confirmed with the authority
+
+## R-23 — Tracking devices in the vehicles
+
+**Requirement (Arabic):** أجهزة تتبع في المركبات من مزوّدي خدمة تتبع مرخّصين حصراً
+
+**Requirement (English):** The vehicles have tracking devices, from licensed tracking providers only.
+
+**Met by:** F-07, in part. The design tracks by the driver's phone and has no device in the vehicle. If a device is required, the design does not meet this row.
+
+**Plans:** PLAN-17
+
+**Evidence expected:** The answer of the authority to `Q-18`. If a device is required, the contract with a licensed provider and a location of this second source on the live map.
+
+**Company action:** Ask the authority (`Q-18`). If a device is required, sign with a licensed tracking provider.
+
+**Status:** to be confirmed with the authority
+
+## R-24 — Law on online communication and cybercrime
+
+**Requirement (Arabic):** ترتيبات الالتزام بقانون التواصل على الشبكة ومكافحة الجريمة المعلوماتية
+
+**Requirement (English):** There are arrangements for compliance with the law on online communication and cybercrime.
+
+**Met by:** C-09, C-10, C-11, C-14. These are technical means only.
+
+**Plans:** PLAN-34, PLAN-40, PLAN-41
+
+**Evidence expected:** The verified phone numbers, the retention, the audit log and the read access. The legal statement comes from the company.
+
+**Company action:** Give the legal statement of its lawyer.
 
 **Status:** to be confirmed with the authority
