@@ -41,6 +41,7 @@
 | P-5 Architecture tests | Done | this step | 21 violations tried, each one in its own scratch copy. The list is below |
 | P-6 Flutter workspace | Done | this step | A pub workspace: two apps, three packages, one lock file, one analysis file |
 | P-7 Pipeline script | Done | this step | `spec`, `server` and `apps` pass on this computer. The `apk` stage is running |
+| P-8 CI file | Done | this step | Written for GitHub, because the owner has not answered yet |
 
 ## Architecture rules, seen to fail
 
