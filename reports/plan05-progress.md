@@ -30,8 +30,8 @@
 | P-8 | Done |
 | P-9 | Done |
 | P-10 | Done |
-| P-11 | In progress |
-| P-12 | |
+| P-11 | Done |
+| P-12 | Report written. The merge comes after this commit |
 
 The work was done in a second working tree of the repository. The code of P-2 to P-8 was written together and tested together at the end, and then committed step by step by its files. The solution builds again from the commit of P-8 on, and not at each commit between P-3 and P-8.
 
@@ -61,3 +61,15 @@ The JWT library asks for `Microsoft.Bcl.Cryptography` 10.0.2, and the restore st
 ## P-10 The guide, tried
 
 The five steps of "The first sign-in" were done with a database of their own from `compose.dev.yaml`, in the environment `Development`, for a driver: `add-driver` 0, request 200, the code on `/dev/sms`, verification 200, profile 200, the profile without a token 401. The code and the tokens were not in the log of that server. The database was removed again. The server got its key from a variable, so no key file was created on the computer of the owner.
+
+## P-11 Pipeline and checks
+
+| Attempt | Result |
+| --- | --- |
+| On the computer, `e1cfc3c` | `server` red: `tuple concurrently updated` while two test databases were prepared at one moment. Repaired in `de6555a`, then six runs of the integration tests, three at a time, without a failure |
+| On the computer, `de6555a` | `spec` 1 s, `server` 57 s, `apps` 15 s, all with exit code 0 |
+| CI, `de6555a` | `server` red: `The_key_of_a_developer_is_created_once_and_stays`. On Linux two starts at one moment gave two keys. Repaired in `bb0344b` |
+| On the computer, `bb0344b` | `spec` 1 s, `server` 54 s with 516 tests under each culture, `apps` 14 s, all with exit code 0 |
+| CI, `bb0344b` | All four jobs green: <https://github.com/omardefdev/taxi/actions/runs/51179130661> |
+
+In these rows the three stages were started as three commands at the same time. `python tools/ci.py all` as one command, on the code of `bb0344b`: exit code 0 after 68 s, with `server` in 54 s. The stage `server` took 59 s before this plan, and 82 s in the preflight.
