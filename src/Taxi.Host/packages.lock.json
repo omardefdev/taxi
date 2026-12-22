@@ -1,0 +1,64 @@
+{
+  "version": 2,
+  "dependencies": {
+    "net10.0": {
+      "taxi.modules.admin": {
+        "type": "Project",
+        "dependencies": {
+          "Taxi.Shared": "[1.0.0, )"
+        }
+      },
+      "taxi.modules.catalog": {
+        "type": "Project",
+        "dependencies": {
+          "Taxi.Shared": "[1.0.0, )"
+        }
+      },
+      "taxi.modules.dispatch": {
+        "type": "Project",
+        "dependencies": {
+          "Taxi.Shared": "[1.0.0, )"
+        }
+      },
+      "taxi.modules.identity": {
+        "type": "Project",
+        "dependencies": {
+          "Taxi.Shared": "[1.0.0, )"
+        }
+      },
+      "taxi.modules.messaging": {
+        "type": "Project",
+        "dependencies": {
+          "Taxi.Shared": "[1.0.0, )"
+        }
+      },
+      "taxi.modules.payments": {
+        "type": "Project",
+        "dependencies": {
+          "Taxi.Shared": "[1.0.0, )"
+        }
+      },
+      "taxi.modules.support": {
+        "type": "Project",
+        "dependencies": {
+          "Taxi.Shared": "[1.0.0, )"
+        }
+      },
+      "taxi.modules.tracking": {
+        "type": "Project",
+        "dependencies": {
+          "Taxi.Shared": "[1.0.0, )"
+        }
+      },
+      "taxi.modules.trips": {
+        "type": "Project",
+        "dependencies": {
+          "Taxi.Shared": "[1.0.0, )"
+        }
+      },
+      "taxi.shared": {
+        "type": "Project"
+      }
+    }
+  }
+}

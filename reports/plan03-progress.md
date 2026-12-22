@@ -36,3 +36,4 @@
 | P-0 Preflight | Done | `7865c5b` | Follow-up of PLAN-02 committed on `main` |
 | P-1 Input commit and branch | Done | `9ce7ff6` | Two input files, unmodified |
 | P-2 Repository base | Done | this step | Also a `nuget.config`: this computer has a second package source, and central versions with two sources stop the restore |
+| P-3 Server skeleton | Done | this step | Eleven source projects. `Taxi.slnx` is the format that the pinned SDK creates. CA1716 is off, because it refuses the name `Taxi.Shared` that BUILD-PLAN fixes |

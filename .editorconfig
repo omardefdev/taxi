@@ -51,6 +51,9 @@ dotnet_diagnostic.CA1309.severity = warning
 dotnet_diagnostic.CA1310.severity = warning
 dotnet_diagnostic.CA1311.severity = warning
 
+# BUILD-PLAN fixes the name Taxi.Shared. "Shared" is a keyword of Visual Basic only.
+dotnet_diagnostic.CA1716.severity = none
+
 # Private fields: _camelCase
 dotnet_naming_rule.private_fields.symbols = private_fields
 dotnet_naming_rule.private_fields.style = underscore_camel_case
