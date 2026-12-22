@@ -15,14 +15,14 @@
 | --- | --- | --- | --- |
 | P-0 Preflight and resume | Done | with P-2 | No stop condition met |
 | P-1 Input commit and branch | Done | `e88468a` | The two input files, unmodified, on `main` |
-| P-2 Source check of the regulation | In progress |  |  |
-| P-3 Compliance rows and questions | Open |  |  |
-| P-4 Checker, new checks | Open |  |  |
-| P-5 Cover and README sections | Open |  |  |
-| P-6 Service, components, database, platform | Open |  |  |
-| P-7 Hosting, data, security, operation | Open |  |  |
-| P-8 Requirements table and staff | Open |  |  |
-| P-9 README complete, map and decisions | Open |  |  |
+| P-2 Source check of the regulation | Done | `4ed6f08` | The address of the regulation did not resolve in three attempts. No copy in the repository; the reading was not checked against the source |
+| P-3 Compliance rows and questions | Done | `b95c063` | R-21 to R-24, Q-65 to Q-67 |
+| P-4 Checker, new checks | Done | `72f7f0c` | K-17 to K-24 added; K-06, K-10 and K-14 extended. The K-10 change belongs to P-3 and was committed here |
+| P-5 Cover and README sections | Done | `5a3c154` | `00-cover.ar.md` |
+| P-6 Service, components, database, platform | Done | `9b01053` | Files 01 to 04 |
+| P-7 Hosting, data, security, operation | Done | `1a0d353` | Files 05 to 08 |
+| P-8 Requirements table and staff | Done | `1f27080` | Files 09 and 10. 28 rows: 12 مصمَّم, 13 قرار معلّق, 3 غير ملبّى |
+| P-9 README complete, map and decisions | Done | this commit | README tables, map, D-041 to D-044 |
 | P-10 Checker green | Open |  |  |
 | P-11 Independent cross-check | Open |  |  |
 | P-12 Final report and merge | Open |  |  |

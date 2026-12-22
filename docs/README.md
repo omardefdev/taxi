@@ -12,6 +12,8 @@ This folder holds the plans, the specification and the decisions of the taxi sys
 | `plans/execution/PLAN-NN-AGENT-PROMPT.md` | The prompt that executes the plan | The owner |
 | [spec/](spec/00-overview.md) | The specification that every later plan implements and tests | The plan that owns the change |
 | [DECISIONS.md](DECISIONS.md) | Decision register | Every plan that takes a decision |
+| [licensing/](licensing/README.md) | The technical part of the license application: eleven Arabic files, a design-stage draft, and an internal README | PLAN-02, then PLAN-45 |
+| `reference/licensing-regulation-2021.pdf` | The official licensing regulation. Not in the repository yet: PLAN-02 could not download it | Nobody. Read-only copy |
 | [client/feature-list.ar.md](client/feature-list.ar.md) | Arabic feature list for the company's approval | PLAN-01, then the owner |
 
 Outside this folder:
@@ -20,7 +22,7 @@ Outside this folder:
 | --- | --- |
 | `reports/planNN-progress.md` | Progress log of a plan, one line per step |
 | `reports/planNN-final-report.md` | Final report of a plan |
-| `tools/spec_check.py` | Mechanical checker of the specification |
+| `tools/spec_check.py` | Mechanical checker of the specification and the licensing file |
 
 ## Specification
 
