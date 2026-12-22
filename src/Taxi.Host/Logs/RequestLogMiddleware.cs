@@ -37,7 +37,7 @@ internal sealed partial class RequestLogMiddleware(RequestDelegate next, TimePro
         var app = request.App is { } sender ? AppHeaders.NameOf(sender.App) : Nothing;
         var version = request.App?.Version.ToString() ?? Nothing;
         var platform = request.App is { } client ? AppHeaders.NameOf(client.Platform) : Nothing;
-        var language = request.Language == Language.English ? "en" : "ar";
+        var language = Languages.CodeOf(request.Language);
         LogRequest(logger, method, route, status, (long)duration.TotalMilliseconds, app, version, platform, language);
     }
 
