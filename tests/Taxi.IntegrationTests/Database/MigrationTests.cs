@@ -59,13 +59,12 @@ public class MigrationTests(PostgresServer server)
     [Theory]
     [InlineData("Staging")]
     [InlineData("Production")]
-    public void Outside_development_the_server_knows_no_password_and_does_not_start(string environment)
+    public async Task Outside_development_the_server_knows_no_password_and_does_not_start(string environment)
     {
-        using var host = new TaxiHost("", builder => builder.UseEnvironment(environment));
+        var (exitCode, _, errors) = await HostProcess.RunAsync("--environment", environment);
 
-        var failure = Record.Exception(() => host.Services);
-
-        Assert.Contains("ConnectionStrings:Taxi is missing", failure?.Message, StringComparison.Ordinal);
+        Assert.NotEqual(0, exitCode);
+        Assert.Contains("ConnectionStrings:Taxi is missing", errors, StringComparison.Ordinal);
     }
 
     /// <summary>The entry point of the server, with the arguments of its command line.</summary>
