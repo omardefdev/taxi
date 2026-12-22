@@ -24,5 +24,5 @@
 | P-8 Requirements table and staff | Done | `1f27080` | Files 09 and 10. 28 rows: 12 مصمَّم, 13 قرار معلّق, 3 غير ملبّى |
 | P-9 README complete, map and decisions | Done | `9d466c1` | README tables, map, D-041 to D-044 |
 | P-10 Checker green | Done | `e8649a9` | 24 of 24. All 5 diagrams rendered with a local Mermaid copy on this computer; labels with mixed directions were corrected. A scratch copy was broken in 46 ways, and the matching check failed every time |
-| P-11 Independent cross-check | Done | this commit | 1 high, 16 medium and about 30 low findings. All corrected except the ones that the final report lists. Rows of the table are now 9 مصمَّم, 15 قرار معلّق, 4 غير ملبّى |
-| P-12 Final report and merge | Open |  |  |
+| P-11 Independent cross-check | Done | `2f8fa9b` | 1 high, 16 medium and about 30 low findings. All corrected except the ones that the final report lists. Rows of the table are now 9 مصمَّم, 15 قرار معلّق, 4 غير ملبّى |
+| P-12 Final report and merge | Done | this commit, then the merge into `main` | Nothing pushed; no remote exists. End 2026-12-22T19:40+03:00 |
