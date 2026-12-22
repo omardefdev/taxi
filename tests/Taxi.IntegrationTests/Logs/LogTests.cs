@@ -21,6 +21,7 @@ public sealed class LogTests : IAsyncDisposable
     public LogTests() => _host = new(TaxiHost.NoDatabase, builder =>
     {
         ProbeModule.AddTo(builder, Map);
+        DefaultSettings.AddTo(builder);
         _log.AddTo(builder);
     });
 

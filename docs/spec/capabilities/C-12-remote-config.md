@@ -64,7 +64,7 @@ A new app version can need an approval that takes time. Therefore the apps read 
 
 ## 9. Settings
 
-- `cfg.app.min_version_rider`, `cfg.app.min_version_driver`, `cfg.app.config_refresh_min`, `cfg.app.support_phone`, `cfg.feature.push`
+- `cfg.app.min_version_rider`, `cfg.app.min_version_driver`, `cfg.app.latest_version_rider`, `cfg.app.latest_version_driver`, `cfg.app.download_url_rider`, `cfg.app.download_url_driver`, `cfg.app.config_refresh_min`, `cfg.app.support_phone`, `cfg.feature.push`
 
 ## 10. Acceptance criteria
 

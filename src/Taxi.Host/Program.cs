@@ -37,6 +37,7 @@ app.UseMiddleware<RequestContextMiddleware>();
 app.UseMiddleware<RequestLogMiddleware>();
 app.UseMiddleware<ErrorMiddleware>();
 app.UseMiddleware<AppPathMiddleware>();
+app.UseMiddleware<FeatureMiddleware>();
 
 app.MapModules();
 app.MapHealth();

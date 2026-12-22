@@ -37,6 +37,7 @@ public sealed class EventServerTests(TestDatabase database) : EventTestBase(data
     [Fact]
     public async Task Two_servers_on_one_database_share_the_events_and_keep_the_order_of_each_key()
     {
+        // The plain handler, because the inbox would hide an event that both servers take.
         string[] keys = [.. Enumerable.Range(0, 12).Select(number => "key" + number)];
         Recorder.Behaviour = (_, cancellationToken) => Task.Delay(25, cancellationToken);
         await using (var sender = await StartAsync("sender", options: EventHost.NoDelivery))
@@ -44,7 +45,7 @@ public sealed class EventServerTests(TestDatabase database) : EventTestBase(data
             await Task.WhenAll(keys.Select(key => sender.PublishAsync(key, 20)));
         }
 
-        var hosts = await Task.WhenAll(StartAsync("first", Writing), StartAsync("second", Writing));
+        var hosts = await Task.WhenAll(StartAsync("first", Plain), StartAsync("second", Plain));
         try
         {
             await WaitForHandledAsync(240);
@@ -56,7 +57,6 @@ public sealed class EventServerTests(TestDatabase database) : EventTestBase(data
 
         Assert.Equal(["first", "second"], Recorder.Calls.Select(call => call.Host).Distinct().Order());
         AssertOrderAndNoOverlap(keys, 20);
-        Assert.Equal([240L], await CountAsync("receiver.received_rows"));
     }
 
     private async Task AssertHandledWithinTwoSecondsAsync(TaxiHost sender, string key)

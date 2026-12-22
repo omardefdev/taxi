@@ -128,6 +128,10 @@ Every configurable value of the system. The server holds them, the panel changes
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | `cfg.app.min_version_rider` | 1.0.0 | version | per platform | Admin | 1 | proposed | C-12 |
 | `cfg.app.min_version_driver` | 1.0.0 | version | per platform | Admin | 1 | proposed | C-12 |
+| `cfg.app.latest_version_rider` | 1.0.0 | version | per platform | Admin | 1 | proposed | C-12 |
+| `cfg.app.latest_version_driver` | 1.0.0 | version | per platform | Admin | 1 | proposed | C-12 |
+| `cfg.app.download_url_rider` | empty, so no address is sent | address | per platform | Admin | 1 | proposed | C-12 |
+| `cfg.app.download_url_driver` | empty, so no address is sent | address | per platform | Admin | 1 | proposed | C-12 |
 | `cfg.app.config_refresh_min` | 60 | minutes | global | Admin | 1 | proposed | C-12 |
 | `cfg.app.poll_interval_s` | 5 | seconds | global | Admin | 1 | proposed | F-05, F-06, F-07, F-35 |
 | `cfg.app.support_phone` | empty, so the button is hidden | phone | global | Admin | 1 | proposed, `Q-43` | F-08, F-31, F-32, C-12 |
@@ -221,3 +225,15 @@ A flag hides a feature in the apps and refuses its requests. `[proposed]` Every 
 | `cfg.feature.distance_filter` | off | flag | global | Admin | 3 | proposed, `Q-61` | F-32 |
 | `cfg.feature.announcements` | off | flag | global | Admin | 3 | proposed | F-33 |
 | `cfg.feature.rider_web` | off | flag | global | Admin | 3 | proposed | F-35 |
+
+## Limits
+
+`[proposed]` The allowed values of the settings that are built. A plan that builds another setting adds its row here. A setting of a type "per platform" has one value for each of `android`, `ios` and `web`. A flag is `on` or `off`.
+
+| Allowed values | Setting |
+| --- | --- |
+| 5 to 1440 | `cfg.app.config_refresh_min` |
+| Three numbers with dots. Not above the newest released version | `cfg.app.min_version_rider`, `cfg.app.min_version_driver` |
+| Three numbers with dots. Not below the minimum version | `cfg.app.latest_version_rider`, `cfg.app.latest_version_driver` |
+| Empty, or an address that begins with `https://` | `cfg.app.download_url_rider`, `cfg.app.download_url_driver` |
+| Empty, or a number in the form E.164 | `cfg.app.support_phone` |

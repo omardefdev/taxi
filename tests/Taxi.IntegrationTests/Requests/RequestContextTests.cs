@@ -9,7 +9,11 @@ namespace Taxi.IntegrationTests.Requests;
 
 public sealed class RequestContextTests : IAsyncDisposable
 {
-    private readonly TaxiHost _host = new(TaxiHost.NoDatabase, builder => ProbeModule.AddTo(builder, Map));
+    private readonly TaxiHost _host = new(TaxiHost.NoDatabase, builder =>
+    {
+        ProbeModule.AddTo(builder, Map);
+        DefaultSettings.AddTo(builder);
+    });
 
     [Theory]
     [InlineData(null, "Arabic")]

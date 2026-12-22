@@ -29,6 +29,7 @@
 | P-4 | Done |
 | P-5 | Done |
 | P-6 | Done |
+| P-7 | Done |
 
 ## P-0 Preflight
 
@@ -81,3 +82,21 @@ ARCH-9 needs a context, so it was tried in P-3 on the one of Admin:
 - The analyzer refuses a type name that ends in `EventHandler`. The contract is `IHandles<T>`, and the rule stays.
 - The dispatcher asks for the contexts at the start. A server without a connection string does not start, and it says why. Before that it started and stopped by itself a moment later.
 - Three test classes, each with its own database, run at the same time: 23 s became 17 s for the integration tests.
+
+Four violations of the guarantees were tried in copies: no order per key, no lock on the row, no inbox, no look without a signal. The test with two servers did not see the missing lock, because its handler was protected by the inbox. It now uses a handler without an inbox, and it sees it.
+
+## P-7 Settings and feature flags
+
+Seen to fail, each in its own copy of the repository:
+
+| Violation | Test or check |
+| --- | --- |
+| Another default in `06-settings.md` | `Every_declared_setting_is_in_the_specification_with_its_default_and_its_scope` |
+| Other limits in `06-settings.md` | `The_limits_of_the_specification_are_those_of_the_declared_settings` |
+| A new flag in `06-settings.md` | `Every_feature_flag_of_the_specification_is_declared` |
+| A `common.` code only in `02-conventions.md` | `The_common_codes_are_exactly_those_of_the_conventions` |
+| A `common.` code only in the server | the same, and `Every_code_of_a_module_is_in_the_conventions_with_its_status` |
+| A changed line in `db/admin.sql` | `tools/db.py check` |
+| A new column without a migration | `tools/db.py check` |
+
+The empty migration of P-3 was replaced by one with all tables. It was never pushed.

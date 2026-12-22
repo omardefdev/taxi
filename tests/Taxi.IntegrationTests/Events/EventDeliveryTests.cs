@@ -150,7 +150,8 @@ public sealed class EventDeliveryTests(TestDatabase database) : EventTestBase(da
             [$"4 {typeof(PlainHandler).FullName}: InvalidOperationException"],
             await Database.QueryAsync<string>(
                 "SELECT concat_ws(' ', attempts, last_error) FROM sender.outbox_events WHERE parked_at IS NOT NULL AND handled_at IS NULL"));
-        var error = Assert.Single(log.Entries, entry => entry.GetProperty("level").GetString() == "Error");
+        var error = Assert.Single(log.Entries, entry => entry.GetProperty("level").GetString() == "Error"
+            && entry.GetProperty("category").GetString() == "Taxi.Persistence.Events.EventDelivery");
         Assert.Contains("is parked after 4 attempts", error.GetProperty("message").GetString(), StringComparison.Ordinal);
         Assert.Equal(tries[0].Envelope.EventId.ToString(), error.GetProperty("data").GetProperty("eventId").GetString());
     }

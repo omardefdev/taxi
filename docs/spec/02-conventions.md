@@ -55,7 +55,7 @@ These rules hold for every interface of the system. What BUILD-PLAN decides is m
 
 - `[decided]` An event that goes to SignalR or to notifications is first written to the Outbox table, in the same transaction as the trip change.
 - `[proposed]` A domain event is named `<module>.<entity>.<past verb>.v<n>`, for example `trips.trip.accepted.v1`.
-- `[proposed]` Handlers are idempotent. Events of one trip are handled in the order of their `sequence`.
+- `[proposed]` Handlers are idempotent. An event has an ordering key, for example the trip. Events of one key are handled in the order of their `sequence`.
 - `[decided]` A module never reads the tables of another module. It uses the interfaces and events in `Taxi.Shared`.
 
 ## 4. Formats
@@ -157,8 +157,9 @@ These rules hold for every interface of the system. What BUILD-PLAN decides is m
 
 ## 11. App versions
 
-- `[proposed]` Every app request carries `X-App` (`rider` or `driver`), `X-App-Version` and `X-App-Platform`.
+- `[proposed]` Every app request carries `X-App` (`rider` or `driver`), `X-App-Version` (three numbers, for example `1.2.0`) and `X-App-Platform` (`android`, `ios` or `web`). A path of the apps refuses a request without them with `common.validation_failed`. The groups `/public` and `/webhooks` do not need them.
 - `[proposed]` An app below `cfg.app.min_version_rider` or `cfg.app.min_version_driver` gets 403 with `common.app_update_required`, the minimum version and the download address. It shows the update screen and nothing else.
+- `[proposed]` The group `/public` never refuses an old version, so the app can always read its settings.
 - `[proposed]` The check never interrupts a trip that is in progress: the trip, location and payment paths of an open trip stay available to an old version.
 
 ## 12. Key syntaxes
