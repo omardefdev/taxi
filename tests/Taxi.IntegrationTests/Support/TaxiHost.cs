@@ -1,3 +1,4 @@
+using System.Security.Cryptography;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
@@ -16,10 +17,16 @@ public class TaxiHost(string connection, Action<IWebHostBuilder>? configure = nu
     /// <summary>A port that nobody listens on.</summary>
     public const string NoDatabase = "Host=127.0.0.1;Port=1;Database=none;Username=none;Timeout=2";
 
+    /// <summary>The signing key of this run. A constant would be a key in the repository.</summary>
+    public static string SigningKey { get; } = NewSigningKey();
+
+    public static string NewSigningKey() => Convert.ToBase64String(RandomNumberGenerator.GetBytes(32));
+
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment("Testing");
         builder.UseSetting("ConnectionStrings:Taxi", connection);
+        builder.UseSetting("Identity:SigningKeys:Current", SigningKey);
         builder.ConfigureLogging(logging => logging.ClearProviders());
         configure?.Invoke(builder);
     }
