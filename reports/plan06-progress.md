@@ -16,7 +16,7 @@
 | P-3 | Done |
 | P-4 | Done |
 | P-5 | Done |
-| P-6 | |
+| P-6 | Done |
 | P-7 | |
 | P-8 | |
 | P-9 | |
@@ -49,3 +49,5 @@ Each in a scratch copy outside the repository, with one violation at a time.
 | Check | Violation | Result |
 | --- | --- | --- |
 | `PermissionTests`, AC-06-c | `perm.admin.chart.view` renamed in `04-roles-permissions.md` | Failed, and named both spellings |
+| `RoleTests`, AC-06-c | A mark more in the table of `04-roles-permissions.md` | Failed, and named the permission |
+| `AuditLogTests`, AC-06-k | The migration of the log without its trigger | Failed: the update went through |

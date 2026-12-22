@@ -1,5 +1,6 @@
 using Taxi.Modules.Identity.Domain;
 using Taxi.Shared.Audit;
+using Taxi.Shared.Requests;
 
 namespace Taxi.Modules.Identity.Application.Staff;
 
@@ -34,6 +35,10 @@ internal static class StaffAudit
 
     public static AuditRecord Of(string action, StaffRole role, params IReadOnlyList<AuditChange> changes) =>
         new(action, Role, role.Id.ToString(), changes);
+
+    /// <summary>The owner of an account chose another language.</summary>
+    public static AuditRecord OfLanguage(StaffAccount account, Language language) => Of(
+        AccountChanged, account.Id, AuditChange.Of("language", Languages.CodeOf(account.Language), Languages.CodeOf(language)));
 
     /// <summary>The names of roles, as an entry shows them.</summary>
     public static IReadOnlyList<string> NamesOf(IEnumerable<StaffRole> roles) =>

@@ -189,10 +189,7 @@ internal sealed class StaffAccounts(IUnitOfWork work, IStaffStore store, IAuditL
             var account = await LockAsync(staff.AccountId, cancellationToken);
             if (account.Language != language)
             {
-                audit.Record(Actor.Of(staff), StaffAudit.Of(
-                    StaffAudit.AccountChanged,
-                    account.Id,
-                    AuditChange.Of("language", Languages.CodeOf(account.Language), Languages.CodeOf(language))));
+                audit.Record(Actor.Of(staff), StaffAudit.OfLanguage(account, language));
                 account.Speak(language);
             }
 

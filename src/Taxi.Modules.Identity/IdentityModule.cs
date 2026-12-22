@@ -1,11 +1,14 @@
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
 using Taxi.Modules.Identity.Api;
 using Taxi.Modules.Identity.Application;
 using Taxi.Modules.Identity.Application.Secrets;
 using Taxi.Modules.Identity.Application.Staff;
+using Taxi.Modules.Identity.Domain;
 using Taxi.Modules.Identity.Infrastructure;
 using Taxi.Persistence;
 using Taxi.Shared;
@@ -60,6 +63,17 @@ public sealed class IdentityModule : IModule
         services.AddScoped<IStaffStore, StaffStore>();
         services.AddScoped<IStaffAccounts, StaffAccounts>();
         services.AddScoped<IStaffRoles, StaffRoles>();
+        services.AddScoped<IStaffSignIn, StaffSignIn>();
+        services.AddScoped<IStaffSetup, StaffSetups>();
+        services.AddScoped<StaffChecks>();
+        services.AddSingleton<DecoyPassword>();
+
+        services.AddIdentityCore<StaffCredentials>(options => PasswordRules.Apply(options.Password))
+            .AddUserStore<StaffCredentialStore>()
+            .AddPasswordValidator<CommonPasswords>()
+            .AddTokenProvider<AuthenticatorTokenProvider<StaffCredentials>>(TokenOptions.DefaultAuthenticatorProvider);
+        // The user name belongs to the account, which has its own rules.
+        services.RemoveAll<IUserValidator<StaffCredentials>>();
     }
 
     /// <inheritdoc />

@@ -34,6 +34,11 @@ internal interface IStaffStore
     /// <summary>Ends every session of an account within the step.</summary>
     Task EndSessionsAsync(Guid accountId, StaffSessionEnd reason, CancellationToken cancellationToken);
 
+    /// <summary>Ends one session. Returns false when it had ended before.</summary>
+    Task<bool> EndSessionAsync(Guid sessionId, StaffSessionEnd reason, CancellationToken cancellationToken);
+
+    void Add(StaffSession session);
+
     void Add(StaffAccount account, StaffCredentials credentials);
 
     /// <summary>Raises the version of an account whose roles have changed, because the roles are rows of another table.</summary>

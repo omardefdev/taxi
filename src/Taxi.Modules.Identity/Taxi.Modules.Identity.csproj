@@ -16,6 +16,11 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- Its source and its licence are in CommonPasswords.LICENSE.txt. -->
+    <EmbeddedResource Include="Infrastructure/CommonPasswords.txt" LogicalName="CommonPasswords.txt" />
+  </ItemGroup>
+
+  <ItemGroup>
     <InternalsVisibleTo Include="Taxi.IntegrationTests" />
     <InternalsVisibleTo Include="Taxi.UnitTests" />
   </ItemGroup>

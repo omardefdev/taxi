@@ -56,15 +56,13 @@ internal sealed class StaffStore(IdentityDbContext context, TimeProvider clock) 
     public Task<bool> IsHeldAsync(Guid roleId, CancellationToken cancellationToken) =>
         context.StaffAccounts.AnyAsync(account => account.Roles.Any(role => role.Id == roleId), cancellationToken);
 
-    public Task EndSessionsAsync(Guid accountId, StaffSessionEnd reason, CancellationToken cancellationToken)
-    {
-        var now = clock.GetUtcNow();
-        return context.StaffSessions
-            .Where(session => session.AccountId == accountId && session.EndedAt == null)
-            .ExecuteUpdateAsync(
-                set => set.SetProperty(session => session.EndedAt, now).SetProperty(session => session.EndReason, reason),
-                cancellationToken);
-    }
+    public Task EndSessionsAsync(Guid accountId, StaffSessionEnd reason, CancellationToken cancellationToken) =>
+        EndAsync(context.StaffSessions.Where(session => session.AccountId == accountId), reason, cancellationToken);
+
+    public async Task<bool> EndSessionAsync(Guid sessionId, StaffSessionEnd reason, CancellationToken cancellationToken) =>
+        await EndAsync(context.StaffSessions.Where(session => session.Id == sessionId), reason, cancellationToken) == 1;
+
+    public void Add(StaffSession session) => context.StaffSessions.Add(session);
 
     public void Add(StaffAccount account, StaffCredentials credentials)
     {
@@ -77,4 +75,13 @@ internal sealed class StaffStore(IdentityDbContext context, TimeProvider clock) 
     public void Add(StaffRole role) => context.StaffRoles.Add(role);
 
     public void Remove(StaffRole role) => context.StaffRoles.Remove(role);
+
+    /// <summary>Ends those that are alive. A session ends once, and the first reason stays.</summary>
+    private Task<int> EndAsync(IQueryable<StaffSession> sessions, StaffSessionEnd reason, CancellationToken cancellationToken)
+    {
+        var now = clock.GetUtcNow();
+        return sessions.Where(session => session.EndedAt == null).ExecuteUpdateAsync(
+            set => set.SetProperty(session => session.EndedAt, now).SetProperty(session => session.EndReason, reason),
+            cancellationToken);
+    }
 }

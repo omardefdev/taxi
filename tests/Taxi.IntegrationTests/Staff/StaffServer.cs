@@ -82,6 +82,71 @@ public sealed class StaffServer(PostgresServer postgres) : IAsyncLifetime
         return await CallAsync<IStaffAccounts, NewStaffAccount>(service => service.CreateAsync(Actor.System, form, Cancellation));
     }
 
+    /// <summary>A password that nobody else has, so that a search for it finds only this one.</summary>
+    internal static string NewPassword() => "pass " + Guid.NewGuid().ToString("N");
+
+    /// <summary>An account whose owner has finished the setup.</summary>
+    internal async Task<Person> JoinAsync(params string[] roles)
+    {
+        var userName = NewName();
+        var account = await CreateAsync(userName, roles);
+        return await SetUpAsync(account.Id, userName, account.Link.Token, NewPassword());
+    }
+
+    /// <summary>Sets up both parts through a link.</summary>
+    internal async Task<Person> SetUpAsync(Guid id, string userName, string token, string password)
+    {
+        var begun = await BeginAsync(token, password, password);
+        Assert.Equal(StaffSetupState.AppNeeded, begun!.State);
+        var app = new AuthenticatorApp(begun.Secret!);
+        var done = await FinishAsync(token, begun.Proof!, app.Code());
+        Assert.Equal(StaffSetupState.Done, done!.State);
+        return new() { Id = id, UserName = userName, Password = password, App = app, RecoveryCodes = done.RecoveryCodes };
+    }
+
+    internal Task<StaffSetupAnswer?> BeginAsync(string? token, string? password, string? again = null, string? code = null) =>
+        CallAsync<IStaffSetup, StaffSetupAnswer?>(service => service.BeginAsync(
+            token, new() { Password = password, PasswordAgain = again, Code = code, Language = Language.Arabic }, Cancellation));
+
+    internal Task<StaffSetupAnswer?> FinishAsync(string? token, StaffProof proof, string? code, Language language = Language.Arabic) =>
+        CallAsync<IStaffSetup, StaffSetupAnswer?>(service => service.FinishAsync(token, proof, code, language, Cancellation));
+
+    internal Task<StaffSetup?> FindSetupAsync(string? token) =>
+        CallAsync<IStaffSetup, StaffSetup?>(service => service.FindAsync(token, Cancellation));
+
+    internal async Task<string> NewLinkAsync(Guid id) =>
+        (await CallAsync<IStaffAccounts, SetupLink>(service => service.CreateSetupLinkAsync(Actor.System, id, Cancellation))).Token;
+
+    internal Task<StaffProof?> PasswordAsync(string? userName, string? password, TaxiHost? host = null) =>
+        CallAsync<IStaffSignIn, StaffProof?>(service => service.CheckPasswordAsync(userName, password, Cancellation), host);
+
+    internal Task<Guid?> CodeAsync(StaffProof proof, string? code, TaxiHost? host = null) =>
+        CallAsync<IStaffSignIn, Guid?>(service => service.CheckCodeAsync(proof, code, Cancellation), host);
+
+    /// <summary>Both steps. Null when one of them is refused.</summary>
+    internal async Task<Guid?> SignInAsync(Person person, string? password = null, string? code = null, TaxiHost? host = null) =>
+        await PasswordAsync(person.UserName, password ?? person.Password, host) is { } proof
+            ? await CodeAsync(proof, code ?? person.App.Code(), host)
+            : null;
+
+    /// <summary>
+    /// What the module has recorded about an account, in the order of the alphabet, because the clock of
+    /// the test stands still: the action, and the fields with the values before and after. It reads the
+    /// outbox, so it does not wait for the log.
+    /// </summary>
+    internal async Task<List<string>> RecordedAsync(string subjectId) =>
+        [.. (await QueryAsync<string>(
+            $"""
+            SELECT concat_ws(' ', body ->> 'action', (
+                SELECT string_agg(concat(
+                    change ->> 'field', '=',
+                    (SELECT string_agg(value, ',') FROM jsonb_array_elements_text(change -> 'before') AS value), '>',
+                    (SELECT string_agg(value, ',') FROM jsonb_array_elements_text(change -> 'after') AS value)), ' ')
+                FROM jsonb_array_elements(body -> 'changes') AS change))
+            FROM identity.outbox_events
+            WHERE type = 'identity.audit.recorded.v1' AND body ->> 'subjectId' = '{subjectId}'
+            """)).Order(StringComparer.Ordinal)];
+
     internal Task<StaffAccountView> ViewAsync(Guid id) =>
         CallAsync<IStaffAccounts, StaffAccountView>(service => service.GetAsync(Actor.System, id, Cancellation));
 
