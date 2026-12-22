@@ -1,0 +1,118 @@
+using System.Net.Http.Json;
+using System.Text.RegularExpressions;
+using Microsoft.Extensions.DependencyInjection;
+using Taxi.IntegrationTests.Support;
+using Taxi.Modules.Messaging.Application;
+
+namespace Taxi.IntegrationTests.Identity;
+
+/// <summary>A person with an app on one device. It keeps the newest tokens, as an app does.</summary>
+internal sealed partial class AppUser(IdentityServer server, string app, string phone, string language)
+{
+    public string Phone { get; } = phone;
+
+    public Guid DeviceId { get; init; } = Guid.NewGuid();
+
+    public string Language { get; set; } = language;
+
+    /// <summary>The server that the app talks to.</summary>
+    public TaxiHost Host { get; set; } = server.Host;
+
+    public string AccessToken { get; private set; } = "";
+
+    public string RefreshToken { get; private set; } = "";
+
+    /// <summary>The same person with another phone.</summary>
+    public AppUser OnAnotherDevice() => new(server, app, Phone, Language) { Host = Host };
+
+    /// <summary>The messages to this number, the newest first.</summary>
+    public IReadOnlyList<string> Messages() =>
+        [.. Host.Services.GetRequiredService<ISentMessages>().Newest
+            .Where(sent => sent.Message.To.Value == Phone).Select(sent => sent.Message.Text)];
+
+    public Task<Answer> RequestCodeAsync(string? typed = null) => PostAsync("/auth/otp/request", new { phone = typed ?? Phone });
+
+    /// <summary>Asks for a code and reads it from the newest message.</summary>
+    public async Task<string> NewCodeAsync()
+    {
+        var before = Messages().Count;
+        var answer = await RequestCodeAsync();
+        Assert.True(answer.Status == System.Net.HttpStatusCode.OK, answer.Text);
+        var messages = Messages();
+        Assert.Equal(before + 1, messages.Count);
+        return Code().Match(messages[0]).Value;
+    }
+
+    public async Task<Answer> VerifyAsync(string code) =>
+        Keep(await PostAsync("/auth/otp/verify", new { phone = Phone, code, deviceId = DeviceId }));
+
+    public async Task<Answer> SignInAsync()
+    {
+        var answer = await VerifyAsync(await NewCodeAsync());
+        Assert.True(answer.Status == System.Net.HttpStatusCode.OK, answer.Text);
+        return answer;
+    }
+
+    /// <summary>Signs in, and finishes the registration of a rider.</summary>
+    public async Task<AppUser> EnterAsync()
+    {
+        if ((await SignInAsync()).Member("accountState") == "Registering")
+        {
+            Assert.Equal("Active", (await PostAsync("/rider/registration", new { name = "ليلى حداد" })).Member("accountState"));
+        }
+
+        return this;
+    }
+
+    public async Task<Answer> RefreshAsync() => Keep(await RefreshAsync(RefreshToken));
+
+    /// <summary>Sends a refresh token and does not keep the answer.</summary>
+    public Task<Answer> RefreshAsync(string refreshToken, Guid? device = null) =>
+        PostAsync("/auth/token/refresh", new { refreshToken, deviceId = device ?? DeviceId });
+
+    public Task<Answer> SignOutAsync() => SendAsync(HttpMethod.Post, "/auth/sign-out", null);
+
+    public Task<Answer> AskAsync(string path, string? accessToken = null) => SendAsync(HttpMethod.Get, path, null, accessToken);
+
+    public Task<Answer> PostAsync(string path, object body) => SendAsync(HttpMethod.Post, path, body);
+
+    public Task<Answer> PatchAsync(string path, object body) => SendAsync(HttpMethod.Patch, path, body);
+
+    /// <summary>What a path of the app answers: <c>200</c>, or the status with the code of the error.</summary>
+    public async Task<string> TryAsync(string path) => Short(await AskAsync(path));
+
+    public static string Short(Answer answer) => $"{(int)answer.Status} {answer.Member("code")}".Trim();
+
+    private async Task<Answer> SendAsync(HttpMethod method, string path, object? body, string? accessToken = null)
+    {
+        using var client = Host.CreateClient();
+        using var content = body is null ? null : JsonContent.Create(body);
+        var token = accessToken ?? AccessToken;
+        return await client.SendAsync(
+            method,
+            "/api/v1" + path,
+            content,
+            [
+                ("X-App", app), ("X-App-Version", "1.0.0"), ("X-App-Platform", "android"), ("Accept-Language", Language),
+                .. token.Length == 0 ? [] : new[] { ("Authorization", "Bearer " + token) },
+            ]);
+    }
+
+    private Answer Keep(Answer answer)
+    {
+        // The refresh answers with the tokens alone, and the sign-in with the state beside them.
+        var tokens = answer.Json.ValueKind == System.Text.Json.JsonValueKind.Object && answer.Json.TryGetProperty("tokens", out var inner)
+            ? inner
+            : answer.Json;
+        if (tokens.ValueKind == System.Text.Json.JsonValueKind.Object && tokens.TryGetProperty("accessToken", out var access))
+        {
+            AccessToken = access.GetString()!;
+            RefreshToken = tokens.GetProperty("refreshToken").GetString()!;
+        }
+
+        return answer;
+    }
+
+    [GeneratedRegex("[0-9]{6,8}", RegexOptions.CultureInvariant)]
+    private static partial Regex Code();
+}

@@ -25,14 +25,14 @@ internal static class Http
 
         using var response = await client.SendAsync(request, TestContext.Current.CancellationToken);
         var text = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
-        return new(response.StatusCode, response.Content.Headers.ContentType, text);
+        return new(response.StatusCode, response.Content.Headers.ContentType, text, response.Headers);
     }
 
     public static Task<Answer> AskAsync(this HttpClient client, string path, params (string Name, string Value)[] headers) =>
         client.SendAsync(HttpMethod.Get, path, null, headers);
 }
 
-internal sealed record Answer(HttpStatusCode Status, MediaTypeHeaderValue? MediaType, string Text)
+internal sealed record Answer(HttpStatusCode Status, MediaTypeHeaderValue? MediaType, string Text, HttpResponseHeaders Headers)
 {
     public JsonElement Json { get; } = Text.StartsWith('{') ? JsonDocument.Parse(Text).RootElement : default;
 

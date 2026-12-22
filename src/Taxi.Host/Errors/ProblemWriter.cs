@@ -1,3 +1,4 @@
+using System.Globalization;
 using Microsoft.AspNetCore.Http.Json;
 using Microsoft.Extensions.Options;
 using Taxi.Host.Requests;
@@ -13,8 +14,14 @@ internal sealed class ProblemWriter(IOptions<JsonOptions> json)
     public Task WriteAsync(HttpContext context, AppException failure)
     {
         var language = context.RequestServices.GetRequiredService<RequestContext>().Language;
+        if (failure.RetryAfter is { } pause)
+        {
+            context.Response.Headers.RetryAfter = Math.Ceiling(pause.TotalSeconds).ToString(CultureInfo.InvariantCulture);
+        }
+
         return WriteAsync(context, Describe(context, failure.Error) with
         {
+            AttemptsLeft = failure.AttemptsLeft,
             Errors = failure.Fields?.ToDictionary(
                 field => field.Key,
                 IReadOnlyList<ProblemField> (field) => [.. field.Value.Select(error => new ProblemField(error.Code, error.Message.In(language)))],
@@ -40,6 +47,12 @@ internal sealed class ProblemWriter(IOptions<JsonOptions> json)
     public Task WriteAsync(HttpContext context, ProblemDocument problem)
     {
         context.Response.StatusCode = problem.Status;
+        if (problem.Status == StatusCodes.Status401Unauthorized)
+        {
+            // HTTP asks for it with every 401 (RFC 9110).
+            context.Response.Headers.WWWAuthenticate = CallerMiddleware.Scheme;
+        }
+
         return context.Response.WriteAsJsonAsync(
             problem, json.Value.SerializerOptions, ProblemDocument.MediaType, context.RequestAborted);
     }
