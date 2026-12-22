@@ -25,6 +25,7 @@
 | P-0 | Done |
 | P-1 | Done |
 | P-2 | Done |
+| P-3 | Done |
 
 ## P-0 Preflight
 
@@ -53,3 +54,17 @@
 | ARCH-10 | `Infrastructure` of Trips reads `DateTimeOffset.UtcNow` in an async method. `Taxi.Shared` calls `Guid.CreateVersion7()` without a time. The host names `TimeProvider.System` a second time | `ARCH_10_no_source_project_reads_the_clock` |
 
 The sample module of the architecture tests also breaks ARCH-5, ARCH-8 and ARCH-10 for good, and `TypeRulesTests` expects each violation.
+
+ARCH-9 needs a context, so it was tried in P-3 on the one of Admin:
+
+| Rule | Violation | Failing test |
+| --- | --- | --- |
+| ARCH-9 | A second context in Admin | `ARCH_9_a_module_has_at_most_one_context_and_registers_it` |
+| ARCH-9 | Admin registers its context for Trips | The same |
+| ARCH-9 | A table of Admin in the schema `trips` | `ARCH_9_every_table_is_in_the_schema_of_the_module` |
+| ARCH-9 | The context of Admin names the module Trips | The same |
+
+## P-3 Database
+
+- The local database listens on port 5442. Port 5432 was taken by another project of the owner.
+- The stage `server` was not extended yet. The integration tests take 13 s here with the container.

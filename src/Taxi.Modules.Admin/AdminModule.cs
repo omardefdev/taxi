@@ -1,6 +1,8 @@
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Taxi.Modules.Admin.Infrastructure;
+using Taxi.Persistence;
 using Taxi.Shared;
 
 namespace Taxi.Modules.Admin;
@@ -14,6 +16,7 @@ public sealed class AdminModule : IModule
     /// <inheritdoc />
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
+        services.AddModuleDbContext<AdminDbContext>(Name);
     }
 
     /// <inheritdoc />

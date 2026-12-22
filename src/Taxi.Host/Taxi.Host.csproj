@@ -1,6 +1,11 @@
 <Project Sdk="Microsoft.NET.Sdk.Web">
 
   <ItemGroup>
+    <!-- Only for the tool dotnet ef, which starts the host to find the contexts. It is not published. -->
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" PrivateAssets="all" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="../Taxi.Modules.Identity/Taxi.Modules.Identity.csproj" />
     <ProjectReference Include="../Taxi.Modules.Catalog/Taxi.Modules.Catalog.csproj" />
     <ProjectReference Include="../Taxi.Modules.Trips/Taxi.Modules.Trips.csproj" />

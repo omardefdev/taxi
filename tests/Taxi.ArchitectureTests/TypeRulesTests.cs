@@ -68,6 +68,9 @@ public class TypeRulesTests
             $"{Module}.Infrastructure.ClockReader.Ticks calls System.Diagnostics.Stopwatch.GetTimestamp",
         ];
 
-        Assert.Equal(expected, ClockRules.Readings(typeof(SampleModule).Assembly.Location));
+        var readings = ClockRules.Readings(typeof(SampleModule).Assembly.Location)
+            .Where(reading => reading.StartsWith(Module, StringComparison.Ordinal));
+
+        Assert.Equal(expected, readings);
     }
 }

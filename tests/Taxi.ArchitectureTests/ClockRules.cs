@@ -55,7 +55,7 @@ internal static class ClockRules
         var name = method.Name;
         while (type.IsNested && type.Name.StartsWith('<'))
         {
-            var end = type.Name.IndexOf('>', StringComparison.Ordinal);
+            var end = type.Name.LastIndexOf('>');
             name = end > 1 ? type.Name[1..end] : name;
             type = type.DeclaringType;
         }
