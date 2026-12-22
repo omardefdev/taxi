@@ -40,9 +40,10 @@
 | P-4 Unit and integration tests | Done | this step | Both cultures pass. The guard was seen to fail: `ar-SA` asked, `en-US` run, 3 failed tests |
 | P-5 Architecture tests | Done | this step | 21 violations tried, each one in its own scratch copy. The list is below |
 | P-6 Flutter workspace | Done | this step | A pub workspace: two apps, three packages, one lock file, one analysis file |
-| P-7 Pipeline script | Done | this step | `spec`, `server` and `apps` pass on this computer. The `apk` stage is running |
+| P-7 Pipeline script | Done | this step | On this computer: `all` passes in 73 s (24 checks, 75 server tests under each culture, 6 Dart tests), and `apk` passes in 738 s with the first download of Gradle 9.5.0 and its libraries. The Java 1.8 of the path does no harm, because Flutter has its own Java 21 |
 | P-8 CI file | Done | this step | Written for GitHub, because the owner has not answered yet |
 | P-9 Guide, decisions, questions, checker | Done | this step | D-045 to D-057, Q-70 and Q-71 for the team. 24 of 24 |
+| P-10 Remote, first push, request | Waiting for the owner | | Needed: the address of the empty private repository. `gh` and `glab` are not on this computer |
 
 ## Pipeline, seen to fail
 
