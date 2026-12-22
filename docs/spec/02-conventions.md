@@ -78,6 +78,17 @@ These rules hold for every interface of the system. What BUILD-PLAN decides is m
 
 - `[proposed]` An error is a problem document (`application/problem+json`) with `type`, `title`, `status`, `detail`, `traceId`, a stable `code`, and `errors` per field for validation.
 - `[proposed]` `code` has the form `<module>.<reason>` in `snake_case` and never changes. The apps decide by `code`, never by the text.
+- `[proposed]` `type` is `urn:taxi:error:` and the code. `title` and `detail` are texts for a person, in the language of section 6.
+- `[proposed]` `errors` is an object. Its names are the refused fields, written as in JSON (`pickup.lat`) or as the header (`X-App-Version`), and `body` for a body that cannot be read at all. Each value is a list of objects with a `code` and a `message`:
+
+| Field code | When |
+| --- | --- |
+| `required` | The field is missing or empty |
+| `malformed` | The value has another type or form |
+| `unknown_value` | The value is not one of the known ones |
+| `out_of_range` | The value is outside its limits. The message names both |
+
+- `[proposed]` `common.app_update_required` also has `minimumVersion`, and `downloadUrl` when the address is set.
 - `[proposed]` An error never says whether another person's record exists: a record that the caller may not see returns 404.
 
 | Status | Code | When |
@@ -88,8 +99,10 @@ These rules hold for every interface of the system. What BUILD-PLAN decides is m
 | 403 | `identity.consent_required` | The current terms are not accepted |
 | 403 | `common.app_update_required` | The app is below the minimum version |
 | 403 | `identity.account_blocked` | The account is blocked or suspended |
+| 403 | `common.feature_disabled` | The feature flag is off |
 | 403 | `common.permission_denied` | The caller may see the record, but the role or the party may not do this |
 | 404 | `common.not_found` | Nothing here, or not for this caller |
+| 405 | `common.method_not_allowed` | The path does not accept this method |
 | 409 | `trips.invalid_transition` | The state of the trip does not allow the action |
 | 409 | `trips.active_trip_exists` | The rider has an open trip already |
 | 409 | `trips.already_rated` | The trip has a rating from this party |
@@ -103,10 +116,13 @@ These rules hold for every interface of the system. What BUILD-PLAN decides is m
 | 409 | `identity.open_trip_exists` | The account has an open trip and cannot be deleted |
 | 409 | `payments.tip_closed` | The time for a tip has ended |
 | 409 | `common.version_conflict` | The record changed since it was read |
+| 413 | `common.payload_too_large` | The body is larger than the limit |
+| 415 | `common.unsupported_media_type` | The body is not JSON |
 | 422 | `common.idempotency_key_reused` | The same key came with another body |
 | 422 | `catalog.outside_service_area` | The pickup point is outside the service area |
 | 422 | `catalog.route_not_found` | No road connects the points |
 | 429 | `common.rate_limited` | Too many requests |
+| 500 | `common.unexpected_error` | A failure that nobody expected. The answer shows nothing of the inside |
 | 503 | `common.temporarily_unavailable` | A dependency is down. The app may retry |
 
 ## 6. Localization

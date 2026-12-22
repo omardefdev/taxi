@@ -3,6 +3,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Taxi.IntegrationTests.Support;
 using Taxi.Persistence;
 using Taxi.Shared.Errors;
+using Taxi.Shared.Primitives;
 
 namespace Taxi.IntegrationTests.Database;
 
@@ -10,6 +11,8 @@ namespace Taxi.IntegrationTests.Database;
 public sealed class ConventionTests(TestDatabase database) : IClassFixture<TestDatabase>, IAsyncLifetime
 {
     private static readonly DateTimeOffset Noon = new(2026, 12, 22, 12, 0, 0, TimeSpan.Zero);
+    private static readonly GeoPoint Damascus = new(33.513807, 36.276528);
+    private static readonly GeoPoint Aleppo = new(36.199000, 37.162700);
 
     private readonly TaxiHost _host = new(database.Connection, builder => builder.ConfigureServices(
         services => services.AddModuleDbContext<ProbeDbContext>(ProbeDbContext.Module)));
@@ -38,8 +41,11 @@ public sealed class ConventionTests(TestDatabase database) : IClassFixture<TestD
         Assert.Equal(
             [
                 "probe.probe_records.display_name text NO",
+                "probe.probe_records.fare_amount numeric YES",
+                "probe.probe_records.fare_currency bpchar YES",
                 "probe.probe_records.happened_at timestamptz NO",
                 "probe.probe_records.id uuid NO",
+                "probe.probe_records.pickup geography YES",
                 "probe.probe_records.row_version int8 NO",
             ],
             columns);
@@ -47,6 +53,57 @@ public sealed class ConventionTests(TestDatabase database) : IClassFixture<TestD
             ["pk_probe_records"],
             await database.QueryAsync<string>(
                 "SELECT conname::text FROM pg_constraint WHERE conrelid = 'probe.probe_records'::regclass AND contype = 'p'"));
+    }
+
+    [Fact]
+    public async Task Money_and_a_place_have_the_exact_types_of_the_build_plan()
+    {
+        Assert.Equal(
+            ["numeric(18,2)", "character(3)", "geography(Point,4326)"],
+            await database.QueryAsync<string>(
+                """
+                SELECT format_type(atttypid, atttypmod) FROM pg_attribute
+                WHERE attrelid = 'probe.probe_records'::regclass AND attname IN ('fare_amount', 'fare_currency', 'pickup')
+                ORDER BY attname COLLATE "C"
+                """));
+    }
+
+    [Fact]
+    public async Task Money_and_a_place_come_back_as_they_were_stored()
+    {
+        var id = await AddAsync(Noon, record =>
+        {
+            record.Fare = new Money(15000.5m, "SYP");
+            record.Pickup = Damascus;
+        });
+        var empty = await AddAsync(Noon);
+
+        await using var scope = _host.Services.CreateAsyncScope();
+        var stored = await Context(scope).ProbeRecords.SingleAsync(record => record.Id == id, Cancellation);
+        var without = await Context(scope).ProbeRecords.SingleAsync(record => record.Id == empty, Cancellation);
+
+        Assert.Equal(new Money(15000.50m, "SYP"), stored.Fare);
+        Assert.Equal(Damascus, stored.Pickup);
+        Assert.Null(without.Fare);
+        Assert.Null(without.Pickup);
+        Assert.Equal(["15000.50 SYP POINT(36.276528 33.513807)"], await database.QueryAsync<string>(
+            $"SELECT concat_ws(' ', fare_amount, fare_currency, ST_AsText(pickup)) FROM probe.probe_records WHERE id = '{id}'"));
+    }
+
+    [Fact]
+    public async Task The_distance_of_two_known_places_is_right_in_metres()
+    {
+        var id = await AddAsync(Noon, record => record.Pickup = Damascus);
+
+        await using var scope = _host.Services.CreateAsyncScope();
+        var distance = await Context(scope).ProbeRecords
+            .Where(record => record.Id == id && GeoPoints.DistanceMetres(record.Pickup!, Aleppo) > 300_000)
+            .Select(record => GeoPoints.DistanceMetres(record.Pickup!, Aleppo))
+            .SingleAsync(Cancellation);
+
+        // Damascus to Aleppo. On a sphere the haversine formula gives 309.3 km, and 258.8 km with
+        // latitude and longitude in the wrong order. The ellipsoid differs by less than 0.5 percent.
+        Assert.InRange(distance, 307_800, 310_900);
     }
 
     [Fact]
@@ -96,10 +153,11 @@ public sealed class ConventionTests(TestDatabase database) : IClassFixture<TestD
 
     private static ProbeDbContext Context(AsyncServiceScope scope) => scope.ServiceProvider.GetRequiredService<ProbeDbContext>();
 
-    private async Task<Guid> AddAsync(DateTimeOffset time)
+    private async Task<Guid> AddAsync(DateTimeOffset time, Action<ProbeRecord>? change = null)
     {
         await using var scope = _host.Services.CreateAsyncScope();
         var record = new ProbeRecord { Id = Guid.CreateVersion7(), DisplayName = "first", HappenedAt = time };
+        change?.Invoke(record);
         Context(scope).ProbeRecords.Add(record);
         await Context(scope).SaveChangesAsync(Cancellation);
         return record.Id;

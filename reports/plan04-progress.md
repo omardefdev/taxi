@@ -26,6 +26,7 @@
 | P-1 | Done |
 | P-2 | Done |
 | P-3 | Done |
+| P-4 | Done |
 
 ## P-0 Preflight
 

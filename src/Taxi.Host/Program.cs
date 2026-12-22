@@ -1,4 +1,6 @@
 using Taxi.Host;
+using Taxi.Host.Errors;
+using Taxi.Host.Requests;
 using Taxi.Persistence;
 
 // "migrate" is the only command. Another word would start the server by mistake.
@@ -14,6 +16,7 @@ var builder = WebApplication.CreateBuilder(args);
 // The one place that names the clock of the computer (ARCH-10).
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddPersistence();
+builder.Services.AddRequests();
 builder.Services.AddModules(builder.Configuration);
 
 await using var app = builder.Build();
@@ -26,6 +29,11 @@ if (app.Environment.IsDevelopment())
 {
     await app.Services.GetRequiredService<DatabaseMigrator>().MigrateAsync(CancellationToken.None);
 }
+
+// From the outside to the inside. Routing has already run, so every step knows the endpoint.
+app.UseMiddleware<RequestContextMiddleware>();
+app.UseMiddleware<ErrorMiddleware>();
+app.UseMiddleware<AppPathMiddleware>();
 
 app.MapModules();
 app.MapHealth();

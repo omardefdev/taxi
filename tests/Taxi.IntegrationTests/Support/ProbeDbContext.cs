@@ -33,5 +33,9 @@ internal sealed class ProbeRecord : IRowVersioned
 
     public DateTimeOffset HappenedAt { get; set; }
 
+    public Money? Fare { get; set; }
+
+    public GeoPoint? Pickup { get; set; }
+
     public long RowVersion { get; private set; }
 }

@@ -6,15 +6,18 @@ namespace Taxi.Shared.Errors;
 /// </summary>
 public sealed class AppException : Exception
 {
-    public AppException(ErrorCode error, IReadOnlyDictionary<string, object?>? extensions = null, Exception? cause = null)
+    public AppException(
+        ErrorCode error,
+        IReadOnlyDictionary<string, IReadOnlyList<FieldError>>? fields = null,
+        Exception? cause = null)
         : base(error.Code, cause)
     {
         Error = error;
-        Extensions = extensions ?? new Dictionary<string, object?>(StringComparer.Ordinal);
+        Fields = fields;
     }
 
     public ErrorCode Error { get; }
 
-    /// <summary>More members of the problem document, by their name in JSON.</summary>
-    public IReadOnlyDictionary<string, object?> Extensions { get; }
+    /// <summary>The refused fields, for a validation error. See <see cref="Validation"/>.</summary>
+    public IReadOnlyDictionary<string, IReadOnlyList<FieldError>>? Fields { get; }
 }

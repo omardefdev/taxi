@@ -11,13 +11,17 @@ internal static class ModelConventions
     public static void BeforeTheModel(ModelConfigurationBuilder configuration)
     {
         configuration.Properties<DateTimeOffset>().HaveConversion<UtcTime>();
+        configuration.ComplexProperties<Money>();
+        GeoPoints.Configure(configuration);
     }
 
     public static void AfterTheModel(ModelBuilder modelBuilder)
     {
+        GeoPoints.Configure(modelBuilder);
         foreach (var entity in modelBuilder.Model.GetEntityTypes())
         {
             RefuseDateTime(entity);
+            GiveMoneyItsColumns(entity);
             LeaveKeysToTheApplication(entity);
             if (entity.ClrType.IsAssignableTo(typeof(IRowVersioned)))
             {
@@ -35,6 +39,21 @@ internal static class ModelConventions
             {
                 property.ValueGenerated = ValueGenerated.Never;
             }
+        }
+    }
+
+    /// <summary>An amount is <c>numeric(18,2)</c>, and its currency three letters.</summary>
+    private static void GiveMoneyItsColumns(IMutableTypeBase type)
+    {
+        foreach (var complex in type.GetComplexProperties().Select(property => property.ComplexType))
+        {
+            if (complex.ClrType == typeof(Money))
+            {
+                complex.FindProperty(nameof(Money.Amount))!.SetColumnType("numeric(18,2)");
+                complex.FindProperty(nameof(Money.Currency))!.SetColumnType("character(3)");
+            }
+
+            GiveMoneyItsColumns(complex);
         }
     }
 
