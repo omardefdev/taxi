@@ -79,8 +79,8 @@ From BUILD-PLAN:
 | --- | --- | --- |
 | The Fleet add-on for partner fleets | Not built | It is a separate product, and the company has its own drivers |
 | Direct payouts to drivers through Stripe Connect | A manual settlement record (F-23) | The drivers are employees |
-| 16 payment gateways | One gateway interface with the gateways that the company needs (F-24) | Only local gateways can be used |
-| 16 languages | Arabic and English (C-01) | The market |
+| 16 payment gateways | One gateway interface with the gateways that the company needs (F-24) | BUILD-PLAN builds only the gateways that are really needed |
+| 16 languages | Arabic and English (C-01) | BUILD-PLAN limits the system to these two |
 | Fares that follow live traffic | Calibrated speeds, and the final fare from the actual distance and time (C-15) | The open route service has no live traffic |
 | Microservices and GraphQL | One modular server with REST | Parity is about functions and not about the architecture |
 
