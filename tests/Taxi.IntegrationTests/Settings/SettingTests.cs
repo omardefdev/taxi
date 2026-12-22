@@ -91,7 +91,7 @@ public sealed class SettingTests(TestDatabase database) : IClassFixture<TestData
     [InlineData("cfg.app.download_url_rider", Android, "http://example.test/app", "value: malformed")]
     [InlineData("cfg.app.download_url_rider", "platform:windows", "javascript:x", "scope: unknown_value, value: malformed")]
     [InlineData("cfg.app.nothing", "global", "1", "key: unknown_value")]
-    [InlineData("cfg.auth.otp_length", "global", "4", "key: unknown_value")]
+    [InlineData("cfg.trip.code_length", "global", "4", "key: unknown_value")]
     public async Task A_wrong_change_is_refused_and_nothing_is_stored(string key, string scope, string value, string expected)
     {
         var failure = await Assert.ThrowsAsync<AppException>(() => ChangeAsync(new(key, scope, value, RowVersion: 0)));
@@ -215,12 +215,12 @@ public sealed class SettingTests(TestDatabase database) : IClassFixture<TestData
 
         Assert.Equal(
             """
-            {"minimumVersion":"1.0.0","updateRequired":false,"settings":{"cfg.app.config_refresh_min":"60","cfg.app.support_phone":""},"flags":{"cfg.feature.announcements":false,"cfg.feature.chat":false,"cfg.feature.coupons":false,"cfg.feature.electronic_payment":false,"cfg.feature.favorite_driver":false,"cfg.feature.gift_cards":false,"cfg.feature.multi_stop":false,"cfg.feature.paid_waiting":false,"cfg.feature.push":true,"cfg.feature.ride_preferences":false,"cfg.feature.rider_web":false,"cfg.feature.round_trip":false,"cfg.feature.scheduled_booking":false,"cfg.feature.sos":false,"cfg.feature.tipping":false,"cfg.feature.trip_sharing":false}}
+            {"minimumVersion":"1.0.0","updateRequired":false,"settings":{"cfg.app.config_refresh_min":"60","cfg.app.support_phone":"","cfg.auth.otp_length":"6","cfg.auth.phone_prefix":"+9639"},"flags":{"cfg.feature.announcements":false,"cfg.feature.chat":false,"cfg.feature.coupons":false,"cfg.feature.electronic_payment":false,"cfg.feature.favorite_driver":false,"cfg.feature.gift_cards":false,"cfg.feature.multi_stop":false,"cfg.feature.paid_waiting":false,"cfg.feature.push":true,"cfg.feature.ride_preferences":false,"cfg.feature.rider_web":false,"cfg.feature.round_trip":false,"cfg.feature.scheduled_booking":false,"cfg.feature.sos":false,"cfg.feature.tipping":false,"cfg.feature.trip_sharing":false}}
             """,
             rider.Text);
         Assert.Equal(
             """
-            {"minimumVersion":"1.0.0","updateRequired":false,"settings":{"cfg.app.config_refresh_min":"60","cfg.app.support_phone":""},"flags":{"cfg.feature.announcements":false,"cfg.feature.chat":false,"cfg.feature.distance_filter":false,"cfg.feature.driver_earnings":false,"cfg.feature.multi_stop":false,"cfg.feature.paid_waiting":false,"cfg.feature.push":true,"cfg.feature.rider_rating":false,"cfg.feature.round_trip":false}}
+            {"minimumVersion":"1.0.0","updateRequired":false,"settings":{"cfg.app.config_refresh_min":"60","cfg.app.support_phone":"","cfg.auth.otp_length":"6","cfg.auth.phone_prefix":"+9639"},"flags":{"cfg.feature.announcements":false,"cfg.feature.chat":false,"cfg.feature.distance_filter":false,"cfg.feature.driver_earnings":false,"cfg.feature.multi_stop":false,"cfg.feature.paid_waiting":false,"cfg.feature.push":true,"cfg.feature.rider_rating":false,"cfg.feature.round_trip":false}}
             """,
             driver.Text);
     }
@@ -257,10 +257,10 @@ public sealed class SettingTests(TestDatabase database) : IClassFixture<TestData
     // The two refusals
 
     [Theory]
-    [InlineData("/api/v1/rider/probe", "1.1.9", "android", 403)]
-    [InlineData("/api/v1/rider/probe", "1.2.0", "android", 200)]
-    [InlineData("/api/v1/rider/probe", "1.10.0", "android", 200)]
-    [InlineData("/api/v1/rider/probe", "1.1.9", "ios", 200)]
+    [InlineData("/api/v1/auth/probe", "1.1.9", "android", 403)]
+    [InlineData("/api/v1/auth/probe", "1.2.0", "android", 200)]
+    [InlineData("/api/v1/auth/probe", "1.10.0", "android", 200)]
+    [InlineData("/api/v1/auth/probe", "1.1.9", "ios", 200)]
     [InlineData("/api/v1/public/probe", "1.1.9", "android", 200)]
     [InlineData("/api/v1/webhooks/probe", "1.1.9", "android", 200)]
     [InlineData("/api/v1/rider/nothing", "1.1.9", "android", 404)]
@@ -302,7 +302,7 @@ public sealed class SettingTests(TestDatabase database) : IClassFixture<TestData
     private static void Map(IEndpointRouteBuilder endpoints)
     {
         var api = endpoints.MapApi();
-        api.MapGet("/rider/probe", () => TypedResults.Ok());
+        api.MapGet("/auth/probe", () => TypedResults.Ok());
         api.MapGet("/public/probe", () => TypedResults.Ok());
         api.MapGet("/webhooks/probe", () => TypedResults.Ok());
         api.MapGroup("/public").RequireFeature(FeatureFlags.Sos).MapGet("/sos", () => TypedResults.Ok());

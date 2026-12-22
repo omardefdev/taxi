@@ -24,7 +24,7 @@ public class MigrationTests(PostgresServer server)
 
         Assert.NotEmpty(first);
         Assert.Equal(first, await TestDatabase.QueryAsync<string>(connection, History));
-        Assert.Equal(["admin"], await TestDatabase.QueryAsync<string>(connection, Schemas));
+        Assert.Equal(["admin", "identity"], await TestDatabase.QueryAsync<string>(connection, Schemas));
     }
 
     [Fact]
@@ -40,13 +40,17 @@ public class MigrationTests(PostgresServer server)
     }
 
     [Theory]
-    [InlineData("Development", 1)]
+    [InlineData("Development", 2)]
     [InlineData("Staging", 0)]
     [InlineData("Production", 0)]
     public async Task The_web_process_migrates_by_itself_only_in_development(string environment, int schemas)
     {
         var connection = await server.CreateDatabaseAsync();
-        await using var host = new TaxiHost(connection, builder => builder.UseEnvironment(environment));
+        await using var host = new TaxiHost(connection, builder =>
+        {
+            builder.UseEnvironment(environment);
+            SilentSmsProvider.AddTo(builder);
+        });
         using var client = host.CreateClient();
 
         using var response = await client.GetAsync(

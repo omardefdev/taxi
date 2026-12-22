@@ -1,0 +1,98 @@
+using Taxi.Modules.Identity.Domain;
+using Taxi.Shared.Errors;
+using Taxi.Shared.Primitives;
+using Taxi.Shared.Requests;
+
+namespace Taxi.Modules.Identity.Application;
+
+/// <summary>One change of the data, from its first question to its last.</summary>
+internal interface IUnitOfWork
+{
+    /// <summary>
+    /// Runs a step in one transaction and saves what it changed, with its events. When the step throws,
+    /// nothing is saved. When it returns a refusal, its changes are saved, and then the refusal is thrown.
+    /// </summary>
+    /// <param name="phone">Steps of the same number run one after the other, in all servers. Null when the step has none.</param>
+    Task<T> RunAsync<T>(PhoneNumber? phone, Func<Task<Outcome<T>>> step, CancellationToken cancellationToken);
+}
+
+/// <summary>What a step gives back: a value, or a refusal whose changes are kept, such as a wrong attempt.</summary>
+internal readonly record struct Outcome<T>
+{
+    private readonly T? _value;
+
+    private Outcome(T? value, AppException? refusal) => (_value, Refusal) = (value, refusal);
+
+    public AppException? Refusal { get; }
+
+    public T Value => Refusal is null ? _value! : throw Refusal;
+
+    public static implicit operator Outcome<T>(T value) => new(value, null);
+
+    public static implicit operator Outcome<T>(AppException refusal) => new(default, refusal);
+}
+
+/// <summary>The accounts. A row that a step may change is locked until the end of the step.</summary>
+internal interface IAccountStore
+{
+    Task<Rider?> LockRiderAsync(PhoneNumber phone, CancellationToken cancellationToken);
+
+    Task<Rider> LockRiderAsync(Guid id, CancellationToken cancellationToken);
+
+    /// <summary>For reading only.</summary>
+    Task<Rider> GetRiderAsync(Guid id, CancellationToken cancellationToken);
+
+    Task<Driver?> LockDriverAsync(PhoneNumber phone, CancellationToken cancellationToken);
+
+    Task<Driver> LockDriverAsync(Guid id, CancellationToken cancellationToken);
+
+    /// <summary>For reading only.</summary>
+    Task<Driver> GetDriverAsync(Guid id, CancellationToken cancellationToken);
+
+    Task<bool> HasDriverAsync(PhoneNumber phone, CancellationToken cancellationToken);
+
+    void Add(Rider rider);
+
+    void Add(Driver driver);
+}
+
+/// <summary>The verification codes. The steps of a number run one after the other, so no row needs a lock.</summary>
+internal interface ICodeStore
+{
+    /// <summary>When the newest messages of a number were sent after a moment, the newest first.</summary>
+    Task<IReadOnlyList<DateTimeOffset>> SentAfterAsync(
+        PhoneNumber phone, DateTimeOffset moment, int atMost, CancellationToken cancellationToken);
+
+    /// <summary>The code of a number that was sent last, and that was not used.</summary>
+    Task<VerificationCode?> FindOpenAsync(AccountKind kind, PhoneNumber phone, CancellationToken cancellationToken);
+
+    void Add(VerificationCode code);
+}
+
+/// <summary>The devices and their sessions.</summary>
+internal interface ISessionStore
+{
+    Task<Device?> FindDeviceAsync(AccountKind kind, Guid accountId, Guid appDeviceId, CancellationToken cancellationToken);
+
+    Task<Device> GetDeviceAsync(Guid id, CancellationToken cancellationToken);
+
+    /// <summary>A session, locked until the end of the step.</summary>
+    Task<Session?> LockAsync(Guid id, CancellationToken cancellationToken);
+
+    /// <summary>The sessions of an account that have not ended, all locked until the end of the step.</summary>
+    Task<IReadOnlyList<Session>> LockLiveAsync(AccountKind kind, Guid accountId, CancellationToken cancellationToken);
+
+    /// <summary>Whether the account signed in on another device after this session began, and still is.</summary>
+    Task<bool> HasNewerAsync(Session session, CancellationToken cancellationToken);
+
+    /// <summary>Who a session belongs to, or null when it has ended.</summary>
+    Task<LiveCaller?> FindCallerAsync(Guid sessionId, CancellationToken cancellationToken);
+
+    void Add(Device device);
+
+    void Add(Session session);
+}
+
+/// <param name="Caller">The account of the session.</param>
+/// <param name="IsRegistering">Whether it is a rider who has not finished the registration.</param>
+internal sealed record LiveCaller(Caller Caller, bool IsRegistering);

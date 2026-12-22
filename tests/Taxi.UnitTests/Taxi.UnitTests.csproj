@@ -1,6 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <ItemGroup>
+    <ProjectReference Include="../../src/Taxi.Modules.Identity/Taxi.Modules.Identity.csproj" />
     <ProjectReference Include="../../src/Taxi.Shared/Taxi.Shared.csproj" />
   </ItemGroup>
 

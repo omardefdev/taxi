@@ -18,7 +18,7 @@ public sealed partial class SettingDeclarationTests : IDisposable
     public void Every_declared_setting_is_in_the_specification_with_its_default_and_its_scope()
     {
         var rows = SettingRow().Matches(Specification)
-            .Select(row => $"{row.Groups["key"].Value} = {DefaultIn(row.Groups["default"].Value)}, {row.Groups["scope"].Value}")
+            .Select(row => $"{row.Groups["key"].Value} = {DefaultIn(row.Groups["default"].Value)}, {ScopeIn(row.Groups["scope"].Value)}")
             .ToHashSet(StringComparer.Ordinal);
 
         Assert.NotEmpty(Declared);
@@ -56,6 +56,9 @@ public sealed partial class SettingDeclarationTests : IDisposable
     /// <summary>The file writes an empty value as "empty, so …", because an empty cell would look like a mistake.</summary>
     private static string DefaultIn(string cell) =>
         cell.StartsWith("empty,", StringComparison.Ordinal) ? "" : cell.Trim('`');
+
+    /// <summary>"per code" and "per number" say what a limit counts. The limit itself is one value for the whole system.</summary>
+    private static string ScopeIn(string cell) => cell is "per code" or "per number" ? "global" : cell;
 
     [GeneratedRegex(
         @"^\| `(?<key>cfg\.[a-z0-9_.]+)` \| (?<default>[^|]+) \| [^|]+ \| (?<scope>[^|]+) \|",
