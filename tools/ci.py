@@ -4,7 +4,8 @@
 Usage, from any folder:  python tools/ci.py <stage>
 
   spec      the checker of the documents
-  server    restore in locked mode, build, format check, tests under two cultures
+  server    restore in locked mode, build, format check, check of the database scripts, tests
+            under two cultures. The tests start PostgreSQL in a container, so Docker must run
   apps      packages in locked mode, format check, analysis, tests of apps and packages
   apk       a debug APK of each app
   all       spec, server and apps
@@ -60,25 +61,26 @@ def run(*command, folder=".", **variables):
         sys.exit("ci.py: failed with exit code {}: {}".format(result.returncode, shown))
 
 
-def run_in_each(folders, *command):
-    """Runs one command in several folders at the same time. Each output is printed whole."""
-    started = [(folder, *announce(command, folder, {})) for folder in folders]
+def run_together(*items):
+    """Runs several (folder, command) at the same time. Each output is printed whole."""
+    started = [(folder, command, *announce(command, folder, {})) for folder, command in items]
 
     def start(item):
-        return subprocess.run([item[2], *command[1:]], cwd=str(ROOT / item[0]),
+        folder, command, _, program = item
+        return subprocess.run([program, *command[1:]], cwd=str(ROOT / folder),
                               env={**os.environ, **ENVIRONMENT},
                               stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
 
     failed = []
-    with ThreadPoolExecutor(max_workers=min(len(folders), os.cpu_count() or 1)) as pool:
-        for (folder, _, _), result in zip(started, pool.map(start, started)):
-            print("\n--- {}".format(folder), flush=True)
+    with ThreadPoolExecutor(max_workers=min(len(started), os.cpu_count() or 1)) as pool:
+        for (folder, _, shown, _), result in zip(started, pool.map(start, started)):
+            print("\n--- [{}] {}".format(folder, shown), flush=True)
             sys.stdout.buffer.write(result.stdout)
             sys.stdout.flush()
             if result.returncode != 0:
-                failed.append(folder)
+                failed.append("[{}] {}".format(folder, shown))
     if failed:
-        sys.exit("ci.py: failed in {}: {}".format(", ".join(failed), started[0][1]))
+        sys.exit("ci.py: failed: {}".format("; ".join(failed)))
 
 
 def spec():
@@ -87,8 +89,12 @@ def spec():
 
 def server():
     run("dotnet", "restore", SOLUTION, "--locked-mode")
+    run("dotnet", "tool", "restore")
     run("dotnet", "build", SOLUTION, "--configuration", "Release", "--no-restore")
-    run("dotnet", "format", SOLUTION, "--verify-no-changes", "--no-restore")
+    # Neither of the two writes anything into the repository.
+    run_together((".", ("dotnet", "format", SOLUTION, "--verify-no-changes", "--no-restore")),
+                 (".", (sys.executable, "tools/db.py", "check")))
+    # One after the other: some tests measure time, and each run has a database of its own.
     for culture in CULTURES:
         run("dotnet", "test", "--solution", SOLUTION, "--configuration", "Release",
             "--no-build", "--culture", culture, TAXI_TEST_CULTURE=culture)
@@ -102,7 +108,7 @@ def apps():
     pub_get()
     run("dart", "format", "--output=none", "--set-exit-if-changed", "apps", "packages")
     run("flutter", "analyze", "--no-pub")
-    run_in_each(APPS + PACKAGES, "flutter", "test", "--no-pub")
+    run_together(*((folder, ("flutter", "test", "--no-pub")) for folder in APPS + PACKAGES))
 
 
 def apk():

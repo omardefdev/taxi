@@ -51,12 +51,12 @@ internal static class TypeRules
             where usedLayer != layer && !AllowedLayers[layer].Contains(usedLayer, StringComparer.Ordinal)
             select $"{type.Name} uses {used}"];
 
-    /// <summary>ARCH-5: the domain knows no web, database or cache library.</summary>
+    /// <summary>ARCH-5: the domain knows no web, database or cache library, and not the base of the database.</summary>
     public static IReadOnlyList<string> DomainUsesTechnology(IEnumerable<TypeUses> types, string module) =>
         [.. from type in types
             where LayerOf(type.Name, module) == "Domain"
             from used in type.Uses
-            where IsWeb(used) || IsStorage(used)
+            where IsWeb(used) || IsStorage(used) || IsPersistence(used)
             select $"{type.Name} uses {used}"];
 
     /// <summary>ARCH-6: these types know no database or cache library.</summary>
@@ -64,6 +64,14 @@ internal static class TypeRules
         [.. from type in types
             from used in type.Uses
             where IsStorage(used)
+            select $"{type.Name} uses {used}"];
+
+    /// <summary>ARCH-8: of the layers, only Infrastructure knows how data is stored.</summary>
+    public static IReadOnlyList<string> StorageOutsideInfrastructure(IEnumerable<TypeUses> types, string module) =>
+        [.. from type in types
+            where LayerOf(type.Name, module) is not (null or "Infrastructure")
+            from used in type.Uses
+            where IsStorage(used) || IsPersistence(used)
             select $"{type.Name} uses {used}"];
 
     private static IEnumerable<string> Dependencies(IType type) =>
@@ -105,6 +113,8 @@ internal static class TypeRules
         IsIn(typeName, "Microsoft.EntityFrameworkCore")
         || IsIn(typeName, "Npgsql")
         || typeName.Contains("Redis", StringComparison.Ordinal);
+
+    private static bool IsPersistence(string typeName) => IsIn(typeName, "Taxi.Persistence");
 
     private static bool IsIn(string typeName, string space) =>
         typeName.StartsWith(space + ".", StringComparison.Ordinal);

@@ -1,7 +1,10 @@
+using System.Diagnostics;
 using Microsoft.AspNetCore.Http;
+using Microsoft.EntityFrameworkCore;
+using Taxi.Persistence;
 
 // A module that breaks the rules of the layers on purpose. TypeRulesTests expects each violation,
-// so that ARCH-4 and ARCH-5 cannot go silent while the layers of the real modules are empty.
+// so that ARCH-4, ARCH-5, ARCH-8 and ARCH-10 cannot go silent.
 namespace Taxi.ArchitectureTests.Sample.Domain
 {
     public class CleanEntity;
@@ -30,6 +33,11 @@ namespace Taxi.ArchitectureTests.Sample.Domain
     {
         public static string Read(HttpContext context) => context.TraceIdentifier;
     }
+
+    public class DomainUsesPersistence
+    {
+        public static string Schema() => ModuleSchema.Of("Sample");
+    }
 }
 
 namespace Taxi.ArchitectureTests.Sample.Application
@@ -42,6 +50,11 @@ namespace Taxi.ArchitectureTests.Sample.Application
     public class ApplicationUsesApi
     {
         public IReadOnlyList<Api.Controller> Controllers { get; init; } = [];
+    }
+
+    public class ApplicationUsesDatabase
+    {
+        public static Task<int> SaveAsync(DbContext context) => context.SaveChangesAsync();
     }
 }
 
@@ -64,6 +77,31 @@ namespace Taxi.ArchitectureTests.Sample.Infrastructure
             return new Api.Controller();
         }
     }
+
+    // A layer that may store data, and still may not read the clock.
+    public class ClockReader(TimeProvider clock)
+    {
+        public static DateTimeOffset Now() => DateTimeOffset.UtcNow;
+
+        public static async Task<DateTime> Delayed()
+        {
+            await Task.Yield();
+            return DateTime.Now;
+        }
+
+        public static Guid Id() => Guid.CreateVersion7();
+
+        public static long Ticks() => Stopwatch.GetTimestamp();
+
+        public static TimeProvider System() => TimeProvider.System;
+
+        // The right way: neither line is a violation.
+        public DateTimeOffset GivenTime() => clock.GetUtcNow();
+
+        public Guid GivenId() => Guid.CreateVersion7(clock.GetUtcNow());
+
+        public static string Schema(DbContext context) => context.Model.ToString() + ModuleSchema.Of("Sample");
+    }
 }
 
 namespace Taxi.ArchitectureTests.Sample.Api
@@ -76,6 +114,11 @@ namespace Taxi.ArchitectureTests.Sample.Api
     public class ApiUsesInfrastructure
     {
         public static Type Used() => typeof(Infrastructure.Store);
+    }
+
+    public class ApiUsesPersistence
+    {
+        public static string Schema() => ModuleSchema.Of("Sample");
     }
 }
 

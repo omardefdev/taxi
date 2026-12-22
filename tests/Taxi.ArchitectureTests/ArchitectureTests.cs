@@ -1,34 +1,49 @@
 using System.Reflection;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Metadata;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
 using Taxi.Host;
+using Taxi.Persistence;
 using Taxi.Shared;
 
 namespace Taxi.ArchitectureTests;
 
 /// <summary>
-/// The rules ARCH-1 to ARCH-7 of PLAN-03 section 3.4. The name of a test begins with its rule.
+/// The rules ARCH-1 to ARCH-10 of PLAN-03 section 3.4 and PLAN-04 section 3.1. The name of a test begins with its rule.
 /// The developer guide, docs/dev/README.md, says what each rule means for a new type.
 /// </summary>
 public class ArchitectureTests
 {
     private const string ModulePrefix = "Taxi.Modules.";
     private const string SharedName = "Taxi.Shared";
+    private const string PersistenceName = "Taxi.Persistence";
     private const string HostName = "Taxi.Host";
 
     /// <summary>Found on the disk, so that a tenth project does not escape the rules.</summary>
     public static TheoryData<string> ModuleProjects =>
         [.. ProjectFiles.In("src").Keys.Where(name => name.StartsWith(ModulePrefix, StringComparison.Ordinal))];
 
+    public static TheoryData<string> SourceProjects => [.. ProjectFiles.In("src").Keys];
+
     [Theory]
     [MemberData(nameof(ModuleProjects))]
-    public void ARCH_1_a_module_project_references_only_Shared(string module)
+    public void ARCH_1_a_module_project_references_only_Shared_and_Persistence(string module)
     {
-        Assert.Equal([SharedName], ProjectFiles.In("src")[module]);
+        Assert.Equal([PersistenceName, SharedName], ProjectFiles.In("src")[module].Order(StringComparer.Ordinal));
     }
 
     [Fact]
     public void ARCH_2_Shared_references_no_project()
     {
         Assert.Empty(ProjectFiles.In("src")[SharedName]);
+    }
+
+    [Fact]
+    public void ARCH_2_Persistence_references_only_Shared()
+    {
+        Assert.Equal([SharedName], ProjectFiles.In("src")[PersistenceName]);
     }
 
     [Fact]
@@ -48,7 +63,8 @@ public class ArchitectureTests
             .Select(reference => reference.Name ?? "")
             .Where(name => name.StartsWith("Taxi.", StringComparison.Ordinal));
 
-        Assert.Equal([SharedName], references);
+        Assert.Contains(SharedName, references);
+        Assert.DoesNotContain(references, name => name is not (SharedName or PersistenceName));
     }
 
     [Theory]
@@ -70,7 +86,7 @@ public class ArchitectureTests
 
     [Theory]
     [MemberData(nameof(ModuleProjects))]
-    public void ARCH_5_the_domain_uses_no_web_database_or_cache_library(string module)
+    public void ARCH_5_the_domain_uses_no_web_database_or_cache_library_and_no_Persistence(string module)
     {
         Assert.Empty(TypeRules.DomainUsesTechnology(TypeRules.Load(Assembly.Load(module), module), module));
     }
@@ -111,6 +127,81 @@ public class ArchitectureTests
             ProjectFiles.In("src").Keys
                 .Where(name => name.StartsWith(ModulePrefix, StringComparison.Ordinal))
                 .Order(StringComparer.Ordinal));
+    }
+
+    [Theory]
+    [MemberData(nameof(ModuleProjects))]
+    public void ARCH_8_only_Infrastructure_and_the_entry_type_store_data(string module)
+    {
+        Assert.Empty(TypeRules.StorageOutsideInfrastructure(TypeRules.Load(Assembly.Load(module), module), module));
+    }
+
+    [Theory]
+    [MemberData(nameof(ModuleProjects))]
+    public void ARCH_9_a_module_has_at_most_one_context_and_registers_it(string module)
+    {
+        var contexts = Assembly.Load(module).GetTypes().Where(type => type.IsAssignableTo(typeof(DbContext))).ToList();
+        using var services = Services(module);
+
+        var registered = services.GetServices<ModuleContext>().ToList();
+
+        Assert.True(contexts.Count <= 1, "More than one context: " + string.Join(", ", contexts));
+        Assert.Equal(contexts, registered.Select(context => context.ContextType));
+        Assert.All(registered, context => Assert.Equal(module[ModulePrefix.Length..], context.Module));
+    }
+
+    [Theory]
+    [MemberData(nameof(ModuleProjects))]
+    public void ARCH_9_every_table_is_in_the_schema_of_the_module(string module)
+    {
+        using var services = Services(module);
+        using var scope = services.CreateScope();
+        var schema = module[ModulePrefix.Length..].ToLowerInvariant();
+
+        foreach (var registered in services.GetServices<ModuleContext>())
+        {
+            var context = (DbContext)scope.ServiceProvider.GetRequiredService(registered.ContextType);
+            var model = context.GetService<IDesignTimeModel>().Model;
+
+            Assert.Equal(schema, model.GetDefaultSchema());
+            Assert.Equal([], TablesOutside(model, schema));
+        }
+    }
+
+    [Theory]
+    [MemberData(nameof(SourceProjects))]
+    public void ARCH_10_no_source_project_reads_the_clock(string project)
+    {
+        // The host hands the clock of the computer to everyone else, in one line of Program.cs.
+        string[] expected = project == HostName ? ["Program.<Main>$ calls System.TimeProvider.get_System"] : [];
+
+        Assert.Equal(expected, ClockRules.Readings(Assembly.Load(project).Location));
+    }
+
+    /// <summary>The services of one module, as the host adds them. Nothing connects to the database.</summary>
+    private static ServiceProvider Services(string module)
+    {
+        var configuration = new ConfigurationBuilder()
+            .AddInMemoryCollection([new("ConnectionStrings:Taxi", "Host=nowhere.invalid")])
+            .Build();
+        var services = new ServiceCollection();
+        services.AddLogging();
+        services.AddSingleton<IConfiguration>(configuration);
+        services.AddSingleton(TimeProvider.System);
+        ((IModule)Activator.CreateInstance(Assembly.Load(module).GetType(EntryType(module))!)!)
+            .AddServices(services, configuration);
+        return services.BuildServiceProvider();
+    }
+
+    private static IEnumerable<string> TablesOutside(IModel model, string schema)
+    {
+        var relational = model.GetRelationalModel();
+        return relational.Tables.Select(table => (table.Schema, table.Name))
+            .Concat(relational.Views.Select(view => (view.Schema, view.Name)))
+            .Concat(relational.Functions.Select(function => (function.Schema, function.Name)))
+            .Concat(model.GetSequences().Select(sequence => (sequence.Schema, sequence.Name)))
+            .Where(item => item.Schema != schema)
+            .Select(item => $"{item.Schema}.{item.Name}");
     }
 
     private static string EntryType(string module) => $"{module}.{module[ModulePrefix.Length..]}Module";

@@ -1,0 +1,46 @@
+using Microsoft.AspNetCore.Http.Json;
+using Microsoft.Extensions.Options;
+using Taxi.Host.Requests;
+using Taxi.Shared.Errors;
+
+namespace Taxi.Host.Errors;
+
+/// <summary>The one place that writes a problem document.</summary>
+internal sealed class ProblemWriter(IOptions<JsonOptions> json)
+{
+    public Task WriteAsync(HttpContext context, ErrorCode error) => WriteAsync(context, Describe(context, error));
+
+    public Task WriteAsync(HttpContext context, AppException failure)
+    {
+        var language = context.RequestServices.GetRequiredService<RequestContext>().Language;
+        return WriteAsync(context, Describe(context, failure.Error) with
+        {
+            Errors = failure.Fields?.ToDictionary(
+                field => field.Key,
+                IReadOnlyList<ProblemField> (field) => [.. field.Value.Select(error => new ProblemField(error.Code, error.Message.In(language)))],
+                StringComparer.Ordinal),
+        });
+    }
+
+    /// <summary>The document of a code, for a caller that adds a member before it writes.</summary>
+    public static ProblemDocument Describe(HttpContext context, ErrorCode error)
+    {
+        var language = context.RequestServices.GetRequiredService<RequestContext>().Language;
+        return new()
+        {
+            Type = "urn:taxi:error:" + error.Code,
+            Title = error.Title.In(language),
+            Status = error.Status,
+            Detail = error.Detail.In(language),
+            Code = error.Code,
+            TraceId = TraceIds.Current ?? context.TraceIdentifier,
+        };
+    }
+
+    public Task WriteAsync(HttpContext context, ProblemDocument problem)
+    {
+        context.Response.StatusCode = problem.Status;
+        return context.Response.WriteAsJsonAsync(
+            problem, json.Value.SerializerOptions, ProblemDocument.MediaType, context.RequestAborted);
+    }
+}

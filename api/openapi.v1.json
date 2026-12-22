@@ -1,0 +1,199 @@
+{
+  "openapi": "3.0.4",
+  "info": {
+    "title": "Taxi",
+    "description": "The interface of the rider app and the driver app. The rules are in docs/spec/02-conventions.md.",
+    "version": "v1"
+  },
+  "paths": {
+    "/api/v1/public/app-config": {
+      "get": {
+        "tags": [
+          "public"
+        ],
+        "summary": "The settings, the feature flags and the minimum version for the app that asks. An old app is never refused here.",
+        "operationId": "GetAppConfig",
+        "parameters": [
+          {
+            "name": "Accept-Language",
+            "in": "header",
+            "description": "The language of the texts for people. Another value means ar.",
+            "schema": {
+              "enum": [
+                "ar",
+                "en"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-App",
+            "in": "header",
+            "description": "The app that asks.",
+            "required": true,
+            "schema": {
+              "enum": [
+                "rider",
+                "driver"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-App-Version",
+            "in": "header",
+            "description": "The version of the app, for example 1.2.0.",
+            "required": true,
+            "schema": {
+              "pattern": "^(0|[1-9][0-9]{0,5})\\.(0|[1-9][0-9]{0,5})\\.(0|[1-9][0-9]{0,5})$",
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-App-Platform",
+            "in": "header",
+            "description": "Where the app runs.",
+            "required": true,
+            "schema": {
+              "enum": [
+                "android",
+                "ios",
+                "web"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppConfig"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Every answer that is not a success. The app decides by the code.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "AppConfig": {
+        "required": [
+          "minimumVersion",
+          "updateRequired",
+          "settings",
+          "flags"
+        ],
+        "type": "object",
+        "properties": {
+          "minimumVersion": {
+            "type": "string"
+          },
+          "updateRequired": {
+            "type": "boolean"
+          },
+          "downloadUrl": {
+            "type": "string",
+            "nullable": true
+          },
+          "settings": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "flags": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "boolean"
+            }
+          }
+        }
+      },
+      "ProblemDocument": {
+        "required": [
+          "type",
+          "title",
+          "status",
+          "detail",
+          "code",
+          "traceId"
+        ],
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "status": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "detail": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
+          },
+          "traceId": {
+            "type": "string"
+          },
+          "errors": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "array",
+              "items": {
+                "$ref": "#/components/schemas/ProblemField"
+              }
+            },
+            "nullable": true
+          },
+          "minimumVersion": {
+            "type": "string",
+            "nullable": true
+          },
+          "downloadUrl": {
+            "type": "string",
+            "nullable": true
+          }
+        }
+      },
+      "ProblemField": {
+        "required": [
+          "code",
+          "message"
+        ],
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  },
+  "tags": [
+    {
+      "name": "public"
+    }
+  ]
+}

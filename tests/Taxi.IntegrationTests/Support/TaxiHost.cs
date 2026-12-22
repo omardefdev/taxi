@@ -1,0 +1,30 @@
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+using Taxi.Persistence;
+
+namespace Taxi.IntegrationTests.Support;
+
+/// <summary>
+/// The real host in memory. It runs in the environment <c>Testing</c>, so it does not migrate by
+/// itself and does not know the development database. A test adds what it needs with
+/// <paramref name="configure"/>, and nothing of that is in the source of the server.
+/// </summary>
+public class TaxiHost(string connection, Action<IWebHostBuilder>? configure = null) : WebApplicationFactory<Program>
+{
+    /// <summary>A port that nobody listens on.</summary>
+    public const string NoDatabase = "Host=127.0.0.1;Port=1;Database=none;Username=none;Timeout=2";
+
+    protected override void ConfigureWebHost(IWebHostBuilder builder)
+    {
+        builder.UseEnvironment("Testing");
+        builder.UseSetting("ConnectionStrings:Taxi", connection);
+        builder.ConfigureLogging(logging => logging.ClearProviders());
+        configure?.Invoke(builder);
+    }
+
+    /// <summary>Applies the migrations, as the command <c>migrate</c> does.</summary>
+    public Task MigrateAsync() =>
+        Services.GetRequiredService<DatabaseMigrator>().MigrateAsync(TestContext.Current.CancellationToken);
+}

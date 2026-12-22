@@ -10,6 +10,7 @@
     <Project Path="src/Taxi.Modules.Support/Taxi.Modules.Support.csproj" />
     <Project Path="src/Taxi.Modules.Tracking/Taxi.Modules.Tracking.csproj" />
     <Project Path="src/Taxi.Modules.Trips/Taxi.Modules.Trips.csproj" />
+    <Project Path="src/Taxi.Persistence/Taxi.Persistence.csproj" />
     <Project Path="src/Taxi.Shared/Taxi.Shared.csproj" />
   </Folder>
   <Folder Name="/tests/">

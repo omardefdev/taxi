@@ -79,6 +79,10 @@ dotnet_naming_symbols.private_static_readonly.required_modifiers = static, reado
 dotnet_naming_style.pascal_case.capitalization = pascal_case
 dotnet_diagnostic.IDE1006.severity = warning
 
+[**/Migrations/*.cs]
+# Written by dotnet ef. Nobody edits them, so the style is not checked.
+generated_code = true
+
 [tests/**.cs]
 # The name of a test is a sentence with underscores.
 dotnet_diagnostic.CA1707.severity = none

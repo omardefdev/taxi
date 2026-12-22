@@ -5,6 +5,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="../Taxi.Persistence/Taxi.Persistence.csproj" />
     <ProjectReference Include="../Taxi.Shared/Taxi.Shared.csproj" />
   </ItemGroup>
 

@@ -25,6 +25,8 @@ Outside this folder:
 | `reports/planNN-final-report.md` | Final report of a plan |
 | `tools/spec_check.py` | Mechanical checker of the specification and the licensing file |
 | `tools/ci.py` | The pipeline, the same on a developer's computer and in CI |
+| `api/openapi.v1.json` | The description of the interface of the apps. The Dart client is generated from it |
+| `db/` | The preparation of an empty database, and one script per module with everything that its migrations do |
 
 ## Specification
 

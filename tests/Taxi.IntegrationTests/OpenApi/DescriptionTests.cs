@@ -1,0 +1,113 @@
+using System.Text.Json;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.OpenApi;
+using Microsoft.AspNetCore.Routing;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.OpenApi;
+using Taxi.IntegrationTests.Support;
+using Taxi.Shared.Api;
+using Taxi.Shared.Primitives;
+
+namespace Taxi.IntegrationTests.OpenApi;
+
+/// <summary>The description of the interface, and its copy in the repository.</summary>
+public sealed class DescriptionTests(PostgresServer server)
+{
+    private const string FileName = "api/openapi.v1.json";
+
+    /// <summary>Set by <c>tools/api.py write</c>.</summary>
+    private const string WriteVariable = "TAXI_WRITE_OPENAPI";
+
+    [Fact]
+    public async Task The_file_in_the_repository_is_what_the_server_describes()
+    {
+        await using var host = new TaxiHost(TaxiHost.NoDatabase);
+        var described = await DescribeAsync(host);
+        if (Environment.GetEnvironmentVariable(WriteVariable) == "1")
+        {
+            await File.WriteAllTextAsync(Path.Combine(Repository.Root, FileName), described, TestContext.Current.CancellationToken);
+        }
+
+        Assert.True(
+            Repository.Read(FileName).ReplaceLineEndings("\n") == described,
+            $"{FileName} is not what the server describes. Run: python tools/api.py write. Then read the change.");
+    }
+
+    [Fact]
+    public async Task The_description_holds_the_errors_the_headers_and_the_settings_of_the_app()
+    {
+        await using var host = new TaxiHost(TaxiHost.NoDatabase);
+        var document = JsonDocument.Parse(await DescribeAsync(host)).RootElement;
+
+        var path = Assert.Single(document.GetProperty("paths").EnumerateObject());
+        Assert.Equal("/api/v1/public/app-config", path.Name);
+        var operation = path.Value.GetProperty("get");
+        Assert.Equal("GetAppConfig", operation.GetProperty("operationId").GetString());
+        Assert.Equal(["Accept-Language", "X-App*", "X-App-Version*", "X-App-Platform*"], Headers(operation));
+        Assert.Equal(
+            "#/components/schemas/ProblemDocument",
+            operation.GetProperty("responses").GetProperty("default").GetProperty("content")
+                .GetProperty("application/problem+json").GetProperty("schema").GetProperty("$ref").GetString());
+        Assert.Equal(
+            ["code", "detail", "status", "title", "traceId", "type"],
+            document.GetProperty("components").GetProperty("schemas").GetProperty("ProblemDocument").GetProperty("required")
+                .EnumerateArray().Select(name => name.GetString()).Order(StringComparer.Ordinal));
+        Assert.False(document.TryGetProperty("servers", out _));
+    }
+
+    [Fact]
+    public async Task An_endpoint_of_a_later_plan_gets_its_headers_and_the_primitives_their_form()
+    {
+        await using var host = new TaxiHost(TaxiHost.NoDatabase, builder => ProbeModule.AddTo(builder, endpoints =>
+        {
+            endpoints.MapApi().MapGet("/rider/probe", () => TypedResults.Ok(new Probe(new(1, "SYP"), new(0, 0))));
+            endpoints.MapApi().MapGet("/public/probe", () => TypedResults.Ok());
+        }));
+        var document = JsonDocument.Parse(await DescribeAsync(host)).RootElement;
+        var paths = document.GetProperty("paths");
+        var schemas = document.GetProperty("components").GetProperty("schemas");
+
+        Assert.Equal(
+            ["Accept-Language", "X-App*", "X-App-Version*", "X-App-Platform*"], Headers(paths.GetProperty("/api/v1/rider/probe").GetProperty("get")));
+        Assert.Equal(["Accept-Language"], Headers(paths.GetProperty("/api/v1/public/probe").GetProperty("get")));
+        Assert.Equal("string", schemas.GetProperty("Money").GetProperty("properties").GetProperty("amount").GetProperty("type").GetString());
+        Assert.Equal("number", schemas.GetProperty("GeoPoint").GetProperty("properties").GetProperty("lat").GetProperty("type").GetString());
+    }
+
+    [Theory]
+    [InlineData("Development", 200)]
+    [InlineData("Staging", 404)]
+    [InlineData("Production", 404)]
+    public async Task The_server_shows_the_description_only_in_development(string environment, int status)
+    {
+        var connection = await server.CreateDatabaseAsync();
+        await using var host = new TaxiHost(connection, builder => builder.UseEnvironment(environment));
+        using var client = host.CreateClient();
+
+        var answer = await client.AskAsync("/openapi/v1.json");
+
+        Assert.Equal(status, (int)answer.Status);
+        if (status == StatusCodes.Status200OK)
+        {
+            Assert.Equal(await DescribeAsync(host), answer.Text.ReplaceLineEndings("\n") + "\n");
+        }
+    }
+
+    private static IEnumerable<string> Headers(JsonElement operation) =>
+        from parameter in operation.GetProperty("parameters").EnumerateArray()
+        let required = parameter.TryGetProperty("required", out var value) && value.GetBoolean()
+        where parameter.GetProperty("in").GetString() == "header"
+        select parameter.GetProperty("name").GetString() + (required ? "*" : "");
+
+    private static async Task<string> DescribeAsync(TaxiHost host)
+    {
+        var provider = host.Services.GetRequiredKeyedService<IOpenApiDocumentProvider>("v1");
+        var document = await provider.GetOpenApiDocumentAsync(TestContext.Current.CancellationToken);
+        var text = await document.SerializeAsJsonAsync(OpenApiSpecVersion.OpenApi3_0, TestContext.Current.CancellationToken);
+        return text.ReplaceLineEndings("\n") + "\n";
+    }
+
+    private sealed record Probe(Money Fare, GeoPoint Pickup);
+}

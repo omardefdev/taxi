@@ -89,7 +89,26 @@ Nobody except the owner changes a status to `Approved`. A decision that is repla
 | D-057 | Operational paths | Outside `/api/v1`. The first one is `/health` | They serve the operation and do not change with a version of the interface. See [spec/02-conventions.md](spec/02-conventions.md) | Proposed (PLAN-03) |
 | D-058 | Git host | GitHub: the private repository `omardefdev/taxi` in the owner's account | The owner's other project is on GitHub, and he chose it for this one too | Decided by the owner (2026-12-22) |
 
-## 6. Pending decisions
+## 6. Decisions taken in PLAN-04
+
+| ID | Subject | Decision | Reason | Status |
+| --- | --- | --- | --- | --- |
+| D-059 | Base project for data | `Taxi.Persistence` holds what the `Infrastructure` of every module needs: conventions, migrations, outbox, inbox, dispatcher. ARCH-1, ARCH-2 and ARCH-5 changed for it, and ARCH-8 to ARCH-10 are new | `Taxi.Shared` stays free of EF Core, and no module writes the same database code again | Proposed (PLAN-04) |
+| D-060 | Version of the database | PostgreSQL 18.7 with PostGIS 3.7.0, the image `postgis/postgis:18-3.7` pinned to its digest in `compose.dev.yaml`. The tests read the image from the same file | PostgreSQL 18 gets updates until November 2030, and the image has both in fixed versions. One line decides for computers and CI | Proposed (PLAN-04) |
+| D-061 | Conventions of the database | Names in `snake_case` with EFCore.NamingConventions. Keys are UUID v7 made by the server. The row version is a `bigint` that the server raises, not `xmin`. A save without `await` is refused | The library is maintained and has the Apache 2.0 license. The number is the sequence of the events, and it survives a restore of a backup, which `xmin` does not | Proposed (PLAN-04) |
+| D-062 | Migrations | One set per module with its own history table. `db/<schema>.sql` is written by the tool and compared in the pipeline. `Taxi.Host migrate` applies them, and the web process does so only in `Development`. The role `taxi_app` is no superuser | A reviewer reads SQL and not C#. Two servers that start together do not migrate against each other | Proposed (PLAN-04) |
+| D-063 | Database of the tests | Testcontainers starts one container per run, and every test class gets its own database from a template | MIT license, and the same on a computer and in CI. A service of the CI host would not exist on a computer | Proposed (PLAN-04) |
+| D-064 | Events | The contracts are in `Taxi.Shared`, the tables `outbox_events` and `inbox_events` in the schema of each module that needs them, and one dispatcher in `Taxi.Persistence`. It claims one event with a lock on its row, `FOR UPDATE SKIP LOCKED`, and skips an event whose key has an earlier one. 4 workers per module, a signal after the commit, and a look every second. A handler has 30 seconds. 12 attempts with pauses from 1 second, doubling up to 10 minutes, about 27 minutes together, then the event is parked. A handled event stays 7 days, a row of the inbox 30 days, a parked event until a person decides | An event is stored in the transaction of its change, which only a table of the same module allows. A crash ends the connection, and the database gives the event back at once. This replaces the place of the outbox in the first default of Q-34 | Proposed (PLAN-04) |
+| D-065 | Handlers | A handler that writes is registered with the inbox: its writes and the note are one transaction. One that writes nothing is registered without | The author chooses with one word and writes no code for the second delivery | Proposed (PLAN-04) |
+| D-066 | Errors | A module throws `AppException` with a code. One place in the host writes the problem document. `errors` maps a field to a list of `code` and `message`. The table of codes got `common.feature_disabled`, `common.method_not_allowed`, `common.payload_too_large`, `common.unsupported_media_type` and `common.unexpected_error` | No module can forget a part of the format, and nothing of the inside reaches an answer. No library for the validation: the rules are short, and the texts are in two languages | Proposed (PLAN-04) |
+| D-067 | Request context | Every path under `/api/v1` needs the headers of the app, except the groups `/public` and `/webhooks`. A wrong header is a validation error that names it. The language is the best of `Accept-Language`, and else Arabic | A new endpoint is protected without a line of its own | Proposed (PLAN-04) |
+| D-068 | Primitives and JSON | `Money` and `GeoPoint` refuse a value that the database could not hold. JSON is strict: a number as a text, a time without its zone or an unknown name is refused | A wrong value stops at the border and not in a report | Proposed (PLAN-04) |
+| D-069 | Description of the interface | Microsoft.AspNetCore.OpenApi, OpenAPI 3.0. The file `api/openapi.v1.json` is compared by a test. The server shows the description only in `Development` | It is part of the framework. The generators for Dart support 3.0 best | Proposed (PLAN-04) |
+| D-070 | Logs | The console logger of the framework with a formatter of our own: one JSON object per line. The line of the framework that holds the address with its query string is stopped in the formatter | No library is needed. A setting of the log can overrule a filter, but not the formatter | Proposed (PLAN-04) |
+| D-071 | Settings | A module declares a setting in code: key, type, default, limits, and the app that receives it. The database holds only the values that a person changed, as text with the scope `global` or `platform:<name>`. Changes run one after the other. Every server keeps all values in memory and reads them again every 30 seconds, and at once after its own change | An app cannot receive a value that nobody declared for it. Reading again needs no second channel between the servers and is inside the minute of C-12 | Proposed (PLAN-04) |
+| D-072 | A feature whose flag is off | 403 with `common.feature_disabled`, before anything of the endpoint runs. An endpoint gets the gate with `RequireFeature` | The app can tell it from a path that does not exist, and hide the feature | Proposed (PLAN-04) |
+
+## 7. Pending decisions
 
 One row per plan that needs an answer. The questions are in [spec/11-open-questions.md](spec/11-open-questions.md).
 
@@ -121,7 +140,7 @@ One row per plan that needs an answer. The questions are in [spec/11-open-questi
 | PLAN-39 | Q-44 | Company | Pending |
 | PLAN-40 | Q-21, Q-38 | Team, Authority | Pending |
 | PLAN-41 | Q-63, Q-67 | Team, Authority | Pending |
-| PLAN-42 | Q-17, Q-19, Q-23, Q-68 | Company, Team, Authority | Pending |
+| PLAN-42 | Q-17, Q-19, Q-23, Q-68, Q-72 | Company, Team, Authority | Pending |
 | PLAN-44 | Q-16, Q-70, Q-71 | Company, Team | Pending |
 | PLAN-45 | Q-65, Q-66 | Authority | Pending |
 | PLAN-47 | Q-46 | Company | Pending |

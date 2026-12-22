@@ -1,0 +1,29 @@
+# The database of a developer, and nothing else:  docker compose -f compose.dev.yaml up -d --wait
+# The integration tests read the image from this file and start their own container.
+name: taxi-dev
+
+services:
+  database:
+    # PostgreSQL 18.7 with PostGIS 3.7.0
+    image: postgis/postgis:18-3.7@sha256:5444531ee802df86c55f9c9b36f95b1c56b99768278c48105e9e927fe8359a7a
+    environment:
+      POSTGRES_DB: taxi
+      # LOCAL DEVELOPMENT ONLY: both passwords open nothing but this container.
+      POSTGRES_PASSWORD: local-dev
+      TAXI_DB_APP_PASSWORD: local-dev
+    ports:
+      # Not 5432, which a PostgreSQL of the computer may use. Only this computer can connect.
+      - "127.0.0.1:5442:5432"
+    volumes:
+      - data:/var/lib/postgresql
+      # The image runs it once, when the volume is empty.
+      - ./db/bootstrap.sql:/docker-entrypoint-initdb.d/20-bootstrap.sql:ro
+    healthcheck:
+      # Over TCP: while the image prepares the database, it answers on its socket only.
+      test: ["CMD", "pg_isready", "--host=127.0.0.1", "--username=taxi_app", "--dbname=taxi"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+volumes:
+  data:
