@@ -38,6 +38,6 @@ A first attempt at 18:04 stopped in the preflight: the input files, Python 3 and
 | P-9 Matrix | Done | `2013456` | Generated from the spec headers |
 | P-10 Questions and decisions | Done | `e4e7771` | 64 questions, 40 decisions |
 | P-11 Arabic feature list | Done | `a839d05` | 35 features, 42 decisions for the company |
-| P-12 Checker green | Done | this commit | All 16 checks pass. Each one was seen to fail on a broken copy |
-| P-13 Independent cross-check | Done | this commit | 37 findings: 0 high, 14 medium, 23 low. All corrected |
-| P-14 Final report and merge | Not started | | |
+| P-12 Checker green | Done | `11ad848` | All 16 checks pass. Each one was seen to fail on a broken copy |
+| P-13 Independent cross-check | Done | `db0505f` | 37 findings: 0 high, 14 medium, 23 low. All corrected |
+| P-14 Final report and merge | Done | this commit | [Final report](plan01-final-report.md), then the merge into `main` |
