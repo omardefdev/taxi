@@ -57,7 +57,7 @@ The web version is the rider app itself, built for the web. The rules of the fea
 
 ## 7. Interfaces
 
-- The rider interfaces of the features F-01 to F-31, and RiderHub.
+- The rider interfaces of the features F-01 to F-31 and F-33, and RiderHub.
 - `POST /auth/token/refresh` with the cookie.
 
 ## 8. Permissions

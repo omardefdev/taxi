@@ -466,11 +466,11 @@ Every point that BUILD-PLAN leaves open and that somebody has to decide. Each on
 
 ### Q-31 — Day and place of the cash handover
 
-**Question:** When does the cash day end, who receives the cash, and how often?
+**Question:** When does the cash day end, who receives the cash, how often, and what happens to a shortage?
 
 **Why it matters:** The expected amount and the overdue mark depend on it.
 
-**Proposed default:** The day starts at 00:00. The accountant receives the cash once a day. After 24 hours it is overdue.
+**Proposed default:** The day starts at 00:00. The accountant receives the cash once a day. After 24 hours it is overdue. A shortage stays in the open cash of the driver until it is handed over or corrected.
 
 **Owner:** Company
 
@@ -680,7 +680,7 @@ Every point that BUILD-PLAN leaves open and that somebody has to decide. Each on
 
 **Why it matters:** A balance is money that the company owes to the rider.
 
-**Proposed default:** No upper limit for a top-up, refunds to the method that paid or to the wallet, and no payout in cash.
+**Proposed default:** No upper limit for a top-up, refunds to the method that paid or to the wallet, and no payout in cash. A rider who deletes the account asks for a refund of the balance or gives it up with a confirmation.
 
 **Owner:** Company
 

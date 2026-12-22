@@ -44,7 +44,7 @@
 - **BR-5** (F-27.2) — A preference is free when its price is zero, and paid otherwise.
 - **BR-6** (F-27.2) [proposed] — There are two kinds. "Equipment" limits the candidates to vehicles that have it. "Wish" is only shown to the driver.
 - **BR-7** (F-27.2) [proposed] — The first list is: child seat (مقعد أطفال), equipment; space for large luggage (مكان لأمتعة كبيرة), equipment; help with getting in (مساعدة على الصعود), wish; quiet ride (رحلة هادئة), wish.
-- **BR-8** (F-27.2) — A price has an effective date and an approval reference, like a fare rule (C-08), and appears on the public price page.
+- **BR-8** (F-27.2) [proposed] — A price has an effective date and an approval reference, like a fare rule (C-08), and appears on the public price page.
 - **BR-9** (F-27.2) [proposed] — A preference that trips used is switched off and never deleted.
 
 ## 6. Data

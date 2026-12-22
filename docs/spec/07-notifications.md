@@ -39,7 +39,7 @@ One row per event and recipient. The texts are drafts: staff with `perm.messagin
 | `ntf.complaint_updated_user` | The status or the reply changes | Rider or driver who sent it | Realtime, push | يوجد تحديث على شكواك رقم {trackingNumber}. | There is an update on your complaint {trackingNumber}. |
 | `ntf.complaint_new_staff` | A complaint is created | Staff with `perm.support.complaint.handle` | Realtime | شكوى جديدة رقم {trackingNumber}. | New complaint {trackingNumber}. |
 | `ntf.document_updated_user` | A new version of the terms or the privacy policy is in force | Rider or driver | Realtime, push | حُدّثت {documentName}. افتح التطبيق للاطلاع عليها وقبولها. | {documentName} was updated. Open the app to read and accept it. |
-| `ntf.trip_needs_attention_staff` | A trip waits for a manual assignment, or has a no-show report, a lost signal, a late payment or a large fare difference | Staff with `perm.dispatch.trip.assign` | Realtime | الرحلة {tripNumber} تحتاج إلى متابعة: {reason}. | Trip {tripNumber} needs attention: {reason}. |
+| `ntf.trip_needs_attention_staff` | A trip waits for a manual assignment, or has a no-show report, a lost signal, a late payment, a large fare difference or no usable location points | Staff with `perm.dispatch.trip.assign` | Realtime | الرحلة {tripNumber} تحتاج إلى متابعة: {reason}. | Trip {tripNumber} needs attention: {reason}. |
 | `ntf.sms_failure_staff` | SMS failures pass `cfg.messaging.sms_failure_alert_pct` | Staff with `perm.messaging.delivery.view` | Realtime | نسبة فشل الرسائل النصية مرتفعة: {percent}%. | SMS failures are high: {percent}%. |
 
 ## Release 2

@@ -41,7 +41,7 @@ The home page of the panel shows the figures of the day, the trips that need att
 - **BR-4** [proposed] — The figures are refreshed every minute while the page is open.
 - **BR-5** — The live map gets the locations of all drivers together every `cfg.tracking.admin_broadcast_s`.
 - **BR-6** [proposed] — A driver has one of three colours: available, in a trip, signal lost. The colour has a text beside it.
-- **BR-7** [proposed] — The attention list holds trips that wait for a manual assignment, no-show reports, trips without a location and late payments. The longest wait is first.
+- **BR-7** [proposed] — The attention list holds trips that wait for a manual assignment, no-show reports, trips without a location, late payments and large fare differences. The longest wait is first.
 - **BR-8** [proposed] — The day is the current calendar day in Damascus time.
 - **BR-9** — The page shows only figures and rows that the staff member's permissions allow.
 
@@ -72,6 +72,7 @@ The home page of the panel shows the figures of the day, the trips that need att
 - **F-14/AC-5** — Given an accountant without the permission for the live map, when they open the home page, then the figures are shown and the map is not loaded.
 - **F-14/AC-6** — Given a trip completed at 23:50 Damascus time yesterday, when the page is opened today, then this trip is not in the figures of the day.
 - **F-14/AC-7** — Given the panel in Arabic, when the home page opens, then the layout runs from right to left and the map keeps its normal direction.
+- **F-14/AC-8** — Given 50 active riders of whom 2 registered today, 10 active drivers and 1 suspended driver, when an administrator opens the home page, then the users part shows 50, 2, 10 and 1.
 
 ## 11. Out of scope
 

@@ -36,11 +36,11 @@ Anyone can open the pages without an account. The apps link to the same pages.
 - Unknown tracking number: a general message that does not say whether a similar number exists.
 - Too many lookups from one address: `common.rate_limited` with the time to wait.
 - No price is published yet: the page says that prices will follow.
-- The guide has no English text yet: the Arabic one is shown with a note.
+- The guide lacks the text of one language: it cannot be published, and the last published version stays.
 
 ## 5. Business rules
 
-- **BR-1** (C-07.1) — The page shows for each active service type: flag-fall, price per kilometre, price per minute, minimum fare, zone and start date. It reads the published fare rules (C-08) and is never filled in by hand.
+- **BR-1** (C-07.1) — The page shows for each active service type: flag-fall, price per kilometre, price per minute, minimum fare, rounding, zone and start date. It reads the published fare rules (C-08) and is never filled in by hand.
 - **BR-2** (C-07.1) [proposed] — A published version that is not in force yet is shown as "from" its start date.
 - **BR-3** (C-07.1) — The price page is reachable in the apps too.
 - **BR-4** (C-07.2) — Staff edit the service guide in the panel, in Arabic and English. Every published change is in the audit log.
@@ -72,7 +72,7 @@ Anyone can open the pages without an account. The apps link to the same pages.
 
 ## 10. Acceptance criteria
 
-- **C-07/AC-1** (C-07.1) — Given a published rule in force for one service type, when a visitor opens the price page, then it shows the five price parts and the start date.
+- **C-07/AC-1** (C-07.1) — Given a published rule in force for one service type, when a visitor opens the price page, then it shows flag-fall, price per kilometre, price per minute, minimum fare, rounding and the start date.
 - **C-07/AC-2** (C-07.1) — Given a new version that starts in 5 days, when the page is opened today, then the current prices are shown as valid and the new ones with their start date.
 - **C-07/AC-3** (C-07.1) — Given a rule that was prepared but not published, when the page is opened, then the rule is not on it.
 - **C-07/AC-4** (C-07.2) — Given a member of customer service, when they publish a change of the guide, then the public page and both apps show it within one minute.

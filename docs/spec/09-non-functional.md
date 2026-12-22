@@ -26,7 +26,7 @@ The load profile of N-01 is used for N-02 to N-06.
 
 | ID | Requirement | Target | Source | How it is verified | Proven by |
 | --- | --- | --- | --- | --- | --- |
-| N-08 | A trip works without the realtime channel | Every state change is visible in both apps within 10 seconds by polling | BUILD-PLAN; the time is proposed | A complete trip with the channel switched off | PLAN-08 |
+| N-08 | A trip works without the realtime channel | Every state change is visible in both apps within 10 seconds by polling | BUILD-PLAN; the time is proposed | A complete trip with the channel switched off | PLAN-08, PLAN-29 |
 | N-09 | Tracking continues in the background | On each tested phone model, at least 95 percent of the expected points of a trip arrive with the screen off | BUILD-PLAN names the measurement; the limit is proposed | Field trial with 10 to 20 drivers for two weeks, reported per phone model | PLAN-09, PLAN-44 |
 | N-10 | Offers arrive on the drivers' phones | At least 98 percent of the offers are shown before their deadline ends, in the foreground and the background | BUILD-PLAN names the measurement; the limit is proposed | Field trial, sent offers against shown offers | PLAN-44 |
 | N-11 | The battery lasts for the work | The use of battery per hour online is reported per phone model, and no model needs more than 10 percent per hour | BUILD-PLAN names the measurement; the limit is proposed | Field trial | PLAN-44 |
@@ -37,7 +37,7 @@ The load profile of N-01 is used for N-02 to N-06.
 | --- | --- | --- | --- | --- | --- |
 | N-12 | Addresses of the governorate can be found | 100 real addresses from the company are searched. Every address that is not found is entered in the places table | BUILD-PLAN | The list is run when the maps are built, and every month | PLAN-10, PLAN-11 |
 | N-13 | Travel times are realistic | 50 routes are compared with the real time. The median difference is at most 20 percent | BUILD-PLAN; the limit is proposed | The list is run when the maps are built, and every month. The speeds are calibrated with it | PLAN-10, PLAN-11 |
-| N-14 | The map data stays current | A new build every month, tested in the test environment and then exchanged in production, without an outage | BUILD-PLAN | The record of the monthly build | PLAN-10, PLAN-42 |
+| N-14 | The map data stays current | A new build every month, with tiles up to zoom level 14, tested in the test environment and then exchanged in production, without an outage | BUILD-PLAN | The record of the monthly build | PLAN-10, PLAN-42 |
 | N-15 | The maps are independent and correctly credited | No request to an outside map service at run time. "© OpenStreetMap contributors" is on every map | BUILD-PLAN | The network requests of both apps, the panel and the public pages are listed | PLAN-12 |
 | N-16 | Only the tiles are public | The route service and the search cannot be reached from the internet | BUILD-PLAN | A port and path scan from outside | PLAN-13, PLAN-42 |
 
@@ -50,10 +50,11 @@ The load profile of N-01 is used for N-02 to N-06.
 | N-19 | Backups exist and can be used | One full backup every day and a continuous archive of the write-ahead log, both encrypted and on storage apart from the server. One complete restore every month | BUILD-PLAN | The backup log and the record of the monthly drill | PLAN-42 |
 | N-20 | A restart loses no temporary state | After a restart of Redis, the online drivers are back within 60 seconds. No trip changes its state | BUILD-PLAN; the time is proposed | A restart during a running simulation | PLAN-42 |
 | N-21 | The operation is watched | Seven metrics have a graph and an alert: 95th percentile per path, live connections, received locations per second, share of accepted offers, dispatch time, SMS failures, disk space | BUILD-PLAN | Each alert is triggered once in the test environment | PLAN-42 |
-| N-22 | Planned downtime is announced | Notice at least 72 hours before a planned stop, with a maintenance page | BUILD-PLAN, compliance table | The maintenance procedure is run once as a drill | PLAN-42 |
+| N-22 | Planned downtime is announced | Notice to the authority and to the users at least 72 hours before a planned stop, with a maintenance page | BUILD-PLAN, compliance table | The maintenance procedure is run once as a drill | PLAN-42 |
 | N-23 | Long outages are recorded and reported | Every outage is in the incident log. An outage of more than 6 hours has a report | BUILD-PLAN, compliance table | The incident log and one report as a drill | PLAN-42 |
-| N-24 | The server grows in time | When memory stays above 70 percent or more than 1,000 drivers are online, an alert asks for the larger server | BUILD-PLAN | The alert is triggered in the test environment | PLAN-42 |
+| N-24 | The server grows in time | When memory stays above 70 percent or more than 1,000 drivers are online, an alert asks for the application server of 8 cores and 16 GB. The next step is a separate database server | BUILD-PLAN | The alert is triggered in the test environment | PLAN-42 |
 | N-25 | The stored locations fit on the disk | With 300 online drivers: about 5.2 million points per day, and about 11 GB per year after the compaction | BUILD-PLAN, estimate | Measured after the first compaction and projected for a year | PLAN-21, PLAN-42 |
+| N-41 | The system runs inside Syria | Every server with data of users and every backup is at a provider in Syria | BUILD-PLAN, compliance table | The list of servers and backup storage with their locations is compared with the hosting contract | PLAN-42 |
 
 ## 5. Security
 
@@ -74,12 +75,13 @@ The load profile of N-01 is used for N-02 to N-06.
 | N-33 | Releases are repeatable and can be taken back | Three environments with the same containers. The test environment is deployed by itself, production after a manual approval. The previous image returns within 15 minutes | BUILD-PLAN; the time is proposed | One release and one return as a drill | PLAN-13, PLAN-42 |
 | N-34 | The release does not depend on an outside registry | Images carry the version and are stored in the company's own registry. Database migrations are reviewed as SQL files | BUILD-PLAN | A release with the outside registry blocked | PLAN-13 |
 | N-35 | The acceptance follows the matrix | Each feature has a checklist from its acceptance criteria, and every difference is recorded | BUILD-PLAN | The checklists at the gates | PLAN-45, PLAN-59, PLAN-74 |
+| N-42 | Every app version has a change file | One Arabic file per released version of each app: version, date, changes, and new permissions of the app | BUILD-PLAN, compliance table; the content is proposed | The file of the first released version is checked at the gate | PLAN-45 |
 
 ## 7. Apps and use
 
 | ID | Requirement | Target | Source | How it is verified | Proven by |
 | --- | --- | --- | --- | --- | --- |
-| N-36 | The apps run on the phones of the riders and drivers | Android 8.0 and newer. iOS 15 and newer, if the company wants iOS at the launch (`Q-14`, `Q-15`) | proposed | A complete trip on the oldest and on the newest version | PLAN-07 |
+| N-36 | The apps run on the phones of the riders and drivers | Android 8.0 and newer. iOS 15 and newer, if the company wants iOS at the launch (`Q-14`, `Q-15`) | proposed | A complete trip on the oldest and on the newest version | PLAN-07, PLAN-44 |
 | N-37 | Critical screens are tested | Widget tests for the critical screens and one complete trip on the emulator before every release | BUILD-PLAN | The test report of the release | PLAN-07, PLAN-45 |
 | N-38 | The apps start fast | The main map can be used within 4 seconds on a phone with 3 GB of memory | proposed | Measured on one such phone before every release | PLAN-23, PLAN-44 |
 | N-39 | Both languages are complete | 0 missing keys. The critical screens have been checked in Arabic from right to left | BUILD-PLAN; the check is proposed | The build and a visual check per release | PLAN-07, PLAN-31 |

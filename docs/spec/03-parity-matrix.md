@@ -8,7 +8,7 @@ One row per item, taken from the header of its spec. The matrix is the reference
 
 ## 1. Parity features
 
-35 features: 17 in release 1, 7 in release 2, 11 in release 3, with 299 acceptance criteria.
+35 features: 17 in release 1, 7 in release 2, 11 in release 3, with 303 acceptance criteria.
 
 | ID | Arabic name | English name | Release | Surfaces | Modules | Plans | Spec | Acceptance criteria | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -19,17 +19,17 @@ One row per item, taken from the header of its spec. The matrix is the reference
 | F-05 | طلب رحلة فورية وتعميمه على السائقين | Instant trip request, broadcast to drivers | 1 | R, D | Trips, Dispatch | 16, 18, 24, 28 | [F-05](features/F-05-trip-request.md) | 9 | Proposed |
 | F-06 | قبول الطلب أو رفضه، ومتصل وغير متصل بضغطة | Accept or reject an offer; online and offline with one tap | 1 | D | Dispatch, Tracking | 17, 18, 27, 28 | [F-06](features/F-06-driver-availability.md) | 9 | Proposed |
 | F-07 | التتبع الحي، والاتصال الهاتفي بين الطرفين | Live tracking; phone call between rider and driver | 1 | R, D | Tracking, Trips | 08, 09, 17, 25, 29 | [F-07](features/F-07-live-tracking.md) | 9 | Proposed |
-| F-08 | الخريطة والملاحة، وإدارة الرحلة والإلغاء، والتنبيهات الصوتية | Driver map and navigation, trip control and cancellation, sound alerts | 1 | D | Trips, Catalog, Messaging | 12, 16, 28, 29 | [F-08](features/F-08-driver-trip-control.md) | 11 | Proposed |
+| F-08 | الخريطة والملاحة، وإدارة الرحلة والإلغاء، والتنبيهات الصوتية | Driver map and navigation, trip control and cancellation, sound alerts | 1 | D | Trips, Catalog, Messaging | 12, 16, 28, 29 | [F-08](features/F-08-driver-trip-control.md) | 12 | Proposed |
 | F-09 | الدفع نقداً | Cash payment | 1 | R, D | Payments, Trips | 16, 25, 30 | [F-09](features/F-09-cash-payment.md) | 7 | Proposed |
 | F-10 | سجل الرحلات والفواتير | Trip history and invoices | 1 | R, D | Trips, Payments | 20, 26, 30 | [F-10](features/F-10-trip-history.md) | 8 | Proposed |
 | F-11 | تقييم السائق بمعايير محددة | Driver rating with defined criteria | 1 | R | Trips | 20, 25 | [F-11](features/F-11-driver-rating.md) | 7 | Proposed |
-| F-12 | الإشعارات، وحذف الحساب من التطبيق | Notifications; account deletion from the app | 1 | R | Messaging, Identity | 19, 22, 26 | [F-12](features/F-12-notifications-account-deletion.md) | 9 | Proposed |
+| F-12 | الإشعارات، وحذف الحساب من التطبيق | Notifications; account deletion from the app | 1 | R | Messaging, Identity | 19, 22, 26 | [F-12](features/F-12-notifications-account-deletion.md) | 10 | Proposed |
 | F-13 | نموذج الشكوى داخل التطبيق | Complaint form inside the app | 1 | R, D, A | Support, Messaging | 38 | [F-13](features/F-13-complaints.md) | 9 | Proposed |
-| F-14 | نظرة عامة على المستخدمين والرحلات والنشاط | Overview of users, trips and activity | 1 | A | Admin, Tracking | 31 | [F-14](features/F-14-admin-overview.md) | 7 | Proposed |
+| F-14 | نظرة عامة على المستخدمين والرحلات والنشاط | Overview of users, trips and activity | 1 | A | Admin, Tracking | 31 | [F-14](features/F-14-admin-overview.md) | 8 | Proposed |
 | F-15 | إعداد الخدمات والتسعير والمناطق وأنواع المركبات | Setup of services, pricing, zones and vehicle types | 1 | A | Catalog, Admin | 14, 15 | [F-15](features/F-15-admin-catalog.md) | 12 | Proposed |
 | F-16 | إدارة الزبائن والسائقين، والإسناد اليدوي للحجز | Rider and driver management; manual assignment of a booking | 1 | A | Admin, Identity, Dispatch | 32, 33, 34 | [F-16](features/F-16-admin-people-manual-assignment.md) | 12 | Proposed |
 | F-17 | أدوار الموظفين وصلاحياتهم | Staff roles and permissions | 1 | A | Identity, Admin | 06, 34 | [F-17](features/F-17-staff-roles.md) | 8 | Proposed |
-| F-18 | المحفظة والدفع الإلكتروني والبطاقات المحفوظة | Wallet, electronic payment, saved cards | 2 | R | Payments, Trips | 46, 47, 48, 49, 50, 51 | [F-18](features/F-18-wallet-epayment.md) | 11 | Proposed |
+| F-18 | المحفظة والدفع الإلكتروني والبطاقات المحفوظة | Wallet, electronic payment, saved cards | 2 | R | Payments, Trips | 46, 47, 48, 49, 50, 51 | [F-18](features/F-18-wallet-epayment.md) | 12 | Proposed |
 | F-19 | الإكرامية | Tipping | 2 | R | Payments | 52 | [F-19](features/F-19-tipping.md) | 6 | Proposed |
 | F-20 | الكوبونات والعروض | Coupons and promotions | 2 | R, A | Payments, Catalog | 53 | [F-20](features/F-20-coupons.md) | 9 | Proposed |
 | F-21 | بطاقات الهدايا، وإنشاؤها دفعةً مع تصدير CSV | Gift cards; batch creation with CSV export | 2 | R, A | Payments | 54 | [F-21](features/F-21-gift-cards.md) | 9 | Proposed |
@@ -50,15 +50,15 @@ One row per item, taken from the header of its spec. The matrix is the reference
 
 ## 2. Capabilities of this company
 
-16 capabilities, all in release 1, with 136 acceptance criteria. The parity matrix of BUILD-PLAN does not list them. They come from the Arabic market, the employee-driver model and the licensing rules.
+16 capabilities, all in release 1, with 139 acceptance criteria. The parity matrix of BUILD-PLAN does not list them. They come from the Arabic market, the employee-driver model and the licensing rules.
 
 | ID | Arabic name | English name | Release | Surfaces | Modules | Plans | Spec | Acceptance criteria | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | C-01 | واجهة عربية كاملة من اليمين إلى اليسار، ثم الإنجليزية | Arabic-first right-to-left interface, English second | 1 | R, D, A, P | Messaging, Admin, Catalog, Identity | 07, 19, 31 | [C-01](capabilities/C-01-arabic-first-ui.md) | 7 | Proposed |
 | C-02 | أنماط الإسناد لكل نوع خدمة: تعميم، وآلي متتابع، ويدوي | Dispatch mode per service type | 1 | D, A | Dispatch, Catalog | 18, 32 | [C-02](capabilities/C-02-dispatch-modes.md) | 9 | Proposed |
 | C-03 | حسابات السائقين الموظفين: التصريح وصلاحيته، والمركبة، والإيقاف، وسجل النشاط | Employee-driver accounts, permits and suspension | 1 | A, D | Identity, Admin, Catalog | 33 | [C-03](capabilities/C-03-employee-drivers.md) | 9 | Proposed |
-| C-04 | النقد المحصَّل وتسليم النقد اليومي لكل سائق | Cash collected and the daily cash handover | 1 | D, A | Payments, Admin | 30, 35 | [C-04](capabilities/C-04-cash-handover.md) | 9 | Proposed |
-| C-05 | رمز الرحلة: يُرسل إلى الزبون برسالة نصية ويؤكده السائق | Trip code by SMS, confirmed by the driver | 1 | R, D, A | Trips, Messaging | 20, 29 | [C-05](capabilities/C-05-trip-code.md) | 8 | Proposed |
+| C-04 | النقد المحصَّل وتسليم النقد اليومي لكل سائق | Cash collected and the daily cash handover | 1 | D, A | Payments, Admin | 30, 35 | [C-04](capabilities/C-04-cash-handover.md) | 11 | Proposed |
+| C-05 | رمز الرحلة: يُرسل إلى الزبون برسالة نصية ويؤكده السائق | Trip code by SMS, confirmed by the driver | 1 | R, D, A | Trips, Messaging | 20, 29 | [C-05](capabilities/C-05-trip-code.md) | 9 | Proposed |
 | C-06 | الشروط وسياسة الخصوصية بإصداراتها، وحجب الاستخدام حتى قبولها | Versioned terms and privacy policy with acceptance | 1 | R, D, A | Identity, Admin | 22, 39 | [C-06](capabilities/C-06-consent.md) | 7 | Proposed |
 | C-07 | الصفحات العامة: الأسعار، ودليل الخدمة، ومتابعة الشكوى، وسياسة الخصوصية والشروط | Public pages: prices, service guide, complaint tracking, privacy and terms | 1 | P, A | Admin, Support, Catalog, Identity | 38, 39 | [C-07](capabilities/C-07-public-pages.md) | 12 | Proposed |
 | C-08 | قواعد الأجرة بإصدارات وتاريخ سريان ومرجع موافقة | Fare rules with versions, effective date and approval reference | 1 | A, P | Catalog, Payments, Admin | 15, 39, 53 | [C-08](capabilities/C-08-fare-governance.md) | 11 | Proposed |

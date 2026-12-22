@@ -68,7 +68,7 @@ After a completed trip the rider gives stars, marks criteria and may write a com
 - **F-11/AC-1** — Given a completed trip, when the rider sends 4 stars with "clean vehicle: good", then the rating is stored with the trip and that criterion.
 - **F-11/AC-2** — Given a driver with 4 ratings of 5 stars, when a rider adds one of 3 stars, then the average is 4.6 and the rider app shows it.
 - **F-11/AC-3** — Given a trip that was completed 73 hours ago, when the rider sends a rating, then the answer is `trips.rating_closed`.
-- **F-11/AC-4** — Given a trip in `Cancelled`, when the rider sends a rating, then it is refused.
+- **F-11/AC-4** — Given a trip in `Cancelled`, when the rider sends a rating, then the answer is `trips.invalid_transition`.
 - **F-11/AC-5** — Given a trip that already has a rating, when the rider sends another, then the first one stays and the answer is `trips.already_rated`.
 - **F-11/AC-6** — Given a trip of another rider, when a rider sends a rating for it, then the answer is `common.not_found`.
 - **F-11/AC-7** — Given the app in Arabic, when the rating screen opens, then the four criteria are shown in Arabic.

@@ -39,7 +39,7 @@ The reports of release 1 with their export are in C-13. This feature adds the ch
 ## 5. Business rules
 
 - **BR-1** (F-34.1) — The registration chart shows new rider accounts per step. [proposed] A second line shows riders with their first completed trip.
-- **BR-2** (F-34.1) — The activity chart shows trips per service type, split into completed, cancelled and without a driver.
+- **BR-2** (F-34.1) [proposed] — The activity chart shows trips per service type, split into completed, cancelled and without a driver.
 - **BR-3** (F-34.1) [proposed] — A third chart shows trips by hour of the day, to plan the working hours.
 - **BR-4** (F-34.1) — Days follow Damascus time. A chart and the report of the same period show the same totals.
 - **BR-5** (F-34.1) [proposed] — Each chart has a table with the same numbers, so that nobody depends on colours.

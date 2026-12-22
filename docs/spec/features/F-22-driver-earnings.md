@@ -40,7 +40,7 @@ The drivers are employees. "Earnings" are the driver's share and the tips, and n
 
 - **BR-1** (F-22.1) [proposed] — The driver's share of a trip is the final fare × (100 − `cfg.payments.commission_pct`) / 100. With the default of 100 it is zero.
 - **BR-2** (F-22.1) [proposed] — Earnings of a period = driver's shares + tips + corrections.
-- **BR-3** (F-22.1) [proposed] — Open cash = cash collected in all trips − cash handed over (C-04). It is shown apart from the earnings and never mixed with them.
+- **BR-3** (F-22.1) [proposed] — Open cash = cash collected in all trips − cash handed over, including shortages of earlier days (C-04/BR-6). It is shown apart from the earnings and never mixed with them.
 - **BR-4** (F-22.1) — All figures come from the ledger. The app calculates nothing by itself.
 - **BR-5** (F-22.1) [proposed] — A trip belongs to the day on which it was completed, in Damascus time.
 - **BR-6** (F-22.2) — A payout is a closed settlement (F-23). The history shows its period, lines, balance, and the date and reference of the payment.

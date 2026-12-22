@@ -44,7 +44,7 @@ The terms of use and the privacy policy exist in versions, in Arabic and English
 - **BR-5** — The acceptance is stored with the document type, the version and the time. [proposed] It is never changed or deleted.
 - **BR-6** [proposed] — A published version is never edited. A correction is a new version.
 - **BR-7** [proposed] — The accept button works only after the text was shown. No box is ticked beforehand.
-- **BR-8** — Drivers accept the documents like riders.
+- **BR-8** [proposed] — Drivers accept the documents like riders.
 
 ## 6. Data
 

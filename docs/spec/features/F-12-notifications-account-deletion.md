@@ -45,6 +45,7 @@ The notification service of F-12.1 also serves the driver app and the staff. The
 - The rider refused the notification permission: the app works, and the list still fills.
 - The rider has an open trip: the deletion is refused with `identity.open_trip_exists`.
 - Wrong code at the deletion: nothing changes.
+- A blocked rider has no session: the deletion works with the phone number and a new verification code.
 
 ## 5. Business rules
 
@@ -57,7 +58,7 @@ The notification service of F-12.1 also serves the driver app and the staff. The
 - **BR-7** (F-12.2) — The deletion replaces the name and the phone number with values that identify nobody. Trips and financial records stay.
 - **BR-8** (F-12.2) [proposed] — Saved addresses, devices, push tokens, sessions and the notification list are deleted at once.
 - **BR-9** (F-12.2) [proposed] — The deletion cannot be undone. The same number can register again as a new account without the old history.
-- **BR-10** (F-12.2) [proposed] — A blocked rider can delete the account. A one-way fingerprint of the number keeps the block for a new registration.
+- **BR-10** (F-12.2) [proposed] — A blocked rider can delete the account, without a session and with a verification code. A one-way fingerprint of the number keeps the block for a new registration.
 
 ## 6. Data
 
@@ -68,7 +69,9 @@ The notification service of F-12.1 also serves the driver app and the staff. The
 ## 7. Interfaces
 
 - `GET /rider/notifications` with a cursor, `POST /rider/notifications/read`
+- `GET /driver/notifications` and `POST /driver/notifications/read`, the same for the driver app
 - `POST /rider/account/deletion` with the verification code
+- `POST /auth/account-deletion` with the phone number and the verification code, for a blocked rider
 - RiderHub `NotificationCreated`
 
 ## 8. Permissions
@@ -91,6 +94,7 @@ The notification service of F-12.1 also serves the driver app and the staff. The
 - **F-12/AC-7** (F-12.2) — Given a deleted account with 3 completed trips, when the accountant opens the revenue report, then the 3 trips are still in it, without a name or phone number.
 - **F-12/AC-8** (F-12.2) — Given a trip in `Accepted`, when the rider asks for the deletion, then it is refused with `identity.open_trip_exists`.
 - **F-12/AC-9** (F-12.2) — Given a deleted account, when its owner registers the same number, then the new account has no trips and no saved addresses.
+- **F-12/AC-10** (F-12.2) — Given a blocked rider, when they confirm the deletion with the phone number and the correct code, then the account is anonymised and a new registration of the number is refused with `identity.account_blocked`.
 
 ## 11. Out of scope
 

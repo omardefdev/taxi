@@ -39,7 +39,7 @@
 - The confirmation arrives after the trip was paid in cash: the late amount goes to the wallet, and staff see the case.
 - The confirmation arrives twice: the second one changes nothing.
 - The driver sees `ntf.payment_changed_driver` and does not collect cash for a trip that is paid.
-- The rider deletes the account with a balance: the deletion is refused until the balance is used or refunded.
+- The rider deletes the account with a balance: the app shows the balance and two ways. The rider asks support for a refund and deletes the account afterwards, or confirms that the balance is given up.
 
 ## 5. Business rules
 
@@ -48,12 +48,13 @@
 - **BR-3** (F-18.1) [proposed] — A top-up lies between `cfg.payments.topup_min` and `cfg.payments.topup_max`.
 - **BR-4** (F-18.1) [proposed] — The balance pays for trips and tips. It cannot be paid out in cash by a driver.
 - **BR-5** (F-18.2) — One trip is charged at most once, whatever number of requests or confirmations arrive.
-- **BR-6** (F-18.2) — A confirmation counts only when its signature is valid and its amount equals the amount due.
+- **BR-6** (F-18.2) [proposed] — A confirmation counts only when its signature is valid and its amount equals the amount due.
 - **BR-7** (F-18.2) — A failed electronic payment can always change to cash.
 - **BR-8** (F-18.2) [proposed] — A trip is paid with one method. A split between wallet and cash is not possible.
 - **BR-9** (F-18.2) [proposed] — A refund goes back to the method that paid. If the gateway cannot refund, it goes to the wallet. The rider gets `ntf.refund_issued_rider`.
 - **BR-10** (F-18.3) — The system stores only the token, the brand, the last four digits and the expiry month. The card number never reaches the server.
 - **BR-11** (F-18.3) [proposed] — A rider keeps at most `cfg.payments.saved_cards_max` cards and can delete each of them at any time.
+- **BR-12** (F-18.1) [proposed] — A balance never blocks the account deletion for good. A balance that the rider gives up is a balanced entry from the wallet to the revenue of the company.
 
 ## 6. Data
 
@@ -63,8 +64,8 @@
 
 ## 7. Interfaces
 
-- `GET /rider/wallet`, `GET /rider/wallet/entries`, `POST /rider/wallet/top-ups`
-- `POST /trips/{id}/payments`, `PATCH /trips/{id}/payment-method`
+- `GET /rider/wallet`, `GET /rider/wallet/entries`, `POST /rider/wallet/top-ups` with an `Idempotency-Key`
+- `POST /trips/{id}/payments` with an `Idempotency-Key`, `PATCH /trips/{id}/payment-method`
 - `GET /rider/cards`, `POST /rider/cards`, `DELETE /rider/cards/{id}`
 - `POST /webhooks/payments/{gateway}`
 - RiderHub `PaymentStatusChanged`
@@ -93,6 +94,7 @@ The amounts are test values in currency units.
 - **F-18/AC-9** (F-18.3) — Given a card that was saved in an earlier payment, when the rider pays a trip with it, then the card number is not asked again.
 - **F-18/AC-10** (F-18.3) — Given a rider with 5 saved cards, when they save another one, then it is refused with a message about the limit.
 - **F-18/AC-11** (F-18.3) — Given a full copy of the database and the logs, when they are searched for a test card number, then it is not found.
+- **F-18/AC-12** (F-18.1) — Given a balance of 20, when the rider deletes the account and confirms that the balance is given up, then the account is anonymised and the wallet is at 0.
 
 ## 11. Out of scope
 

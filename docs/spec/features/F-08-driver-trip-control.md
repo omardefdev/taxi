@@ -50,7 +50,7 @@
 - **BR-6** (F-08.2) — The driver may cancel in `Accepted` and `Arrived` only, with one of the listed reasons.
 - **BR-7** (F-08.2) — A cancellation by the driver returns the trip to `Searching`. [proposed] It costs the rider nothing: `cfg.trip.cancel_fee` is 0.
 - **BR-8** (F-08.2) [proposed] — The app offers a button that calls `cfg.app.support_phone` during a trip.
-- **BR-9** (F-08.3) — An offer plays a repeating sound until the driver answers or the offer ends.
+- **BR-9** (F-08.3) — An offer plays a sound. [proposed] It repeats until the driver answers or the offer ends.
 - **BR-10** (F-08.3) [proposed] — A cancellation and a returned connection play one short sound each. The two sounds differ from the sound of an offer.
 - **BR-11** (F-08.3) [proposed] — The offer sound uses the alarm volume of the phone, so silent mode does not hide it. If the phone forbids this, the app warns the driver when they go online.
 
@@ -85,7 +85,8 @@
 - **F-08/AC-8** (F-08.2) — Given a driver who is not assigned to the trip, when they send the end of the trip, then the answer is `common.not_found`.
 - **F-08/AC-9** (F-08.3) — Given an online driver with the phone locked, when an offer arrives, then the offer sound repeats until 15 seconds have passed or the driver answers.
 - **F-08/AC-10** (F-08.3) — Given a trip in `Accepted` with the app in the background, when the rider cancels, then a sound plays and a notification shows the cancellation.
-- **F-08/AC-11** (F-08.3) — Given a phone that is in silent mode, when an offer arrives, then the sound is heard, or the app showed a warning when the driver went online.
+- **F-08/AC-11** (F-08.3) — Given a phone in silent mode that allows the alarm volume, when an offer arrives, then the sound is heard.
+- **F-08/AC-12** (F-08.3) — Given a phone in silent mode that forbids the alarm volume, when the driver goes online, then the app warns that offers will be silent.
 
 ## 11. Out of scope
 

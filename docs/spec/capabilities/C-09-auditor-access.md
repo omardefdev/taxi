@@ -31,7 +31,7 @@
 
 ## 4. Alternate and failure flows
 
-- The auditor sends a request that changes something: it is refused and written to the security log.
+- The auditor sends a request that changes something: it is refused and written to the audit log.
 - The access is no longer needed: the administrator disables the account, and all its sessions end.
 - The database login tries to read another schema: the database refuses it.
 - A long query from the reporting login: it is stopped after a time limit, so that the service does not slow down.
@@ -44,7 +44,7 @@
 - **BR-4** (C-09.2) — The reporting schema contains views and no tables, and its login has read rights only.
 - **BR-5** (C-09.2) [proposed] — The views cover subscribers, drivers, vehicles, trips with their events, payments, cash handovers, complaints and tracks. Codes, tokens and passwords are in none of them.
 - **BR-6** (C-09.2) [proposed] — The access is limited to named network addresses, and every sign-in is recorded.
-- **BR-7** (C-09.3) — The reports are: number of subscribers, trips by period and state, revenue of the app service, complaints with their processing time, and outages.
+- **BR-7** (C-09.3) [proposed] — The reports are: number of subscribers, trips by period and state, revenue of the app service, and complaints with their processing time. Outages are not in the panel: they come from the incident log of the operations team (N-23).
 - **BR-8** (C-09.3) [proposed] — Costs do not arise in this system. The company adds them to the exported revenue report from its bookkeeping.
 - **BR-9** (C-09.3) — Reports can be printed and exported to CSV. The final format follows the authority's answer.
 

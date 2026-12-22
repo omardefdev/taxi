@@ -35,8 +35,8 @@ Staff see how many trips there were and what they brought, by period, driver and
 
 ## 5. Business rules
 
-- **BR-1** — The report of trips shows: requested, completed, cancelled by actor, without a driver, distance and duration.
-- **BR-2** — The report of revenue shows: completed trips, sum of final fares, collected cash, uncollected amounts, and average fare.
+- **BR-1** [proposed] — The report of trips shows: requested, completed, cancelled by actor, without a driver, distance and duration.
+- **BR-2** [proposed] — The report of revenue shows: completed trips, sum of final fares, collected cash, uncollected amounts, and average fare.
 - **BR-3** [proposed] — A trip belongs to the day of its request in the report of trips, and to the day of its completion in the report of revenue. Days follow Damascus time.
 - **BR-4** — Both reports can be grouped and filtered by period, driver and service type.
 - **BR-5** [proposed] — The totals equal the sum of the payments and the trip pages behind them, to the last unit.
@@ -79,4 +79,4 @@ The amounts are test values in currency units.
 
 ## 12. Open questions
 
-- None. The fields come from BUILD-PLAN, and the rules about days are proposed defaults.
+- None. BUILD-PLAN names the two reports, their three groupings and the CSV export. The columns and the rules about days are proposed defaults.

@@ -13,7 +13,7 @@ The twenty requirements come from the compliance table of BUILD-PLAN, in its ord
 
 **Requirement (English):** The application servers are in Syria, at a licensed hosting provider or a capable public body.
 
-**Met by:** N-15, N-16, N-33, N-34
+**Met by:** N-41, N-15, N-16, N-34
 
 **Plans:** PLAN-10, PLAN-12, PLAN-13, PLAN-42
 
@@ -29,9 +29,9 @@ The twenty requirements come from the compliance table of BUILD-PLAN, in its ord
 
 **Requirement (English):** Every update of the approved app version needs an approval in advance.
 
-**Met by:** C-12
+**Met by:** C-12, N-42
 
-**Plans:** PLAN-04, PLAN-07
+**Plans:** PLAN-04, PLAN-07, PLAN-45
 
 **Evidence expected:** A change that was made by a setting without an app version, and a change file for one app version.
 
@@ -269,9 +269,9 @@ The twenty requirements come from the compliance table of BUILD-PLAN, in its ord
 
 **Requirement (English):** The authority is notified 72 hours before a planned stop, and outages of more than six hours are reported.
 
-**Met by:** N-21, N-22, N-23, C-09
+**Met by:** N-21, N-22, N-23
 
-**Plans:** PLAN-40, PLAN-42
+**Plans:** PLAN-42
 
 **Evidence expected:** The maintenance procedure, the incident log and one report from a drill.
 

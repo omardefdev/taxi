@@ -36,13 +36,13 @@ The system writes down who changed what in the panel, when, and what the value w
 ## 5. Business rules
 
 - **BR-1** — Every action in the panel that changes data creates an entry with staff member, action, record, value before, value after and time.
-- **BR-2** — The entry and the change are written in one transaction.
-- **BR-3** — No interface, page or role can edit or delete an entry. The database user of the application has no right to do so.
-- **BR-4** [proposed] — These readings are recorded too: opening a trip code, a full phone number, a chat, and every export.
+- **BR-2** [proposed] — The entry and the change are written in one transaction.
+- **BR-3** [proposed] — No interface, page or role can edit or delete an entry. The database user of the application has no right to do so.
+- **BR-4** [proposed] — These readings are recorded too: opening a trip code, a full phone number, a chat (from release 3), and every export.
 - **BR-5** [proposed] — Sign-ins, failed sign-ins, sign-outs and refused accesses of staff are recorded with the network address.
 - **BR-6** [proposed] — Passwords, keys, tokens and codes never appear in an entry.
 - **BR-7** [proposed] — Phone numbers in entries are masked for a reader without `perm.identity.contact.view`.
-- **BR-8** — Entries are kept like financial records and are never removed by a job.
+- **BR-8** [proposed] — Entries are kept like financial records and are never removed by a job.
 
 ## 6. Data
 

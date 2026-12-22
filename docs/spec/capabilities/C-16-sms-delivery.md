@@ -45,6 +45,7 @@ The verification code and the trip code depend on SMS. The system sends them thr
 - **BR-6** [proposed] — The test provider cannot be the primary provider in production.
 - **BR-7** [proposed] — A text of a code fits into one Arabic SMS of 70 characters where possible, and never needs more than two.
 - **BR-8** — Keys of the providers are kept outside the source code and are never shown again.
+- **BR-9** [proposed] — The share of failures is failed ÷ all finished messages of the last 60 minutes. It counts from 20 messages on, and one alert is sent per hour.
 
 ## 6. Data
 
@@ -69,7 +70,7 @@ The verification code and the trip code depend on SMS. The system sends them thr
 - **C-16/AC-1** — Given a working primary provider, when a verification code is requested, then the provider gets one message and the page shows it as delivered after the report.
 - **C-16/AC-2** — Given a primary provider that refuses every message and a fallback, when a code is requested, then the fallback sends it, and the user notices nothing.
 - **C-16/AC-3** — Given no delivery report for 60 seconds, when the time ends, then the same code is sent once through the fallback provider.
-- **C-16/AC-4** — Given 100 messages in one hour of which 11 fail, when the eleventh failure is recorded, then `ntf.sms_failure_staff` is sent.
+- **C-16/AC-4** — Given 100 messages in the last hour of which only the last 10 failed, when the next one fails, then the share passes 10 percent and `ntf.sms_failure_staff` is sent once.
 - **C-16/AC-5** — Given the delivery page, when a member of customer service opens it, then numbers are masked and no code is visible.
 - **C-16/AC-6** — Given a delivery report with a wrong signature, when it arrives, then it is refused and no state changes.
 - **C-16/AC-7** — Given a rider with an account in English, when a trip code is sent, then the SMS is in English.

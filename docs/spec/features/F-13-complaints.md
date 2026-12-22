@@ -47,7 +47,7 @@ A rider or a driver sends a complaint from the app at any time of day and gets a
 - **BR-6** [proposed] — The tracking number has 10 characters that cannot be guessed from another number.
 - **BR-7** [proposed] — The text has at most `cfg.support.complaint_text_max` characters. Pictures cannot be attached, because the apps may not use the camera.
 - **BR-8** — Staff can filter the queue by status, type and period, and can print a report of complaints.
-- **BR-9** — A complaint is never deleted. Every change is in the audit log.
+- **BR-9** [proposed] — A complaint is never deleted. Every change is in the audit log.
 - **BR-10** [proposed] — A driver never sees a complaint about them in the app. Staff speak to the driver.
 
 ## 6. Data

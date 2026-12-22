@@ -45,7 +45,7 @@
 - **BR-6** (F-21.1) — Using a card is a balanced entry from the gift-card account to the wallet.
 - **BR-7** (F-21.2) [proposed] — A batch has a name and at most `cfg.payments.gift_batch_max` cards of one value.
 - **BR-8** (F-21.2) [proposed] — The full codes can be exported once, directly after the creation. Later exports show the last four characters and the state.
-- **BR-9** (F-21.2) — The creation, the export and the cancellation are written to the audit log, without the codes.
+- **BR-9** (F-21.2) [proposed] — The creation, the export and the cancellation are written to the audit log, without the codes.
 
 ## 6. Data
 

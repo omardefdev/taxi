@@ -47,7 +47,7 @@ The drivers are employees of the company. Staff create their accounts, record th
 - **BR-7** — A suspended driver cannot sign in, go online or accept an offer. [proposed] A suspension needs a reason and sends `ntf.driver_suspended_driver`.
 - **BR-8** [proposed] — When a driver leaves the company, staff close the account. The phone number becomes free, and the trips and cash records stay.
 - **BR-9** [proposed] — An account with cash that was not handed over cannot be closed.
-- **BR-10** — The activity log shows, by time: sign-ins, online and offline, offers with their results, trips, cancellations, handovers, and changes that staff made.
+- **BR-10** [proposed] — The activity log shows, by time: sign-ins, online and offline, offers with their results, trips, cancellations, handovers, and changes that staff made.
 
 ## 6. Data
 

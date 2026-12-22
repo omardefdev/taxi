@@ -38,7 +38,7 @@
 
 ## 5. Business rules
 
-- **BR-1** (C-10.1) — Trips, trip events, payments, handovers, complaints and audit entries are never physically deleted.
+- **BR-1** (C-10.1) — Trips, trip events, payments and handovers are never physically deleted. [proposed] The same holds for complaints and audit entries.
 - **BR-2** (C-10.1) — Location data is kept for at least one year: as raw points first, as compacted tracks after that.
 - **BR-3** (C-10.1) — Raw points are removed only after their track was written and compared.
 - **BR-4** (C-10.1) [proposed] — A compacted track keeps the time and place of every point that the fare used. The route on the trip page looks the same.

@@ -47,7 +47,7 @@
 - **BR-7** (C-11.2) — Every connection uses TLS. Secrets are kept outside the repository.
 - **BR-8** (C-11.3) — A mock location is refused while `cfg.security.mock_location_block` is on. A point also fails when its accuracy is worse than `cfg.tracking.max_accuracy_m` or it needs a speed above `cfg.tracking.max_speed_kmh`.
 - **BR-9** (C-11.3) [proposed] — After 3 mock locations in 10 minutes, the driver is taken offline and staff see the reason. An open trip continues.
-- **BR-10** (C-11.3) — Phone, code and password fields have no automatic completion and no keyboard memory. Passwords and codes are hidden while they are typed. [proposed] A button shows the verification code on request.
+- **BR-10** (C-11.3) — Phone, code and password fields have no automatic completion and no keyboard memory. Passwords and codes are hidden while they are typed, and no button shows them.
 - **BR-11** (C-11.3) — The apps ask only for location, phone and storage. They never ask for contacts, camera or microphone. The notification permission depends on `Q-20`.
 
 ## 6. Data

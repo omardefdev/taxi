@@ -14,6 +14,7 @@ These rules hold for every interface of the system. What BUILD-PLAN decides is m
 | `/rider` | The signed-in rider | `GET /rider/saved-addresses` |
 | `/driver` | The signed-in driver | `GET /driver/offers/current` |
 | `/trips` | A party of the trip | `GET /trips/{id}` |
+| `/complaints` | The signed-in rider or driver who sent the complaint | `POST /complaints` |
 | `/catalog`, `/maps` | Signed-in apps | `GET /catalog/service-types` |
 | `/public` | Anyone, without a session | `GET /public/prices` |
 | `/webhooks` | External providers | `POST /webhooks/payments/{gateway}` |
@@ -86,11 +87,24 @@ These rules hold for every interface of the system. What BUILD-PLAN decides is m
 | 403 | `identity.consent_required` | The current terms are not accepted |
 | 403 | `common.app_update_required` | The app is below the minimum version |
 | 403 | `identity.account_blocked` | The account is blocked or suspended |
+| 403 | `common.permission_denied` | The caller may see the record, but the role or the party may not do this |
 | 404 | `common.not_found` | Nothing here, or not for this caller |
 | 409 | `trips.invalid_transition` | The state of the trip does not allow the action |
+| 409 | `trips.active_trip_exists` | The rider has an open trip already |
+| 409 | `trips.already_rated` | The trip has a rating from this party |
+| 409 | `trips.rating_closed` | The time for a rating has ended |
+| 409 | `trips.not_at_pickup` | The driver is too far from the pickup point |
 | 409 | `dispatch.offer_no_longer_open` | Another driver won, or the offer ended |
+| 409 | `dispatch.driver_not_available` | The chosen driver is offline or has a trip |
+| 409 | `catalog.estimate_expired` | The estimate is too old for a request |
+| 409 | `catalog.service_type_unavailable` | The service type is switched off or has no price here |
+| 409 | `catalog.preference_unavailable` | The ride preference is switched off or not offered here |
+| 409 | `identity.open_trip_exists` | The account has an open trip and cannot be deleted |
+| 409 | `payments.tip_closed` | The time for a tip has ended |
 | 409 | `common.version_conflict` | The record changed since it was read |
 | 422 | `common.idempotency_key_reused` | The same key came with another body |
+| 422 | `catalog.outside_service_area` | The pickup point is outside the service area |
+| 422 | `catalog.route_not_found` | No road connects the points |
 | 429 | `common.rate_limited` | Too many requests |
 | 503 | `common.temporarily_unavailable` | A dependency is down. The app may retry |
 
@@ -105,11 +119,11 @@ These rules hold for every interface of the system. What BUILD-PLAN decides is m
 - `[proposed]` These requests need an `Idempotency-Key` header with a UUID: a trip request, an offer acceptance, a payment or cash confirmation, and from release 2 a top-up, a tip and a gift-card redemption.
 - `[proposed]` The server keeps the first answer for `cfg.security.idempotency_ttl_h` and returns it again for the same key and the same body.
 - `[proposed]` The app creates the key when the user presses the button and keeps it for every retry of that press.
-- `[decided]` A location batch needs no key: the server ignores a point that it already has for the same driver and time.
+- `[proposed]` A location batch needs no key: the server ignores a point that it already has for the same driver and time.
 
 ## 8. Concurrency
 
-- `[decided]` A trip transition is a conditional update on the state and the row version. The loser of a race gets `trips.invalid_transition` and reads the trip again.
+- `[decided]` A trip transition is a conditional update on the state and the row version. `[proposed]` The loser of a race gets `trips.invalid_transition` and reads the trip again. In the race for an offer the loser gets `dispatch.offer_no_longer_open`.
 - `[decided]` Offer acceptance is atomic: a lock in Redis, then the conditional update in PostgreSQL.
 - `[proposed]` An edit form in the panel carries the row version. A stale save returns `common.version_conflict`, and the page shows the newer values.
 
@@ -142,7 +156,7 @@ The checker reads these three forms. Areas, modules, resources, names and events
 
 - `[proposed]` The module in a permission is one of the nine modules in lower case.
 - `[proposed]` The last word of a setting name is its unit when it has one: `_s`, `_min`, `_h`, `_days`, `_m`, `_km`, `_pct`.
-- `[proposed]` A notification event ends with its recipient: `_rider`, `_driver`, `_user` (either app), `_staff`.
+- `[proposed]` A notification event ends with its recipient: `_rider`, `_driver`, `_user` (either app), `_staff`. The one exception is `ntf.otp_code`, which goes to a phone number that may have no account yet.
 
 ## 13. Logs and personal data
 

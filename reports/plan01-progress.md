@@ -33,11 +33,11 @@ A first attempt at 18:04 stopped in the preflight: the input files, Python 3 and
 | P-4 Cross-cutting specs | Done | `38cb727` | 60 permissions, 129 settings, 43 notifications |
 | P-5 Feature specs | Done | `1c7744e` | 35 specs |
 | P-6 Capability specs | Done | `4c0619d` | 16 specs |
-| P-7 Non-functional and compliance | Done | `a19448f` | 40 N-items, 20 requirements |
+| P-7 Non-functional and compliance | Done | `a19448f` | 40 N-items, 20 requirements. P-13 added N-41 and N-42 |
 | P-8 Screens | Done | `d2347ca` | 102 screens |
 | P-9 Matrix | Done | `2013456` | Generated from the spec headers |
 | P-10 Questions and decisions | Done | `e4e7771` | 64 questions, 40 decisions |
 | P-11 Arabic feature list | Done | `a839d05` | 35 features, 42 decisions for the company |
 | P-12 Checker green | Done | this commit | All 16 checks pass. Each one was seen to fail on a broken copy |
-| P-13 Independent cross-check | Not started | | |
+| P-13 Independent cross-check | Done | this commit | 37 findings: 0 high, 14 medium, 23 low. All corrected |
 | P-14 Final report and merge | Not started | | |

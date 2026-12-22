@@ -39,11 +39,11 @@
 
 ## 5. Business rules
 
-- **BR-1** (F-15.1) — A service type needs an Arabic name, an English name, a capacity from 1 to 60 and an order.
+- **BR-1** (F-15.1) — A service type needs an Arabic name, an English name, a capacity and an order. [proposed] The capacity lies between 1 and 60.
 - **BR-2** (F-15.1) — Each service type has its own dispatch mode, `cfg.dispatch.mode` (C-02).
 - **BR-3** (F-15.2) — A fare rule has the fields of `FareRule`. A published version is never edited. A change is a new version.
 - **BR-4** (F-15.2) [proposed] — No price is negative, and the rounding unit is above zero.
-- **BR-5** (F-15.2) [proposed] — The page calculates a sample trip with the new version beside the current one before it is published.
+- **BR-5** (F-15.2) [proposed] — The page calculates three sample trips with the new version beside the current one before it is published.
 - **BR-6** (F-15.3) — A zone is a polygon with a name, drawn on the map.
 - **BR-7** (F-15.3) [proposed] — Zones with different fare rules of one service type may not overlap. The panel names the zone that is in the way.
 - **BR-8** (F-15.3) [proposed] — The active zones together are the service area while `cfg.maps.service_area_required` is on.
@@ -77,7 +77,7 @@
 - **F-15/AC-3** (F-15.1) — Given a type that past trips use, when a supervisor deletes it, then the deletion is refused and the panel offers to switch it off.
 - **F-15/AC-4** (F-15.2) — Given a published version, when an accountant opens it, then it cannot be edited and the page offers a new version.
 - **F-15/AC-5** (F-15.2) — Given a new version with an effective date of tomorrow, when it is published, then estimates of today still use the old version.
-- **F-15/AC-6** (F-15.2) — Given an accountant without the permission to publish, when they press publish by a direct request, then the request is refused and the audit log has no change.
+- **F-15/AC-6** (F-15.2) — Given an accountant without the permission to publish, when they press publish by a direct request, then the request is refused and the version stays a draft.
 - **F-15/AC-7** (F-15.3) — Given a map in the panel, when a supervisor draws a polygon with 6 points and saves it with a name, then a point inside it belongs to that zone.
 - **F-15/AC-8** (F-15.3) — Given a polygon whose lines cross, when it is saved, then it is refused with a message on the map.
 - **F-15/AC-9** (F-15.3) — Given two zones with different rules for one type, when they overlap, then the save is refused and names the other zone.

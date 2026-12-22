@@ -36,7 +36,7 @@
 - The rider cancels before the activation: the booking goes to `Cancelled`.
 - The search finds nobody: T-04. The rider gets `ntf.trip_no_driver_rider`, and staff get `ntf.booking_attention_staff`.
 - The rider was blocked after the booking: T-02 does not happen. The administration cancels the booking.
-- The server was down at the activation time: the job activates the booking as soon as the server runs again, if the booked time has not passed by more than the search time.
+- The server was down at the activation time: the job activates the booking as soon as the server runs again, if the booked time has not passed by more than the search time. A later booking is activated and ends at once with T-04, without a search. Its rider gets `ntf.trip_no_driver_rider`, and staff get `ntf.booking_attention_staff`.
 
 ## 5. Business rules
 
@@ -44,7 +44,7 @@
 - **BR-2** (F-25.1) [proposed] — A rider has at most `cfg.booking.max_open` open bookings. Two bookings of one rider lie at least 30 minutes apart.
 - **BR-3** (F-25.1) — A scheduled job performs T-02 at `cfg.booking.activation_lead_min` before the booked time.
 - **BR-4** (F-25.1) [proposed] — The estimate uses the fare rule that will be in force at the booked time. T-02 calculates it again. The rider is told if it changed.
-- **BR-5** (F-25.1) — A booking does not promise a driver. The app says this before the confirmation.
+- **BR-5** (F-25.1) [proposed] — A booking does not promise a driver. The app says this before the confirmation.
 - **BR-6** (F-25.1) [proposed] — An open booking does not stop an instant request, and an instant trip does not stop the activation.
 - **BR-7** (F-25.2) [proposed] — The rider or the administration can cancel a booking before its activation, without a fee.
 - **BR-8** (F-25.2) [proposed] — A booking is not edited. The rider cancels it and books again.

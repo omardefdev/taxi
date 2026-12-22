@@ -6,7 +6,7 @@ Every configurable value of the system. The server holds them, the panel changes
 
 - "Source" says where the default comes from: `BUILD-PLAN`, or `proposed` when PLAN-01 chose it.
 - "Changed by" is `Admin` for `perm.admin.setting.manage`, `Dispatch` for `perm.dispatch.parameter.manage`, `Catalog` for `perm.catalog.service_type.manage` and `Finance` for `perm.payments.commission.manage`.
-- `[proposed]` Every change is validated against a minimum and a maximum, written to the audit log, and applied within one minute without a restart.
+- `[proposed]` Every change is validated against a minimum and a maximum, written to the audit log, and applied within one minute without a restart. This file holds the defaults only. The detailed plan that builds a setting chooses its limits and adds them here.
 - `[proposed]` A change never alters a trip that is already open: the trip keeps the values it started with.
 - Scope is `global` unless the row says otherwise.
 - An amount is in units of `cfg.fare.currency`.

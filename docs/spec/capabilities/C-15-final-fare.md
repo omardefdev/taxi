@@ -34,7 +34,7 @@ At the end of the trip the system measures the real route on the roads and the r
 - The confidence is below `cfg.fare.match_confidence_min_pct`: the distance is the sum of the distances between the cleaned points.
 - The route service is down: the same fallback is used at once, so that the rider does not wait.
 - The trace has a gap: the gap is filled with the road distance between its two ends.
-- No usable points at all: the planned distance of the estimate is used, and staff are alerted.
+- No usable points at all: the planned distance of the estimate is used, and staff get `ntf.trip_needs_attention_staff`.
 - The driver ends the trip without a connection: the time of the press counts as the end. The fare appears when the connection returns.
 - The final fare differs from the estimate by more than `cfg.fare.difference_alert_pct`: staff get `ntf.trip_needs_attention_staff`. The rider still sees the final fare.
 
@@ -74,7 +74,7 @@ At the end of the trip the system measures the real route on the roads and the r
 The amounts are test values in currency units. The test rule has flag-fall 100, 20 per kilometre, 5 per minute, minimum 150 and rounding unit 10.
 
 - **C-15/AC-1** — Given an estimate of 380 and an actual trip of 12 km and 20 minutes, when the driver ends it, then the final fare is 440.
-- **C-15/AC-2** — Given a trace with a confidence of 40 percent, when the fare is calculated, then the distance is the sum between the cleaned points and the method is stored as such.
+- **C-15/AC-2** — Given a trace with a confidence of 40 percent, a matched distance of 9 km and 8 km between the cleaned points, when the fare is calculated, then it uses 8 km and the trip stores the method "cleaned points".
 - **C-15/AC-3** — Given the route service is stopped, when the driver ends the trip, then a final fare is shown within 5 seconds.
 - **C-15/AC-4** — Given a new rule version that came into force during the trip, when the trip ends, then the fare uses the version of the request.
 - **C-15/AC-5** — Given an estimate of 380 and a final fare of 500, when the trip ends, then the rider sees both amounts and staff are alerted.

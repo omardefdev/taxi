@@ -47,7 +47,7 @@
 - **BR-5** (C-08.1) [proposed] — At one time, one version per service type and zone is in force. A new version ends the older one at its start.
 - **BR-6** (C-08.1) [proposed] — The person who prepares a version and the person who publishes it can be the same only if they hold both permissions. The audit log names both steps.
 - **BR-7** (C-08.1) — A trip keeps the version that T-01 fixed, for the estimate and for the final fare.
-- **BR-8** (C-08.2) — Every published version is on the price page, and nothing else is.
+- **BR-8** (C-08.2) — The price page shows the versions that are in force and the published ones that start later, and nothing else.
 - **BR-9** (C-08.3) — A coupon or a promotion needs an approval reference before it is active (F-20).
 
 ## 6. Data
@@ -70,6 +70,8 @@
 - `cfg.fare.currency`, `cfg.fare.rounding_unit`
 
 ## 10. Acceptance criteria
+
+C-08.3 arrives with the coupons in release 2. Its criteria, the last three, are checked at PLAN-59 and not at PLAN-45.
 
 - **C-08/AC-1** (C-08.1) — Given a draft with an approval reference and a start date of tomorrow, when the administrator publishes it, then it is published and today's estimates still use the old version.
 - **C-08/AC-2** (C-08.1) — Given a draft without an approval reference, when it is published, then it is refused and the field is marked.

@@ -34,7 +34,7 @@ The administrator creates staff accounts, gives them roles, and decides what eac
 - The second device is lost: the administrator resets the second step, and the staff member sets it up again.
 - No action for `cfg.auth.staff_idle_min`: the session ends.
 - The setup link was used or is older than 72 hours: it does not open, and the administrator creates a new one. The system sends no e-mail, because BUILD-PLAN has no mail service.
-- A page without the permission: the panel shows "access denied" and writes the attempt to the security log.
+- A page without the permission: the panel shows "access denied" and writes the attempt to the audit log.
 
 ## 5. Business rules
 

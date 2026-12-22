@@ -126,7 +126,7 @@ Every table page also has the states "no permission" and "too many rows for an e
 | S-A-15 | النقد: التسليم اليومي ★ | Cash: daily handover | Expected, received and variance per driver, correction | C-04 | loading, empty, error, overdue |
 | S-A-16 | الشكاوى ★ | Complaints | Queue, status, reply, printed report | F-13 | loading, empty, error, late |
 | S-A-17 | تقارير الرحلات والإيراد ★ | Reports of trips and revenue | By period, driver and service type, CSV export, print view, cash report | C-13, C-04 | loading, empty, error |
-| S-A-18 | تقارير الهيئة ★ | Reports for the authority | Subscribers, trips, revenue, complaints, outages | C-09 | loading, empty, error |
+| S-A-18 | تقارير الهيئة ★ | Reports for the authority | Subscribers, trips, revenue, complaints | C-09 | loading, empty, error |
 | S-A-19 | الموظفون ★ | Staff | Accounts, setup link, reset of the second step, disabling | F-17 | loading, empty, error |
 | S-A-20 | الأدوار والصلاحيات ★ | Roles and permissions | Roles with their permission list | F-17, C-09 | loading, error |
 | S-A-21 | سجل التدقيق ★ | Audit log | Entries with filters, value before and after | C-14 | loading, empty, error |

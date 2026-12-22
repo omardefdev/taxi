@@ -42,7 +42,7 @@ At the end of the trip both apps show the final fare. The rider pays the driver 
 - **BR-3** [proposed] — The amount is filled in with the final fare. The driver can lower it only with a reason, and can never raise it.
 - **BR-4** [proposed] — The difference between the final fare and the received amount is recorded as uncollected. It does not block the rider or the driver.
 - **BR-5** [proposed] — The invoice shows the final fare and the received amount when they differ.
-- **BR-6** — A confirmed payment is never edited. A mistake is corrected at the cash handover, with a note (C-04).
+- **BR-6** — A confirmed payment is never edited. [proposed] A mistake is corrected at the cash handover, with a note (C-04).
 - **BR-7** — Amounts have two decimals and the currency code.
 - **BR-8** [proposed] — The driver gives change from their own cash. The system does not track change.
 
@@ -75,7 +75,7 @@ The amounts are test values in currency units.
 - **F-09/AC-3** — Given a final fare of 380, when the driver enters 300 without a reason, then the confirmation is refused with `common.validation_failed`.
 - **F-09/AC-4** — Given a confirmation that was sent twice with one idempotency key, when both arrive, then one payment exists.
 - **F-09/AC-5** — Given a trip in `AwaitingPayment` for 16 minutes, when nobody has confirmed the payment, then staff got `ntf.trip_needs_attention_staff` once.
-- **F-09/AC-6** — Given the rider of the trip, when they send the confirmation themselves, then it is refused and the trip stays in `AwaitingPayment`.
+- **F-09/AC-6** — Given the rider of the trip, when they send the confirmation themselves, then the answer is `common.permission_denied` and the trip stays in `AwaitingPayment`.
 - **F-09/AC-7** — Given the rider app in English, when the trip ends, then the screen shows the final fare with the currency and the text "Pay the driver in cash".
 
 ## 11. Out of scope

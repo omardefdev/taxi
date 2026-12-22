@@ -36,12 +36,13 @@ The administrator enters the keys of a payment gateway, tests the connection, an
 ## 5. Business rules
 
 - **BR-1** — All gateways implement the interface `IPaymentGateway`. The trip module does not know which gateway is used.
-- **BR-2** — Keys are stored encrypted, apart from the source code. After saving, the page shows only the last four characters.
+- **BR-2** — Keys are stored encrypted, apart from the source code. [proposed] After saving, the page shows only the last four characters.
 - **BR-3** [proposed] — A gateway can be activated only after a successful connection test with the same keys.
 - **BR-4** [proposed] — A new installation has no active gateway. Without one, riders see only cash.
 - **BR-5** [proposed] — Test keys cannot be activated in production, and live keys cannot be saved outside it.
 - **BR-6** — Every change is written to the audit log. The value of a key is never written, only that it changed.
 - **BR-7** [proposed] — A confirmation from a gateway is accepted only on its own address and with its own signature key.
+- **BR-8** [proposed] — The share of failures is failed ÷ all finished payments of the last 60 minutes. It counts from 10 payments on, and one alert is sent per hour.
 
 ## 6. Data
 
@@ -68,7 +69,7 @@ The administrator enters the keys of a payment gateway, tests the connection, an
 - **F-24/AC-3** — Given saved keys, when the page is opened again, then only the last four characters of each key are in the page and in its source.
 - **F-24/AC-4** — Given an accountant, when they open the gateway page by its address, then access is refused.
 - **F-24/AC-5** — Given an active gateway, when the administrator switches it off, then the next rider who requests a trip sees no gateway method, and cash is still there.
-- **F-24/AC-6** — Given 10 payments in one hour of which 3 fail, when the third failure arrives, then `ntf.gateway_failure_staff` is sent once.
+- **F-24/AC-6** — Given 9 payments in the last hour of which 2 failed, when the tenth fails, then the share is 30 percent and `ntf.gateway_failure_staff` is sent once.
 - **F-24/AC-7** — Given a changed key, when an auditor opens the audit log, then the change is there without the old or the new value.
 
 ## 11. Out of scope

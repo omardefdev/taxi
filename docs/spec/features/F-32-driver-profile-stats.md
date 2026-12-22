@@ -43,7 +43,7 @@
 - **BR-3** (F-32.2) [proposed] — The figures are: completed trips, acceptance rate, own cancellations, driven kilometres with a rider, time online, and average rating of the period.
 - **BR-4** (F-32.2) [proposed] — Acceptance rate = accepted offers ÷ (accepted + rejected + expired offers). A withdrawn offer does not count.
 - **BR-5** (F-32.2) [proposed] — Money is not in the statistics. The earnings screen shows it (F-22).
-- **BR-6** (F-32.2) — The figures of the panel and of the app come from the same calculation.
+- **BR-6** (F-32.2) [proposed] — The figures of the panel and of the app come from the same calculation.
 - **BR-7** (F-32.3) — A driver whose distance to the pickup point is above their filter is not a candidate in the modes `Broadcast` and `Sequential`.
 - **BR-8** (F-32.3) [proposed] — The filter lies between `cfg.driver.distance_filter_min_km` and `cfg.driver.distance_filter_max_km`. The highest value is the default.
 - **BR-9** (F-32.3) [proposed] — The filter compares the road distance and not the straight line.

@@ -37,12 +37,12 @@
 - Expired code: the app offers a new code.
 - Too many messages: the server answers `common.rate_limited` with the time to wait.
 - Unknown number in the driver app: no account is created. The app shows a text that asks the person to contact the company.
-- Blocked rider or suspended driver: sign-in ends with `identity.account_blocked`.
+- Blocked rider or suspended driver: sign-in ends with `identity.account_blocked`. The screen for a blocked rider still offers the account deletion (F-12/BR-10).
 - The rider closes the app during registration: the next sign-in continues at the registration step.
 
 ## 5. Business rules
 
-- **BR-1** (F-01.1) — Only numbers that start with `cfg.auth.phone_prefix` and have nine national digits are accepted.
+- **BR-1** (F-01.1) — Only numbers that start with `cfg.auth.phone_prefix` and have nine national digits are accepted. [proposed] The local form with a leading zero, for example 0944123456, is converted first.
 - **BR-2** (F-01.1) — A code has `cfg.auth.otp_length` digits, lives for `cfg.auth.otp_ttl_s` and allows `cfg.auth.otp_max_attempts` attempts.
 - **BR-3** (F-01.1) — One number receives at most `cfg.auth.otp_max_sends` messages in `cfg.auth.otp_send_window_min`.
 - **BR-4** (F-01.1) — The code is stored as a hash and never appears in a log or an answer.

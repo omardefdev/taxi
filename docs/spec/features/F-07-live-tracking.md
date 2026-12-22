@@ -18,7 +18,7 @@
 
 ## 2. Actors and preconditions
 
-- Rider and driver of a trip in `Accepted`, `Arrived` or `InProgress`.
+- Rider and driver of a trip in `Accepted`, `Arrived` or `InProgress`. The phone call is possible in `AwaitingPayment` too (`RL-3`).
 - The driver app runs its location service in the foreground or the background.
 
 ## 3. Main flow

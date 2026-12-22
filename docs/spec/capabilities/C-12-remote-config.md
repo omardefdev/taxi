@@ -74,8 +74,8 @@ A new app version can need an approval that takes time. Therefore the apps read 
 - **C-12/AC-4** — Given a flag that is off, when the request of this feature is sent directly to the server, then it is refused.
 - **C-12/AC-5** — Given a phone without a connection, when the app starts, then it uses the last stored settings.
 - **C-12/AC-6** — Given the answer of the settings request, when it is searched, then it contains no key of a provider and no limit of the sign-in.
-- **C-12/AC-7** — Given a supervisor who may only read the settings, when they send a change, then it is refused.
-- **C-12/AC-8** — Given an offer deadline, when the administrator enters 0 seconds, then it is refused and the allowed limits are shown.
+- **C-12/AC-7** — Given a supervisor, when they send a change of `cfg.app.support_phone`, then it is refused with `common.permission_denied`.
+- **C-12/AC-8** — Given an offer deadline with the test limits 5 and 60 seconds, when the administrator enters 0, then it is refused and the page shows "5 to 60".
 
 ## 11. Out of scope
 

@@ -18,7 +18,7 @@ Nobody except the owner changes a status to `Approved`. A decision that is repla
 | D-006 | Realtime state | Redis | Driver locations, SignalR on several instances, offer locks, code counters | Approved (BUILD-PLAN, 2026-12-19) |
 | D-007 | Background jobs | Hosted Services and Hangfire | Timers in seconds, and scheduled jobs | Approved (BUILD-PLAN, 2026-12-19) |
 | D-008 | Admin panel | ASP.NET Core MVC, Razor and Identity | Tables and forms are built fast. Live map with MapLibre GL JS and SignalR | Approved (BUILD-PLAN, 2026-12-19) |
-| D-009 | Apps | Flutter: two projects with shared packages | One code base for Android, iOS and the web | Approved (BUILD-PLAN, 2026-12-19) |
+| D-009 | Apps | Flutter: two projects, one for the rider and one for the driver, over shared packages | One code base for Android, iOS and the web | Approved (BUILD-PLAN, 2026-12-19) |
 | D-010 | Map in the apps | `maplibre_gl` | Open license, no key, works on Android, iOS and the web | Approved (BUILD-PLAN, 2026-12-19) |
 | D-011 | Map servers | Planetiler, Martin, OSRM and Photon on own servers | Tiles, routes and search without a fee per request | Approved (BUILD-PLAN, 2026-12-19) |
 | D-012 | Driver location in the background | `geolocator` with a foreground service | Free. The paid package is the alternative if the field trial shows gaps | Approved (BUILD-PLAN, 2026-12-19) |
@@ -55,7 +55,7 @@ Nobody except the owner changes a status to `Approved`. A decision that is repla
 | D-033 | Driver accounts | Only staff create them, with one device and one vehicle at a time | C-03, F-01, Q-26, Q-37, Q-40 | Proposed (PLAN-01) |
 | D-034 | Complaint form | In both apps | F-13, Q-25 | Proposed (PLAN-01) |
 | D-035 | Roles | Five roles and 60 permissions, with a role `Auditor` that can only read | [spec/04-roles-permissions.md](spec/04-roles-permissions.md) | Proposed (PLAN-01) |
-| D-036 | Settings | 129 settings with defaults and limits, and flags that are off for later releases | [spec/06-settings.md](spec/06-settings.md), C-12 | Proposed (PLAN-01) |
+| D-036 | Settings | 129 settings with defaults, and flags that are off for later releases. The detailed plans add the limits | [spec/06-settings.md](spec/06-settings.md), C-12 | Proposed (PLAN-01) |
 | D-037 | Phone numbers | Visible to both parties only during the trip | [spec/04-roles-permissions.md](spec/04-roles-permissions.md), Q-36 | Proposed (PLAN-01) |
 | D-038 | SMS | Only for the verification code and the trip code | C-16 | Proposed (PLAN-01) |
 | D-039 | Time and digits | Damascus time, Western digits in both languages | [spec/02-conventions.md](spec/02-conventions.md), C-01 | Proposed (PLAN-01) |

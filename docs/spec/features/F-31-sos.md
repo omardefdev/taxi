@@ -47,8 +47,8 @@
 - **BR-5** (F-31.2) — The alert reaches the panel through the realtime channel, without a reload of the page.
 - **BR-6** (F-31.2) [proposed] — The states are New (جديدة), Acknowledged (مستلَمة) and Closed (مغلقة). Closing needs a note.
 - **BR-7** (F-31.2) [proposed] — The first staff member who acknowledges the alert is its owner. A supervisor can take it over.
-- **BR-8** (F-31.2) — While an alert is open, the panel follows the vehicle on the map.
-- **BR-9** (F-31.2) — The system does not call the police or an ambulance. The staff member does.
+- **BR-8** (F-31.2) [proposed] — While an alert is open, the panel follows the vehicle on the map.
+- **BR-9** (F-31.2) [proposed] — The system does not call the police or an ambulance. The staff member does.
 - **BR-10** (F-31.2) — An alert is never deleted, and every step is in the audit log.
 
 ## 6. Data

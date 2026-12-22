@@ -71,11 +71,12 @@ Each accepted trip has a code. The rider gets it by SMS and sees it in the app, 
 - **C-05/AC-1** — Given a driver accepts a trip, when T-03 is done, then one SMS with a code of 4 digits, the driver's name and the plate goes to the rider, and the app shows the same code.
 - **C-05/AC-2** — Given a trip in `Arrived`, when the driver types the correct code, then the trip is in `InProgress`.
 - **C-05/AC-3** — Given a trip in `Accepted`, when the driver sends the correct code, then the answer is `trips.invalid_transition`.
-- **C-05/AC-4** — Given 5 wrong attempts, when the driver types the correct code, then it is refused, and after staff issue a new code the new one works.
+- **C-05/AC-4** — Given 5 wrong attempts, when the driver types the correct code, then it is refused and the trip stays in `Arrived`.
 - **C-05/AC-5** — Given all answers of the server to the driver app during a trip, when they are searched for the code, then it is not found.
 - **C-05/AC-6** — Given a trip whose driver cancelled, when a second driver accepts, then the rider gets a new code and the old one no longer works.
 - **C-05/AC-7** — Given an accountant, when they open a trip page, then the code cannot be shown.
 - **C-05/AC-8** — Given the SMS provider fails, when a driver accepts, then the rider sees the code in the app and can start the trip with it.
+- **C-05/AC-9** — Given a code that is locked after 5 wrong attempts, when staff issue a new code and the driver types it, then the trip is in `InProgress`.
 
 ## 11. Out of scope
 

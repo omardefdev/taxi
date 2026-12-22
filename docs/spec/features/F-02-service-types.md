@@ -38,7 +38,7 @@ The rider chooses among the service types that the company offers at the pickup 
 - **BR-1** — A service type has an Arabic name, an English name, a capacity, an order and an active flag.
 - **BR-2** — Only active types are listed, in ascending order.
 - **BR-3** [proposed] — A type is available at a point when a fare rule in force covers the zone of the point (F-04).
-- **BR-4** — The capacity is the number of passengers without the driver, and is shown beside the name.
+- **BR-4** [proposed] — The capacity is the number of passengers without the driver, and is shown beside the name.
 - **BR-5** [proposed] — The app does not ask for the number of passengers. The rider chooses a type that fits them.
 - **BR-6** — A service type has no parcel behaviour. A type that the company names "delivery" works like every other type.
 - **BR-7** [proposed] — A trip keeps the service type and capacity it was requested with, even if staff edit the type later.
