@@ -51,10 +51,10 @@ def announce(command, folder, variables):
     return shown, program
 
 
-def run(*command, **variables):
-    """Runs a command in the root folder, and ends the pipeline when it fails."""
-    shown, program = announce(command, ".", variables)
-    result = subprocess.run([program, *command[1:]], cwd=str(ROOT),
+def run(*command, folder=".", **variables):
+    """Runs a command, and ends the pipeline when it fails."""
+    shown, program = announce(command, folder, variables)
+    result = subprocess.run([program, *command[1:]], cwd=str(ROOT / folder),
                             env={**os.environ, **ENVIRONMENT, **variables})
     if result.returncode != 0:
         sys.exit("ci.py: failed with exit code {}: {}".format(result.returncode, shown))
@@ -109,7 +109,7 @@ def apk():
     pub_get()
     # One after the other: each Gradle build may take 8 GB of memory.
     for folder in APPS:
-        run_in_each((folder,), "flutter", "build", "apk", "--debug", "--no-pub")
+        run("flutter", "build", "apk", "--debug", "--no-pub", folder=folder)
 
 
 def flutter_version():
