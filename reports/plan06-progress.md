@@ -21,7 +21,7 @@
 | P-8 | Done |
 | P-9 | Done |
 | P-10 | Done |
-| P-11 | |
+| P-11 | Done |
 | P-12 | |
 | P-13 | |
 | P-14 | |
@@ -55,3 +55,5 @@ Each in a scratch copy outside the repository, with one violation at a time.
 | ARCH-12 | The same page with `[Route]` instead of a method | Failed: `/admin/new-page names no method` |
 | ARCH-12 | `[IgnoreAntiforgeryToken]` on the language switch | Failed: `/admin/language switches the check of the token off` |
 | `PanelBaseTests`, AC-06-n | The text `SignOut` removed from the English file | Failed, and named the text |
+| `StaffLeakTests`, AC-06-l | The address of the page in the line of the request, in place of its template | Failed: `first link is in the log` |
+| `StaffLeakTests`, AC-06-l | The recovery codes as values of the audit entry | Failed: `recovery code 0 is in support.audit_entries` |

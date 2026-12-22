@@ -13,7 +13,8 @@ internal sealed class AuthenticatorApp(string secret)
 {
     private const string Alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
 
-    private readonly byte[] _key = Decode(secret);
+    /// <summary>The secret as bytes.</summary>
+    public byte[] Key { get; } = Decode(secret);
 
     public string Code() => CodeAt(Now);
 
@@ -32,7 +33,7 @@ internal sealed class AuthenticatorApp(string secret)
         var counter = new byte[sizeof(long)];
         BinaryPrimitives.WriteInt64BigEndian(counter, step);
 #pragma warning disable CA5350 // The apps use SHA-1 for this, and it is safe here.
-        var hash = HMACSHA1.HashData(_key, counter);
+        var hash = HMACSHA1.HashData(Key, counter);
 #pragma warning restore CA5350
         var number = BinaryPrimitives.ReadInt32BigEndian(hash.AsSpan(hash[^1] & 15)) & 0x7FFF_FFFF;
         return (number % 1_000_000).ToString("D6", CultureInfo.InvariantCulture);

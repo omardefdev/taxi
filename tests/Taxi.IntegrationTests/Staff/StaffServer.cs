@@ -69,12 +69,14 @@ public sealed class StaffServer(PostgresServer postgres) : IAsyncLifetime
         return await call(scope.ServiceProvider.GetRequiredService<TService>());
     }
 
-    internal Task CallAsync<TService>(Func<TService, Task> call)
-        where TService : notnull => CallAsync<TService, bool>(async service =>
+    internal Task CallAsync<TService>(Func<TService, Task> call, TaxiHost? host = null)
+        where TService : notnull => CallAsync<TService, bool>(
+        async service =>
         {
             await call(service);
             return true;
-        });
+        },
+        host);
 
     /// <summary>The identifiers of initial roles.</summary>
     internal async Task<Guid[]> RolesAsync(params string[] names)
