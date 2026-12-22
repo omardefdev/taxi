@@ -12,5 +12,8 @@ internal static class AppConfigEndpoints
 {
     public static void MapAppConfig(this IEndpointRouteBuilder endpoints) => endpoints.MapApi()
         .MapGet(ApiRoutes.Public + "/app-config", async (IRequestContext request, AppConfigQuery query, CancellationToken cancellationToken) =>
-            TypedResults.Ok(await query.GetAsync(request.RequireApp(), cancellationToken)));
+            TypedResults.Ok(await query.GetAsync(request.RequireApp(), cancellationToken)))
+        .RequireAppHeaders()
+        .WithName("GetAppConfig")
+        .WithSummary("The settings, the feature flags and the minimum version for the app that asks. An old app is never refused here.");
 }

@@ -17,7 +17,12 @@ internal sealed class AppPathMiddleware(RequestDelegate next, ISettings settings
 
     public async Task InvokeAsync(HttpContext context, RequestContext request)
     {
-        if (IsAppPath(context))
+        if (context.GetEndpoint()?.Metadata.GetMetadata<RequiredAppHeaders>() is not null)
+        {
+            request.RequireApp();
+        }
+
+        if (context.GetEndpoint() is RouteEndpoint && IsAppPath(context.Request.Path))
         {
             var update = await settings.GetAppUpdateAsync(request.RequireApp(), context.RequestAborted);
             if (update.Required)
@@ -34,8 +39,8 @@ internal sealed class AppPathMiddleware(RequestDelegate next, ISettings settings
         await next(context);
     }
 
-    private static bool IsAppPath(HttpContext context) =>
-        context.GetEndpoint() is RouteEndpoint
-        && context.Request.Path.StartsWithSegments(ApiRoutes.Prefix, StringComparison.OrdinalIgnoreCase)
-        && !Array.Exists(Open, open => context.Request.Path.StartsWithSegments(open, StringComparison.OrdinalIgnoreCase));
+    /// <summary>Whether a path belongs to the apps.</summary>
+    public static bool IsAppPath(PathString path) =>
+        path.StartsWithSegments(ApiRoutes.Prefix, StringComparison.OrdinalIgnoreCase)
+        && !Array.Exists(Open, open => path.StartsWithSegments(open, StringComparison.OrdinalIgnoreCase));
 }

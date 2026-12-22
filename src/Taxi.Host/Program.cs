@@ -1,6 +1,7 @@
 using Taxi.Host;
 using Taxi.Host.Errors;
 using Taxi.Host.Logs;
+using Taxi.Host.OpenApi;
 using Taxi.Host.Requests;
 using Taxi.Persistence;
 
@@ -19,6 +20,7 @@ builder.Logging.AddJsonLines();
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddPersistence();
 builder.Services.AddRequests();
+builder.Services.AddDescription();
 builder.Services.AddModules(builder.Configuration);
 
 await using var app = builder.Build();
@@ -41,6 +43,10 @@ app.UseMiddleware<FeatureMiddleware>();
 
 app.MapModules();
 app.MapHealth();
+if (app.Environment.IsDevelopment())
+{
+    app.MapOpenApi();
+}
 
 await app.RunAsync();
 return 0;

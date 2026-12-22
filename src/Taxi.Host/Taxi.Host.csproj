@@ -2,6 +2,7 @@
 
   <ItemGroup>
     <!-- Only for the tool dotnet ef, which starts the host to find the contexts. It is not published. -->
+    <PackageReference Include="Microsoft.AspNetCore.OpenApi" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Design" PrivateAssets="all" />
   </ItemGroup>
 

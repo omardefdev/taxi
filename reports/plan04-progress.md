@@ -30,6 +30,7 @@
 | P-5 | Done |
 | P-6 | Done |
 | P-7 | Done |
+| P-8 | Done |
 
 ## P-0 Preflight
 
@@ -100,3 +101,7 @@ Seen to fail, each in its own copy of the repository:
 | A new column without a migration | `tools/db.py check` |
 
 The empty migration of P-3 was replaced by one with all tables. It was never pushed.
+
+## P-8 Interface description
+
+`api/openapi.v1.json` was seen to fail twice in copies: a changed line in the file, and a new property in the server.
