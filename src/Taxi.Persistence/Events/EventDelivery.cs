@@ -73,6 +73,8 @@ internal sealed partial class EventDelivery(
         string? error = null;
         foreach (var subscription in _subscriptions[stored.Type])
         {
+            // A worker can still get an event that another one gave back because the server stops.
+            stopping.ThrowIfCancellationRequested();
             if (stored.CompletedHandlers.Contains(subscription.Handler, StringComparer.Ordinal))
             {
                 continue;

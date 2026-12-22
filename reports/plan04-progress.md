@@ -31,6 +31,7 @@
 | P-6 | Done |
 | P-7 | Done |
 | P-8 | Done |
+| P-9 | Done |
 
 ## P-0 Preflight
 
@@ -105,3 +106,10 @@ The empty migration of P-3 was replaced by one with all tables. It was never pus
 ## P-8 Interface description
 
 `api/openapi.v1.json` was seen to fail twice in copies: a changed line in the file, and a new property in the server.
+
+## P-9 Pipeline and CI
+
+- `python tools/ci.py all` passes: `spec` 1 s, `server` 59 s, `apps` 21 s, together 81 s. Before this plan the whole run took 73 s.
+- `server` now restores the pinned tool, checks `db/`, and runs 357 tests under each of the two cultures. The check of the format and the check of `db/` run at the same time. The two cultures run one after the other, because some tests measure time.
+- The first run failed: `An_event_that_a_stopped_server_did_not_finish_is_delivered_after_the_restart`. It was no matter of the culture. While the server stops, a second worker could take the event that the first one gave back, and call the handler once more. Nothing was lost, but the call was useless. The dispatcher now looks before each handler. Nine more runs of the event tests, three at a time, passed.
+- The CI file did not need a change. The runner has Docker.
