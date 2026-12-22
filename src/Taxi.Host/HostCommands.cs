@@ -1,7 +1,9 @@
 using Taxi.Persistence;
 using Taxi.Shared.Errors;
 using Taxi.Shared.Identity;
+using Taxi.Shared.Panel;
 using Taxi.Shared.Requests;
+using Taxi.Shared.Staff;
 
 namespace Taxi.Host;
 
@@ -16,6 +18,13 @@ internal static partial class HostCommands
     /// before the panel, so <c>Production</c> refuses it.
     /// </summary>
     public const string AddDriver = "add-driver";
+
+    /// <summary>
+    /// Creates the account of a staff member and prints the setup link, and ends. It brings the first
+    /// administrator into a new installation, and the administration back when nobody can sign in, so
+    /// every environment allows it. Whoever may run it can read the database already.
+    /// </summary>
+    public const string AddStaff = "add-staff";
 
     /// <summary>Returns the exit code of the process: 0 when every module is up to date.</summary>
     public static async Task<int> MigrateAsync(this WebApplication app)
@@ -44,19 +53,81 @@ internal static partial class HostCommands
             return await RefuseAsync($"{AddDriver} is refused in Production. Staff create a driver in the panel.");
         }
 
-        var words = arguments.Skip(1).TakeWhile(word => !word.StartsWith("--", StringComparison.Ordinal)).ToList();
+        var words = WordsOf(arguments);
         if (words.Count < 2)
         {
             return await RefuseAsync($"Usage: {AddDriver} <phone number> <name>");
         }
 
-        try
+        return await RunAsync(app, async services =>
         {
-            await using var scope = app.Services.CreateAsyncScope();
-            var id = await scope.ServiceProvider.GetRequiredService<IDriverAccounts>()
+            var id = await services.GetRequiredService<IDriverAccounts>()
                 .CreateAsync(words[0], string.Join(' ', words.Skip(1)), Language.Arabic, CancellationToken.None);
             await Console.Out.WriteLineAsync($"The driver {id} can sign in now.");
             return 0;
+        });
+    }
+
+    /// <summary>Returns the exit code of the process: 0 when the account exists.</summary>
+    /// <param name="app">The host. It does not serve requests.</param>
+    /// <param name="arguments">The command line: the command, the user name, the roles with commas, and the name in one or more words.</param>
+    public static async Task<int> AddStaffAsync(this WebApplication app, IReadOnlyList<string> arguments)
+    {
+        var words = WordsOf(arguments);
+        if (words.Count < 3)
+        {
+            return await RefuseAsync($"Usage: {AddStaff} <user name> <role>[,<role>] <name>. For example: {AddStaff} sara SystemAdmin Sara Haddad");
+        }
+
+        return await RunAsync(app, async services =>
+        {
+            var known = await services.GetRequiredService<IStaffRoles>().ListAsync(Actor.System, CancellationToken.None);
+            var wanted = words[1].Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
+            var roles = wanted.Select(name => known.FirstOrDefault(role => IsNamed(role, name))).ToList();
+            if (roles.Count == 0 || roles.Contains(null))
+            {
+                return await RefuseAsync($"Unknown role. There are: {string.Join(", ", known.Select(role => role.Initial ?? $"\"{role.Name.English}\""))}");
+            }
+
+            var form = new StaffAccountForm
+            {
+                UserName = words[0],
+                Name = string.Join(' ', words.Skip(2)),
+                Language = Language.Arabic,
+                Roles = [.. roles.Select(role => role!.Id).Distinct()],
+            };
+            var account = await services.GetRequiredService<IStaffAccounts>().CreateAsync(Actor.System, form, CancellationToken.None);
+            await Console.Out.WriteLineAsync(
+                $"""
+                The account {form.UserName} exists. Its owner opens this link once, within 72 hours, to set the password and the authenticator app:
+                {AddressOf(app)}{PanelRoutes.Setup.Replace("{token}", account.Link.Token, StringComparison.Ordinal)}
+                """);
+            return 0;
+        });
+    }
+
+    private static List<string> WordsOf(IReadOnlyList<string> arguments) =>
+        [.. arguments.Skip(1).TakeWhile(word => !word.StartsWith("--", StringComparison.Ordinal))];
+
+    private static bool IsNamed(StaffRoleView role, string name) =>
+        string.Equals(role.Initial, name, StringComparison.OrdinalIgnoreCase)
+        || string.Equals(role.Name.English, name, StringComparison.OrdinalIgnoreCase)
+        || role.Name.Arabic == name;
+
+    /// <summary>
+    /// The address of the server of a developer. Another installation has a public address that the
+    /// server does not know, so there the link is only its path.
+    /// </summary>
+    private static string AddressOf(WebApplication app) =>
+        app.Environment.IsDevelopment() ? app.Configuration["urls"]?.Split(';')[0].TrimEnd('/') ?? "" : "";
+
+    /// <summary>Runs a command, and turns a refusal of a module into a line for the person at the console.</summary>
+    private static async Task<int> RunAsync(WebApplication app, Func<IServiceProvider, Task<int>> command)
+    {
+        try
+        {
+            await using var scope = app.Services.CreateAsyncScope();
+            return await command(scope.ServiceProvider);
         }
         catch (AppException failure)
         {
@@ -67,7 +138,7 @@ internal static partial class HostCommands
         catch (Exception failure)
 #pragma warning restore CA1031
         {
-            LogDriverFailed(app.Logger, failure);
+            LogCommandFailed(app.Logger, failure);
             return 1;
         }
     }
@@ -81,6 +152,6 @@ internal static partial class HostCommands
     [LoggerMessage(Level = LogLevel.Critical, Message = "The migration failed")]
     private static partial void LogMigrationFailed(ILogger logger, Exception failure);
 
-    [LoggerMessage(Level = LogLevel.Critical, Message = "The driver was not created")]
-    private static partial void LogDriverFailed(ILogger logger, Exception failure);
+    [LoggerMessage(Level = LogLevel.Critical, Message = "The account was not created")]
+    private static partial void LogCommandFailed(ILogger logger, Exception failure);
 }

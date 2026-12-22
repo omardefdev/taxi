@@ -65,15 +65,15 @@ public sealed class SettingTests(TestDatabase database) : IClassFixture<TestData
         await ChangeAsync(new(Phone, "global", "", RowVersion: 1));
 
         await EventHost.WaitUntilAsync(async () =>
-            await database.QueryAsync<long>("SELECT count(*) FROM admin.outbox_events WHERE handled_at IS NOT NULL") is [2L]);
+            await database.QueryAsync<long>(Events("count(*)") + " AND handled_at IS NOT NULL") is [2L]);
         Assert.Equal(
             [
                 """admin.setting.changed.v1 1 {"key": "cfg.app.support_phone", "after": "+963111234567", "scope": "global", "before": ""}""",
                 """admin.setting.changed.v1 2 {"key": "cfg.app.support_phone", "after": "", "scope": "global", "before": "+963111234567"}""",
             ],
-            await database.QueryAsync<string>("SELECT concat_ws(' ', type, sequence, body) FROM admin.outbox_events ORDER BY sequence"));
+            await database.QueryAsync<string>(Events("concat_ws(' ', type, sequence, body)") + " ORDER BY sequence"));
         Assert.All(
-            await database.QueryAsync<string[]>("SELECT completed_handlers FROM admin.outbox_events"),
+            await database.QueryAsync<string[]>(Events("completed_handlers")),
             handlers => Assert.Equal([typeof(SettingChangedHandler).FullName], handlers));
     }
 
@@ -331,12 +331,15 @@ public sealed class SettingTests(TestDatabase database) : IClassFixture<TestData
         await scope.ServiceProvider.GetRequiredService<SettingService>().ChangeAsync(change, Cancellation);
     }
 
+    /// <summary>Of the events of settings. The audit records are in the same table.</summary>
+    private static string Events(string what) => $"SELECT {what} FROM admin.outbox_events WHERE type = 'admin.setting.changed.v1'";
+
     private ValueTask<T> ReadAsync<T>(Setting<T> setting, TaxiHost? host = null) =>
         (host ?? _host).Services.GetRequiredService<ISettings>().GetAsync(setting, Cancellation);
 
     private async Task AssertStoredAsync(long settings, long events)
     {
         Assert.Equal([settings], await database.QueryAsync<long>("SELECT count(*) FROM admin.settings"));
-        Assert.Equal([events], await database.QueryAsync<long>("SELECT count(*) FROM admin.outbox_events"));
+        Assert.Equal([events], await database.QueryAsync<long>(Events("count(*)")));
     }
 }

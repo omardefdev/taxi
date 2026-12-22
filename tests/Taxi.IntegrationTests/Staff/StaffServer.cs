@@ -166,11 +166,13 @@ public sealed class StaffServer(PostgresServer postgres) : IAsyncLifetime
     internal async Task ExecuteAsync(string sql) => await QueryAsync<int>(sql + " RETURNING 1");
 
     /// <summary>A staff member as a service sees the caller, without a session.</summary>
-    internal static StaffCaller Caller(Guid accountId, params IEnumerable<string> permissions) => new()
+    internal static StaffCaller Caller(Guid accountId, params IEnumerable<string> permissions) => Caller(accountId, permissions, "tester");
+
+    internal static StaffCaller Caller(Guid accountId, IEnumerable<string> permissions, string userName) => new()
     {
         AccountId = accountId,
         SessionId = Guid.NewGuid(),
-        UserName = "tester",
+        UserName = userName,
         Name = "Tester",
         Language = Language.English,
         Roles = [],

@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.ApplicationParts;
 using Microsoft.Extensions.DependencyInjection;
+using Taxi.Modules.Admin.Application;
 using Taxi.Shared.Errors;
 using Taxi.Shared.Panel;
 using Taxi.Shared.Requests;
@@ -11,13 +12,14 @@ using Taxi.Shared.Staff;
 namespace Taxi.IntegrationTests.Panel;
 
 /// <summary>Pages that only a test adds to the panel of the host that it starts.</summary>
-internal sealed class ProbePages(ProbeState state, IRequestContext request, IStaffRoles roles) : Controller
+internal sealed class ProbePages(ProbeState state, IRequestContext request, IStaffRoles roles, SettingService settings) : Controller
 {
     public const string Handovers = "/admin/probe/handovers";
     public const string Staff = "/admin/probe/staff";
     public const string Both = "/admin/probe/both";
     public const string Broken = "/admin/probe/broken";
     public const string BehindIt = "/admin/probe/behind";
+    public const string Setting = "/admin/probe/setting";
 
     [HttpGet(Handovers)]
     [NeedsPermission(Permissions.Payments.HandoverView)]
@@ -51,6 +53,15 @@ internal sealed class ProbePages(ProbeState state, IRequestContext request, ISta
     {
         await roles.DeleteAsync(request.Actor, Guid.NewGuid(), HttpContext.RequestAborted);
         return Content("deleted");
+    }
+
+    /// <summary>Changes a setting for the staff member of the request. Its mark, too, asks for less than the service.</summary>
+    [HttpPost(Setting)]
+    [NeedsPermission(Permissions.Payments.HandoverView)]
+    public async Task<IActionResult> ChangeSetting([FromForm] string value, [FromForm] long rowVersion)
+    {
+        await settings.ChangeAsync(new("cfg.app.config_refresh_min", "global", value, rowVersion), HttpContext.RequestAborted);
+        return Content("changed");
     }
 
     /// <summary>A refusal of a service that is no question of permission.</summary>
