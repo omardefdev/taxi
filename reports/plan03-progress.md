@@ -38,3 +38,4 @@
 | P-2 Repository base | Done | this step | Also a `nuget.config`: this computer has a second package source, and central versions with two sources stop the restore |
 | P-3 Server skeleton | Done | this step | Eleven source projects. `Taxi.slnx` is the format that the pinned SDK creates. CA1716 is off, because it refuses the name `Taxi.Shared` that BUILD-PLAN fixes |
 | P-4 Unit and integration tests | Done | this step | Both cultures pass. The guard was seen to fail: `ar-SA` asked, `en-US` run, 3 failed tests |
+| P-5 Architecture tests | Done | this step | 21 violations tried, each one in its own scratch copy. The list is below |
