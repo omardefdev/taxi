@@ -84,4 +84,5 @@
 
 ## 12. Open questions
 
-- `Q-38` confirms the periods. `Q-17` asks where backups may be kept.
+- `Q-38` confirms the periods. `Q-17` asks where backups may be kept, and `Q-68` how long.
+- `Q-69` asks the authority whether a deleted account may become anonymous.

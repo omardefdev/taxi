@@ -135,7 +135,7 @@ Not changed, with the reason:
 | --- | --- |
 | The banner says «بناؤه لم يكتمل بعد», although nothing is built | PLAN-02 section 5.1 fixes the text, and K-18 checks it. The cover says it exactly |
 | The internal security test comes earlier in BUILD-PLAN and N-27 | Section 8. It is in the README checklist |
-| No question asks about the lifetime of backups or about anonymising a deleted account | PLAN-02 names three new questions, and these are not among them. Two more are recommended: one for the team, one for the authority |
+| No question asks about the lifetime of backups or about anonymising a deleted account | PLAN-02 names three new questions, and these are not among them. Added after this report, on the owner's word: Q-68 (team) and Q-69 (authority) |
 | «بيانات الحركة» in row 18 may mean data traffic. Then the 90 days of the technical logs are too short | No source settles it. The row says how the file reads the term, and the company is told to ask |
 | The relation of a trip to its payments allows several | F-09 asks for one *confirmed* payment. The text says so |
 | Rows 6 and 7 show the SMS provider only as a blank | The provider is a fact of the company. Files 02 and 07 carry the open decision |

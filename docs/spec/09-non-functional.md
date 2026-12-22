@@ -91,4 +91,5 @@ The load profile of N-01 is used for N-02 to N-06.
 
 - N-05 and N-06 are the limits at which BUILD-PLAN thinks again about Rust. They are not needed for the launch if N-01 to N-04 are met.
 - N-36 needs the answers to `Q-14`, `Q-15` and `Q-16`. The hosting for N-16 to N-25 needs `Q-17` and `Q-23`.
+- N-19 gives no lifetime for a backup. `Q-68` asks for it.
 - The legal duties behind N-22, N-23, N-27 and N-30 are in [10-compliance.md](10-compliance.md).

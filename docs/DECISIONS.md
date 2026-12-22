@@ -90,6 +90,7 @@ One row per plan that needs an answer. The questions are in [spec/11-open-questi
 | PLAN-19 | Q-20 | Authority | Pending |
 | PLAN-20 | Q-08, Q-32 | Company | Pending |
 | PLAN-21 | Q-42 | Company | Pending |
+| PLAN-22 | Q-69 | Authority | Pending |
 | PLAN-23 | Q-10 | Team | Pending |
 | PLAN-25 | Q-36 | Company | Pending |
 | PLAN-29 | Q-64 | Company | Pending |
@@ -101,7 +102,7 @@ One row per plan that needs an answer. The questions are in [spec/11-open-questi
 | PLAN-39 | Q-44 | Company | Pending |
 | PLAN-40 | Q-21, Q-38 | Team, Authority | Pending |
 | PLAN-41 | Q-63, Q-67 | Team, Authority | Pending |
-| PLAN-42 | Q-17, Q-19, Q-23 | Company, Authority | Pending |
+| PLAN-42 | Q-17, Q-19, Q-23, Q-68 | Company, Team, Authority | Pending |
 | PLAN-44 | Q-16 | Company | Pending |
 | PLAN-45 | Q-65, Q-66 | Authority | Pending |
 | PLAN-47 | Q-46 | Company | Pending |

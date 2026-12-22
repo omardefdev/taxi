@@ -105,3 +105,4 @@ The notification service of F-12.1 also serves the driver app and the staff. The
 ## 12. Open questions
 
 - `Q-20` asks whether the notification permission is allowed. `Q-38` covers how long data is kept.
+- `Q-69` asks the authority whether a deleted account may become anonymous.

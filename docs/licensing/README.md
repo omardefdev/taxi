@@ -140,8 +140,8 @@ The questions are in [11-open-questions.md](../spec/11-open-questions.md). A pro
 | `05-hosting-servers.ar.md` | `[قرار معلّق: مكان استضافة الخوادم]` | Q-17, Q-23 | Hosting in Syria, one provider for both servers. This is a proposal, and the file does not state it | The place, the provider, the data centre, and row 2 of the table |
 | `06-data-management.ar.md` | `[قرار معلّق: مدد الحفظ التي تزيد على الحد الأدنى]` | Q-38 | Tracks 365 days, technical logs 90 days, trips and financial records without an end | The table of periods, and the size of the disk |
 | `06-data-management.ar.md` | `[قرار معلّق: مكان حفظ النسخ الاحتياطية]` | Q-17, Q-23 | A second place in Syria. This is a proposal, and the file does not state it | The place and its provider |
-| `06-data-management.ar.md` | `[قرار معلّق: مدة حفظ النسخ الاحتياطية]` | Q-38 | None. The specification gives no lifetime for a backup, and Q-38 does not name backups | One row of the table of periods, and N-19 |
-| `06-data-management.ar.md` | `[قرار معلّق: قبول تجهيل بيانات الحساب المحذوف مع بقاء سجلاته المالية]` | Q-38 | The deletion makes the account anonymous, and the financial records stay (R-04 asks the authority to confirm it) | If the authority wants the identity kept for the term of the license, the deletion changes in F-12 and C-10, and row 17 with it |
+| `06-data-management.ar.md` | `[قرار معلّق: مدة حفظ النسخ الاحتياطية]` | Q-68 | 30 days for the daily full backups. The specification itself gives no lifetime for a backup | One row of the table of periods, and N-19 |
+| `06-data-management.ar.md` | `[قرار معلّق: قبول تجهيل بيانات الحساب المحذوف مع بقاء سجلاته المالية]` | Q-69 | The deletion makes the account anonymous, and the financial records stay (R-04 asks the authority to confirm it) | If the authority wants the identity kept for the term of the license, the deletion changes in F-12 and C-10, and row 17 with it |
 | `07-security-privacy.ar.md` | `[قرار معلّق: مزوّد الرسائل النصية الأساسي والاحتياطي]` | Q-22 | One local mobile operator as the primary provider, the other one as the fallback | The names of both providers |
 | `07-security-privacy.ar.md` | `[قرار معلّق: إدراج إذن الإشعارات ضمن صلاحيات التطبيق المسموحة]` | Q-20 | Allowed. The flag of the server can switch push off | If not allowed, push and its row among the outside services go. The driver app also shows a permanent notification while online and one for an offer in the background, so that part needs a new design first |
 | `07-security-privacy.ar.md` | `[قرار معلّق: نصوص سياسة الخصوصية وشروط الاستخدام]` | Q-44 | The company and its lawyer deliver the texts | The texts are attached, and rows 4 and 11 can be closed |
@@ -163,7 +163,7 @@ The questions are in [11-open-questions.md](../spec/11-open-questions.md). A pro
 | `09-requirements-table.ar.md` | `[قرار معلّق: قبول الإطلاق بالدفع النقدي وحده]` | Q-65 | Yes | If not, the launch needs the payment of release 2, and row 9 of the table stays open until then |
 | `09-requirements-table.ar.md` | `[قرار معلّق: صيغة وصول القراءة إلى البيانات]` | Q-21 | A read-only login on a reporting schema and a panel account with the role `Auditor`, with masked phone numbers | The views, the fields, the masking, and row 15 |
 | `09-requirements-table.ar.md` | `[قرار معلّق: الجهة التي تجري اختبارات أمن المعلومات وموعد أول اختبار]` | Q-67 | After the license. An internal test comes before gate G1 | The name of the body and the time, and row 16 |
-| `09-requirements-table.ar.md` | `[قرار معلّق: قبول تجهيل بيانات الحساب المحذوف مع بقاء سجلاته المالية]` | Q-38 | The deletion makes the account anonymous, and the financial records stay (R-04 asks the authority to confirm it) | If the authority wants the identity kept for the term of the license, the deletion changes in F-12 and C-10, and row 17 with it |
+| `09-requirements-table.ar.md` | `[قرار معلّق: قبول تجهيل بيانات الحساب المحذوف مع بقاء سجلاته المالية]` | Q-69 | The deletion makes the account anonymous, and the financial records stay (R-04 asks the authority to confirm it) | If the authority wants the identity kept for the term of the license, the deletion changes in F-12 and C-10, and row 17 with it |
 | `09-requirements-table.ar.md` | `[قرار معلّق: نص دليل الخدمة]` | Q-44 | The company writes it | The text is attached, and row 21 can be closed |
 | `09-requirements-table.ar.md` | `[قرار معلّق: صيغة التقارير المطلوبة]` | Q-21 | CSV. The company adds the costs | The columns and the format, and row 23 |
 | `09-requirements-table.ar.md` | `[قرار معلّق: اشتراط أجهزة تتبع في المركبات أو الاكتفاء بتتبع هاتف السائق]` | Q-18 | The phone is enough | If the phone is enough, row 27 is answered. If devices are required, the design changes first: a provider, a connection, a device in each vehicle |
@@ -177,7 +177,7 @@ What each section rests on. The names in the last column are sections of [BUILD-
 | `00-cover.ar.md` | بيانات الوثيقة | D-044, Q-66 | «الأمان والامتثال لشروط الترخيص» |
 | `00-cover.ar.md` | بيانات مقدّم الطلب | Q-43 | «الأمان والامتثال لشروط الترخيص» |
 | `00-cover.ar.md` | محتويات الملف | Q-66, R-01, R-24 | «الأمان والامتثال لشروط الترخيص» |
-| `00-cover.ar.md` | حالة هذه المسودة | Q-05, Q-06, Q-14, Q-16, Q-17, Q-18, Q-19, Q-20, Q-21, Q-22, Q-23, Q-24, Q-27, Q-32, Q-38, Q-44, Q-65, Q-66, Q-67, Q-36 | «الأمان والامتثال لشروط الترخيص» |
+| `00-cover.ar.md` | حالة هذه المسودة | Q-05, Q-06, Q-14, Q-16, Q-17, Q-18, Q-19, Q-20, Q-21, Q-22, Q-23, Q-24, Q-27, Q-32, Q-38, Q-44, Q-65, Q-66, Q-67, Q-68, Q-69, Q-36 | «الأمان والامتثال لشروط الترخيص» |
 | `01-service-description.ar.md` | لمحة عن الخدمة | C-01, C-03, C-07, C-08, N-15, Q-29 | «القرارات التقنية», «الخرائط المفتوحة المصدر» |
 | `01-service-description.ar.md` | المستخدمون وأدوارهم | F-01, F-17, C-03, C-07, D-033, D-035, Q-26 | «لوحة الإدارة بـASP.NET Core MVC» |
 | `01-service-description.ar.md` | مسار الرحلة | T-01, T-02, T-03, T-04, T-05, T-06, T-07, T-08, T-09, F-05, F-08, Q-02, Q-33 | «دورة حياة الرحلة» |
@@ -209,9 +209,9 @@ What each section rests on. The names in the last column are sections of [BUILD-
 | `05-hosting-servers.ar.md` | التوفر والمراقبة | N-01, N-02, N-03, N-17, N-18, N-20, N-21 | «البنية التشغيلية والنشر», «خطة الاختبار» |
 | `06-data-management.ar.md` | مدد حفظ البيانات | C-10, F-12, F-30, R-04, R-05, Q-38, Q-56 | «نموذج البيانات», «الأمان والامتثال لشروط الترخيص» |
 | `06-data-management.ar.md` | الأرشفة | C-10, N-25 | «نموذج البيانات» |
-| `06-data-management.ar.md` | النسخ الاحتياطي ومكان حفظه | N-19, N-41, Q-17, Q-23, Q-38 | «البنية التشغيلية والنشر» |
+| `06-data-management.ar.md` | النسخ الاحتياطي ومكان حفظه | N-19, N-41, Q-17, Q-23, Q-68 | «البنية التشغيلية والنشر» |
 | `06-data-management.ar.md` | الاستعادة | N-17, N-18, N-19, N-20 | «البنية التشغيلية والنشر» |
-| `06-data-management.ar.md` | حذف الحساب | F-12, C-10, C-03, R-04 | «نموذج البيانات» |
+| `06-data-management.ar.md` | حذف الحساب | F-12, C-10, C-03, R-04, Q-69 | «نموذج البيانات» |
 | `07-security-privacy.ar.md` | التحقق من هوية المستخدم | F-01, F-17, C-11, C-16, R-06, Q-22, Q-39, Q-40 | «الأمان والامتثال لشروط الترخيص» |
 | `07-security-privacy.ar.md` | صلاحيات التطبيق على الهاتف | C-11, F-06, F-03, R-08, Q-20, F-07 | «تطبيقا Flutter», «الأمان والامتثال لشروط الترخيص» |
 | `07-security-privacy.ar.md` | حماية الحقول الحساسة | C-11, C-05, F-35, R-11 | «الأمان والامتثال لشروط الترخيص» |
@@ -239,7 +239,7 @@ What each section rests on. The names in the last column are sections of [BUILD-
 ## Before submission
 
 - [ ] The source check is repeated against the official document, and every difference is worked in.
-- [ ] The reading of the regulation is confirmed with the authority, row by row of file `09`. Three points have no question of their own: which text fields row 13 means, whether «بيانات الحركة» in row 18 means the movement of vehicles or data traffic, and whether a deleted account may lose its name and number (row 17).
+- [ ] The reading of the regulation is confirmed with the authority, row by row of file `09`. Two points have no question of their own: which text fields row 13 means, and whether «بيانات الحركة» in row 18 means the movement of vehicles or data traffic.
 - [ ] The time of the internal security test is settled. BUILD-PLAN and N-27 ask for it before the license file is submitted. PLAN-02, Q-67 and the file say before the acceptance of release 1.
 - [ ] Every blank is filled by the company, and no `[تملؤه الشركة: …]` is left.
 - [ ] Every pending decision is closed, and no `[قرار معلّق: …]` is left. The place of the hosting and of the backups comes first.
