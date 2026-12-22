@@ -200,3 +200,13 @@ The checker reads these three forms. Areas, modules, resources, names and events
 - `[proposed]` A phone number shows its first five characters and its last two: `+9639*****12`. A name shows only its first letter.
 - `[proposed]` Verification codes, trip codes, tokens, passwords, card data, message texts and coordinates are never written to a log.
 - `[proposed]` Every request has a `traceId` that connects the error, the log lines and the audit record.
+
+## 14. Pages of the panel
+
+- `[proposed]` Every page is in the module `Admin`. The module that owns the data does the work behind an interface of `Taxi.Shared`.
+- `[decided]` Every page and every action has its permission, and the server checks it at every request. `[proposed]` The service that does the work checks it again. The few pages that need no permission are in one list in the code, and a page that names nothing stays closed.
+- `[proposed]` A `GET` changes nothing and shows no secret. Everything that changes something is a form with a token against forged requests, and nothing switches that check off. After a change the browser is sent to another page with 303.
+- `[proposed]` Every text is in both languages, in one file per language. Arabic runs from right to left, English from left to right, and the switch is on every page. The account of the staff member keeps the choice.
+- `[proposed]` A page loads nothing from another site. The headers of the answer forbid it, forbid a script inside the page, forbid that another site shows the page in a frame, and keep the page out of every cache.
+- `[decided]` A password and a code are typed into hidden fields without automatic completion and without keyboard memory, and no button shows them. `[proposed]` The same holds for a recovery code.
+- `[proposed]` A failure has a page of the panel with the texts of its code and the trace number, in place of the JSON of the interface.

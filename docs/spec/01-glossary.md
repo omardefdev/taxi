@@ -49,6 +49,15 @@ The identifier is the name to use in code. The Arabic term is the one to use on 
 | `Presence` | Presence | الحضور | Proof that the driver's phone reported a location recently |
 | `Suspended` | Suspended | موقوف | A driver whom staff stopped from working |
 | `Blocked` | Blocked | محظور | A rider whom staff stopped from using the service |
+| `StaffSignIn` | Staff sign-in | دخول الموظفين | The page and the act by which a staff member enters the admin panel |
+| `UserName` | User name | اسم المستخدم | The name with which a staff member signs in. It never changes |
+| `Password` | Password | كلمة المرور | The first part of the sign-in of staff. Riders and drivers have none |
+| `SecondStep` | Two-step verification | التحقق بخطوتين | The part of the sign-in that proves the phone of the staff member |
+| `AuthenticatorApp` | Authenticator app | تطبيق المصادقة | An app that shows a new code every 30 seconds, made from a secret that it shares with the server |
+| `SecondStepCode` | Code of the authenticator app | رمز تطبيق المصادقة | The 6 digits that the authenticator app shows |
+| `RecoveryCodes` | Recovery codes | رموز الاسترداد | Ten codes that open the panel once each when the phone is not there |
+| `SetupLink` | Setup link | رابط الإعداد | A link for the owner of a new or reset account, who sets the missing part of the sign-in there. It works once and ends after 72 hours |
+| `SignOut` | Sign out | الخروج | The end of a session by its owner |
 
 ## Trip terms
 
