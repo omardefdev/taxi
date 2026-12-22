@@ -28,6 +28,7 @@
 | P-3 | Done |
 | P-4 | Done |
 | P-5 | Done |
+| P-6 | Done |
 
 ## P-0 Preflight
 
@@ -74,3 +75,9 @@ ARCH-9 needs a context, so it was tried in P-3 on the one of Admin:
 ## P-5 Logs
 
 - A filter on the category of the framework that writes the query string was not enough: a setting of one log output overrules it. The test found it. The entry now stops in the formatter, which is the only way out.
+
+## P-6 Events
+
+- The analyzer refuses a type name that ends in `EventHandler`. The contract is `IHandles<T>`, and the rule stays.
+- The dispatcher asks for the contexts at the start. A server without a connection string does not start, and it says why. Before that it started and stopped by itself a moment later.
+- Three test classes, each with its own database, run at the same time: 23 s became 17 s for the integration tests.

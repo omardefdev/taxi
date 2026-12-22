@@ -59,11 +59,11 @@ public class MigrationTests(PostgresServer server)
     [Theory]
     [InlineData("Staging")]
     [InlineData("Production")]
-    public void The_development_password_is_not_known_outside_development(string environment)
+    public void Outside_development_the_server_knows_no_password_and_does_not_start(string environment)
     {
         using var host = new TaxiHost("", builder => builder.UseEnvironment(environment));
 
-        var failure = Record.Exception(() => host.Services.GetService(typeof(NpgsqlDataSource)));
+        var failure = Record.Exception(() => host.Services);
 
         Assert.Contains("ConnectionStrings:Taxi is missing", failure?.Message, StringComparison.Ordinal);
     }
