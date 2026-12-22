@@ -39,3 +39,34 @@
 | P-3 Server skeleton | Done | this step | Eleven source projects. `Taxi.slnx` is the format that the pinned SDK creates. CA1716 is off, because it refuses the name `Taxi.Shared` that BUILD-PLAN fixes |
 | P-4 Unit and integration tests | Done | this step | Both cultures pass. The guard was seen to fail: `ar-SA` asked, `en-US` run, 3 failed tests |
 | P-5 Architecture tests | Done | this step | 21 violations tried, each one in its own scratch copy. The list is below |
+| P-6 Flutter workspace | Done | this step | A pub workspace: two apps, three packages, one lock file, one analysis file |
+
+## Architecture rules, seen to fail
+
+One violation at a time, in a copy of the repository outside of it. The copy was built, and the named test failed. The tests of the other rules passed, except where two are named.
+
+| Rule | Violation | Failing test |
+| --- | --- | --- |
+| ARCH-1 | Trips has a project reference to Catalog, unused | `ARCH_1_a_module_project_references_only_Shared` |
+| ARCH-2 | `Taxi.Shared` references a new project | `ARCH_2_Shared_references_no_project` |
+| ARCH-2 | A new source project references `Taxi.Host` | `ARCH_2_no_source_project_references_the_host` |
+| ARCH-3 | Trips uses `CatalogModule` through a file reference, without a project reference | `ARCH_3_a_module_assembly_references_no_other_module_and_not_the_host` |
+| ARCH-4 | Domain calls Infrastructure | `ARCH_4_a_layer_uses_only_the_layers_below_it` |
+| ARCH-4 | Domain catches an exception type of Infrastructure | the same |
+| ARCH-4 | Application calls Infrastructure | the same |
+| ARCH-4 | Api takes a type of Infrastructure as a parameter | the same |
+| ARCH-4 | Infrastructure uses Api inside an async method | the same |
+| ARCH-4 | A type in the namespace `Helpers`, outside the four layers | `ARCH_4_every_type_is_the_entry_type_or_in_a_layer` |
+| ARCH-5 | Domain has a `DbContext` of EF Core | `ARCH_5_the_domain_uses_no_web_database_or_cache_library` |
+| ARCH-5 | Domain creates an `NpgsqlConnection` | the same |
+| ARCH-5 | Domain has a property of a Redis type | the same |
+| ARCH-5 | Domain reads an `HttpContext` | the same |
+| ARCH-6 | `Taxi.Shared` has a `DbContext` of EF Core | `ARCH_6_Shared_uses_no_database_or_cache_library` |
+| ARCH-6 | `Taxi.Shared` creates an `NpgsqlConnection` | the same |
+| ARCH-7 | A second `IModule` in Trips | `ARCH_7_a_module_has_one_public_entry_type_with_its_own_name` |
+| ARCH-7 | `TripsModule` returns the name of Catalog | the same, and `ARCH_7_the_host_lists_each_module_project_once` |
+| ARCH-7 | The list of the host has no Trips | `ARCH_7_the_host_lists_each_module_project_once` |
+| ARCH-7 | The list of the host has Trips twice | the same |
+| ARCH-7 | A tenth module project that the host does not list | both tests of ARCH-7 |
+
+The violation with the `catch` passed at first: ArchUnitNET does not report the type of a catch clause. The rules now read these types with Mono.Cecil, and the case is in the permanent sample. ARCH-4, ARCH-5 and ARCH-6 were then tried again, all twelve violations.

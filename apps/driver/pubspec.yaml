@@ -1,0 +1,20 @@
+name: taxi_driver
+description: The app of the driver.
+publish_to: none
+version: 1.0.0+1
+resolution: workspace
+
+environment:
+  sdk: ^3.14.3
+
+dependencies:
+  flutter:
+    sdk: flutter
+  taxi_core:
+    path: ../../packages/core
+  taxi_ui:
+    path: ../../packages/ui
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
