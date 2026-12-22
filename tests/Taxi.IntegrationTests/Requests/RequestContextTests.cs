@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
+using Microsoft.Extensions.DependencyInjection;
 using Taxi.IntegrationTests.Support;
 using Taxi.Shared.Api;
 using Taxi.Shared.Requests;
@@ -95,6 +96,18 @@ public sealed class RequestContextTests : IAsyncDisposable
         Assert.Equal(StatusCodes.Status400BadRequest, (int)answer.Status);
     }
 
+    [Fact]
+    public async Task Without_a_request_the_system_acts_and_without_a_staff_member_a_request_has_no_actor()
+    {
+        await using var scope = _host.Services.CreateAsyncScope();
+        var nobody = scope.ServiceProvider.GetRequiredService<IRequestContext>();
+        using var client = _host.CreateClient();
+
+        Assert.True(nobody.Actor.IsSystem);
+        Assert.Null(nobody.NetworkAddress);
+        Assert.Equal("none", (await client.AskAsync("/api/v1/public/actor")).Member("actor"));
+    }
+
     public ValueTask DisposeAsync() => _host.DisposeAsync();
 
     private static void Map(IEndpointRouteBuilder endpoints)
@@ -107,6 +120,20 @@ public sealed class RequestContextTests : IAsyncDisposable
                 request.Language,
                 App = request.App is { } app ? $"{app.App} {app.Version} {app.Platform}" : "",
             }));
+        }
+
+        api.MapGet("/public/actor", (IRequestContext request) => TypedResults.Ok(new { Actor = NameOf(request) }));
+    }
+
+    private static string NameOf(IRequestContext request)
+    {
+        try
+        {
+            return request.Actor.UserName ?? "system";
+        }
+        catch (InvalidOperationException)
+        {
+            return "none";
         }
     }
 }

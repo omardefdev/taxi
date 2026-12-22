@@ -1,6 +1,8 @@
+using System.Net;
 using Microsoft.Extensions.Primitives;
 using Taxi.Shared.Errors;
 using Taxi.Shared.Requests;
+using Taxi.Shared.Staff;
 
 namespace Taxi.Host.Requests;
 
@@ -12,8 +14,10 @@ internal sealed class RequestContext : IRequestContext
         .Add(AppHeaders.Version, FieldError.Required)
         .Add(AppHeaders.Platform, FieldError.Required);
 
-    /// <inheritdoc />
-    public Language Language { get; private set; } = Language.Arabic;
+    private bool _isRequest;
+
+    /// <summary>Of the headers. For the panel, a later step replaces it.</summary>
+    public Language Language { get; set; } = Language.Arabic;
 
     /// <inheritdoc />
     public AppClient? App { get; private set; }
@@ -24,6 +28,19 @@ internal sealed class RequestContext : IRequestContext
     /// <inheritdoc />
     public Caller RequireCaller() => Caller
         ?? throw new InvalidOperationException("This path needs no session, so it has no caller. Mark it with ForRiders, ForDrivers or RequireSession.");
+
+    /// <inheritdoc />
+    public StaffCaller? Staff { get; set; }
+
+    /// <inheritdoc />
+    public StaffCaller RequireStaff() => Staff
+        ?? throw new InvalidOperationException("This page needs no session, so it has no staff member.");
+
+    /// <inheritdoc />
+    public Actor Actor => _isRequest ? Actor.Of(RequireStaff()) : Actor.System;
+
+    /// <inheritdoc />
+    public IPAddress? NetworkAddress { get; private set; }
 
     /// <inheritdoc />
     public AppClient RequireApp()
@@ -39,6 +56,10 @@ internal sealed class RequestContext : IRequestContext
     /// <summary>Reads the headers. The caller comes later, because it needs the endpoint.</summary>
     public void Read(HttpRequest request)
     {
+        _isRequest = true;
+        NetworkAddress = request.HttpContext.Connection.RemoteIpAddress is { IsIPv4MappedToIPv6: true } mapped
+            ? mapped.MapToIPv4()
+            : request.HttpContext.Connection.RemoteIpAddress;
         Language = ReadLanguage(request);
 
         var validation = new Validation();

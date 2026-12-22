@@ -1,0 +1,51 @@
+# PLAN-06 — Progress log
+
+| | |
+| --- | --- |
+| Start | 2026-12-23 01:52, Damascus time |
+| Branch | `plan-06-staff`, from `19b1007` |
+| Input commit (AC-06-b) | `db9a39f` |
+
+## Steps
+
+| Step | State |
+| --- | --- |
+| P-0 | Done |
+| P-1 | Done |
+| P-2 | Done |
+| P-3 | |
+| P-4 | |
+| P-5 | |
+| P-6 | |
+| P-7 | |
+| P-8 | |
+| P-9 | |
+| P-10 | |
+| P-11 | |
+| P-12 | |
+| P-13 | |
+| P-14 | |
+
+## P-0 Preflight (AC-06-a)
+
+- Item 3: no branch `owner-decisions-before-plan-06`, here or on the host. The plan builds on the default of `Q-39`.
+- Item 4: `main` equals `origin/main` at `19b1007`, and `git status` showed only the two input files.
+- Item 5: the run of `19b1007` is green in all five jobs, with `apk`: <https://github.com/omardefdev/taxi/actions/runs/51181145606>.
+- Item 6: Docker runs, and the pinned image is there.
+- Item 7: the three stages of `tools/ci.py all`, started at the same time, all with exit code 0: `spec` 1 s, `server` 66 s with 516 tests under each culture, `apps` 17 s.
+
+## P-6 item 1, looked up before the design
+
+ASP.NET Core Identity 10.0.16, read from the assemblies of the installed framework:
+
+- `UserManager.AccessFailedAsync` and `IsLockedOutAsync` read `DateTimeOffset.UtcNow`, and take no `TimeProvider`. So the lock is code of this system.
+- `AuthenticatorTokenProvider.ValidateAsync` reads `DateTimeOffset.UtcNow` too, and its arithmetic is internal. The code of the second step is none of the limits that PLAN-06 section 3.3 puts under `TimeProvider`, so the provider is used as it is.
+- The stores of the library keep the secret of the second step and the recovery codes as plain text in a table of tokens. So the store is code of this system, and it encrypts both.
+
+## Checks that were seen to fail
+
+Each in a scratch copy outside the repository, with one violation at a time.
+
+| Check | Violation | Result |
+| --- | --- | --- |
+| `PermissionTests`, AC-06-c | `perm.admin.chart.view` renamed in `04-roles-permissions.md` | Failed, and named both spellings |

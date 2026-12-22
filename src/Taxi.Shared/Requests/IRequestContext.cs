@@ -1,3 +1,6 @@
+using System.Net;
+using Taxi.Shared.Staff;
+
 namespace Taxi.Shared.Requests;
 
 /// <summary>What a request says about itself. A module receives it by injection, once per request.</summary>
@@ -20,4 +23,25 @@ public interface IRequestContext
 
     /// <summary>The caller, on a path that needs a session. On another one it is a mistake in the code.</summary>
     Caller RequireCaller();
+
+    /// <summary>
+    /// The staff member who sends the request, or null outside the panel and on its pages without a
+    /// session.
+    /// </summary>
+    StaffCaller? Staff { get; }
+
+    /// <summary>The staff member, on a page that needs a session. On another one it is a mistake in the code.</summary>
+    StaffCaller RequireStaff();
+
+    /// <summary>
+    /// Who acts for the administration: the staff member of the request, or the system when there is
+    /// no request. A request without a staff member has no actor, and asking for it is a mistake in the code.
+    /// </summary>
+    Actor Actor { get; }
+
+    /// <summary>
+    /// Where the request comes from, or null when there is no request. An address of IPv4 has the
+    /// form of IPv4. Behind a reverse proxy it is right only when the server trusts the proxy.
+    /// </summary>
+    IPAddress? NetworkAddress { get; }
 }
