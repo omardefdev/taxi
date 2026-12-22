@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using System.Net.Http.Json;
 using System.Text.Json;
 using Microsoft.AspNetCore.Builder;
@@ -116,21 +115,7 @@ public sealed class LogTests : IAsyncDisposable
     [Fact]
     public async Task The_process_writes_its_lines_to_the_standard_output()
     {
-        var start = new ProcessStartInfo("dotnet")
-        {
-            RedirectStandardOutput = true,
-            RedirectStandardError = true,
-            UseShellExecute = false,
-            WorkingDirectory = AppContext.BaseDirectory,
-        };
-        start.ArgumentList.Add(Path.Combine(AppContext.BaseDirectory, "Taxi.Host.dll"));
-        start.ArgumentList.Add("migrate");
-        start.ArgumentList.Add("--ConnectionStrings:Taxi=" + TaxiHost.NoDatabase);
-        using var process = Process.Start(start)!;
-
-        var output = await process.StandardOutput.ReadToEndAsync(TestContext.Current.CancellationToken);
-        var errors = await process.StandardError.ReadToEndAsync(TestContext.Current.CancellationToken);
-        await process.WaitForExitAsync(TestContext.Current.CancellationToken);
+        var (_, output, errors) = await HostProcess.RunAsync("migrate", "--ConnectionStrings:Taxi=" + TaxiHost.NoDatabase);
 
         Assert.Equal("", errors);
         var lines = output.Split('\n', StringSplitOptions.RemoveEmptyEntries).Select(line => JsonDocument.Parse(line).RootElement).ToList();
