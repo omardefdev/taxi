@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
 
 namespace Taxi.Shared.Audit;
@@ -61,6 +62,7 @@ public sealed partial class AuditRecord
 /// </summary>
 public sealed class AuditChange
 {
+    [JsonConstructor]
     private AuditChange(string field, AuditValueKind kind, IReadOnlyList<string> before, IReadOnlyList<string> after)
     {
         if (!AuditRecord.NameForm().IsMatch(field) || field.Length > AuditRecord.LongestName)
@@ -71,6 +73,11 @@ public sealed class AuditChange
         if (!before.Concat(after).All(AuditText.IsStorable))
         {
             throw new ArgumentException($"A value of '{field}' is no text for the database.");
+        }
+
+        if (kind == AuditValueKind.Hidden && before.Count + after.Count > 0)
+        {
+            throw new ArgumentException($"'{field}' is hidden, so it has no value.");
         }
 
         (Field, Kind, Before, After) = (field, kind, before, after);
@@ -100,10 +107,6 @@ public sealed class AuditChange
 
     /// <summary>A password, a key, a token or a code. The entry says that it changed, and nothing else.</summary>
     public static AuditChange Hidden(string field) => new(field, AuditValueKind.Hidden, [], []);
-
-    /// <summary>A change that was read from the log.</summary>
-    public static AuditChange Restore(string field, AuditValueKind kind, IReadOnlyList<string> before, IReadOnlyList<string> after) =>
-        new(field, kind, before, after);
 
     private static string[] ListOf(string? value) => value is null ? [] : [value];
 }

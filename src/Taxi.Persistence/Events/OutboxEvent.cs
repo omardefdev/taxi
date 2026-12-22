@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Text.Json;
 using Taxi.Shared.Events;
 using Taxi.Shared.Json;
@@ -45,20 +46,22 @@ internal sealed class OutboxEvent
     /// <summary>Nothing has tried to deliver it. Not a column.</summary>
     public bool IsNew => HandledAt is null && Attempts == 0;
 
-    public static OutboxEvent Create<T>(
-        T data, string orderingKey, long sequence, int ordinal, string? traceParent, DateTimeOffset now)
-        where T : IDomainEvent => new()
+    public static OutboxEvent Create(
+        string type, string body, string orderingKey, long sequence, int ordinal, DateTimeOffset now) => new()
         {
             Id = Guid.CreateVersion7(now),
-            Type = T.EventName,
+            Type = type,
             OccurredAt = now,
             OrderingKey = orderingKey,
             Sequence = sequence,
             Ordinal = ordinal,
-            Body = JsonSerializer.Serialize(data, JsonRules.Options),
-            TraceParent = traceParent,
+            Body = body,
+            TraceParent = Activity.Current?.Id,
             NextAttemptAt = now,
         };
+
+    public T Read<T>() =>
+        JsonSerializer.Deserialize<T>(Body, JsonRules.Options) ?? throw new JsonException($"The event {Id} has no body.");
 
     public EventEnvelope<T> ToEnvelope<T>()
         where T : IDomainEvent => new(
@@ -68,8 +71,7 @@ internal sealed class OutboxEvent
             OccurredAt,
             OrderingKey,
             Sequence,
-            JsonSerializer.Deserialize<T>(Body, JsonRules.Options)
-                ?? throw new JsonException($"The event {Id} has no body."));
+            Read<T>());
 
     public void MarkHandled(DateTimeOffset now) => HandledAt = now;
 

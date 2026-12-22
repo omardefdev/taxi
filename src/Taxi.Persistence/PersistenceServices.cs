@@ -4,6 +4,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Npgsql;
 using Taxi.Persistence.Events;
+using Taxi.Shared.Audit;
 using Taxi.Shared.Events;
 
 namespace Taxi.Persistence;
@@ -30,7 +31,9 @@ public static class PersistenceServices
         services.TryAddSingleton<EventSignal>();
         services.TryAddSingleton<EventSignalInterceptor>();
         services.TryAddSingleton<EventDelivery>();
+        services.TryAddScoped<Outboxes>();
         services.TryAddScoped<IEventPublisher, EventPublisher>();
+        services.TryAddScoped<IAuditLog, AuditLog>();
         services.AddHostedService<EventDispatcher>();
         return services;
     }
