@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 using Taxi.Shared.Primitives;
+using Taxi.Shared.Requests;
 
 namespace Taxi.Persistence;
 
@@ -11,6 +12,8 @@ internal static class ModelConventions
     public static void BeforeTheModel(ModelConfigurationBuilder configuration)
     {
         configuration.Properties<DateTimeOffset>().HaveConversion<UtcTime>();
+        configuration.Properties<PhoneNumber>().HaveConversion<PhoneText>();
+        configuration.Properties<Language>().HaveConversion<LanguageCode>();
         configuration.ComplexProperties<Money>();
         GeoPoints.Configure(configuration);
     }
@@ -21,11 +24,28 @@ internal static class ModelConventions
         foreach (var entity in modelBuilder.Model.GetEntityTypes())
         {
             RefuseDateTime(entity);
+            StoreNamesOfEnumerations(entity);
             GiveMoneyItsColumns(entity);
             LeaveKeysToTheApplication(entity);
             if (entity.ClrType.IsAssignableTo(typeof(IRowVersioned)))
             {
                 entity.FindProperty(nameof(IRowVersioned.RowVersion))!.IsConcurrencyToken = true;
+            }
+        }
+    }
+
+    /// <summary>
+    /// The name of the glossary and not its number, so that a row can be read, and a new value
+    /// between two others changes no old row.
+    /// </summary>
+    private static void StoreNamesOfEnumerations(IMutableEntityType entity)
+    {
+        foreach (var property in entity.GetProperties())
+        {
+            var type = Nullable.GetUnderlyingType(property.ClrType) ?? property.ClrType;
+            if (type.IsEnum && property.GetValueConverter() is null)
+            {
+                property.SetProviderClrType(typeof(string));
             }
         }
     }
@@ -74,6 +94,14 @@ internal static class ModelConventions
             RefuseDateTime(complex.ComplexType);
         }
     }
+
+    private sealed class PhoneText() : ValueConverter<PhoneNumber, string>(
+        number => number.Value,
+        text => PhoneNumber.Parse(text));
+
+    private sealed class LanguageCode() : ValueConverter<Language, string>(
+        language => Languages.CodeOf(language),
+        code => Languages.Parse(code));
 
     /// <summary><c>timestamptz</c> takes only UTC. Another offset is the same moment, so it is converted.</summary>
     private sealed class UtcTime() : ValueConverter<DateTimeOffset, DateTimeOffset>(

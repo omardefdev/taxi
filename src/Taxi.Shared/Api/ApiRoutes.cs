@@ -14,6 +14,15 @@ public static class ApiRoutes
     /// <summary>Paths that an outside provider calls.</summary>
     public const string Webhooks = "/webhooks";
 
+    /// <summary>Paths with which a session begins and is renewed. An endpoint there says so when it needs a session.</summary>
+    public const string Auth = "/auth";
+
+    /// <summary>Paths of the signed-in rider.</summary>
+    public const string Rider = "/rider";
+
+    /// <summary>Paths of the signed-in driver.</summary>
+    public const string Driver = "/driver";
+
     /// <summary>The group for the endpoints of a module. Their paths are written as in the specs, without the prefix.</summary>
     public static RouteGroupBuilder MapApi(this IEndpointRouteBuilder endpoints) => endpoints.MapGroup(Prefix);
 

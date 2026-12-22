@@ -1,7 +1,16 @@
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using Taxi.Modules.Identity.Api;
+using Taxi.Modules.Identity.Application;
+using Taxi.Modules.Identity.Application.Secrets;
+using Taxi.Modules.Identity.Infrastructure;
+using Taxi.Persistence;
 using Taxi.Shared;
+using Taxi.Shared.Identity;
+using Taxi.Shared.Requests;
+using Taxi.Shared.Settings;
 
 namespace Taxi.Modules.Identity;
 
@@ -14,10 +23,33 @@ public sealed class IdentityModule : IModule
     /// <inheritdoc />
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
+        services.AddModuleDbContext<IdentityDbContext>(Name);
+        services.AddSettings(AuthSettings.All);
+
+        services.AddSingleton(provider => SigningKeys.Read(
+            provider.GetRequiredService<IConfiguration>(), provider.GetRequiredService<IHostEnvironment>(), DevelopmentKey.DefaultFile));
+        services.AddHostedService<SigningKeyCheck>();
+        services.AddSingleton<CodeHashes>();
+        services.AddSingleton<AccessTokens>();
+
+        services.AddScoped<IUnitOfWork, UnitOfWork>();
+        services.AddScoped<IAccountStore, AccountStore>();
+        services.AddScoped<ICodeStore, CodeStore>();
+        services.AddScoped<ISessionStore, SessionStore>();
+
+        services.AddScoped<CodeRequests>();
+        services.AddScoped<SignIn>();
+        services.AddScoped<Sessions>();
+        services.AddScoped<Riders>();
+        services.AddScoped<Drivers>();
+        services.AddScoped<IDriverAccounts>(provider => provider.GetRequiredService<Drivers>());
+        services.AddScoped<ICallerCheck, CallerCheck>();
     }
 
     /// <inheritdoc />
     public void MapEndpoints(IEndpointRouteBuilder endpoints)
     {
+        endpoints.MapAuth();
+        endpoints.MapProfiles();
     }
 }

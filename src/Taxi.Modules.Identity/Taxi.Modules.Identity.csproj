@@ -5,8 +5,19 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- Only for its version: the next package asks for an older one with a known vulnerability. -->
+    <PackageReference Include="Microsoft.Bcl.Cryptography" />
+    <PackageReference Include="Microsoft.IdentityModel.JsonWebTokens" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="../Taxi.Persistence/Taxi.Persistence.csproj" />
     <ProjectReference Include="../Taxi.Shared/Taxi.Shared.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Taxi.IntegrationTests" />
+    <InternalsVisibleTo Include="Taxi.UnitTests" />
   </ItemGroup>
 
 </Project>

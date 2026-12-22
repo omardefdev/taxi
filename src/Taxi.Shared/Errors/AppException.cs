@@ -20,4 +20,10 @@ public sealed class AppException : Exception
 
     /// <summary>The refused fields, for a validation error. See <see cref="Validation"/>.</summary>
     public IReadOnlyDictionary<string, IReadOnlyList<FieldError>>? Fields { get; }
+
+    /// <summary>For a wrong code of any kind: how many attempts are left. It is a member of the answer.</summary>
+    public int? AttemptsLeft { get; init; }
+
+    /// <summary>For <c>common.rate_limited</c>: when the same request can work. It is the header <c>Retry-After</c>.</summary>
+    public TimeSpan? RetryAfter { get; init; }
 }

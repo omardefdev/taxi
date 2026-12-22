@@ -67,11 +67,16 @@ public abstract partial class Setting
 
     /// <summary>A phone number in the form E.164, or empty.</summary>
     public static Setting<string> Phone(string key, SettingReceivers sentTo = SettingReceivers.None) =>
-        new(key, "", new TextType(PhoneForm()), perPlatform: false, sentTo);
+        new(key, "", new TextType(PhoneForm(), mayBeEmpty: true), perPlatform: false, sentTo);
 
     /// <summary>An address that begins with <c>https://</c>, one per platform, or empty.</summary>
     public static Setting<string> WebAddressPerPlatform(string key) =>
-        new(key, "", new TextType(WebAddressForm()), perPlatform: true, SettingReceivers.None);
+        new(key, "", new TextType(WebAddressForm(), mayBeEmpty: true), perPlatform: true, SettingReceivers.None);
+
+    /// <summary>A text that is never empty and always has the form.</summary>
+    public static Setting<string> Text(
+        string key, string defaultValue, Regex form, SettingReceivers sentTo = SettingReceivers.None) =>
+        new(key, defaultValue, new TextType(form, mayBeEmpty: false), perPlatform: false, sentTo);
 
     /// <summary>How a type of values is written as text. A value has exactly one text.</summary>
     internal interface IValueType<T>
@@ -123,7 +128,7 @@ public abstract partial class Setting
         }
     }
 
-    private sealed class TextType(Regex form) : IValueType<string>
+    private sealed class TextType(Regex form, bool mayBeEmpty) : IValueType<string>
     {
         public (string From, string To)? Limits => null;
 
@@ -132,7 +137,7 @@ public abstract partial class Setting
         public FieldError? Read(string text, out string value)
         {
             value = text;
-            return text.Length == 0 || form.IsMatch(text) ? null : FieldError.Malformed;
+            return (mayBeEmpty && text.Length == 0) || form.IsMatch(text) ? null : FieldError.Malformed;
         }
     }
 

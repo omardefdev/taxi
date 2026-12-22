@@ -237,3 +237,11 @@ A flag hides a feature in the apps and refuses its requests. `[proposed]` Every 
 | Three numbers with dots. Not below the minimum version | `cfg.app.latest_version_rider`, `cfg.app.latest_version_driver` |
 | Empty, or an address that begins with `https://` | `cfg.app.download_url_rider`, `cfg.app.download_url_driver` |
 | Empty, or a number in the form E.164 | `cfg.app.support_phone` |
+| The code of the country, `+963`, and one to three digits more | `cfg.auth.phone_prefix` |
+| 6 to 8 | `cfg.auth.otp_length` |
+| 60 to 600 | `cfg.auth.otp_ttl_s` |
+| 3 to 10 | `cfg.auth.otp_max_attempts` |
+| 1 to 10 | `cfg.auth.otp_max_sends` |
+| 5 to 1440 | `cfg.auth.otp_send_window_min` |
+| 5 to 60 | `cfg.auth.access_token_min` |
+| 1 to 90 | `cfg.auth.refresh_token_days` |

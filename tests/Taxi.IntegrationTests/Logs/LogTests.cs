@@ -60,13 +60,13 @@ public sealed class LogTests : IAsyncDisposable
     {
         using var client = _host.CreateClient();
 
-        await client.AskAsync("/api/v1/trips/42/note?q=1", [.. Http.RiderApp, ("Accept-Language", "en")]);
+        await client.AskAsync("/api/v1/auth/42/note?q=1", [.. Http.RiderApp, ("Accept-Language", "en")]);
 
         var line = Assert.Single(_log.Entries, entry => Text(entry, "category") == RequestLine);
         var data = line.GetProperty("data");
         Assert.InRange(data.GetProperty("durationMs").GetInt64(), 0, 60_000);
         Assert.Equal(
-            "GET /api/v1/trips/{id}/note 200 rider 1.0.0 android en",
+            "GET /api/v1/auth/{id}/note 200 rider 1.0.0 android en",
             string.Join(' ', ((string[])["method", "route", "status", "app", "appVersion", "platform", "language"])
                 .Select(name => data.GetProperty(name).ToString())));
     }
@@ -139,7 +139,7 @@ public sealed class LogTests : IAsyncDisposable
         });
         api.MapGet("/public/note", () => TypedResults.Ok());
         api.MapGet("/public/number", (int value) => TypedResults.Ok(value));
-        api.MapGet("/trips/{id}/note", (string id) => TypedResults.Ok(id));
+        api.MapGet("/auth/{id}/note", (string id) => TypedResults.Ok(id));
         api.MapPost("/public/note", () => TypedResults.Ok());
         api.MapPost("/public/note-typed", (Note note) => TypedResults.Ok(note));
     }

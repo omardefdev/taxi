@@ -16,18 +16,18 @@ public sealed class RequestContextTests : IAsyncDisposable
     });
 
     [Theory]
-    [InlineData(null, "Arabic")]
-    [InlineData("", "Arabic")]
-    [InlineData("ar", "Arabic")]
-    [InlineData("ar-SY", "Arabic")]
-    [InlineData("en", "English")]
-    [InlineData("EN-us", "English")]
-    [InlineData("fr", "Arabic")]
-    [InlineData("fr, en;q=0.5", "English")]
-    [InlineData("ar;q=0.4, en;q=0.9", "English")]
-    [InlineData("en;q=0", "Arabic")]
-    [InlineData("eng", "Arabic")]
-    [InlineData("%%%", "Arabic")]
+    [InlineData(null, "ar")]
+    [InlineData("", "ar")]
+    [InlineData("ar", "ar")]
+    [InlineData("ar-SY", "ar")]
+    [InlineData("en", "en")]
+    [InlineData("EN-us", "en")]
+    [InlineData("fr", "ar")]
+    [InlineData("fr, en;q=0.5", "en")]
+    [InlineData("ar;q=0.4, en;q=0.9", "en")]
+    [InlineData("en;q=0", "ar")]
+    [InlineData("eng", "ar")]
+    [InlineData("%%%", "ar")]
     public async Task The_language_is_the_preferred_one_that_the_system_has_and_else_arabic(string? header, string expected)
     {
         using var client = _host.CreateClient();
@@ -43,7 +43,7 @@ public sealed class RequestContextTests : IAsyncDisposable
         using var client = _host.CreateClient();
 
         var answer = await client.AskAsync(
-            "/api/v1/rider/context", ("X-App", "driver"), ("X-App-Version", "1.12.3"), ("X-App-Platform", "ios"));
+            "/api/v1/auth/context", ("X-App", "driver"), ("X-App-Version", "1.12.3"), ("X-App-Platform", "ios"));
 
         Assert.Equal("Driver 1.12.3 Ios", answer.Member("app"));
     }
@@ -64,7 +64,7 @@ public sealed class RequestContextTests : IAsyncDisposable
             .Select(header => (header.Name, header.Value!))
             .ToArray();
 
-        var answer = await client.AskAsync("/api/v1/rider/context", headers);
+        var answer = await client.AskAsync("/api/v1/auth/context", headers);
 
         Assert.Equal(StatusCodes.Status400BadRequest, (int)answer.Status);
         Assert.Equal("common.validation_failed", answer.Member("code"));
@@ -100,7 +100,7 @@ public sealed class RequestContextTests : IAsyncDisposable
     private static void Map(IEndpointRouteBuilder endpoints)
     {
         var api = endpoints.MapApi();
-        foreach (var path in (string[])["/public/context", "/webhooks/context", "/rider/context", "/publications"])
+        foreach (var path in (string[])["/public/context", "/webhooks/context", "/auth/context", "/publications"])
         {
             api.MapGet(path, (IRequestContext request) => TypedResults.Ok(new
             {

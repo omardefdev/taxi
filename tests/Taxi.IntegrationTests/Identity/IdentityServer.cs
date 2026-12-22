@@ -1,0 +1,109 @@
+using System.Globalization;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Http.HttpResults;
+using Microsoft.AspNetCore.Routing;
+using Microsoft.Extensions.DependencyInjection;
+using Taxi.IntegrationTests.Support;
+using Taxi.Shared.Api;
+using Taxi.Shared.Identity;
+using Taxi.Shared.Requests;
+using Taxi.Shared.Trips;
+
+namespace Taxi.IntegrationTests.Identity;
+
+/// <summary>
+/// A server with a clock that the test moves, and a database of its own. One class of tests shares
+/// it. Every test uses its own phone numbers, so no test sees what another one did.
+/// </summary>
+public sealed class IdentityServer(PostgresServer postgres) : IAsyncLifetime
+{
+    private static int _phones;
+
+    private TaxiHost _host = null!;
+
+    public TestClock Clock { get; } = new();
+
+    public string Connection { get; private set; } = "";
+
+    internal TaxiHost Host => _host;
+
+    /// <summary>The accounts that have an open trip, as the module Trips will know one day.</summary>
+    internal OpenTrips Trips { get; } = new();
+
+    public async ValueTask InitializeAsync()
+    {
+        Connection = await postgres.CreateDatabaseAsync();
+        _host = Start();
+        await _host.MigrateAsync();
+    }
+
+    public ValueTask DisposeAsync() => _host.DisposeAsync();
+
+    /// <summary>Another server on the same database, with the same clock.</summary>
+    internal TaxiHost Start(Action<IWebHostBuilder>? configure = null) => new(Connection, builder =>
+    {
+        ProbeModule.AddTo(builder, Map);
+        builder.ConfigureServices(services =>
+        {
+            services.AddSingleton<TimeProvider>(Clock);
+            services.AddSingleton<IOpenTrips>(Trips);
+        });
+        configure?.Invoke(builder);
+    });
+
+    /// <summary>A number that no other test uses.</summary>
+    internal static string NewPhone() =>
+        string.Create(CultureInfo.InvariantCulture, $"+9639{Interlocked.Increment(ref _phones):D8}");
+
+    internal AppUser Rider(string? phone = null, string language = "ar") => new(this, "rider", phone ?? NewPhone(), language);
+
+    /// <summary>The app of a driver whose account staff created.</summary>
+    internal async Task<AppUser> DriverAsync(string? phone = null)
+    {
+        var driver = new AppUser(this, "driver", phone ?? NewPhone(), "ar");
+        await AddDriverAsync(driver.Phone);
+        return driver;
+    }
+
+    internal async Task<Guid> AddDriverAsync(string phone, string name = "سامر حداد")
+    {
+        await using var scope = _host.Services.CreateAsyncScope();
+        return await scope.ServiceProvider.GetRequiredService<IDriverAccounts>()
+            .CreateAsync(phone, name, Language.Arabic, TestContext.Current.CancellationToken);
+    }
+
+    internal Task<List<T>> QueryAsync<T>(string sql) => TestDatabase.QueryAsync<T>(Connection, sql);
+
+    /// <summary>What later plans bring: paths of a rider, of a driver, and of both.</summary>
+    private static void Map(IEndpointRouteBuilder endpoints)
+    {
+        var api = endpoints.MapApi();
+        foreach (var path in (string[])["/rider/caller", "/driver/caller", "/trips/caller", "/public/caller", "/webhooks/caller", "/auth/caller"])
+        {
+            api.MapGet(path, WhoCalls);
+        }
+
+        api.MapGet("/catalog/for-riders", WhoCalls).ForRiders();
+        api.MapGet("/catalog/for-drivers", WhoCalls).ForDrivers();
+        api.MapGet("/catalog/open", WhoCalls).OpenWhileRegistering();
+        api.MapGet("/public/with-session", WhoCalls).RequireSession();
+    }
+
+    private static Ok<CallerAnswer> WhoCalls(IRequestContext request) => TypedResults.Ok(new CallerAnswer(request.Caller));
+
+    private sealed record CallerAnswer(Caller? Caller);
+}
+
+internal sealed class OpenTrips : IOpenTrips
+{
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<Guid, bool> _accounts = new();
+
+    public void Open(Guid accountId) => _accounts[accountId] = true;
+
+    public void Close(Guid accountId) => _accounts.TryRemove(accountId, out _);
+
+    public Task<bool> HasOpenTripAsync(AccountKind kind, Guid accountId, CancellationToken cancellationToken) =>
+        Task.FromResult(_accounts.ContainsKey(accountId));
+}

@@ -30,6 +30,10 @@ public sealed record ProblemDocument
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public IReadOnlyDictionary<string, IReadOnlyList<ProblemField>>? Errors { get; init; }
 
+    /// <summary>Only with a wrong code: how many attempts are left.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public int? AttemptsLeft { get; init; }
+
     /// <summary>Only with <c>common.app_update_required</c>: the oldest version that still works.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? MinimumVersion { get; init; }

@@ -19,6 +19,13 @@ internal sealed class RequestContext : IRequestContext
     public AppClient? App { get; private set; }
 
     /// <inheritdoc />
+    public Caller? Caller { get; set; }
+
+    /// <inheritdoc />
+    public Caller RequireCaller() => Caller
+        ?? throw new InvalidOperationException("This path needs no session, so it has no caller. Mark it with ForRiders, ForDrivers or RequireSession.");
+
+    /// <inheritdoc />
     public AppClient RequireApp()
     {
         if (App is null)
@@ -29,6 +36,7 @@ internal sealed class RequestContext : IRequestContext
         return App!;
     }
 
+    /// <summary>Reads the headers. The caller comes later, because it needs the endpoint.</summary>
     public void Read(HttpRequest request)
     {
         Language = ReadLanguage(request);
@@ -54,12 +62,12 @@ internal sealed class RequestContext : IRequestContext
             var primary = wanted.Value.AsSpan();
             var end = primary.IndexOf('-');
             primary = end < 0 ? primary : primary[..end];
-            if (primary.Equals("ar", StringComparison.OrdinalIgnoreCase))
+            if (primary.Equals(Languages.Arabic, StringComparison.OrdinalIgnoreCase))
             {
                 return Language.Arabic;
             }
 
-            if (primary.Equals("en", StringComparison.OrdinalIgnoreCase))
+            if (primary.Equals(Languages.English, StringComparison.OrdinalIgnoreCase))
             {
                 return Language.English;
             }
