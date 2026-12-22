@@ -15,7 +15,7 @@
 
 - F-16.1 Riders: staff search riders, see their trips and block or unblock them.
 - F-16.2 Drivers: staff find drivers and open their page. The account itself is in C-03.
-- F-16.3 Manual assignment: a staff member chooses a driver for a trip that is in the search.
+- F-16.3 Trips and manual assignment: staff find a trip, choose a driver for it while it is in the search, or cancel it.
 
 ## 2. Actors and preconditions
 
@@ -57,11 +57,13 @@
 - **BR-9** (F-16.3) [proposed] — A trip in the mode `Manual` waits for `cfg.dispatch.manual_search_timeout_s` in total.
 - **BR-10** (F-16.3) [proposed] — The staff member may choose a driver of another service type only if the vehicle's capacity is not smaller. The fare does not change.
 - **BR-11** (F-16.3) — The assignment is written to the audit log with the staff member, the trip and the driver.
+- **BR-12** (F-16.3) — The trip list can be filtered by state, period, service type, driver and rider. The trip page shows the timeline of its events, its route, its offers, its fare and its payment.
+- **BR-13** (F-16.3) — Staff can cancel a trip in `Searching`, `Accepted` or `Arrived` with a reason (T-09). Rider and driver are told with `ntf.trip_cancelled_rider` and `ntf.trip_cancelled_driver`.
 
 ## 6. Data
 
 - `Rider`: name, phone, status. `Driver`: status, vehicle. `Trip`: state.
-- `TripOffer`: the staff member who sent it is a field that BUILD-PLAN does not list.
+- `TripEvent`: the timeline. `TripOffer`: the staff member who sent it is a field that BUILD-PLAN does not list.
 
 ## 7. Interfaces
 
@@ -71,7 +73,7 @@
 ## 8. Permissions
 
 - `perm.identity.rider.view`, `perm.identity.rider.block`, `perm.identity.driver.view`, `perm.identity.contact.view`
-- `perm.dispatch.trip.assign`, `perm.trips.trip.view`, `perm.trips.trip.cancel`
+- `perm.dispatch.trip.assign`, `perm.trips.trip.view`, `perm.trips.trip.cancel`, `perm.tracking.track.view` for the route
 
 ## 9. Settings
 
@@ -89,6 +91,8 @@
 - **F-16/AC-8** (F-16.3) — Given a manual offer that the driver rejected, when the supervisor looks at the trip, then it is still in `Searching` and another driver can be chosen.
 - **F-16/AC-9** (F-16.3) — Given a trip in the mode `Manual` that nobody assigned, when 600 seconds have passed, then the trip is in `NoDriverFound`.
 - **F-16/AC-10** (F-16.3) — Given an offer from a broadcast that is open at 5 drivers, when a supervisor assigns the trip by hand, then the 5 offers are withdrawn before the chosen driver gets the new one.
+- **F-16/AC-11** (F-16.3) — Given a trip in `Accepted`, when a supervisor cancels it with the reason "Safety", then it is in `Cancelled` and rider and driver are told the reason.
+- **F-16/AC-12** (F-16.3) — Given a completed trip, when a supervisor opens its page, then the timeline shows every state with its time and the map shows the driven route.
 
 ## 11. Out of scope
 

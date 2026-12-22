@@ -26,7 +26,7 @@
 
 1. The rider presses and holds the SOS button for `cfg.sos.hold_s`.
 2. The app sends the alert with the location of the phone and offers a call to `cfg.app.support_phone`.
-3. Every open page of the panel shows the alert with a sound: trip, rider, driver, vehicle, location and phone numbers.
+3. Every open page of the panel shows the alert with a sound (`ntf.sos_new_staff`): trip, rider, driver, vehicle, location and phone numbers.
 4. A staff member acknowledges it. The rider gets `ntf.sos_acknowledged_rider`.
 5. The staff member calls the rider, acts, writes a note and closes the alert.
 

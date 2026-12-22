@@ -22,7 +22,7 @@ At the end of the trip both apps show the final fare. The rider pays the driver 
 
 ## 3. Main flow
 
-1. After T-07 both apps show the final fare with its parts.
+1. After T-07 both apps show the final fare with its parts, and the rider gets `ntf.trip_ended_rider`.
 2. The rider pays the driver.
 3. The driver taps "Cash received". The app shows the amount again and asks for confirmation.
 4. The server records the payment and performs T-08.

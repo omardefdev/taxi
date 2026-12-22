@@ -28,7 +28,7 @@ The rider requests a trip for now. The system offers it to the nearest drivers t
 3. The server finds the candidates around the pickup point and orders them by arrival time.
 4. The offer goes to the nearest `cfg.dispatch.broadcast_size` drivers together with `ntf.offer_new_driver`.
 5. The first acceptance wins (T-03). The other offers are withdrawn with `ntf.offer_withdrawn_driver`.
-6. The rider sees the driver, the vehicle, the arrival time and the trip code.
+6. The rider gets `ntf.trip_accepted_rider` and sees the driver, the vehicle, the arrival time and the trip code.
 
 ## 4. Alternate and failure flows
 

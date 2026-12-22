@@ -63,7 +63,7 @@ The five roles come from BUILD-PLAN. The administrator can create more roles fro
 | `perm.trips.trip.view` | See the trip list and the trip page | 1 | ✔ | ✔ | ✔ | ✔ | ✔ |
 | `perm.trips.trip.cancel` | Cancel a trip for the administration | 1 | ✔ | ✔ | | ✔ | |
 | `perm.trips.trip.assist` | End a trip or confirm its cash on behalf of its driver | 1 | ✔ | ✔ | | | |
-| `perm.trips.trip_code.view` | Read the trip code to a rider who lost it | 1 | ✔ | ✔ | | ✔ | |
+| `perm.trips.trip_code.view` | Read the trip code to a rider who lost it, or issue a new code after too many wrong attempts | 1 | ✔ | ✔ | | ✔ | |
 | `perm.dispatch.trip.assign` | Assign a trip to a driver by hand | 1 | ✔ | ✔ | | | |
 | `perm.dispatch.parameter.manage` | Change the dispatch settings | 1 | ✔ | ✔ | | | |
 | `perm.tracking.live_map.view` | Open the live map | 1 | ✔ | ✔ | | ✔ | |

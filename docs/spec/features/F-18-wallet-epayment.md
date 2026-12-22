@@ -28,9 +28,9 @@
 2. The driver ends the trip (T-07), and the final fare is due.
 3. Wallet: the server takes the fare from the balance and performs T-08.
 4. Gateway: the server charges the saved card, or the app opens the payment page of the gateway. The confirmation of the gateway leads to T-08.
-5. Rider and driver see the result, and the invoice names the method.
+5. The rider gets `ntf.payment_succeeded_rider` or `ntf.payment_failed_rider`, the driver sees the result, and the invoice names the method.
 
-**Top-up:** the rider enters an amount, pays through the gateway, and the balance grows when the gateway confirms.
+**Top-up:** the rider enters an amount, pays through the gateway, and the balance grows when the gateway confirms (`ntf.wallet_topup_rider`).
 
 ## 4. Alternate and failure flows
 
@@ -51,7 +51,7 @@
 - **BR-6** (F-18.2) — A confirmation counts only when its signature is valid and its amount equals the amount due.
 - **BR-7** (F-18.2) — A failed electronic payment can always change to cash.
 - **BR-8** (F-18.2) [proposed] — A trip is paid with one method. A split between wallet and cash is not possible.
-- **BR-9** (F-18.2) [proposed] — A refund goes back to the method that paid. If the gateway cannot refund, it goes to the wallet.
+- **BR-9** (F-18.2) [proposed] — A refund goes back to the method that paid. If the gateway cannot refund, it goes to the wallet. The rider gets `ntf.refund_issued_rider`.
 - **BR-10** (F-18.3) — The system stores only the token, the brand, the last four digits and the expiry month. The card number never reaches the server.
 - **BR-11** (F-18.3) [proposed] — A rider keeps at most `cfg.payments.saved_cards_max` cards and can delete each of them at any time.
 

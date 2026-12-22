@@ -36,7 +36,7 @@
 - The driver leaves the route: the app asks for a new route.
 - The route service is down: the map shows both points without a route, and the trip buttons keep working.
 - The rider does not come: after `cfg.trip.no_show_wait_min` the driver reports it, and staff close the trip (see [05-trip-lifecycle.md](../05-trip-lifecycle.md)).
-- The rider or staff cancel: the app plays a sound, shows the reason and returns to the home screen.
+- The rider or staff cancel: the driver gets `ntf.trip_cancelled_driver`. The app plays a sound, shows the reason and returns to the home screen.
 - The driver cancels: the trip goes back to the search (T-09), and the driver does not get it again.
 - The network is lost when a button is pressed: the app shows that the action is not confirmed yet and repeats it.
 

@@ -66,7 +66,7 @@ Every configurable value of the system. The server holds them, the panel changes
 | `cfg.trip.no_show_wait_min` | 10 | minutes | global | Admin | 1 | proposed, `Q-04` | F-08 |
 | `cfg.trip.max_active_per_rider` | 1 | trips | per rider | Admin | 1 | proposed | F-05 |
 | `cfg.trip.cancel_fee` | 0 | amount | global | Admin | 1 | proposed, `Q-02` | F-05, F-08 |
-| `cfg.trip.rating_window_h` | 72 | hours | global | Admin | 1 | proposed | F-11 |
+| `cfg.trip.rating_window_h` | 72 | hours | global | Admin | 1 | proposed | F-11, F-28 |
 | `cfg.trip.attention_payment_min` | 15 | minutes | global | Admin | 1 | proposed | F-09 |
 | `cfg.trip.attention_no_signal_min` | 5 | minutes | global | Admin | 1 | proposed | F-07 |
 | `cfg.trip.max_stops` | 3 | stops | per trip | Admin | 3 | proposed, `Q-53` | F-26 |
@@ -120,7 +120,7 @@ Every configurable value of the system. The server holds them, the panel changes
 | `cfg.messaging.sms_delivery_timeout_s` | 60 | seconds | global | Admin | 1 | proposed | C-16 |
 | `cfg.messaging.sms_failure_alert_pct` | 10 | percent of one hour | global | Admin | 1 | proposed | C-16 |
 | `cfg.messaging.push_delay_s` | 5 | seconds | global | Admin | 1 | proposed | F-12 |
-| `cfg.messaging.inbox_days` | 90 | days | global | Admin | 1 | proposed | F-12 |
+| `cfg.messaging.inbox_days` | 90 | days | global | Admin | 1 | proposed | F-12, F-33 |
 
 ## Apps
 
@@ -129,8 +129,8 @@ Every configurable value of the system. The server holds them, the panel changes
 | `cfg.app.min_version_rider` | 1.0.0 | version | per platform | Admin | 1 | proposed | C-12 |
 | `cfg.app.min_version_driver` | 1.0.0 | version | per platform | Admin | 1 | proposed | C-12 |
 | `cfg.app.config_refresh_min` | 60 | minutes | global | Admin | 1 | proposed | C-12 |
-| `cfg.app.poll_interval_s` | 5 | seconds | global | Admin | 1 | proposed | F-05, F-06, F-07 |
-| `cfg.app.support_phone` | empty, so the button is hidden | phone | global | Admin | 1 | proposed, `Q-43` | F-08, C-12 |
+| `cfg.app.poll_interval_s` | 5 | seconds | global | Admin | 1 | proposed | F-05, F-06, F-07, F-35 |
+| `cfg.app.support_phone` | empty, so the button is hidden | phone | global | Admin | 1 | proposed, `Q-43` | F-08, F-31, F-32, C-12 |
 
 ## Support and panel
 
@@ -139,7 +139,7 @@ Every configurable value of the system. The server holds them, the panel changes
 | `cfg.support.complaint_reply_h` | 24 | hours | global | Admin | 1 | proposed, `Q-41` | F-13 |
 | `cfg.support.complaint_text_max` | 2000 | characters | global | Admin | 1 | proposed | F-13 |
 | `cfg.admin.page_size` | 25 | rows | global | Admin | 1 | proposed | F-16 |
-| `cfg.admin.export_max_rows` | 50000 | rows | global | Admin | 1 | proposed | C-13 |
+| `cfg.admin.export_max_rows` | 50000 | rows | global | Admin | 1 | proposed | F-34, C-13 |
 
 ## Security
 
@@ -177,7 +177,7 @@ Every configurable value of the system. The server holds them, the panel changes
 | `cfg.payments.gift_code_length` | 16 | characters | global | Admin | 2 | proposed | F-21 |
 | `cfg.payments.gift_validity_days` | 365 | days | default of a new card | Finance | 2 | proposed, `Q-49` | F-21 |
 | `cfg.payments.gift_attempts_per_h` | 5 | attempts | per rider | Admin | 2 | proposed, `Q-63` | F-21 |
-| `cfg.payments.commission_pct` | 100, so the whole fare belongs to the company | percent of the fare | per service type | Finance | 2 | proposed, `Q-07` | F-23 |
+| `cfg.payments.commission_pct` | 100, so the whole fare belongs to the company | percent of the fare | per service type | Finance | 2 | proposed, `Q-07` | F-22, F-23 |
 | `cfg.payments.settlement_period` | month | period | global | Finance | 2 | proposed, `Q-07` | F-22, F-23 |
 
 ## Release 3
