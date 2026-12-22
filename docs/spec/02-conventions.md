@@ -6,6 +6,7 @@ These rules hold for every interface of the system. What BUILD-PLAN decides is m
 
 - `[decided]` The two apps talk to the server through REST with JSON, described by OpenAPI. The Dart client is generated from that description.
 - `[proposed]` Every path starts with `/api/v1`. BUILD-PLAN writes `POST /driver/locations`; the full path is `POST /api/v1/driver/locations`. The specs write paths without the prefix.
+- `[proposed]` Operational paths stand outside `/api/v1`, because they serve the operation and no app. The first one is `GET /health`: 200 with `{"status":"ok"}` while the server runs.
 - `[proposed]` Path groups:
 
 | Group | Caller | Example |

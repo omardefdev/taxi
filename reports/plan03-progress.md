@@ -42,6 +42,23 @@
 | P-6 Flutter workspace | Done | this step | A pub workspace: two apps, three packages, one lock file, one analysis file |
 | P-7 Pipeline script | Done | this step | `spec`, `server` and `apps` pass on this computer. The `apk` stage is running |
 | P-8 CI file | Done | this step | Written for GitHub, because the owner has not answered yet |
+| P-9 Guide, decisions, questions, checker | Done | this step | D-045 to D-057, Q-70 and Q-71 for the team. 24 of 24 |
+
+## Pipeline, seen to fail
+
+Each case is one change in a copy of the repository outside of it. `tools/ci.py` ended with an exit code that is not 0.
+
+| Change | Stage | Stopped by |
+| --- | --- | --- |
+| Another package version without the lock file | `server` | `NU1004` in the locked restore |
+| Wrong spaces in a C# file | `server` | `IDE0055` in the build |
+| `DateTime.ToString` without a culture | `server` | `CA1305` in the build |
+| A test that expects the Gregorian year in the culture of the run | `server` | The tests under `ar-SA`. The same test is right under `en-US` |
+| Another Flutter version in `pubspec.yaml` | `apps` | `flutter pub get` |
+| A new Dart dependency without the lock file | `apps` | `flutter pub get --enforce-lockfile` |
+| The rider app imports the driver app | `apps` | The analysis, `depend_on_referenced_packages` |
+| Arabic from left to right | `apps` | The tests of `taxi_ui` and of both apps |
+| A broken link in the developer guide | `spec` | K-14 |
 
 ## Architecture rules, seen to fail
 

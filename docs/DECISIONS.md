@@ -70,7 +70,25 @@ Nobody except the owner changes a status to `Approved`. A decision that is repla
 | D-043 | Statuses of the requirements table | «مصمَّم» when the design covers the whole requirement, «قرار معلّق» when the answer waits for a decision, a text or a statement, «غير ملبّى» when the design does not cover it | [licensing/09-requirements-table.ar.md](licensing/09-requirements-table.ar.md) | Proposed (PLAN-02) |
 | D-044 | Stage of the licensing file | It stays a design-stage draft until PLAN-45 rewrites it from what was built | [licensing/README.md](licensing/README.md) | Proposed (PLAN-02) |
 
-## 5. Pending decisions
+## 5. Decisions taken in PLAN-03
+
+| ID | Subject | Decision | Reason | Status |
+| --- | --- | --- | --- | --- |
+| D-045 | Layout of the repository | One repository: `src/` and `tests/` for the server, `apps/` and `packages/` for Flutter, `tools/` for the pipeline | One change can touch the server and an app together, and one run tests both | Proposed (PLAN-03) |
+| D-046 | Pin of the .NET SDK | `global.json` asks for 10.0.405 and rolls forward inside 10.0 only. `net10.0` is the only target | SDK 11 is also installed. An update of Visual Studio replaces the SDK of the 10.0 line, and the build goes on | Proposed (PLAN-03) |
+| D-047 | Format of the solution | `Taxi.slnx` | The pinned SDK creates this format by default, and it is short and readable in a review | Proposed (PLAN-03) |
+| D-048 | Packages of the server | Versions in `Directory.Packages.props`, lock files in the repository, restore in locked mode, and nuget.org as the only source in `nuget.config` | The same packages on every computer. The owner's computer has a second source, and central versions with two sources stop the restore | Proposed (PLAN-03) |
+| D-049 | Tests of the server | xUnit v3 on the Microsoft Testing Platform. Every run passes under `ar-SA` and `en-US`, and a test proves that the culture is really used | Maintained, Apache 2.0, and `dotnet test` of .NET 10 runs it without an adapter. The template of the SDK still creates xUnit v2 | Proposed (PLAN-03) |
+| D-050 | Architecture rules | ARCH-1 to ARCH-7 of PLAN-03 as tests: project files are read as XML, and types with ArchUnitNET. Mono.Cecil adds the types of catch clauses. A sample module breaks the rules on purpose | Both are maintained or stable, with a permissive license, and see the code inside methods. ArchUnitNET alone does not see a catch clause | Proposed (PLAN-03) |
+| D-051 | Module contract | One public entry type per module, `IModule` with a name, services and endpoints, and one list in the host. Every other type is in `Domain`, `Application`, `Infrastructure` or `Api` | Nothing is found by scanning, so the list says what runs. A type outside the layers would escape ARCH-4 | Proposed (PLAN-03) |
+| D-052 | Dart workspace | A pub workspace of two apps and three packages, with one lock file and one analysis file: `flutter_lints` with the strict modes of the analyzer | BUILD-PLAN names one shared package in one place and three in another. `flutter_lints` is the set of the Flutter team | Proposed (PLAN-03) |
+| D-053 | Platforms and identifiers of the apps | Android only for now, with the provisional identifiers `dev.taxi.rider` and `dev.taxi.driver` | iOS waits for Q-14, the web version for PLAN-72, and the final identifiers for Q-43 and Q-70 | Proposed (PLAN-03) |
+| D-054 | Flutter version | Written once, in the root `pubspec.yaml`. CI reads it there and clones that tag of the official repository | `flutter pub get` refuses another version on every computer, and no action of a third party is needed | Proposed (PLAN-03) |
+| D-055 | Pipeline and CI | `tools/ci.py` holds the logic, and the CI file calls it: `spec`, `server`, `apps` and `secrets` on every request and on `main`, and `apk` on `main`. The secret scan is the gitleaks program, checked by its hash | The same run on Windows, on Linux and on another Git host. The program has the MIT license, and only its ready-made action asks for a paid one | Proposed (PLAN-03) |
+| D-056 | Merge flow | One branch per plan, a request to `main`, green checks, then a merge commit on the host. No direct push to `main`, and no rewriting of pushed history | `main` always works, and every plan stays visible as one merge | Proposed (PLAN-03) |
+| D-057 | Operational paths | Outside `/api/v1`. The first one is `/health` | They serve the operation and do not change with a version of the interface. See [spec/02-conventions.md](spec/02-conventions.md) | Proposed (PLAN-03) |
+
+## 6. Pending decisions
 
 One row per plan that needs an answer. The questions are in [spec/11-open-questions.md](spec/11-open-questions.md).
 
@@ -103,7 +121,7 @@ One row per plan that needs an answer. The questions are in [spec/11-open-questi
 | PLAN-40 | Q-21, Q-38 | Team, Authority | Pending |
 | PLAN-41 | Q-63, Q-67 | Team, Authority | Pending |
 | PLAN-42 | Q-17, Q-19, Q-23, Q-68 | Company, Team, Authority | Pending |
-| PLAN-44 | Q-16 | Company | Pending |
+| PLAN-44 | Q-16, Q-70, Q-71 | Company, Team | Pending |
 | PLAN-45 | Q-65, Q-66 | Authority | Pending |
 | PLAN-47 | Q-46 | Company | Pending |
 | PLAN-49 | Q-24 | Company | Pending |
