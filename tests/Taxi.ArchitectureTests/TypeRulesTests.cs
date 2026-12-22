@@ -34,8 +34,40 @@ public class TypeRulesTests
     [Fact]
     public void The_libraries_of_the_domain_are_checked()
     {
-        Assert.Equal(
-            [$"{Module}.Domain.DomainUsesWeb uses Microsoft.AspNetCore.Http.HttpContext"],
-            TypeRules.DomainUsesTechnology(Types, Module));
+        string[] expected =
+        [
+            $"{Module}.Domain.DomainUsesPersistence uses Taxi.Persistence.ModuleSchema",
+            $"{Module}.Domain.DomainUsesWeb uses Microsoft.AspNetCore.Http.HttpContext",
+        ];
+
+        Assert.Equal(expected, TypeRules.DomainUsesTechnology(Types, Module).Order(StringComparer.Ordinal));
+    }
+
+    [Fact]
+    public void The_layers_that_may_store_data_are_checked()
+    {
+        string[] expected =
+        [
+            $"{Module}.Api.ApiUsesPersistence uses Taxi.Persistence.ModuleSchema",
+            $"{Module}.Application.ApplicationUsesDatabase uses Microsoft.EntityFrameworkCore.DbContext",
+            $"{Module}.Domain.DomainUsesPersistence uses Taxi.Persistence.ModuleSchema",
+        ];
+
+        Assert.Equal(expected, TypeRules.StorageOutsideInfrastructure(Types, Module).Order(StringComparer.Ordinal));
+    }
+
+    [Fact]
+    public void A_reading_of_the_clock_is_found()
+    {
+        string[] expected =
+        [
+            $"{Module}.Infrastructure.ClockReader.Delayed calls System.DateTime.get_Now",
+            $"{Module}.Infrastructure.ClockReader.Id calls System.Guid.CreateVersion7",
+            $"{Module}.Infrastructure.ClockReader.Now calls System.DateTimeOffset.get_UtcNow",
+            $"{Module}.Infrastructure.ClockReader.System calls System.TimeProvider.get_System",
+            $"{Module}.Infrastructure.ClockReader.Ticks calls System.Diagnostics.Stopwatch.GetTimestamp",
+        ];
+
+        Assert.Equal(expected, ClockRules.Readings(typeof(SampleModule).Assembly.Location));
     }
 }

@@ -5,30 +5,39 @@ using Taxi.Shared;
 namespace Taxi.ArchitectureTests;
 
 /// <summary>
-/// The rules ARCH-1 to ARCH-7 of PLAN-03 section 3.4. The name of a test begins with its rule.
+/// The rules ARCH-1 to ARCH-10 of PLAN-03 section 3.4 and PLAN-04 section 3.1. The name of a test begins with its rule.
 /// The developer guide, docs/dev/README.md, says what each rule means for a new type.
 /// </summary>
 public class ArchitectureTests
 {
     private const string ModulePrefix = "Taxi.Modules.";
     private const string SharedName = "Taxi.Shared";
+    private const string PersistenceName = "Taxi.Persistence";
     private const string HostName = "Taxi.Host";
 
     /// <summary>Found on the disk, so that a tenth project does not escape the rules.</summary>
     public static TheoryData<string> ModuleProjects =>
         [.. ProjectFiles.In("src").Keys.Where(name => name.StartsWith(ModulePrefix, StringComparison.Ordinal))];
 
+    public static TheoryData<string> SourceProjects => [.. ProjectFiles.In("src").Keys];
+
     [Theory]
     [MemberData(nameof(ModuleProjects))]
-    public void ARCH_1_a_module_project_references_only_Shared(string module)
+    public void ARCH_1_a_module_project_references_only_Shared_and_Persistence(string module)
     {
-        Assert.Equal([SharedName], ProjectFiles.In("src")[module]);
+        Assert.Equal([PersistenceName, SharedName], ProjectFiles.In("src")[module].Order(StringComparer.Ordinal));
     }
 
     [Fact]
     public void ARCH_2_Shared_references_no_project()
     {
         Assert.Empty(ProjectFiles.In("src")[SharedName]);
+    }
+
+    [Fact]
+    public void ARCH_2_Persistence_references_only_Shared()
+    {
+        Assert.Equal([SharedName], ProjectFiles.In("src")[PersistenceName]);
     }
 
     [Fact]
@@ -48,7 +57,8 @@ public class ArchitectureTests
             .Select(reference => reference.Name ?? "")
             .Where(name => name.StartsWith("Taxi.", StringComparison.Ordinal));
 
-        Assert.Equal([SharedName], references);
+        Assert.Contains(SharedName, references);
+        Assert.DoesNotContain(references, name => name is not (SharedName or PersistenceName));
     }
 
     [Theory]
@@ -70,7 +80,7 @@ public class ArchitectureTests
 
     [Theory]
     [MemberData(nameof(ModuleProjects))]
-    public void ARCH_5_the_domain_uses_no_web_database_or_cache_library(string module)
+    public void ARCH_5_the_domain_uses_no_web_database_or_cache_library_and_no_Persistence(string module)
     {
         Assert.Empty(TypeRules.DomainUsesTechnology(TypeRules.Load(Assembly.Load(module), module), module));
     }
@@ -111,6 +121,23 @@ public class ArchitectureTests
             ProjectFiles.In("src").Keys
                 .Where(name => name.StartsWith(ModulePrefix, StringComparison.Ordinal))
                 .Order(StringComparer.Ordinal));
+    }
+
+    [Theory]
+    [MemberData(nameof(ModuleProjects))]
+    public void ARCH_8_only_Infrastructure_and_the_entry_type_store_data(string module)
+    {
+        Assert.Empty(TypeRules.StorageOutsideInfrastructure(TypeRules.Load(Assembly.Load(module), module), module));
+    }
+
+    [Theory]
+    [MemberData(nameof(SourceProjects))]
+    public void ARCH_10_no_source_project_reads_the_clock(string project)
+    {
+        // The host hands the clock of the computer to everyone else, in one line of Program.cs.
+        string[] expected = project == HostName ? ["Program.<Main>$ calls System.TimeProvider.get_System"] : [];
+
+        Assert.Equal(expected, ClockRules.Readings(Assembly.Load(project).Location));
     }
 
     private static string EntryType(string module) => $"{module}.{module[ModulePrefix.Length..]}Module";

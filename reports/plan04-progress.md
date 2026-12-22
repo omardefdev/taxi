@@ -1,0 +1,55 @@
+# PLAN-04 — Progress log
+
+| | |
+| --- | --- |
+| Start | 2026-12-22T22:24+03:00 |
+| Branch | `plan-04-server-base` |
+| Input commit (P-1) | `3a7c4a5` |
+
+## Versions found
+
+| Tool | Version |
+| --- | --- |
+| git | 2.56.1.windows.1 |
+| Python | 3.15.3, as `python` |
+| .NET SDK | 10.0.405. 11.0.101 is installed beside it and is not used |
+| Flutter, Dart | 3.50.3, 3.14.3 |
+| `gh` | 2.108.0, signed in |
+| Docker | Desktop 4.99.0, client 29.9.3. The engine was not running at the start |
+| Database image | `postgis/postgis:18-3.7`: PostgreSQL 18.7, PostGIS 3.7.0 |
+
+## Steps
+
+| Step | State |
+| --- | --- |
+| P-0 | Done |
+| P-1 | Done |
+| P-2 | Done |
+
+## P-0 Preflight
+
+- Item 3: `main` equals `origin/main` at `4d67891`. `git status` shows only the two input files.
+- Item 4: the run on `main` is green in all five jobs, with `apk`: <https://github.com/omardefdev/taxi/actions/runs/51143686857>
+- Item 5: the engine does not answer. The message of `docker version`:
+
+  ```
+  failed to connect to the docker API at npipe:////./pipe/dockerDesktopLinuxEngine; check if the path is correct and if the daemon is running: open //./pipe/dockerDesktopLinuxEngine: The system cannot find the file specified.
+  ```
+
+  The work stopped here at 22:27, as section 4 of the prompt asks. The owner answered: start it and go on. Docker Desktop was started for him and the engine answered after 51 s. This also started the containers of another project of the owner. They were left alone.
+
+  Image pulled in 121 s: `postgis/postgis:18-3.7@sha256:5444531ee802df86c55f9c9b36f95b1c56b99768278c48105e9e927fe8359a7a`.
+- Item 6: the three stages of `all` pass with nothing changed, 22:24 to 22:25. They were started as three commands at the same time, not as one `all`: `spec` 24 of 24, `server` 75 tests under each culture in 26 s, `apps` clean in 17 s.
+
+## P-2 Violations, each alone in a copy outside of the repository
+
+| Rule | Violation | Failing test |
+| --- | --- | --- |
+| ARCH-1 | Trips references Catalog | `ARCH_1_a_module_project_references_only_Shared_and_Persistence` |
+| ARCH-2 | `Taxi.Persistence` references another source project | `ARCH_2_Persistence_references_only_Shared` |
+| ARCH-2 | A source project references the host | `ARCH_2_no_source_project_references_the_host` |
+| ARCH-5 | `Domain` of Trips uses `Taxi.Persistence` | `ARCH_5_the_domain_uses_no_web_database_or_cache_library_and_no_Persistence` |
+| ARCH-8 | `Application` of Trips uses `DbContext`. `Api` of Trips uses `Taxi.Persistence` | `ARCH_8_only_Infrastructure_and_the_entry_type_store_data` |
+| ARCH-10 | `Infrastructure` of Trips reads `DateTimeOffset.UtcNow` in an async method. `Taxi.Shared` calls `Guid.CreateVersion7()` without a time. The host names `TimeProvider.System` a second time | `ARCH_10_no_source_project_reads_the_clock` |
+
+The sample module of the architecture tests also breaks ARCH-5, ARCH-8 and ARCH-10 for good, and `TypeRulesTests` expects each violation.

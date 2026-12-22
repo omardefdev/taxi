@@ -10,6 +10,7 @@
     <ProjectReference Include="../Taxi.Modules.Messaging/Taxi.Modules.Messaging.csproj" />
     <ProjectReference Include="../Taxi.Modules.Support/Taxi.Modules.Support.csproj" />
     <ProjectReference Include="../Taxi.Modules.Admin/Taxi.Modules.Admin.csproj" />
+    <ProjectReference Include="../Taxi.Persistence/Taxi.Persistence.csproj" />
     <ProjectReference Include="../Taxi.Shared/Taxi.Shared.csproj" />
   </ItemGroup>
 
