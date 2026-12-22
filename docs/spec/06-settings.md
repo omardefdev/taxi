@@ -177,7 +177,7 @@ Every configurable value of the system. The server holds them, the panel changes
 | `cfg.payments.gift_code_length` | 16 | characters | global | Admin | 2 | proposed | F-21 |
 | `cfg.payments.gift_validity_days` | 365 | days | default of a new card | Finance | 2 | proposed, `Q-49` | F-21 |
 | `cfg.payments.gift_attempts_per_h` | 5 | attempts | per rider | Admin | 2 | proposed, `Q-63` | F-21 |
-| `cfg.payments.commission_pct` | 0 | percent | per service type | Finance | 2 | proposed, `Q-07` | F-23 |
+| `cfg.payments.commission_pct` | 100, so the whole fare belongs to the company | percent of the fare | per service type | Finance | 2 | proposed, `Q-07` | F-23 |
 | `cfg.payments.settlement_period` | month | period | global | Finance | 2 | proposed, `Q-07` | F-22, F-23 |
 
 ## Release 3

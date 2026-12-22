@@ -104,7 +104,7 @@ The identifier is the name to use in code. The Arabic term is the one to use on 
 | `Tip` | Tip | الإكرامية | An amount the rider adds for the driver. Release 2 |
 | `Coupon` | Coupon | الكوبون | A discount code with conditions. Release 2 |
 | `GiftCard` | Gift card | بطاقة الهدية | A code with a value that fills the wallet. Release 2 |
-| `Commission` | Commission | العمولة | The company's share of a trip. Release 2 |
+| `Commission` | Commission | العمولة | The company's share of the fare. The rest is the driver's share. Release 2 |
 | `Receivable` | Receivable | الذمة | What a driver owes the company or the reverse. Release 2 |
 | `Settlement` | Settlement | التسوية | Closing the balance of a driver for a period. Release 2 |
 | `Ledger` | Ledger | دفتر القيود | Double entries that are never edited. Release 2 |

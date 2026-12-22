@@ -28,7 +28,7 @@ A rating is a property of a completed trip and not a state.
 | From, to | `Requested` (طُلبت) to `Searching` (البحث عن سائق) |
 | Trigger | The rider confirms the request |
 | Actor | Rider |
-| Guard | The estimate is still valid (`cfg.fare.estimate_ttl_min`), the pickup point is served, and the rider has fewer than `cfg.trip.max_active_per_rider` open trips |
+| Guard | The estimate is still valid (`cfg.fare.estimate_ttl_min`), the pickup point is served, and the rider has fewer than `cfg.trip.max_active_per_rider` open trips. Open means from `Requested` to `AwaitingPayment`. A trip that comes from T-02 is exempt from this limit (F-25) |
 | Effects | The estimated fare and the fare rule version are fixed on the trip. Dispatch starts in the mode of the service type |
 | Event | `trips.trip.search_started.v1` |
 
