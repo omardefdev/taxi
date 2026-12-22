@@ -1,0 +1,144 @@
+# Glossary
+
+The identifier is the name to use in code. The Arabic term is the one to use on every Arabic surface and in every Arabic document. Do not coin a synonym for a term listed here.
+
+## Trip states
+
+| Identifier | English | Arabic | Definition |
+| --- | --- | --- | --- |
+| `Requested` | Requested | طُلبت | The rider confirmed the request and the estimated fare |
+| `Searching` | Searching for a driver | البحث عن سائق | The system or staff are offering the trip to drivers |
+| `Accepted` | Driver accepted | قبِل السائق | One driver holds the trip and is on the way to the rider |
+| `Arrived` | Driver arrived | وصل السائق | The driver is at the pickup point and has not confirmed the trip code yet |
+| `InProgress` | Trip in progress | الرحلة جارية | The trip code is confirmed, and distance and time are being measured |
+| `AwaitingPayment` | Awaiting payment | بانتظار الدفع | The driver ended the trip and the final fare is due |
+| `Completed` | Completed | اكتملت | The payment is confirmed and the invoice is issued. End state |
+| `Scheduled` | Booked in advance | محجوزة مسبقاً | A booking that waits for its time. Release 3 |
+| `Cancelled` | Cancelled | أُلغيت | The rider or the administration stopped the trip before it started. End state |
+| `NoDriverFound` | No driver | لا يوجد سائق | The total search time ended without an acceptance. End state |
+
+## Roles
+
+| Identifier | English | Arabic | Definition |
+| --- | --- | --- | --- |
+| `SystemAdmin` | System administrator | مدير النظام | Full control of settings, staff and roles |
+| `OperationsSupervisor` | Operations supervisor | مشرف العمليات | Runs trips, drivers, vehicles and manual assignment |
+| `Accountant` | Accountant | المحاسب | Receives cash and works with financial records and reports |
+| `CustomerService` | Customer service | خدمة الزبائن | Helps riders and handles complaints |
+| `Auditor` | Auditor | مدقق | Reads and never changes anything |
+
+## Dispatch modes
+
+| Identifier | English | Arabic | Definition |
+| --- | --- | --- | --- |
+| `Broadcast` | Broadcast | التعميم | The offer goes to several of the nearest drivers together, and the first acceptance wins |
+| `Sequential` | Automatic sequential dispatch | الإسناد الآلي المتتابع | The offer goes to one driver at a time, starting with the shortest arrival time |
+| `Manual` | Manual assignment | الإسناد اليدوي | A staff member chooses the driver from the live map |
+
+## People and accounts
+
+| Identifier | English | Arabic | Definition |
+| --- | --- | --- | --- |
+| `Rider` | Rider | الزبون | A person who requests trips |
+| `Driver` | Driver | السائق | An employee who carries out trips |
+| `StaffUser` | Staff member | الموظف | An employee with an account in the admin panel |
+| `EmployeeDriver` | Employee driver | السائق الموظف | The model of this company: staff create the driver account |
+| `OtpCode` | Verification code | رمز التحقق | The code sent by SMS to prove ownership of a phone number |
+| `Online` | Online | متصل | The driver is available for offers |
+| `Offline` | Offline | غير متصل | The driver receives no offers |
+| `Presence` | Presence | الحضور | Proof that the driver's phone reported a location recently |
+| `Suspended` | Suspended | موقوف | A driver whom staff stopped from working |
+| `Blocked` | Blocked | محظور | A rider whom staff stopped from using the service |
+
+## Trip terms
+
+| Identifier | English | Arabic | Definition |
+| --- | --- | --- | --- |
+| `Dispatch` | Dispatch | الإسناد | Finding a driver for a trip |
+| `TripOffer` | Trip offer | عرض الرحلة | A trip shown to a driver with a deadline to answer |
+| `OfferTimeout` | Offer deadline | مهلة العرض | The time a driver has to answer an offer |
+| `Candidate` | Candidate | المرشح | A driver who may receive the offer |
+| `ArrivalTime` | Arrival time | زمن الوصول | Estimated driving time from the driver to the pickup point |
+| `Pickup` | Pickup point | نقطة الانطلاق | Where the rider is picked up |
+| `Dropoff` | Destination | نقطة الوصول | Where the trip ends |
+| `TripCode` | Trip code | رمز الرحلة | The code the rider gives to the driver before the trip starts |
+| `TripEvent` | Trip event | حدث الرحلة | The record of one state change |
+| `Rating` | Rating | التقييم | Stars, criteria and an optional comment after a completed trip |
+| `RatingCriteria` | Rating criteria | معايير التقييم | The defined points a rider can mark in a rating |
+| `ServiceType` | Service type | نوع الخدمة | A class of trip with a vehicle capacity and its own fare rules |
+| `Vehicle` | Vehicle | المركبة | A car of the company |
+| `DistinguishingMark` | Distinguishing mark | العلامة المميزة | The mark on the vehicle that identifies it |
+| `Permit` | Transport permit | تصريح وزارة النقل | The driver's permit, with a number and an expiry date |
+| `Zone` | Zone | المنطقة | A polygon on the map that fare rules and the service area use |
+| `SavedAddress` | Saved address | العنوان المحفوظ | A point the rider keeps with a type and a description |
+| `Pin` | Pin | الدبوس | The marker that sets a point on the map by hand |
+| `Place` | Place | المكان | An entry of the company's own places table |
+| `PlacesTable` | Places table | جدول الأماكن الخاص | Addresses that the company adds when the map search does not know them |
+| `LiveMap` | Live map | الخريطة الحية | The map of online drivers in the admin panel |
+| `LocationTrack` | Location track | المسار المضغوط | Compressed locations of one driver in one hour |
+
+## Money terms
+
+| Identifier | English | Arabic | Definition |
+| --- | --- | --- | --- |
+| `FareRule` | Fare rule | قاعدة الأجرة | The prices of one service type, with a version and an effective date |
+| `FlagFall` | Flag-fall | فتح العداد | The fixed amount at the start of a trip |
+| `PricePerKm` | Price per kilometre | سعر الكيلومتر | The amount for each kilometre |
+| `PricePerMinute` | Price per minute | سعر الدقيقة | The amount for each minute of the trip |
+| `MinimumFare` | Minimum fare | الحد الأدنى | The lowest fare of a trip |
+| `Rounding` | Rounding | التقريب | How the fare is rounded to a payable amount |
+| `EffectiveFrom` | Effective date | تاريخ السريان | When a fare rule starts to apply |
+| `ApprovalReference` | Approval reference | مرجع الموافقة | The reference of the approval for a price or a promotion |
+| `EstimatedFare` | Estimated fare | السعر التقديري | The fare shown before the request, from the planned route |
+| `FinalFare` | Final fare | الأجرة النهائية | The fare due at the end, from the actual distance and time |
+| `Cash` | Cash | النقد | Payment by hand to the driver |
+| `CollectedCash` | Collected cash | النقد المحصَّل | The amount the driver confirmed as received |
+| `CashHandover` | Cash handover | تسليم النقد | The driver hands the collected cash of a day to a staff member |
+| `Variance` | Variance | الفرق | Received cash minus expected cash |
+| `Invoice` | Invoice | الفاتورة | The document of a completed trip |
+| `Wallet` | Wallet | المحفظة | The rider's balance. Release 2 |
+| `TopUp` | Top-up | الشحن | Adding money to the wallet. Release 2 |
+| `PaymentGateway` | Payment gateway | بوابة الدفع | The local provider of electronic payment. Release 2 |
+| `SavedCard` | Saved card | البطاقة المحفوظة | A card kept as a token at the gateway. Release 2 |
+| `Refund` | Refund | الاسترداد | Returning a paid amount. Release 2 |
+| `Tip` | Tip | الإكرامية | An amount the rider adds for the driver. Release 2 |
+| `Coupon` | Coupon | الكوبون | A discount code with conditions. Release 2 |
+| `GiftCard` | Gift card | بطاقة الهدية | A code with a value that fills the wallet. Release 2 |
+| `Commission` | Commission | العمولة | The company's share of the fare. The rest is the driver's share. Release 2 |
+| `Receivable` | Receivable | الذمة | What a driver owes the company or the reverse. Release 2 |
+| `Settlement` | Settlement | التسوية | Closing the balance of a driver for a period. Release 2 |
+| `Ledger` | Ledger | دفتر القيود | Double entries that are never edited. Release 2 |
+| `LedgerEntry` | Ledger entry | القيد | One balanced financial record. Release 2 |
+| `ReversingEntry` | Reversing entry | القيد العكسي | A new entry that corrects an older one. Release 2 |
+
+## Document and support terms
+
+| Identifier | English | Arabic | Definition |
+| --- | --- | --- | --- |
+| `Terms` | Terms | الشروط | The conditions of use, with a version |
+| `PrivacyPolicy` | Privacy policy | سياسة الخصوصية | How personal data is used, with a version |
+| `Consent` | Consent | قبول الشروط | The record that a user accepted a version of a document |
+| `ServiceGuide` | Service guide | دليل الخدمة | The page that explains how to use the service |
+| `PricePage` | Price page | صفحة الأسعار | The public page with the current fare rules |
+| `Complaint` | Complaint | الشكوى | A problem reported by a rider or a driver |
+| `TrackingNumber` | Tracking number | رقم المتابعة | The number that opens a complaint on the public page |
+| `AuditLog` | Audit log | سجل التدقيق | The record of every administrative action |
+| `AccountDeletion` | Account deletion | حذف الحساب | Closing an account and anonymising its name and phone |
+
+## Release 3 terms
+
+| Identifier | English | Arabic | Definition |
+| --- | --- | --- | --- |
+| `ScheduledBooking` | Scheduled booking | الحجز المسبق | A trip requested for a later time |
+| `RoundTrip` | Round trip | الذهاب والعودة | A trip that returns to its start |
+| `TripStop` | Stop | المحطة | A point between pickup and destination |
+| `MultiStop` | Multiple stops | التوقفات المتعددة | A trip with one or more stops |
+| `PaidWaiting` | Paid waiting | الانتظار المدفوع | Waiting time that is added to the fare |
+| `RidePreference` | Ride preference | تفضيلات الرحلة | A paid or free option of a trip |
+| `FavoriteDriver` | Favorite driver | السائق المفضل | A driver the rider prefers |
+| `TripSharing` | Trip sharing | مشاركة الرحلة | A public tracking link of one trip |
+| `Chat` | Chat | المحادثة | Messages between the two parties of a trip |
+| `SosAlert` | SOS | إشارة الطوارئ | An urgent alert from a rider to the administration |
+| `Announcement` | Announcement | الإعلان | A message from the company to an app |
+| `NotificationCenter` | Notification center | مركز التنبيهات | The list of alerts in the admin panel |
+| `DistanceFilter` | Distance filter | فلتر المسافة | The longest pickup distance a driver accepts |

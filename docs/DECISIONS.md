@@ -1,0 +1,114 @@
+# Decision register
+
+- `Approved`: decided by the owner. PLAN-01 only copies such a decision from BUILD-PLAN.
+- `Proposed`: chosen by a plan and used in the specs. The owner approves it or changes it.
+- `Pending`: an open question. The default in [spec/11-open-questions.md](spec/11-open-questions.md) is used until the answer.
+
+Nobody except the owner changes a status to `Approved`. A decision that is replaced stays in the table and names its successor.
+
+## 1. Technical decisions
+
+| ID | Subject | Decision | Reason | Status |
+| --- | --- | --- | --- | --- |
+| D-001 | Server platform | ASP.NET Core on .NET 10 LTS | Long-term support until November 2028 | Approved (BUILD-PLAN, 2026-12-19) |
+| D-002 | Form of the server | One application with isolated modules | A small team deploys and watches one service | Approved (BUILD-PLAN, 2026-12-19) |
+| D-003 | Interface of the apps | REST with JSON, described by OpenAPI | Simple, and the Dart models are generated from it | Approved (BUILD-PLAN, 2026-12-19) |
+| D-004 | Realtime channel | SignalR, with `signalr_netcore` in Flutter behind an interface | Official client for the panel. The Flutter client is tested early and can be replaced | Approved (BUILD-PLAN, 2026-12-19) |
+| D-005 | Database | PostgreSQL with PostGIS through EF Core | Transactions for money, and queries on zones | Approved (BUILD-PLAN, 2026-12-19) |
+| D-006 | Realtime state | Redis | Driver locations, SignalR on several instances, offer locks, code counters | Approved (BUILD-PLAN, 2026-12-19) |
+| D-007 | Background jobs | Hosted Services and Hangfire | Timers in seconds, and scheduled jobs | Approved (BUILD-PLAN, 2026-12-19) |
+| D-008 | Admin panel | ASP.NET Core MVC, Razor and Identity | Tables and forms are built fast. Live map with MapLibre GL JS and SignalR | Approved (BUILD-PLAN, 2026-12-19) |
+| D-009 | Apps | Flutter: two projects, one for the rider and one for the driver, over shared packages | One code base for Android, iOS and the web | Approved (BUILD-PLAN, 2026-12-19) |
+| D-010 | Map in the apps | `maplibre_gl` | Open license, no key, works on Android, iOS and the web | Approved (BUILD-PLAN, 2026-12-19) |
+| D-011 | Map servers | Planetiler, Martin, OSRM and Photon on own servers | Tiles, routes and search without a fee per request | Approved (BUILD-PLAN, 2026-12-19) |
+| D-012 | Driver location in the background | `geolocator` with a foreground service | Free. The paid package is the alternative if the field trial shows gaps | Approved (BUILD-PLAN, 2026-12-19) |
+| D-013 | Notifications | SignalR, then FCM, then SMS | An offer does not depend on one outside service | Approved (BUILD-PLAN, 2026-12-19) |
+| D-014 | Verification code | The interface `ISmsSender` and a local provider | The licensing rules ask for a Syrian number and SMS | Approved (BUILD-PLAN, 2026-12-19) |
+| D-015 | Payment | The interface `IPaymentGateway`, cash first | A local gateway is added without a change of the trip logic | Approved (BUILD-PLAN, 2026-12-19) |
+| D-016 | Deployment | Docker Compose on Linux | The containers can move between hosting providers | Approved (BUILD-PLAN, 2026-12-19) |
+| D-017 | Rust | The team writes no Rust code | The load of the launch is far below the limits of .NET | Approved (BUILD-PLAN, 2026-12-19) |
+
+## 2. Scope decisions
+
+| ID | Subject | Decision | Reason | Status |
+| --- | --- | --- | --- | --- |
+| D-018 | Functional parity in three releases | The 35 features of the matrix are built in three releases: 17, 7 and 11 | The matrix is the reference for the acceptance | Approved (BUILD-PLAN, 2026-12-19) |
+| D-019 | Outside parity | No fleet add-on, no direct payouts to drivers, no full list of gateways and languages | Separate product, employed drivers, and only what the company needs | Approved (BUILD-PLAN, 2026-12-19) |
+| D-020 | Above parity | Automatic dispatch, employee drivers with the cash handover, and what the licensing rules require | Needed by this company | Approved (BUILD-PLAN, 2026-12-19) |
+| D-021 | Original work | Original code, screens and identity. No source code, text or design of the reference product is used | Parity is about functions only | Approved (BUILD-PLAN, 2026-12-19) |
+
+## 3. Decisions taken in PLAN-01
+
+| ID | Subject | Decision | Where | Status |
+| --- | --- | --- | --- | --- |
+| D-022 | Identifiers | The families F, C, R, T, N, S, Q, D, RL, BR and AC, and the keys `cfg.`, `perm.` and `ntf.` | [README.md](README.md) | Proposed (PLAN-01) |
+| D-023 | Interface conventions | Paths, errors, idempotency, pages, event envelope, versions | [spec/02-conventions.md](spec/02-conventions.md), Q-35 | Proposed (PLAN-01) |
+| D-024 | Owner of the map services | Catalog. `SavedAddress` belongs to Identity | Q-01 | Proposed (PLAN-01) |
+| D-025 | Owners of the missing entities | The table in Q-34 | Q-34 | Proposed (PLAN-01) |
+| D-026 | Cancellation | Who, in which state, with which reasons, without a fee. A no-show goes through staff | [spec/05-trip-lifecycle.md](spec/05-trip-lifecycle.md), Q-02, Q-03, Q-04 | Proposed (PLAN-01) |
+| D-027 | Help from staff | A supervisor can end a trip or confirm its cash for a driver without a phone | Q-33 | Proposed (PLAN-01) |
+| D-028 | Fare | Zone price, one version for estimate and final fare, minimum first and rounding last | F-04, C-08, C-15, Q-05, Q-06, Q-42 | Proposed (PLAN-01) |
+| D-029 | Trip code | 4 digits, confirmed in `Arrived`, never sent to the driver app | C-05, Q-32 | Proposed (PLAN-01) |
+| D-030 | Dispatch | `Broadcast` at the launch, radius 2, 4 and 8 km, 10 minutes for the manual mode | C-02, Q-27, Q-28 | Proposed (PLAN-01) |
+| D-031 | Cash | The driver confirms the amount. A missing amount is recorded and not expected from the driver | F-09, C-04, Q-30, Q-31 | Proposed (PLAN-01) |
+| D-032 | Money of employed drivers | The whole fare belongs to the company. Tips belong to the driver | F-22, F-23, Q-07, Q-47 | Proposed (PLAN-01) |
+| D-033 | Driver accounts | Only staff create them, with one device and one vehicle at a time | C-03, F-01, Q-26, Q-37, Q-40 | Proposed (PLAN-01) |
+| D-034 | Complaint form | In both apps | F-13, Q-25 | Proposed (PLAN-01) |
+| D-035 | Roles | Five roles and 60 permissions, with a role `Auditor` that can only read | [spec/04-roles-permissions.md](spec/04-roles-permissions.md) | Proposed (PLAN-01) |
+| D-036 | Settings | 129 settings with defaults, and flags that are off for later releases. The detailed plans add the limits | [spec/06-settings.md](spec/06-settings.md), C-12 | Proposed (PLAN-01) |
+| D-037 | Phone numbers | Visible to both parties only during the trip | [spec/04-roles-permissions.md](spec/04-roles-permissions.md), Q-36 | Proposed (PLAN-01) |
+| D-038 | SMS | Only for the verification code and the trip code | C-16 | Proposed (PLAN-01) |
+| D-039 | Time and digits | Damascus time, Western digits in both languages | [spec/02-conventions.md](spec/02-conventions.md), C-01 | Proposed (PLAN-01) |
+| D-040 | Chat, SOS and sharing | Text only, staff read a chat only with a reason, an alert is acknowledged by a person, a link shows no rider data | F-29, F-30, F-31, Q-13, Q-56, Q-57 | Proposed (PLAN-01) |
+
+## 4. Pending decisions
+
+One row per plan that needs an answer. The questions are in [spec/11-open-questions.md](spec/11-open-questions.md).
+
+| Needed before | Questions | Owners | Status |
+| --- | --- | --- | --- |
+| PLAN-04 | Q-34, Q-35 | Team | Pending |
+| PLAN-05 | Q-26, Q-40 | Team | Pending |
+| PLAN-06 | Q-39 | Team | Pending |
+| PLAN-07 | Q-14, Q-15, Q-43 | Company, Team | Pending |
+| PLAN-09 | Q-45 | Company | Pending |
+| PLAN-11 | Q-01 | Team | Pending |
+| PLAN-14 | Q-12, Q-29, Q-37 | Company | Pending |
+| PLAN-15 | Q-05, Q-06 | Company | Pending |
+| PLAN-16 | Q-02, Q-03, Q-04, Q-33 | Company | Pending |
+| PLAN-17 | Q-18, Q-59 | Team, Authority | Pending |
+| PLAN-18 | Q-27, Q-28 | Company, Team | Pending |
+| PLAN-19 | Q-20 | Authority | Pending |
+| PLAN-20 | Q-08, Q-32 | Company | Pending |
+| PLAN-21 | Q-42 | Company | Pending |
+| PLAN-23 | Q-10 | Team | Pending |
+| PLAN-25 | Q-36 | Company | Pending |
+| PLAN-29 | Q-64 | Company | Pending |
+| PLAN-30 | Q-30 | Company | Pending |
+| PLAN-33 | Q-62 | Company | Pending |
+| PLAN-35 | Q-31 | Company | Pending |
+| PLAN-37 | Q-22 | Company | Pending |
+| PLAN-38 | Q-09, Q-25, Q-41 | Company, Team | Pending |
+| PLAN-39 | Q-44 | Company | Pending |
+| PLAN-40 | Q-21, Q-38 | Team, Authority | Pending |
+| PLAN-41 | Q-63 | Team | Pending |
+| PLAN-42 | Q-17, Q-19, Q-23 | Company, Authority | Pending |
+| PLAN-44 | Q-16 | Company | Pending |
+| PLAN-47 | Q-46 | Company | Pending |
+| PLAN-49 | Q-24 | Company | Pending |
+| PLAN-52 | Q-47 | Company | Pending |
+| PLAN-53 | Q-48 | Company | Pending |
+| PLAN-54 | Q-49 | Company | Pending |
+| PLAN-55 | Q-07 | Company | Pending |
+| PLAN-60 | Q-50, Q-51 | Company, Team | Pending |
+| PLAN-61 | Q-52 | Company | Pending |
+| PLAN-62 | Q-53 | Company | Pending |
+| PLAN-63 | Q-54 | Company | Pending |
+| PLAN-64 | Q-11 | Company | Pending |
+| PLAN-65 | Q-55 | Company | Pending |
+| PLAN-66 | Q-13 | Team | Pending |
+| PLAN-67 | Q-56 | Company | Pending |
+| PLAN-68 | Q-57 | Company | Pending |
+| PLAN-69 | Q-60 | Team | Pending |
+| PLAN-70 | Q-61 | Company | Pending |
+| PLAN-72 | Q-58 | Team | Pending |

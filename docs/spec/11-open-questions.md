@@ -1,0 +1,941 @@
+# Open questions
+
+Every point that BUILD-PLAN leaves open and that somebody has to decide. Each one has a proposed default, and the specs are written with it. If the answer differs, the setting or the spec changes before the named plan starts.
+
+- **Owner:** `Company` decides about business, `Team` about technology, `Authority` about the licensing rules.
+- **Needed before:** the plan that cannot be finished without the answer.
+- **Status:** `Open` until the owner of the project records an answer. PLAN-01 closes none.
+
+## 1. Overview
+
+64 questions: 42 for the company, 17 for the team, 5 for the authority.
+
+| Owner | Questions |
+| --- | --- |
+| Company | Q-02, Q-03, Q-04, Q-05, Q-06, Q-07, Q-08, Q-09, Q-11, Q-12, Q-14, Q-16, Q-22, Q-23, Q-24, Q-27, Q-29, Q-30, Q-31, Q-32, Q-33, Q-36, Q-37, Q-41, Q-42, Q-43, Q-44, Q-45, Q-46, Q-47, Q-48, Q-49, Q-50, Q-52, Q-53, Q-54, Q-55, Q-56, Q-57, Q-61, Q-62, Q-64 |
+| Team | Q-01, Q-10, Q-13, Q-15, Q-25, Q-26, Q-28, Q-34, Q-35, Q-38, Q-39, Q-40, Q-51, Q-58, Q-59, Q-60, Q-63 |
+| Authority | Q-17, Q-18, Q-19, Q-20, Q-21 |
+
+| Needed for | Questions |
+| --- | --- |
+| Foundation (PLAN-01 to PLAN-13) | Q-01, Q-14, Q-15, Q-26, Q-34, Q-35, Q-39, Q-40, Q-43, Q-45 |
+| Release 1 (PLAN-14 to PLAN-45) | Q-02, Q-03, Q-04, Q-05, Q-06, Q-08, Q-09, Q-10, Q-12, Q-16, Q-17, Q-18, Q-19, Q-20, Q-21, Q-22, Q-23, Q-25, Q-27, Q-28, Q-29, Q-30, Q-31, Q-32, Q-33, Q-36, Q-37, Q-38, Q-41, Q-42, Q-44, Q-59, Q-62, Q-63, Q-64 |
+| Release 2 (PLAN-46 to PLAN-59) | Q-07, Q-24, Q-46, Q-47, Q-48, Q-49 |
+| Release 3 (PLAN-60 to PLAN-74) | Q-11, Q-13, Q-50, Q-51, Q-52, Q-53, Q-54, Q-55, Q-56, Q-57, Q-58, Q-60, Q-61 |
+
+**Three decisions with a deadline.** The SMS provider before PLAN-37 (Q-22), the hosting before PLAN-42 (Q-23, with Q-17 and Q-19), and the payment gateway before PLAN-49 (Q-24).
+
+## 2. Where the open points of PLAN-01 are
+
+| PLAN-01, section 7 | Settled in | Questions |
+| --- | --- | --- |
+| 1. Module ownership | F-03, F-04 | Q-01, Q-34 |
+| 2. Cancellation | [05-trip-lifecycle.md](05-trip-lifecycle.md) | Q-02, Q-03, Q-04, Q-33, Q-51 |
+| 3. Fare components | F-04, C-08, C-15 | Q-05, Q-06, Q-42 |
+| 4. Employee drivers and money | F-22, F-23, C-04 | Q-07, Q-30, Q-31, Q-47 |
+| 5. Surfaces of the complaint form | F-13 | Q-25 |
+| 6. Sign-in for drivers | F-01, C-03 | Q-26 |
+| 7. Lists to propose | F-03, F-11, F-13, F-27 | Q-03, Q-08, Q-09, Q-10, Q-11 |
+| 8. Parcel delivery | F-02 | Q-12 |
+| 9. Trip sharing | F-29 | Q-13 |
+| 10. Platforms and distribution | [09-non-functional.md](09-non-functional.md) | Q-14, Q-15, Q-16 |
+| 11. Questions for the authority | [10-compliance.md](10-compliance.md) | Q-17, Q-18, Q-19, Q-20, Q-21 |
+| 12. Decisions with a deadline | C-16, F-24, [09-non-functional.md](09-non-functional.md) | Q-22, Q-23, Q-24 |
+
+## 3. Questions
+
+### Q-01 — Owner of the map services and saved addresses
+
+**Question:** Which module owns the server side of the map services (route, arrival time, address search, the places table) and `SavedAddress`?
+
+**Why it matters:** BUILD-PLAN gives them no module. Two modules that own one table break the module borders.
+
+**Proposed default:** Catalog owns the map services and the places table. Identity owns `SavedAddress`. No tenth module is added. Used in F-03, F-04.
+
+**Owner:** Team
+
+**Needed before:** PLAN-11
+
+**Status:** Open
+
+### Q-02 — Cancellation fee
+
+**Question:** Does a rider pay for a cancellation after a driver accepted?
+
+**Why it matters:** The lifecycle allows the cancellation, and neither the matrix nor the build plan names a fee.
+
+**Proposed default:** No fee. `cfg.trip.cancel_fee` is 0.
+
+**Owner:** Company
+
+**Needed before:** PLAN-16
+
+**Status:** Open
+
+### Q-03 — Cancellation reasons
+
+**Question:** Which reasons can riders, drivers and staff choose?
+
+**Why it matters:** The reasons appear in the apps and in the reports. A later change makes old reports hard to compare.
+
+**Proposed default:** The list in [05-trip-lifecycle.md](05-trip-lifecycle.md), section 3.
+
+**Owner:** Company
+
+**Needed before:** PLAN-16
+
+**Status:** Open
+
+### Q-04 — Rider who does not come
+
+**Question:** How long does a driver wait, and who ends the trip?
+
+**Why it matters:** BUILD-PLAN sends a trip back to the search when the driver cancels, and that would send a second driver to an absent rider.
+
+**Proposed default:** The driver waits 10 minutes and reports it. A staff member calls the rider and cancels for the administration. No fee.
+
+**Owner:** Company
+
+**Needed before:** PLAN-16
+
+**Status:** Open
+
+### Q-05 — Currency and rounding
+
+**Question:** Which currency code do the invoices show, and to which unit are fares rounded?
+
+**Why it matters:** Every amount carries the code. The smallest note in use decides the rounding. Notes and code can change when a currency is replaced.
+
+**Proposed default:** `SYP`, rounded to 1 unit. The company confirms the current code and the smallest note before the first price is entered.
+
+**Owner:** Company
+
+**Needed before:** PLAN-15
+
+**Status:** Open
+
+### Q-06 — Prices by zone and time of day
+
+**Question:** Do prices differ by zone, by time of day, or by neither?
+
+**Why it matters:** `FareRule` has a zone and no time of day. A night price needs a new field.
+
+**Proposed default:** Prices may differ by zone. There is no price by time of day.
+
+**Owner:** Company
+
+**Needed before:** PLAN-15
+
+**Status:** Open
+
+### Q-07 — Commission, earnings and settlements of employees
+
+**Question:** What do commission, earnings and settlements mean when the drivers are employees?
+
+**Why it matters:** F-22 and F-23 are part of parity, but an employee has a salary, and the cash belongs to the company.
+
+**Proposed default:** The whole fare belongs to the company (`cfg.payments.commission_pct` is 100). The driver's account holds tips, open cash and corrections. A settlement is closed every month by hand. Salaries stay outside the system.
+
+**Owner:** Company
+
+**Needed before:** PLAN-55
+
+**Status:** Open
+
+### Q-08 — Rating criteria
+
+**Question:** By which criteria do riders rate a driver?
+
+**Why it matters:** The matrix says "defined criteria" and names none.
+
+**Proposed default:** Safe driving, good treatment, clean vehicle, punctuality.
+
+**Owner:** Company
+
+**Needed before:** PLAN-20
+
+**Status:** Open
+
+### Q-09 — Complaint types
+
+**Question:** Which types of complaints exist?
+
+**Why it matters:** The types steer the queue and the reports.
+
+**Proposed default:** Riders: driver behaviour, driving and safety, fare and payment, vehicle, lost item, app, other. Drivers: rider behaviour, fare and cash, app, other.
+
+**Owner:** Company
+
+**Needed before:** PLAN-38
+
+**Status:** Open
+
+### Q-10 — Types of saved addresses
+
+**Question:** Which types does a saved address have?
+
+**Why it matters:** The matrix says "with types" and names none.
+
+**Proposed default:** Home, Work and Other.
+
+**Owner:** Team
+
+**Needed before:** PLAN-23
+
+**Status:** Open
+
+### Q-11 — Ride preferences
+
+**Question:** Which preferences exist, and which of them cost something?
+
+**Why it matters:** A preference with equipment limits which drivers get the trip. A price needs an approval like every price.
+
+**Proposed default:** Child seat and space for large luggage as equipment, help with getting in and quiet ride as wishes. At most 3 per trip. The company sets the prices.
+
+**Owner:** Company
+
+**Needed before:** PLAN-64
+
+**Status:** Open
+
+### Q-12 — Parcel delivery
+
+**Question:** Does the company need a separate flow for parcels, with a receiver and a proof of delivery?
+
+**Why it matters:** The source is not clear about it. A parcel flow would be a new feature outside the matrix.
+
+**Proposed default:** No parcel flow. The administrator can define a service type with any name.
+
+**Owner:** Company
+
+**Needed before:** PLAN-14
+
+**Status:** Open
+
+### Q-13 — Content and lifetime of a shared trip link
+
+**Question:** What does the public page of a shared trip show, and how long does the link work?
+
+**Why it matters:** Whoever has the link can see it, without an account.
+
+**Proposed default:** Trip state, vehicle, first name of the driver, location and arrival time. No rider name, phone number, trip code or fare. The link ends 30 minutes after the trip.
+
+**Owner:** Team
+
+**Needed before:** PLAN-66
+
+**Status:** Open
+
+### Q-14 — iOS at the launch
+
+**Question:** Is the rider app needed on iPhone at the launch, or only on Android?
+
+**Why it matters:** iOS needs a developer account and a way of distribution that works in Syria.
+
+**Proposed default:** Android for both apps at the launch. The code stays ready for iOS, and the rider app for iOS follows when its distribution is settled.
+
+**Owner:** Company
+
+**Needed before:** PLAN-07
+
+**Status:** Open
+
+### Q-15 — Oldest supported versions
+
+**Question:** Which versions of Android and iOS are the oldest that the apps support?
+
+**Why it matters:** Older versions reach more phones and cost more tests.
+
+**Proposed default:** Android 8.0 and iOS 15.
+
+**Owner:** Team
+
+**Needed before:** PLAN-07
+
+**Status:** Open
+
+### Q-16 — How the apps reach the users
+
+**Question:** Through which channels are the apps distributed?
+
+**Why it matters:** Stores can be restricted in Syria, and the minimum version (C-12) needs a download address.
+
+**Proposed default:** Google Play, if the company can open an account, and a direct download from the company's own address. The driver app is installed by the company.
+
+**Owner:** Company
+
+**Needed before:** PLAN-44
+
+**Status:** Open
+
+### Q-17 — Hosting outside Syria
+
+**Question:** Is hosting outside Syria accepted, completely or for backups only?
+
+**Why it matters:** It decides the servers and the place of the backups.
+
+**Proposed default:** No. Servers and backups are in Syria.
+
+**Owner:** Authority
+
+**Needed before:** PLAN-42
+
+**Status:** Open
+
+### Q-18 — Tracking by phone
+
+**Question:** Is tracking by the driver's phone enough, or do the vehicles need devices from a licensed provider?
+
+**Why it matters:** Devices would be a second source of locations with its own connection.
+
+**Proposed default:** The phone is enough. Locations enter behind `ILocationIngest`, so a device can be added later.
+
+**Owner:** Authority
+
+**Needed before:** PLAN-17
+
+**Status:** Open
+
+### Q-19 — Update of the server
+
+**Question:** Does an update of the server, without a change of the app, need an approval in advance?
+
+**Why it matters:** It decides how fast a fault can be corrected.
+
+**Proposed default:** No approval is needed. Every release still has a change file.
+
+**Owner:** Authority
+
+**Needed before:** PLAN-42
+
+**Status:** Open
+
+### Q-20 — Notification permission
+
+**Question:** Is the notification permission among the permissions that the apps may ask for?
+
+**Why it matters:** The rule names location, phone and storage. Without push, a rider with a closed app sees changes only in the app or by SMS.
+
+**Proposed default:** It is allowed. `cfg.feature.push` can switch push off, and no trip depends on it.
+
+**Owner:** Authority
+
+**Needed before:** PLAN-19
+
+**Status:** Open
+
+### Q-21 — Format of the read access and the reports
+
+**Question:** In which format does the authority want the read access to the databases, and the reports?
+
+**Why it matters:** It decides the views, the fields and whether phone numbers are masked.
+
+**Proposed default:** A read-only database login on a reporting schema, a panel account with the role `Auditor`, and reports as CSV. Phone numbers are masked. The company adds the costs.
+
+**Owner:** Authority
+
+**Needed before:** PLAN-40
+
+**Status:** Open
+
+### Q-22 — SMS provider
+
+**Question:** Which local provider sends the SMS, and which one is the fallback?
+
+**Why it matters:** Without a contract nobody can sign in. The contract and the technical access take time.
+
+**Proposed default:** One of the local mobile operators as the primary provider and the other one as the fallback. Until then a test provider is used.
+
+**Owner:** Company
+
+**Needed before:** PLAN-37
+
+**Status:** Open
+
+### Q-23 — Place of the hosting
+
+**Question:** At which provider in Syria do the two servers and the backups run?
+
+**Why it matters:** The production environment, the connection and the backups depend on it.
+
+**Proposed default:** One provider in Syria for both servers, and a second place in Syria for the backups.
+
+**Owner:** Company
+
+**Needed before:** PLAN-42
+
+**Status:** Open
+
+### Q-24 — Payment gateway
+
+**Question:** Which local payment gateway does the company sign with?
+
+**Why it matters:** Release 2 needs its documentation and a test account.
+
+**Proposed default:** None is chosen. The interface and a simulator are built first (PLAN-48).
+
+**Owner:** Company
+
+**Needed before:** PLAN-49
+
+**Status:** Open
+
+### Q-25 — Complaint form in the driver app
+
+**Question:** Is the complaint form in both apps?
+
+**Why it matters:** The matrix names the rider and the panel. The roadmap names both apps.
+
+**Proposed default:** Yes, in both apps, with own types for drivers.
+
+**Owner:** Team
+
+**Needed before:** PLAN-38
+
+**Status:** Open
+
+### Q-26 — Driver accounts
+
+**Question:** Can a driver register alone in the app?
+
+**Why it matters:** The matrix names registration for "rider and driver", but the drivers are employees.
+
+**Proposed default:** No. Staff create the account, and the driver signs in with the registered phone number.
+
+**Owner:** Team
+
+**Needed before:** PLAN-05
+
+**Status:** Open
+
+### Q-27 — Dispatch mode at the launch
+
+**Question:** Which dispatch mode does each service type have at the launch?
+
+**Why it matters:** It decides how many drivers see a trip and how fast one is found.
+
+**Proposed default:** `Broadcast` for every service type. The company can change it at any time.
+
+**Owner:** Company
+
+**Needed before:** PLAN-18
+
+**Status:** Open
+
+### Q-28 — Growth of the search radius
+
+**Question:** By how much does the radius grow at each of the two widenings?
+
+**Why it matters:** BUILD-PLAN says that the radius widens twice. This can also be read as one widening to the double.
+
+**Proposed default:** Two widenings, each to the double: 2, 4 and 8 km.
+
+**Owner:** Team
+
+**Needed before:** PLAN-18
+
+**Status:** Open
+
+### Q-29 — Service area
+
+**Question:** Where can a trip start and end?
+
+**Why it matters:** Without a limit, riders request trips that no driver can reach.
+
+**Proposed default:** It starts inside an active zone and can end anywhere on the covered map.
+
+**Owner:** Company
+
+**Needed before:** PLAN-14
+
+**Status:** Open
+
+### Q-30 — Rider who does not pay in full
+
+**Question:** What happens when a rider pays less than the fare or nothing?
+
+**Why it matters:** The driver has to hand over cash. Somebody carries the difference.
+
+**Proposed default:** The driver enters the received amount and a reason, and the trip is completed. The difference is not expected from the driver. Staff see it and can block the rider.
+
+**Owner:** Company
+
+**Needed before:** PLAN-30
+
+**Status:** Open
+
+### Q-31 — Day and place of the cash handover
+
+**Question:** When does the cash day end, who receives the cash, how often, and what happens to a shortage?
+
+**Why it matters:** The expected amount and the overdue mark depend on it.
+
+**Proposed default:** The day starts at 00:00. The accountant receives the cash once a day. After 24 hours it is overdue. A shortage stays in the open cash of the driver until it is handed over or corrected.
+
+**Owner:** Company
+
+**Needed before:** PLAN-35
+
+**Status:** Open
+
+### Q-32 — Trip code
+
+**Question:** How long is the trip code, and what happens when the rider cannot name it?
+
+**Why it matters:** The code must be easy to say and hard to guess. The rider must not be stranded.
+
+**Proposed default:** 4 digits, different from every other open trip, 5 attempts. Staff can read the code to the rider or issue a new one.
+
+**Owner:** Company
+
+**Needed before:** PLAN-20
+
+**Status:** Open
+
+### Q-33 — Help from staff to end a trip
+
+**Question:** May staff end a trip or confirm its cash when the driver's phone is lost?
+
+**Why it matters:** BUILD-PLAN names only the driver. Without help such a trip stays open for ever, and its driver cannot work.
+
+**Proposed default:** Yes, supervisors only, with a reason, after speaking to the driver. The audit log keeps it.
+
+**Owner:** Company
+
+**Needed before:** PLAN-16
+
+**Status:** Open
+
+### Q-34 — Entities that the data model lacks
+
+**Question:** Which module owns the entities that the specs need and BUILD-PLAN does not list?
+
+**Why it matters:** Each needs one owner before the first table is created.
+
+**Proposed default:** Identity: session, document versions. Catalog: places, vehicle types, preferences. Trips: favorite drivers, share links, estimates. Dispatch: periods online. Payments: saved cards, gift-card batches, settlements, gateway configuration. Messaging: notification list, SMS records, staff alerts. Support: complaint messages, service guide. Admin: settings and flags. The Outbox belongs to `Taxi.Shared`.
+
+**Owner:** Team
+
+**Needed before:** PLAN-04
+
+**Status:** Open
+
+### Q-35 — Conventions of the interfaces
+
+**Question:** Does the team accept the proposed conventions for paths, errors, idempotency, pages and events?
+
+**Why it matters:** All later plans follow them, and a change after the first app version is expensive.
+
+**Proposed default:** Everything marked `[proposed]` in [02-conventions.md](02-conventions.md).
+
+**Owner:** Team
+
+**Needed before:** PLAN-04
+
+**Status:** Open
+
+### Q-36 — Phone numbers during a trip
+
+**Question:** May rider and driver see each other's real number during the trip?
+
+**Why it matters:** The call works without a paid service, but both keep the number in their call list.
+
+**Proposed default:** Yes, from the acceptance until the trip is paid. After that the system shows no number.
+
+**Owner:** Company
+
+**Needed before:** PLAN-25
+
+**Status:** Open
+
+### Q-37 — Vehicles that several drivers share
+
+**Question:** Do several drivers use one vehicle in shifts?
+
+**Why it matters:** It decides how a vehicle is assigned.
+
+**Proposed default:** Yes. Several drivers can have the same vehicle, but only one of them can be online with it.
+
+**Owner:** Company
+
+**Needed before:** PLAN-14
+
+**Status:** Open
+
+### Q-38 — Retention periods
+
+**Question:** How long are tracks, technical logs and other data kept?
+
+**Why it matters:** One year is the minimum for locations. More time needs more disk.
+
+**Proposed default:** Tracks 365 days, technical logs 90 days, trips and financial records without an end.
+
+**Owner:** Team
+
+**Needed before:** PLAN-40
+
+**Status:** Open
+
+### Q-39 — Second step and lock for staff
+
+**Question:** Which second step do staff use, and when is an account locked?
+
+**Why it matters:** SMS costs money and depends on the provider.
+
+**Proposed default:** An authenticator app with recovery codes. Lock after 5 failed attempts for 15 minutes. End of the session after 30 minutes without action.
+
+**Owner:** Team
+
+**Needed before:** PLAN-06
+
+**Status:** Open
+
+### Q-40 — Session of the apps
+
+**Question:** How long does a session live, and how many devices can a user have?
+
+**Why it matters:** Long sessions save SMS. Short ones protect a lost phone.
+
+**Proposed default:** 30 days with rotation. A rider can use several devices, a driver one.
+
+**Owner:** Team
+
+**Needed before:** PLAN-05
+
+**Status:** Open
+
+### Q-41 — Time to answer a complaint
+
+**Question:** Within which time does the company answer a complaint?
+
+**Why it matters:** The queue marks late complaints by it.
+
+**Proposed default:** 24 hours.
+
+**Owner:** Company
+
+**Needed before:** PLAN-38
+
+**Status:** Open
+
+### Q-42 — Final fare above or below the estimate
+
+**Question:** Does the rider always pay the final fare, even when it is much higher than the estimate?
+
+**Why it matters:** BUILD-PLAN calculates the final fare from the actual distance. A large difference leads to complaints.
+
+**Proposed default:** Yes. The app shows both amounts, and staff are alerted above a difference of 30 percent.
+
+**Owner:** Company
+
+**Needed before:** PLAN-21
+
+**Status:** Open
+
+### Q-43 — Name, logo, colours and support number
+
+**Question:** What are the names of the two apps in both languages, the logo, the colours and the support phone number?
+
+**Why it matters:** The app identity cannot easily change after the first release.
+
+**Proposed default:** A neutral working name and a neutral theme until the company delivers them. The help button stays hidden without a number.
+
+**Owner:** Company
+
+**Needed before:** PLAN-07
+
+**Status:** Open
+
+### Q-44 — Texts of the documents
+
+**Question:** Who writes the terms, the privacy policy and the service guide, in Arabic and English?
+
+**Why it matters:** The apps cannot be used without the first two.
+
+**Proposed default:** The company and its lawyer deliver the texts. The team uses marked sample texts in the test environment.
+
+**Owner:** Company
+
+**Needed before:** PLAN-39
+
+**Status:** Open
+
+### Q-45 — Phones of the drivers
+
+**Question:** Do the drivers get phones from the company or use their own?
+
+**Why it matters:** Background tracking differs between phone models. One or two models are much easier to support.
+
+**Proposed default:** Android phones that the company buys, of one or two models that passed the field trial.
+
+**Owner:** Company
+
+**Needed before:** PLAN-09
+
+**Status:** Open
+
+### Q-46 — Rules of the wallet
+
+**Question:** Which limits does the wallet have, and where does a refund go?
+
+**Why it matters:** A balance is money that the company owes to the rider.
+
+**Proposed default:** No upper limit for a top-up, refunds to the method that paid or to the wallet, and no payout in cash. A rider who deletes the account asks for a refund of the balance or gives it up with a confirmation.
+
+**Owner:** Company
+
+**Needed before:** PLAN-47
+
+**Status:** Open
+
+### Q-47 — Tips
+
+**Question:** Does the whole tip go to the driver, and is there a limit?
+
+**Why it matters:** Tips are paid to the company's account first.
+
+**Proposed default:** 100 percent to the driver, at most the amount of the fare, within 72 hours.
+
+**Owner:** Company
+
+**Needed before:** PLAN-52
+
+**Status:** Open
+
+### Q-48 — Coupons and promotions
+
+**Question:** Who carries a discount, and are promotional messages on by default?
+
+**Why it matters:** It changes the revenue reports and the privacy policy.
+
+**Proposed default:** The company carries it. One coupon per trip. Promotional messages are on, and the rider can switch them off.
+
+**Owner:** Company
+
+**Needed before:** PLAN-53
+
+**Status:** Open
+
+### Q-49 — Gift cards
+
+**Question:** How long is a gift card valid, and how does the company hand the cards out?
+
+**Why it matters:** Unused cards are a debt of the company.
+
+**Proposed default:** 365 days. The company sells or gives them outside the system.
+
+**Owner:** Company
+
+**Needed before:** PLAN-54
+
+**Status:** Open
+
+### Q-50 — Limits of the booking
+
+**Question:** How early and how late can a trip be booked, and how many bookings can a rider have?
+
+**Why it matters:** The number of drivers decides what the company can promise.
+
+**Proposed default:** From 30 minutes to 7 days ahead, 3 open bookings, search from 15 minutes before the time.
+
+**Owner:** Company
+
+**Needed before:** PLAN-60
+
+**Status:** Open
+
+### Q-51 — Cancellation of a booking
+
+**Question:** Can a trip be cancelled while it is in `Scheduled`?
+
+**Why it matters:** BUILD-PLAN lists no way out of this state except the activation.
+
+**Proposed default:** Yes, by the rider or the administration, under the rules of T-09.
+
+**Owner:** Team
+
+**Needed before:** PLAN-60
+
+**Status:** Open
+
+### Q-52 — Price of a round trip
+
+**Question:** Is the return leg cheaper?
+
+**Why it matters:** The driver does not come back empty, so a discount is possible.
+
+**Proposed default:** No discount. `cfg.fare.return_discount_pct` is 0 and can be set per service type.
+
+**Owner:** Company
+
+**Needed before:** PLAN-61
+
+**Status:** Open
+
+### Q-53 — Number of stops
+
+**Question:** How many stops can a trip have?
+
+**Why it matters:** More stops hold a driver longer.
+
+**Proposed default:** 3 stops besides the destination.
+
+**Owner:** Company
+
+**Needed before:** PLAN-62
+
+**Status:** Open
+
+### Q-54 — Paid waiting
+
+**Question:** How long is waiting at a stop free, and what does a minute cost after that?
+
+**Why it matters:** The price needs its own field in the fare rule and an approval.
+
+**Proposed default:** 5 minutes free per stop. The company sets the price per minute in the fare rule. Waiting at the pickup point is free.
+
+**Owner:** Company
+
+**Needed before:** PLAN-63
+
+**Status:** Open
+
+### Q-55 — Favorite drivers and the rating of riders
+
+**Question:** Does a favorite driver get a trip before nearer drivers, and who sees the rating of a rider?
+
+**Why it matters:** The first can make the rider wait longer. The second is sensitive.
+
+**Proposed default:** A favorite is asked first when they are at most 10 minutes away. Only staff and drivers see a rider's rating.
+
+**Owner:** Company
+
+**Needed before:** PLAN-65
+
+**Status:** Open
+
+### Q-56 — Reading of chats
+
+**Question:** Who in the company may read a chat, and how long is it kept?
+
+**Why it matters:** The privacy policy has to say it.
+
+**Proposed default:** Only for a trip with a complaint or an SOS alert, by staff with the permission. Kept for 365 days.
+
+**Owner:** Company
+
+**Needed before:** PLAN-67
+
+**Status:** Open
+
+### Q-57 — Answering an SOS alert
+
+**Question:** Who answers SOS alerts, at which hours, and what do they do?
+
+**Why it matters:** An alert that nobody answers is worse than no button.
+
+**Proposed default:** The operations supervisor on duty, during all hours in which trips are possible. They call the rider and then the public emergency services.
+
+**Owner:** Company
+
+**Needed before:** PLAN-68
+
+**Status:** Open
+
+### Q-58 — Session and realtime channel on the web
+
+**Question:** How does the web version keep a session, which realtime client does it use, and how does the rider get the trip code?
+
+**Why it matters:** A browser protects data less than a phone. The realtime client on the web is not verified yet.
+
+**Proposed default:** A session of 12 hours with a protected cookie, the official JavaScript client if the Flutter client fails, and the trip code on the page and by SMS.
+
+**Owner:** Team
+
+**Needed before:** PLAN-72
+
+**Status:** Open
+
+### Q-59 — Thresholds of tracking and arrival
+
+**Question:** Are the proposed thresholds right: 160 km/h, 150 metres for the arrival, 30 seconds for a lost signal, 50 percent matching confidence?
+
+**Why it matters:** BUILD-PLAN gives the accuracy of 50 metres and leaves the others open.
+
+**Proposed default:** The values in [06-settings.md](06-settings.md). The field trial (PLAN-44) corrects them.
+
+**Owner:** Team
+
+**Needed before:** PLAN-17
+
+**Status:** Open
+
+### Q-60 — Rules of the announcements
+
+**Question:** Which kinds of announcements exist, and how many can be active?
+
+**Why it matters:** Too many announcements hide the important ones.
+
+**Proposed default:** Service information and promotion, at most 3 active per audience.
+
+**Owner:** Team
+
+**Needed before:** PLAN-69
+
+**Status:** Open
+
+### Q-61 — Distance filter for employed drivers
+
+**Question:** May employed drivers limit how far away a pickup point is?
+
+**Why it matters:** The filter is part of parity, but it lets an employee refuse work.
+
+**Proposed default:** The filter is built, with 2 to 10 km, and stays off until the company switches it on.
+
+**Owner:** Company
+
+**Needed before:** PLAN-70
+
+**Status:** Open
+
+### Q-62 — Expired permit
+
+**Question:** Does an expired permit stop a driver from working, and how early is the reminder?
+
+**Why it matters:** Without a stop, a driver without a permit can carry riders.
+
+**Proposed default:** A reminder 30 days before, repeated every 7 days. After the expiry the driver cannot go online.
+
+**Owner:** Company
+
+**Needed before:** PLAN-33
+
+**Status:** Open
+
+### Q-63 — Rate limits
+
+**Question:** Are the proposed limits right?
+
+**Why it matters:** Too low limits block real users, and too high ones do not protect.
+
+**Proposed default:** 120 requests per minute per user, 10 trip requests per hour per rider, 20 complaint lookups per hour per address, 5 wrong gift codes per hour per rider.
+
+**Owner:** Team
+
+**Needed before:** PLAN-41
+
+**Status:** Open
+
+### Q-64 — Directions in the driver app
+
+**Question:** Is the route on the map with the next turn as text enough, or do the drivers need spoken directions?
+
+**Why it matters:** BUILD-PLAN names navigation without its extent. Spoken Arabic directions need their own work.
+
+**Proposed default:** Route, distance, time and the next turn as text. No spoken directions, and no change to another navigation app.
+
+**Owner:** Company
+
+**Needed before:** PLAN-29
+
+**Status:** Open

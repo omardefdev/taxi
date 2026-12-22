@@ -1,0 +1,187 @@
+# Trip lifecycle
+
+One function performs every transition. It checks the current state and the actor, updates the trip conditionally on its state and row version, writes a `TripEvent`, and writes the outgoing event to the Outbox, all in one transaction.
+
+## 1. States
+
+| Identifier | Arabic | Meaning | End state | Release |
+| --- | --- | --- | --- | --- |
+| `Requested` | طُلبت | The rider confirmed the request and the estimated fare. The state is brief: T-01 follows in the same request | No | 1 |
+| `Searching` | البحث عن سائق | Offers go to drivers, or the trip waits for a manual assignment | No | 1 |
+| `Accepted` | قبِل السائق | The driver is on the way to the rider | No | 1 |
+| `Arrived` | وصل السائق | The driver waits at the pickup point | No | 1 |
+| `InProgress` | الرحلة جارية | The rider is in the vehicle | No | 1 |
+| `AwaitingPayment` | بانتظار الدفع | The final fare is due | No | 1 |
+| `Completed` | اكتملت | Paid, with an invoice | Yes | 1 |
+| `Scheduled` | محجوزة مسبقاً | A booking that waits for its time | No | 3 |
+| `Cancelled` | أُلغيت | Stopped before the start | Yes | 1 |
+| `NoDriverFound` | لا يوجد سائق | No acceptance in the total search time | Yes | 1 |
+
+A rating is a property of a completed trip and not a state.
+
+## 2. Transitions
+
+### T-01 — The search starts
+
+| Field | Value |
+| --- | --- |
+| From, to | `Requested` (طُلبت) to `Searching` (البحث عن سائق) |
+| Trigger | The rider confirms the request |
+| Actor | Rider |
+| Guard | The estimate is still valid (`cfg.fare.estimate_ttl_min`), the pickup point is served, and the rider has fewer than `cfg.trip.max_active_per_rider` open trips. Open means from `Requested` to `AwaitingPayment`. A trip that comes from T-02 is exempt from this limit (F-25) |
+| Effects | The estimated fare and the fare rule version are fixed on the trip. Dispatch starts in the mode of the service type |
+| Event | `trips.trip.search_started.v1` |
+
+### T-02 — A booking becomes a request (release 3)
+
+| Field | Value |
+| --- | --- |
+| From, to | `Scheduled` (محجوزة مسبقاً) to `Requested` (طُلبت) |
+| Trigger | A scheduled job, `cfg.booking.activation_lead_min` before the booked time |
+| Actor | System |
+| Guard | The booking is still open and the rider is not blocked |
+| Effects | The trip enters the normal path, and T-01 follows at once |
+| Event | `trips.trip.booking_activated.v1` |
+
+### T-03 — A driver accepts
+
+| Field | Value |
+| --- | --- |
+| From, to | `Searching` (البحث عن سائق) to `Accepted` (قبِل السائق) |
+| Trigger | A driver accepts an open offer |
+| Actor | Driver |
+| Guard | The offer is open and belongs to this driver, and the driver is online with no other trip |
+| Effects | The trip is locked to one driver and vehicle. All other offers of the trip are withdrawn. The trip code is created and sent to the rider |
+| Event | `trips.trip.accepted.v1` |
+
+### T-04 — No driver
+
+| Field | Value |
+| --- | --- |
+| From, to | `Searching` (البحث عن سائق) to `NoDriverFound` (لا يوجد سائق) |
+| Trigger | The total search time ends |
+| Actor | System |
+| Guard | No offer was accepted within `cfg.dispatch.search_timeout_s`, or `cfg.dispatch.manual_search_timeout_s` in the mode `Manual` |
+| Effects | Open offers are withdrawn. The rider is notified with `ntf.trip_no_driver_rider` |
+| Event | `trips.trip.no_driver_found.v1` |
+
+### T-05 — The driver arrives
+
+| Field | Value |
+| --- | --- |
+| From, to | `Accepted` (قبِل السائق) to `Arrived` (وصل السائق) |
+| Trigger | The driver presses «وصلت» near the pickup point |
+| Actor | Driver |
+| Guard | The driver's last location is within `cfg.trip.arrival_radius_m` of the pickup point |
+| Effects | The rider is notified with `ntf.driver_arrived_rider`. The no-show time starts |
+| Event | `trips.trip.driver_arrived.v1` |
+
+### T-06 — The trip starts
+
+| Field | Value |
+| --- | --- |
+| From, to | `Arrived` (وصل السائق) to `InProgress` (الرحلة جارية) |
+| Trigger | The driver confirms the trip code |
+| Actor | Driver |
+| Guard | The code equals the code of this trip |
+| Effects | Measuring of distance and time starts. The code can no longer be used |
+| Event | `trips.trip.started.v1` |
+
+### T-07 — The trip ends
+
+| Field | Value |
+| --- | --- |
+| From, to | `InProgress` (الرحلة جارية) to `AwaitingPayment` (بانتظار الدفع) |
+| Trigger | The driver ends the trip |
+| Actor | Driver |
+| Guard | The driver confirms the question "End the trip?" |
+| Effects | Measuring stops. The final fare is calculated from the actual distance and time |
+| Event | `trips.trip.ended.v1` |
+
+### T-08 — The payment is confirmed
+
+| Field | Value |
+| --- | --- |
+| From, to | `AwaitingPayment` (بانتظار الدفع) to `Completed` (اكتملت) |
+| Trigger | The driver confirms the collected cash, or, from release 2, the electronic payment succeeds |
+| Actor | Driver for cash, System for an electronic payment |
+| Guard | A final fare exists and the trip has no confirmed payment yet |
+| Effects | The payment is recorded and the invoice is issued. The rider is asked for a rating. The driver is available again |
+| Event | `trips.trip.completed.v1` |
+
+### T-09 — Cancellation
+
+| Field | Value |
+| --- | --- |
+| From, to | As BUILD-PLAN writes it: from «البحث، أو قبِل السائق، أو وصل السائق» to «أُلغيت». These are `Searching`, `Accepted` or `Arrived` to `Cancelled` (أُلغيت). A cancellation by the driver sends the trip back to `Searching` instead |
+| Trigger | A cancellation with a reason |
+| Actor | Rider, Driver or the administration, by the table in section 3 |
+| Guard | The actor may cancel in the current state |
+| Effects | The reason is recorded and the trip code becomes invalid. The other party is notified. After a cancellation by the driver, dispatch starts again without this driver, and the total search time starts from zero |
+| Event | `trips.trip.cancelled.v1`, or `trips.trip.returned_to_search.v1` after a cancellation by the driver |
+
+Any other change of state is refused with `trips.invalid_transition`.
+
+## 3. Cancellation rules
+
+BUILD-PLAN names the states and the actors. The rest is `[proposed]`: see `Q-02`, `Q-03` and `Q-04`.
+
+| State | Rider | Driver | Administration |
+| --- | --- | --- | --- |
+| `Requested` | No, T-01 follows at once | No | No |
+| `Searching` | Yes | No. The driver rejects the offer instead | Yes |
+| `Accepted` | Yes | Yes, and the search starts again | Yes |
+| `Arrived` | Yes | Yes, and the search starts again | Yes |
+| `InProgress` | No. The driver ends the trip | No. The driver ends the trip | No |
+| `AwaitingPayment` | No | No | No |
+| `Scheduled` | Yes, release 3 | Not applicable | Yes, release 3 |
+
+**Reasons.** The actor chooses one reason. "Other" needs a short text.
+
+| Actor | Code | Arabic | English |
+| --- | --- | --- | --- |
+| Rider | `rider_changed_mind` | غيّرت رأيي | I changed my mind |
+| Rider | `rider_driver_late` | تأخر السائق | The driver is late |
+| Rider | `rider_wrong_address` | العنوان غير صحيح | The address is wrong |
+| Rider | `rider_driver_asked` | طلب السائق الإلغاء | The driver asked me to cancel |
+| Rider | `rider_other` | سبب آخر | Another reason |
+| Driver | `driver_vehicle_problem` | عطل في المركبة | Vehicle problem |
+| Driver | `driver_cannot_reach` | تعذّر الوصول إلى نقطة الانطلاق | Cannot reach the pickup point |
+| Driver | `driver_emergency` | ظرف طارئ | Emergency |
+| Driver | `driver_other` | سبب آخر | Another reason |
+| Administration | `admin_rider_no_show` | الزبون لم يحضر | The rider did not show up |
+| Administration | `admin_rider_request` | بطلب من الزبون | At the rider's request |
+| Administration | `admin_safety` | سبب يتعلق بالسلامة | Safety |
+| Administration | `admin_duplicate` | طلب مكرر | Duplicate request |
+| Administration | `admin_other` | سبب آخر | Another reason |
+
+**Fee.** `[proposed]` No cancellation costs the rider anything. `cfg.trip.cancel_fee` is 0, and the matrix lists no such fee.
+
+**No-show.** `[proposed]` BUILD-PLAN sends a trip back to the search when the driver cancels. For a rider who did not come, that would send a second driver to the same empty place. Therefore the driver does not cancel in this case:
+
+1. After `cfg.trip.no_show_wait_min` in `Arrived`, the driver app offers the button "The rider did not come".
+2. The button alerts the operations staff with `ntf.trip_needs_attention_staff`. The state does not change.
+3. A staff member calls the rider, then cancels for the administration with the reason `admin_rider_no_show` (T-09).
+
+## 4. Help from staff
+
+`[proposed]` T-07 and T-08 have the driver as their actor. If the driver's phone is lost or broken, the trip would stay open for ever. A staff member with `perm.trips.trip.assist` may perform T-07 or T-08 on behalf of the assigned driver, with a reason, after speaking to the driver. The `TripEvent` names both. See `Q-33`.
+
+## 5. Timeouts
+
+| What | Setting | Result |
+| --- | --- | --- |
+| One offer | `cfg.dispatch.offer_timeout_s` | The offer ends and the next driver gets it |
+| Total search | `cfg.dispatch.search_timeout_s` | T-04 |
+| Total wait for a manual assignment | `cfg.dispatch.manual_search_timeout_s` | T-04 |
+| Rider absent after arrival | `cfg.trip.no_show_wait_min` | The driver can report a no-show |
+| No location from the driver during a trip | `cfg.trip.attention_no_signal_min` | Staff are alerted. The state does not change |
+| Payment not confirmed | `cfg.trip.attention_payment_min` | Staff are alerted. The state does not change |
+
+`[proposed]` Timers are kept in the database, so a restart of the server loses none of them.
+
+## 6. Additions of release 3
+
+- `Scheduled` and T-02 enter with the scheduled booking (F-25).
+- `[proposed]` A booking can be cancelled before its activation, by the rider or the administration, under the rules of T-09. BUILD-PLAN lists no transition out of `Scheduled` except T-02. See `Q-51`.
+- Stops and paid waiting (F-26) happen inside `InProgress` and add no state.
