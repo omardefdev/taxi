@@ -16,6 +16,9 @@ internal static class DescriptionServices
 {
     public const string DocumentName = "v1";
 
+    /// <summary>The name of the way in which a session is sent.</summary>
+    private const string Session = "session";
+
     private const string VersionForm = @"^(0|[1-9][0-9]{0,5})\.(0|[1-9][0-9]{0,5})\.(0|[1-9][0-9]{0,5})$";
 
     public static void AddDescription(this IServiceCollection services) => services.AddOpenApi(DocumentName, options =>
@@ -41,12 +44,39 @@ internal static class DescriptionServices
             Description = "The interface of the rider app and the driver app. The rules are in docs/spec/02-conventions.md.",
         };
 
+        document.AddComponent(Session, new OpenApiSecurityScheme
+        {
+            Type = SecuritySchemeType.Http,
+            Scheme = CallerMiddleware.Scheme.ToLowerInvariant(),
+            BearerFormat = "JWT",
+            Description = "The access token of a sign-in or of a refresh, in the header Authorization after the word Bearer.",
+        });
+        SimplifyOptionalReferences(document);
+
         // The address of the server that made the description is no part of the interface.
         document.Servers?.Clear();
         document.Tags = document.Paths
             .Select(path => GroupOf(path.Key)).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal)
             .Select(group => new OpenApiTag { Name = group }).ToHashSet();
         return Task.CompletedTask;
+    }
+
+    /// <summary>
+    /// The framework writes a property that can be null and has a schema of its own as "one of nothing
+    /// and the schema". The generators for Dart know the form with <c>nullable</c>.
+    /// </summary>
+    private static void SimplifyOptionalReferences(OpenApiDocument document)
+    {
+        foreach (var schema in document.Components?.Schemas?.Values.OfType<OpenApiSchema>() ?? [])
+        {
+            foreach (var (name, property) in schema.Properties?.ToList() ?? [])
+            {
+                if (property.OneOf is { Count: 2 } either && either.OfType<OpenApiSchemaReference>().SingleOrDefault() is { } reference)
+                {
+                    schema.Properties![name] = new OpenApiSchema { Type = JsonSchemaType.Null, AllOf = [reference] };
+                }
+            }
+        }
     }
 
     private static async Task DescribeOperation(
@@ -67,6 +97,11 @@ internal static class DescriptionServices
                 AppHeaders.Version, "The version of the app, for example 1.2.0.", required: true, Text(VersionForm)));
             operation.Parameters.Add(Header(
                 AppHeaders.Platform, "Where the app runs.", required: true, Names(Enum.GetValues<AppPlatform>().Select(AppHeaders.NameOf))));
+        }
+
+        if (CallerMiddleware.RuleOf(path, context.Description.ActionDescriptor.EndpointMetadata) is not null)
+        {
+            operation.Security = [new() { [new OpenApiSecuritySchemeReference(Session, context.Document)] = [] }];
         }
 
         operation.Responses ??= [];
@@ -108,7 +143,12 @@ internal static class DescriptionServices
     private static Task DescribePrimitives(
         OpenApiSchema schema, OpenApiSchemaTransformerContext context, CancellationToken cancellationToken)
     {
-        if (context.JsonTypeInfo.Type == typeof(Money))
+        if (context.JsonTypeInfo.Type.IsEnum)
+        {
+            // The framework names the values and not their type.
+            schema.Type = JsonSchemaType.String;
+        }
+        else if (context.JsonTypeInfo.Type == typeof(Money))
         {
             schema.Type = JsonSchemaType.Object;
             schema.Description = "An amount with its currency. The amount is a text, because a number could lose digits.";

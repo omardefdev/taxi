@@ -115,7 +115,28 @@ Nobody except the owner changes a status to `Approved`. A decision that is repla
 | D-073 | Registration of drivers | A driver cannot register in the app. Staff create the account, and the driver signs in with the registered phone number | The drivers are employees. Closes Q-26 | Approved (owner, 2026-12-22) |
 | D-074 | Session of the apps | A session lives for 30 days, and its token rotates. A rider can use several devices, a driver one | A long session saves SMS, and the rotation protects a lost phone. Closes Q-40 | Approved (owner, 2026-12-22) |
 
-## 8. Pending decisions
+## 8. Decisions taken in PLAN-05
+
+| ID | Subject | Decision | Reason | Status |
+| --- | --- | --- | --- | --- |
+| D-075 | Accounts | Two tables, `riders` and `drivers`. A number is unique in each of them, so one number can be both, and nothing joins the two. A rider begins as `Registering` with the first right code and is `Active` after the registration. A driver exists only when staff or the command `add-driver` created the account | The two have different states, different rules and later different data. One table would need a condition in every query | Proposed (PLAN-05) |
+| D-076 | Signing key | One key of at least 32 random bytes as base64, in `Identity:SigningKeys:Current`. HKDF-SHA256 makes a key of its own from it for each use. `Identity:SigningKeys:Previous` is accepted as well while a key is changed, and nothing is written with it. In `Development` the server creates the key in the folder of the user. Elsewhere it does not start without one | The operation keeps one secret and not four, and a weakness of one use gives nothing for another. An hour with both keys is enough: an access token lives for 60 minutes at most and a code for 10, and a refresh token is found by its hash | Proposed (PLAN-05) |
+| D-077 | Access token | A JWT with HMAC-SHA256, written and read with Microsoft.IdentityModel.JsonWebTokens. It holds the account, its kind, the session, the device and two times. No other algorithm is accepted | Only this server reads the token, so a pair of keys would bring nothing. The library is maintained by Microsoft and has the MIT license | Proposed (PLAN-05) |
+| D-078 | Verification code | Made by the random generator of the system. Stored as HMAC-SHA256 with the key and the identifier of the row. A new code ends the one before it | Six digits are a million values. Without the key, whoever has the table could try them all in a second | Proposed (PLAN-05) |
+| D-079 | Count of the messages | The rows of the codes are the count, in PostgreSQL. A lock on the number holds the count and the new code together. The limit is one per number, for both apps together. This changes one line of D-006, the code counters | The count and the code change in one transaction, so two requests at one moment cannot both pass. Redis has no other use before the realtime channel | Proposed (PLAN-05) |
+| D-080 | Way of the SMS | The message is sent inside the request, after the row is stored, through `ISmsSender` of `Taxi.Shared`. It never goes through the outbox | The outbox would store the code as text | Proposed (PLAN-05) |
+| D-081 | Refresh token | The session, 32 secret bytes and a mark of the server, as one text. Stored as SHA-256. Every use replaces it. The next token is made of the old one, of a random value in the row and of the key | A plain hash is enough for 256 random bits. The mark tells an old token from an invented one, so nobody ends the session of another person by guessing. The lost answer can be given again without a token in the database | Proposed (PLAN-05) |
+| D-082 | Repeated refresh | The last refresh can be repeated for 60 seconds, from the same device, and gives the same tokens. Any other old token ends its session. The newest token from a wrong device is refused, and the session goes on | An app on a weak connection repeats within seconds. Two tokens of one session in two hands are a theft, and nobody can tell which hand is the right one | Proposed (PLAN-05) |
+| D-083 | Way of the token and of the device identifier | The access token in `Authorization: Bearer`. The refresh token and `deviceId` in the body | The header is the standard, and the generated client knows it. A field of the body is part of the described interface and is checked like every field | Proposed (PLAN-05) |
+| D-084 | Who is calling | Every path under `/api/v1` needs a session, except `/public`, `/webhooks` and `/auth`. `/rider` and `/driver` belong to their app by their path, and others with `ForRiders()` or `ForDrivers()`. Every request reads its session once, by its key | A new endpoint is protected without a line of its own. With the read, every server refuses an ended session at once, and not within 30 seconds. It costs one short query, and nothing has to be sent between the servers | Proposed (PLAN-05) |
+| D-085 | Second device of a driver | The sign-in on a second device ends the first session. With an open trip both stay, and the older one ends at its next refresh after the trip | The driver can finish the trip. The refresh comes within 15 minutes, so nothing has to listen for the end of a trip | Proposed (PLAN-05) |
+| D-086 | New error codes | `identity.driver_not_registered` 403, `identity.driver_exists` 409, `identity.code_expired` 409, `identity.code_wrong` 422 with `attemptsLeft` | The app decides by the code: another number, a new code, or another try. An ended, a replaced and a used code have one answer, because the user does the same in each case | Proposed (PLAN-05) |
+| D-087 | Settings of the sign-in | Both apps receive `cfg.auth.phone_prefix` and `cfg.auth.otp_length`, and no other one. The limits are in [06-settings.md](spec/06-settings.md). The prefix always begins with `+963` | The first screen checks the number and shows the fields of the code. The other values tell a stranger how often he can try | Proposed (PLAN-05) |
+| D-088 | Test provider of SMS | It keeps the last 50 messages in memory. `/dev/sms` shows time, number, kind and text, in `Development` only. `Production` does not start with it | Enough for an afternoon of one developer, and never a list that grows | Proposed (PLAN-05) |
+| D-089 | Wait for a new code | The answer says 0 seconds while the number may receive another message, and else the seconds until the oldest message leaves the window | The app shows a new code as possible exactly when the server gives one. A pause between two codes would be a new rule, and F-01 has none | Proposed (PLAN-05) |
+| D-090 | Pinned library | `Microsoft.Bcl.Cryptography` 10.0.16 is named directly in the module Identity | The JWT library asks for 10.0.2, which has a known vulnerability. The line can go when the library asks for a newer one | Proposed (PLAN-05) |
+
+## 9. Pending decisions
 
 One row per plan that needs an answer. The questions are in [spec/11-open-questions.md](spec/11-open-questions.md).
 
@@ -126,6 +147,7 @@ One row per plan that needs an answer. The questions are in [spec/11-open-questi
 | PLAN-07 | Q-14, Q-15, Q-43 | Company, Team | Pending |
 | PLAN-09 | Q-45 | Company | Pending |
 | PLAN-11 | Q-01 | Team | Pending |
+| PLAN-13 | Q-73, Q-74 | Team | Pending |
 | PLAN-14 | Q-12, Q-29, Q-37 | Company | Pending |
 | PLAN-15 | Q-05, Q-06 | Company | Pending |
 | PLAN-16 | Q-02, Q-03, Q-04, Q-33 | Company | Pending |
@@ -146,7 +168,7 @@ One row per plan that needs an answer. The questions are in [spec/11-open-questi
 | PLAN-39 | Q-44 | Company | Pending |
 | PLAN-40 | Q-21, Q-38 | Team, Authority | Pending |
 | PLAN-41 | Q-63, Q-67 | Team, Authority | Pending |
-| PLAN-42 | Q-17, Q-19, Q-23, Q-68, Q-72 | Company, Team, Authority | Pending |
+| PLAN-42 | Q-17, Q-19, Q-23, Q-68, Q-72, Q-75 | Company, Team, Authority | Pending |
 | PLAN-44 | Q-16, Q-70, Q-71 | Company, Team | Pending |
 | PLAN-45 | Q-65, Q-66 | Authority | Pending |
 | PLAN-47 | Q-46 | Company | Pending |

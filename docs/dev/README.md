@@ -1,6 +1,6 @@
 # Developer guide
 
-How to build, test and change the system. The rules come from [PLAN-03](../plans/PLAN-03-repository-solution-ci.md) and [PLAN-04](../plans/PLAN-04-server-base.md), and what the system does is in the [specification](../spec/00-overview.md).
+How to build, test and change the system. The rules come from [PLAN-03](../plans/PLAN-03-repository-solution-ci.md), [PLAN-04](../plans/PLAN-04-server-base.md) and [PLAN-05](../plans/PLAN-05-identity-code-sessions.md), and what the system does is in the [specification](../spec/00-overview.md).
 
 ## 1. What to install
 
@@ -29,6 +29,7 @@ Run them in the root folder.
 | Start the local database | `docker compose -f compose.dev.yaml up -d --wait` |
 | Start the server | `dotnet run --project src/Taxi.Host`, then open `http://localhost:5135/health/ready` |
 | Apply the migrations and end | `dotnet run --project src/Taxi.Host -- migrate` |
+| Create the account of a driver. Refused in `Production` | `dotnet run --project src/Taxi.Host -- add-driver 0944123456 "Samer Haddad"` |
 | A new migration of a module | `python tools/db.py add <Module> <Name>` |
 | Write or check `db/<schema>.sql` | `python tools/db.py script`, `check` |
 | Write or check `api/openapi.v1.json` | `python tools/api.py write`, `check` |
@@ -50,7 +51,7 @@ Run them in the root folder.
 | Path | What it holds |
 | --- | --- |
 | `Taxi.slnx` | The solution: every project of `src/` and `tests/` |
-| `src/Taxi.Host` | The web application. It lists the modules, starts them, and does once what holds for every request: context, errors, logs, the description of the interface, health |
+| `src/Taxi.Host` | The web application. It lists the modules, starts them, and does once what holds for every request: context, caller, errors, logs, the description of the interface, health |
 | `src/Taxi.Shared` | What modules may know of each other: contracts, events, errors, settings, primitives, `IModule` and the names of the modules |
 | `src/Taxi.Persistence` | What the `Infrastructure` of every module uses to store data: conventions, migrations, outbox, inbox and dispatcher |
 | `src/Taxi.Modules.<Name>` | One module. There are nine |
@@ -141,8 +142,27 @@ To begin again with an empty database: `docker compose -f compose.dev.yaml down 
 - An entity that people edit implements `IRowVersioned`. A stale save becomes `common.version_conflict` by itself.
 - The server and the migrations run as the role `taxi_app`, which is not a superuser. Only `db/bootstrap.sql` needs an administrator. It reads the password of the role from the environment variable `TAXI_DB_APP_PASSWORD`.
 - Only in the environment `Development` the server migrates by itself. Elsewhere `Taxi.Host migrate` runs before the new version starts.
-- `ConnectionStrings:Taxi` is the only setting that the server needs from outside. Without it the server does not start.
+- The server needs two settings from outside, and does not start without them: `ConnectionStrings:Taxi`, and outside `Development` the signing key of the next section.
 - **Credentials in the repository** are those of the local database, in `compose.dev.yaml` and `src/Taxi.Host/appsettings.Development.json`. They open nothing else. No other password enters the repository.
+
+### The first sign-in
+
+There is no screen yet, so these are requests. Every one needs the three headers of the app: `X-App: rider` or `driver`, `X-App-Platform: android`, `X-App-Version: 1.0.0`.
+
+1. For the driver app, create the driver first with `add-driver`. A rider needs nothing.
+2. `POST http://localhost:5135/api/v1/auth/otp/request` with `{"phone":"0944123456"}`.
+3. Read the code at `http://localhost:5135/dev/sms`. Nothing is sent. The page exists only in `Development`.
+4. `POST /api/v1/auth/otp/verify` with `{"phone":"0944123456","code":"…","deviceId":"<any UUID>"}`. The answer has the access token and the refresh token.
+5. Send the access token in the header `Authorization: Bearer …`, for example with `GET /api/v1/driver/profile`. A new rider first sends `POST /api/v1/rider/registration` with a name.
+
+### The signing key
+
+One key signs the access tokens and protects the stored codes. Whoever has it can sign in as anybody.
+
+- In `Development` the first start creates it in the folder of the user, outside the repository: `%LOCALAPPDATA%\taxi-development\signing-key`, on Linux `~/.local/share/taxi-development/signing-key`. Delete the file for a new one.
+- Elsewhere it is the setting `Identity:SigningKeys:Current`, as an environment variable `Identity__SigningKeys__Current`: base64 of at least 32 random bytes, from `openssl rand -base64 32`. It never enters a file of the repository, a log or a message.
+- **To change it:** set `Identity:SigningKeys:Previous` to the old key and `Current` to a new one, on every server, and start them again. After one hour remove `Previous`. No session ends. With several servers, first give all of them the new key as `Previous`, so that each one accepts what another one has signed already.
+- **When it was stolen:** set a new `Current` and no `Previous`. The apps refresh their sessions by themselves, and the open codes end.
 
 ## 7. How to add something
 
@@ -181,6 +201,22 @@ The tests compare the codes with the table, and refuse a code without Arabic or 
 4. Read it with `ISettings.GetAsync(…)` each time something begins. Do not keep the value.
 5. A feature flag stands in `src/Taxi.Shared/Settings/FeatureFlags.cs`. The endpoints of the feature get `.RequireFeature(…)`, and the server refuses them while the flag is off.
 
+### A path for riders or for drivers
+
+1. Every path under `/api/v1` needs a session, except `/public`, `/webhooks` and `/auth`. A new path is protected without a line of its own.
+2. The path decides whose it is: `/rider` belongs to riders and `/driver` to drivers. For the others it does not exist, `common.not_found`. A path of another group is open to both. `.ForRiders()` or `.ForDrivers()` gives it to one.
+3. Read the caller with `request.RequireCaller()` from `IRequestContext`: the account, its kind, the session and the device. Take the account from there, and never from the body or the address.
+4. A record of somebody else is `common.not_found`: ask the store for the record **and** the account in one query.
+5. A rider who has not finished the registration gets `identity.consent_required` before your code runs. Only a path that is part of the registration gets `.OpenWhileRegistering()`.
+6. A path of an open group that needs a session, like the sign-out, gets `.RequireSession()`.
+
+The rules are in `src/Taxi.Shared/Api/CallerRules.cs`. To end every session of an account, use `Sessions.EndAllAsync` of the module Identity in the transaction that blocks the account.
+
+### An SMS
+
+1. Add the row to [07-notifications.md](../spec/07-notifications.md), the kind to `SmsKinds` in `src/Taxi.Shared/Messaging/`, and both texts to `SmsTexts` in the module Messaging. A test compares them.
+2. Send it with `ISmsSender`. When the text holds a secret, send it inside the request and never through an event, because an event is stored.
+
 ### An endpoint
 
 1. Write it in `src/Taxi.Modules.<Name>/Api/`, on `endpoints.MapApi()`, with the path as in the specification. Call it in `MapEndpoints` of the entry type.
@@ -190,7 +226,9 @@ The tests compare the codes with the table, and refuse a code without Arabic or 
 5. Take what the request says about itself from `IRequestContext`.
 6. Run `python tools/api.py write`, read the change of `api/openapi.v1.json`, and commit it.
 
-A log line never holds a phone number or a name. `Masking` in `src/Taxi.Shared/Privacy/` gives the one form that is allowed.
+A log line never holds a phone number or a name. `Masking` in `src/Taxi.Shared/Privacy/` gives the one form that is allowed. It never holds a code, a token or a key in any form. A type that has one is a class and no record, because a record writes its values into every text that names it.
+
+A test that depends on time moves `TestClock`. `IdentityServer` in `tests/Taxi.IntegrationTests/Identity/` starts a server with a clock of its own, and gives signed-in riders and drivers.
 
 ## 8. CI
 
@@ -211,6 +249,7 @@ How to read a failure: open the failed job and go to the last line that begins w
 | `NU1004` in the restore | A package changed without its lock file. Run `dotnet restore Taxi.slnx` and commit the lock files |
 | `error CA…` or `error IDE…` in the build | A rule of the code. The number leads to its page in the documentation of .NET |
 | `Docker is either not running or misconfigured` | The tests of the server start a database. Start Docker |
+| `The setting Identity:SigningKeys:Current is missing` at the start | The server runs outside `Development` without a signing key. See section 6 |
 | `db.py: db/ differs from the migrations` | Run `python tools/db.py script`, read the change and commit it |
 | `Changes have been made to the model` | An entity changed without a migration. Run `python tools/db.py add <Module> <Name>` |
 | `api/openapi.v1.json is not what the server describes` | The interface changed. Run `python tools/api.py write`, read the change and commit it |

@@ -6,6 +6,823 @@
     "version": "v1"
   },
   "paths": {
+    "/api/v1/auth/otp/request": {
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "Sends a verification code by SMS. The rider app speaks of riders, and the driver app of drivers.",
+        "operationId": "RequestCode",
+        "parameters": [
+          {
+            "name": "Accept-Language",
+            "in": "header",
+            "description": "The language of the texts for people. Another value means ar.",
+            "schema": {
+              "enum": [
+                "ar",
+                "en"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-App",
+            "in": "header",
+            "description": "The app that asks.",
+            "required": true,
+            "schema": {
+              "enum": [
+                "rider",
+                "driver"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-App-Version",
+            "in": "header",
+            "description": "The version of the app, for example 1.2.0.",
+            "required": true,
+            "schema": {
+              "pattern": "^(0|[1-9][0-9]{0,5})\\.(0|[1-9][0-9]{0,5})\\.(0|[1-9][0-9]{0,5})$",
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-App-Platform",
+            "in": "header",
+            "description": "Where the app runs.",
+            "required": true,
+            "schema": {
+              "enum": [
+                "android",
+                "ios",
+                "web"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RequestCodeBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CodeSent"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Every answer that is not a success. The app decides by the code.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/otp/verify": {
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "Opens a session on this device with the code of the SMS. A new number in the rider app gets an account.",
+        "operationId": "VerifyCode",
+        "parameters": [
+          {
+            "name": "Accept-Language",
+            "in": "header",
+            "description": "The language of the texts for people. Another value means ar.",
+            "schema": {
+              "enum": [
+                "ar",
+                "en"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-App",
+            "in": "header",
+            "description": "The app that asks.",
+            "required": true,
+            "schema": {
+              "enum": [
+                "rider",
+                "driver"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-App-Version",
+            "in": "header",
+            "description": "The version of the app, for example 1.2.0.",
+            "required": true,
+            "schema": {
+              "pattern": "^(0|[1-9][0-9]{0,5})\\.(0|[1-9][0-9]{0,5})\\.(0|[1-9][0-9]{0,5})$",
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-App-Platform",
+            "in": "header",
+            "description": "Where the app runs.",
+            "required": true,
+            "schema": {
+              "enum": [
+                "android",
+                "ios",
+                "web"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VerifyCodeBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignedIn"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Every answer that is not a success. The app decides by the code.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/token/refresh": {
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "Replaces both tokens. An old refresh token ends the session, except a repetition within 60 seconds.",
+        "operationId": "RefreshTokens",
+        "parameters": [
+          {
+            "name": "Accept-Language",
+            "in": "header",
+            "description": "The language of the texts for people. Another value means ar.",
+            "schema": {
+              "enum": [
+                "ar",
+                "en"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-App",
+            "in": "header",
+            "description": "The app that asks.",
+            "required": true,
+            "schema": {
+              "enum": [
+                "rider",
+                "driver"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-App-Version",
+            "in": "header",
+            "description": "The version of the app, for example 1.2.0.",
+            "required": true,
+            "schema": {
+              "pattern": "^(0|[1-9][0-9]{0,5})\\.(0|[1-9][0-9]{0,5})\\.(0|[1-9][0-9]{0,5})$",
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-App-Platform",
+            "in": "header",
+            "description": "Where the app runs.",
+            "required": true,
+            "schema": {
+              "enum": [
+                "android",
+                "ios",
+                "web"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RefreshTokensBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionTokens"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Every answer that is not a success. The app decides by the code.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/sign-out": {
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "Ends this session. The other devices stay signed in.",
+        "operationId": "SignOut",
+        "parameters": [
+          {
+            "name": "Accept-Language",
+            "in": "header",
+            "description": "The language of the texts for people. Another value means ar.",
+            "schema": {
+              "enum": [
+                "ar",
+                "en"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-App",
+            "in": "header",
+            "description": "The app that asks.",
+            "required": true,
+            "schema": {
+              "enum": [
+                "rider",
+                "driver"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-App-Version",
+            "in": "header",
+            "description": "The version of the app, for example 1.2.0.",
+            "required": true,
+            "schema": {
+              "pattern": "^(0|[1-9][0-9]{0,5})\\.(0|[1-9][0-9]{0,5})\\.(0|[1-9][0-9]{0,5})$",
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-App-Platform",
+            "in": "header",
+            "description": "Where the app runs.",
+            "required": true,
+            "schema": {
+              "enum": [
+                "android",
+                "ios",
+                "web"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "description": "Every answer that is not a success. The app decides by the code.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/rider/registration": {
+      "post": {
+        "tags": [
+          "rider"
+        ],
+        "summary": "Finishes the registration with a name, and the account becomes Active. For an active rider it changes nothing.",
+        "operationId": "RegisterRider",
+        "parameters": [
+          {
+            "name": "Accept-Language",
+            "in": "header",
+            "description": "The language of the texts for people. Another value means ar.",
+            "schema": {
+              "enum": [
+                "ar",
+                "en"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-App",
+            "in": "header",
+            "description": "The app that asks.",
+            "required": true,
+            "schema": {
+              "enum": [
+                "rider",
+                "driver"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-App-Version",
+            "in": "header",
+            "description": "The version of the app, for example 1.2.0.",
+            "required": true,
+            "schema": {
+              "pattern": "^(0|[1-9][0-9]{0,5})\\.(0|[1-9][0-9]{0,5})\\.(0|[1-9][0-9]{0,5})$",
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-App-Platform",
+            "in": "header",
+            "description": "Where the app runs.",
+            "required": true,
+            "schema": {
+              "enum": [
+                "android",
+                "ios",
+                "web"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterRiderBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RiderProfile"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Every answer that is not a success. The app decides by the code.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/rider/profile": {
+      "get": {
+        "tags": [
+          "rider"
+        ],
+        "summary": "The name, the language and the state of the own account.",
+        "operationId": "GetRiderProfile",
+        "parameters": [
+          {
+            "name": "Accept-Language",
+            "in": "header",
+            "description": "The language of the texts for people. Another value means ar.",
+            "schema": {
+              "enum": [
+                "ar",
+                "en"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-App",
+            "in": "header",
+            "description": "The app that asks.",
+            "required": true,
+            "schema": {
+              "enum": [
+                "rider",
+                "driver"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-App-Version",
+            "in": "header",
+            "description": "The version of the app, for example 1.2.0.",
+            "required": true,
+            "schema": {
+              "pattern": "^(0|[1-9][0-9]{0,5})\\.(0|[1-9][0-9]{0,5})\\.(0|[1-9][0-9]{0,5})$",
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-App-Platform",
+            "in": "header",
+            "description": "Where the app runs.",
+            "required": true,
+            "schema": {
+              "enum": [
+                "android",
+                "ios",
+                "web"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RiderProfile"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Every answer that is not a success. The app decides by the code.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [ ]
+          }
+        ]
+      },
+      "patch": {
+        "tags": [
+          "rider"
+        ],
+        "summary": "Changes the name or the language. The name needs a finished registration.",
+        "operationId": "ChangeRiderProfile",
+        "parameters": [
+          {
+            "name": "Accept-Language",
+            "in": "header",
+            "description": "The language of the texts for people. Another value means ar.",
+            "schema": {
+              "enum": [
+                "ar",
+                "en"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-App",
+            "in": "header",
+            "description": "The app that asks.",
+            "required": true,
+            "schema": {
+              "enum": [
+                "rider",
+                "driver"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-App-Version",
+            "in": "header",
+            "description": "The version of the app, for example 1.2.0.",
+            "required": true,
+            "schema": {
+              "pattern": "^(0|[1-9][0-9]{0,5})\\.(0|[1-9][0-9]{0,5})\\.(0|[1-9][0-9]{0,5})$",
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-App-Platform",
+            "in": "header",
+            "description": "Where the app runs.",
+            "required": true,
+            "schema": {
+              "enum": [
+                "android",
+                "ios",
+                "web"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangeRiderProfileBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RiderProfile"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Every answer that is not a success. The app decides by the code.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/driver/profile": {
+      "get": {
+        "tags": [
+          "driver"
+        ],
+        "summary": "The name and the language of the own account.",
+        "operationId": "GetDriverProfile",
+        "parameters": [
+          {
+            "name": "Accept-Language",
+            "in": "header",
+            "description": "The language of the texts for people. Another value means ar.",
+            "schema": {
+              "enum": [
+                "ar",
+                "en"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-App",
+            "in": "header",
+            "description": "The app that asks.",
+            "required": true,
+            "schema": {
+              "enum": [
+                "rider",
+                "driver"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-App-Version",
+            "in": "header",
+            "description": "The version of the app, for example 1.2.0.",
+            "required": true,
+            "schema": {
+              "pattern": "^(0|[1-9][0-9]{0,5})\\.(0|[1-9][0-9]{0,5})\\.(0|[1-9][0-9]{0,5})$",
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-App-Platform",
+            "in": "header",
+            "description": "Where the app runs.",
+            "required": true,
+            "schema": {
+              "enum": [
+                "android",
+                "ios",
+                "web"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DriverProfile"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Every answer that is not a success. The app decides by the code.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [ ]
+          }
+        ]
+      },
+      "patch": {
+        "tags": [
+          "driver"
+        ],
+        "summary": "Changes the language.",
+        "operationId": "ChangeDriverProfile",
+        "parameters": [
+          {
+            "name": "Accept-Language",
+            "in": "header",
+            "description": "The language of the texts for people. Another value means ar.",
+            "schema": {
+              "enum": [
+                "ar",
+                "en"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-App",
+            "in": "header",
+            "description": "The app that asks.",
+            "required": true,
+            "schema": {
+              "enum": [
+                "rider",
+                "driver"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-App-Version",
+            "in": "header",
+            "description": "The version of the app, for example 1.2.0.",
+            "required": true,
+            "schema": {
+              "pattern": "^(0|[1-9][0-9]{0,5})\\.(0|[1-9][0-9]{0,5})\\.(0|[1-9][0-9]{0,5})$",
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-App-Platform",
+            "in": "header",
+            "description": "Where the app runs.",
+            "required": true,
+            "schema": {
+              "enum": [
+                "android",
+                "ios",
+                "web"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangeDriverProfileBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DriverProfile"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Every answer that is not a success. The app decides by the code.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [ ]
+          }
+        ]
+      }
+    },
     "/api/v1/public/app-config": {
       "get": {
         "tags": [
@@ -91,6 +908,13 @@
   },
   "components": {
     "schemas": {
+      "AccountState": {
+        "enum": [
+          "Registering",
+          "Active"
+        ],
+        "type": "string"
+      },
       "AppConfig": {
         "required": [
           "minimumVersion",
@@ -123,6 +947,75 @@
             }
           }
         }
+      },
+      "ChangeDriverProfileBody": {
+        "type": "object",
+        "properties": {
+          "language": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Language"
+              }
+            ],
+            "nullable": true
+          }
+        }
+      },
+      "ChangeRiderProfileBody": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "nullable": true
+          },
+          "language": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Language"
+              }
+            ],
+            "nullable": true
+          }
+        }
+      },
+      "CodeSent": {
+        "required": [
+          "codeEndsInSeconds",
+          "newCodeInSeconds"
+        ],
+        "type": "object",
+        "properties": {
+          "codeEndsInSeconds": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "newCodeInSeconds": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "DriverProfile": {
+        "required": [
+          "name",
+          "language"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "language": {
+            "$ref": "#/components/schemas/Language"
+          }
+        }
+      },
+      "Language": {
+        "enum": [
+          "ar",
+          "en"
+        ],
+        "type": "string"
       },
       "ProblemDocument": {
         "required": [
@@ -164,6 +1057,11 @@
             },
             "nullable": true
           },
+          "attemptsLeft": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
           "minimumVersion": {
             "type": "string",
             "nullable": true
@@ -188,12 +1086,147 @@
             "type": "string"
           }
         }
+      },
+      "RefreshTokensBody": {
+        "required": [
+          "refreshToken",
+          "deviceId"
+        ],
+        "type": "object",
+        "properties": {
+          "refreshToken": {
+            "type": "string"
+          },
+          "deviceId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
+      "RegisterRiderBody": {
+        "required": [
+          "name"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          }
+        }
+      },
+      "RequestCodeBody": {
+        "required": [
+          "phone"
+        ],
+        "type": "object",
+        "properties": {
+          "phone": {
+            "type": "string"
+          }
+        }
+      },
+      "RiderProfile": {
+        "required": [
+          "name",
+          "language",
+          "accountState"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "nullable": true
+          },
+          "language": {
+            "$ref": "#/components/schemas/Language"
+          },
+          "accountState": {
+            "$ref": "#/components/schemas/AccountState"
+          }
+        }
+      },
+      "SessionTokens": {
+        "required": [
+          "accessToken",
+          "accessTokenEndsInSeconds",
+          "refreshToken",
+          "refreshTokenEndsInSeconds"
+        ],
+        "type": "object",
+        "properties": {
+          "accessToken": {
+            "type": "string"
+          },
+          "accessTokenEndsInSeconds": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "refreshToken": {
+            "type": "string"
+          },
+          "refreshTokenEndsInSeconds": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "SignedIn": {
+        "required": [
+          "tokens",
+          "accountState"
+        ],
+        "type": "object",
+        "properties": {
+          "tokens": {
+            "$ref": "#/components/schemas/SessionTokens"
+          },
+          "accountState": {
+            "$ref": "#/components/schemas/AccountState"
+          }
+        }
+      },
+      "VerifyCodeBody": {
+        "required": [
+          "phone",
+          "code",
+          "deviceId"
+        ],
+        "type": "object",
+        "properties": {
+          "phone": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
+          },
+          "deviceId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      }
+    },
+    "securitySchemes": {
+      "session": {
+        "type": "http",
+        "description": "The access token of a sign-in or of a refresh, in the header Authorization after the word Bearer.",
+        "scheme": "bearer",
+        "bearerFormat": "JWT"
       }
     }
   },
   "tags": [
     {
+      "name": "auth"
+    },
+    {
+      "name": "driver"
+    },
+    {
       "name": "public"
+    },
+    {
+      "name": "rider"
     }
   ]
 }

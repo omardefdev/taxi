@@ -41,9 +41,7 @@ public sealed class DescriptionTests(PostgresServer server)
         await using var host = new TaxiHost(TaxiHost.NoDatabase);
         var document = JsonDocument.Parse(await DescribeAsync(host)).RootElement;
 
-        var path = Assert.Single(document.GetProperty("paths").EnumerateObject());
-        Assert.Equal("/api/v1/public/app-config", path.Name);
-        var operation = path.Value.GetProperty("get");
+        var operation = document.GetProperty("paths").GetProperty("/api/v1/public/app-config").GetProperty("get");
         Assert.Equal("GetAppConfig", operation.GetProperty("operationId").GetString());
         Assert.Equal(["Accept-Language", "X-App*", "X-App-Version*", "X-App-Platform*"], Headers(operation));
         Assert.Equal(
@@ -76,6 +74,44 @@ public sealed class DescriptionTests(PostgresServer server)
         Assert.Equal("number", schemas.GetProperty("GeoPoint").GetProperty("properties").GetProperty("lat").GetProperty("type").GetString());
     }
 
+    [Fact]
+    public async Task The_paths_say_which_of_them_need_a_session_and_how_it_is_sent()
+    {
+        await using var host = new TaxiHost(TaxiHost.NoDatabase);
+        var document = JsonDocument.Parse(await DescribeAsync(host)).RootElement;
+
+        var withSession =
+            from path in document.GetProperty("paths").EnumerateObject()
+            from operation in path.Value.EnumerateObject()
+            where operation.Value.TryGetProperty("security", out var security)
+                && security.EnumerateArray().Single().TryGetProperty("session", out _)
+            select $"{operation.Name} {path.Name["/api/v1".Length..]}";
+
+        Assert.Equal(
+            [
+                "get /driver/profile", "get /rider/profile", "patch /driver/profile", "patch /rider/profile",
+                "post /auth/sign-out", "post /rider/registration",
+            ],
+            withSession.Order(StringComparer.Ordinal));
+        var scheme = document.GetProperty("components").GetProperty("securitySchemes").GetProperty("session");
+        Assert.Equal(("http", "bearer"), (scheme.GetProperty("type").GetString(), scheme.GetProperty("scheme").GetString()));
+    }
+
+    [Fact]
+    public async Task An_enumeration_is_a_text_and_can_be_left_out_of_a_change()
+    {
+        await using var host = new TaxiHost(TaxiHost.NoDatabase);
+        var schemas = JsonDocument.Parse(await DescribeAsync(host)).RootElement.GetProperty("components").GetProperty("schemas");
+
+        var language = schemas.GetProperty("Language");
+        Assert.Equal("string", language.GetProperty("type").GetString());
+        Assert.Equal(["ar", "en"], language.GetProperty("enum").EnumerateArray().Select(value => value.GetString()));
+        var change = schemas.GetProperty("ChangeRiderProfileBody").GetProperty("properties").GetProperty("language");
+        Assert.True(change.GetProperty("nullable").GetBoolean());
+        Assert.Equal(
+            "#/components/schemas/Language", change.GetProperty("allOf").EnumerateArray().Single().GetProperty("$ref").GetString());
+    }
+
     [Theory]
     [InlineData("Development", 200)]
     [InlineData("Staging", 404)]
@@ -83,7 +119,11 @@ public sealed class DescriptionTests(PostgresServer server)
     public async Task The_server_shows_the_description_only_in_development(string environment, int status)
     {
         var connection = await server.CreateDatabaseAsync();
-        await using var host = new TaxiHost(connection, builder => builder.UseEnvironment(environment));
+        await using var host = new TaxiHost(connection, builder =>
+        {
+            builder.UseEnvironment(environment);
+            SilentSmsProvider.AddTo(builder);
+        });
         using var client = host.CreateClient();
 
         var answer = await client.AskAsync("/openapi/v1.json");

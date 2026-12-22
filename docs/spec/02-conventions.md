@@ -8,6 +8,7 @@ These rules hold for every interface of the system. What BUILD-PLAN decides is m
 - `[proposed]` Every path starts with `/api/v1`. BUILD-PLAN writes `POST /driver/locations`; the full path is `POST /api/v1/driver/locations`. The specs write paths without the prefix.
 - `[proposed]` Operational paths stand outside `/api/v1`, because they serve the operation and no app. The first one is `GET /health`: 200 with `{"status":"ok"}` while the server runs.
 - `[proposed]` `GET /health/ready` answers 200 with `{"status":"ok"}` when the database can be reached, and 503 with `{"status":"unavailable"}` otherwise. The description of the interface, `/openapi/v1.json`, is served only in development.
+- `[proposed]` `GET /dev/sms` shows the messages that the test provider kept instead of sending them, so that a developer can read a verification code. The page exists only in development. Elsewhere the path is unknown.
 - `[proposed]` Path groups:
 
 | Group | Caller | Example |
@@ -21,6 +22,8 @@ These rules hold for every interface of the system. What BUILD-PLAN decides is m
 | `/public` | Anyone, without a session | `GET /public/prices` |
 | `/webhooks` | External providers | `POST /webhooks/payments/{gateway}` |
 
+- `[proposed]` The access token travels in the header `Authorization`, after the word `Bearer`. Every path under `/api/v1` needs it, except the groups `/public`, `/webhooks` and `/auth`. In `/auth` only the sign-out needs it. A path of the other app does not exist for the caller, and answers `common.not_found`.
+- `[proposed]` The device identifier travels in the body, as `deviceId`, at the verification of a code and at a refresh. The app creates it once, as a random UUID, and keeps it for as long as it is installed. The refresh token travels in the body too. Neither is ever in a header or in an address.
 - `[proposed]` Resource names are plural nouns in lower case with hyphens. An action that is not a plain update is a sub-resource with a verb: `POST /trips/{id}/cancel`.
 - `[proposed]` Property names are `camelCase`. Enumerations are strings that equal the glossary identifiers, for example `InProgress`. A client treats an unknown value as "not supported" and does not fail.
 - `[proposed]` A new optional property or a new path is a compatible change. Removing or changing one needs `/api/v2`, and `v1` stays until the minimum app version has moved past it.
@@ -89,6 +92,7 @@ These rules hold for every interface of the system. What BUILD-PLAN decides is m
 | `unknown_value` | The value is not one of the known ones |
 | `out_of_range` | The value is outside its limits. The message names both |
 
+- `[proposed]` `identity.code_wrong` also has `attemptsLeft`. `common.rate_limited` has the header `Retry-After` in seconds. A 401 has the header `WWW-Authenticate: Bearer`.
 - `[proposed]` `common.app_update_required` also has `minimumVersion`, and `downloadUrl` when the address is set.
 - `[proposed]` An error never says whether another person's record exists: a record that the caller may not see returns 404.
 
@@ -96,10 +100,11 @@ These rules hold for every interface of the system. What BUILD-PLAN decides is m
 | --- | --- | --- |
 | 400 | `common.validation_failed` | A field is missing or malformed |
 | 400 | `common.idempotency_key_required` | A protected request has no key |
-| 401 | `identity.session_expired` | The access token is missing or expired |
-| 403 | `identity.consent_required` | The current terms are not accepted |
+| 401 | `identity.session_expired` | The access token is missing, wrong or expired, or its session has ended. A refresh token is refused with the same code |
+| 403 | `identity.consent_required` | The registration is not finished, or the current terms are not accepted |
 | 403 | `common.app_update_required` | The app is below the minimum version |
 | 403 | `identity.account_blocked` | The account is blocked or suspended |
+| 403 | `identity.driver_not_registered` | No driver account has this number. Only staff create one |
 | 403 | `common.feature_disabled` | The feature flag is off |
 | 403 | `common.permission_denied` | The caller may see the record, but the role or the party may not do this |
 | 404 | `common.not_found` | Nothing here, or not for this caller |
@@ -114,12 +119,15 @@ These rules hold for every interface of the system. What BUILD-PLAN decides is m
 | 409 | `catalog.estimate_expired` | The estimate is too old for a request |
 | 409 | `catalog.service_type_unavailable` | The service type is switched off or has no price here |
 | 409 | `catalog.preference_unavailable` | The ride preference is switched off or not offered here |
+| 409 | `identity.code_expired` | The verification code has ended, was replaced, or has no attempt left. The app offers a new one |
+| 409 | `identity.driver_exists` | A driver account with this number exists already |
 | 409 | `identity.open_trip_exists` | The account has an open trip and cannot be deleted |
 | 409 | `payments.tip_closed` | The time for a tip has ended |
 | 409 | `common.version_conflict` | The record changed since it was read |
 | 413 | `common.payload_too_large` | The body is larger than the limit |
 | 415 | `common.unsupported_media_type` | The body is not JSON |
 | 422 | `common.idempotency_key_reused` | The same key came with another body |
+| 422 | `identity.code_wrong` | The verification code is wrong. `attemptsLeft` says how many attempts are left |
 | 422 | `catalog.outside_service_area` | The pickup point is outside the service area |
 | 422 | `catalog.route_not_found` | No road connects the points |
 | 429 | `common.rate_limited` | Too many requests |
