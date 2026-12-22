@@ -87,6 +87,7 @@ Nobody except the owner changes a status to `Approved`. A decision that is repla
 | D-055 | Pipeline and CI | `tools/ci.py` holds the logic, and the CI file calls it: `spec`, `server`, `apps` and `secrets` on every request and on `main`, and `apk` on `main`. The secret scan is the gitleaks program, checked by its hash | The same run on Windows, on Linux and on another Git host. The program has the MIT license, and only its ready-made action asks for a paid one | Proposed (PLAN-03) |
 | D-056 | Merge flow | One branch per plan, a request to `main`, green checks, then a merge commit on the host. No direct push to `main`, and no rewriting of pushed history | `main` always works, and every plan stays visible as one merge | Proposed (PLAN-03) |
 | D-057 | Operational paths | Outside `/api/v1`. The first one is `/health` | They serve the operation and do not change with a version of the interface. See [spec/02-conventions.md](spec/02-conventions.md) | Proposed (PLAN-03) |
+| D-058 | Git host | GitHub: the private repository `omardefdev/taxi` in the owner's account | The owner's other project is on GitHub, and he chose it for this one too | Decided by the owner (2026-12-22) |
 
 ## 6. Pending decisions
 
