@@ -61,16 +61,35 @@ internal static class DevelopmentKey
 
     public static byte[] ReadOrCreate(string file)
     {
-        if (!File.Exists(file))
+        // Two servers that start together must not each create a key. A move that spares an existing file
+        // is not enough: on Linux it looks first and moves then, and the later server would win.
+        using var oneAtATime = new Mutex(initiallyOwned: false, "taxi-development-signing-key");
+        try
         {
-            Create(file);
+            oneAtATime.WaitOne();
+        }
+        catch (AbandonedMutexException)
+        {
+            // The other server ended in the middle. The turn is ours, and its file is complete or missing.
+        }
+
+        try
+        {
+            if (!File.Exists(file))
+            {
+                Create(file);
+            }
+        }
+        finally
+        {
+            oneAtATime.ReleaseMutex();
         }
 
         return SigningKeys.Decode(File.ReadAllText(file))
             ?? throw new InvalidOperationException($"{file} holds no signing key. Delete it, and the next start creates a new one.");
     }
 
-    /// <summary>The file appears complete or not at all. When two servers start at once, the first key stays.</summary>
+    /// <summary>The file appears complete or not at all.</summary>
     private static void Create(string file)
     {
         Directory.CreateDirectory(Path.GetDirectoryName(file)!);
@@ -87,14 +106,7 @@ internal static class DevelopmentKey
             writer.Write(Convert.ToBase64String(RandomNumberGenerator.GetBytes(KeySet.Bytes)));
         }
 
-        try
-        {
-            File.Move(draft, file, overwrite: false);
-        }
-        catch (IOException) when (File.Exists(file))
-        {
-            File.Delete(draft);
-        }
+        File.Move(draft, file);
     }
 }
 

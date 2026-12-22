@@ -43,17 +43,37 @@ public sealed class SigningKeyTests : IDisposable
     {
         var file = Path.Combine(_folder, "inside", "signing-key");
 
-        var keys = new byte[8][];
-        Parallel.For(0, keys.Length, index => keys[index] = DevelopmentKey.ReadOrCreate(file));
+        var key = DevelopmentKey.ReadOrCreate(file);
 
-        Assert.Equal(32, keys[0].Length);
-        Assert.All(keys, key => Assert.Equal(keys[0], key));
-        Assert.Equal(keys[0], DevelopmentKey.ReadOrCreate(file));
+        Assert.Equal(32, key.Length);
+        Assert.Equal(key, DevelopmentKey.ReadOrCreate(file));
         Assert.Equal([file], Directory.GetFiles(Path.GetDirectoryName(file)!));
-        Assert.NotEqual(keys[0], DevelopmentKey.ReadOrCreate(file + "-of-somebody-else"));
+        Assert.NotEqual(key, DevelopmentKey.ReadOrCreate(file + "-of-somebody-else"));
         if (!OperatingSystem.IsWindows())
         {
             Assert.Equal(UnixFileMode.UserRead | UnixFileMode.UserWrite, File.GetUnixFileMode(file));
+        }
+    }
+
+    [Fact]
+    public async Task Servers_that_start_at_the_same_moment_use_one_key()
+    {
+        // Several rounds, because one round can miss the moment.
+        for (var round = 0; round < 20; round++)
+        {
+            var file = Path.Combine(_folder, $"round-{round}", "signing-key");
+            var keys = new byte[8][];
+            using var start = new Barrier(keys.Length);
+            await Task.WhenAll(Enumerable.Range(0, keys.Length).Select(index => Task.Factory.StartNew(
+                () =>
+                {
+                    start.SignalAndWait();
+                    keys[index] = DevelopmentKey.ReadOrCreate(file);
+                },
+                TestContext.Current.CancellationToken, TaskCreationOptions.LongRunning, TaskScheduler.Default)));
+
+            Assert.All(keys, key => Assert.Equal(keys[0], key));
+            Assert.Equal([file], Directory.GetFiles(Path.GetDirectoryName(file)!));
         }
     }
 
