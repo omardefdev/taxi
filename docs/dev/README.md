@@ -1,6 +1,6 @@
 # Developer guide
 
-How to build, test and change the system. The rules come from [PLAN-03](../plans/PLAN-03-repository-solution-ci.md), and what the system does is in the [specification](../spec/00-overview.md).
+How to build, test and change the system. The rules come from [PLAN-03](../plans/PLAN-03-repository-solution-ci.md) and [PLAN-04](../plans/PLAN-04-server-base.md), and what the system does is in the [specification](../spec/00-overview.md).
 
 ## 1. What to install
 
@@ -8,6 +8,7 @@ How to build, test and change the system. The rules come from [PLAN-03](../plans
 | --- | --- | --- |
 | .NET SDK | 10.0, at least 10.0.405. SDK 11 may be installed beside it and is not used | [global.json](../../global.json) |
 | Flutter, with its Dart | Exactly the version in the file. `flutter pub get` refuses another one | `environment` in the root [pubspec.yaml](../../pubspec.yaml), and nowhere else |
+| Docker, running | Any version with Compose | The image of the database, with its digest: [compose.dev.yaml](../../compose.dev.yaml) |
 | Python | 3.8 or later, standard library only | [tools/ci.py](../../tools/ci.py) |
 | Java, only for an APK | 17 or later. The one of Android Studio is enough. CI uses 21 | [ci.yml](../../.github/workflows/ci.yml) |
 | Android SDK, only for an APK | The platform and the NDK that Flutter asks for. Gradle downloads what is missing | the Flutter version |
@@ -25,9 +26,14 @@ Run them in the root folder.
 | Everything that a request must pass | `python tools/ci.py all` |
 | Only the documents, the server, or the apps | `python tools/ci.py spec`, `server`, `apps` |
 | A debug APK of each app | `python tools/ci.py apk`, then `apps/<app>/build/app/outputs/flutter-apk/app-debug.apk` |
-| Start the server | `dotnet run --project src/Taxi.Host`, then open `http://localhost:5135/health` |
+| Start the local database | `docker compose -f compose.dev.yaml up -d --wait` |
+| Start the server | `dotnet run --project src/Taxi.Host`, then open `http://localhost:5135/health/ready` |
+| Apply the migrations and end | `dotnet run --project src/Taxi.Host -- migrate` |
+| A new migration of a module | `python tools/db.py add <Module> <Name>` |
+| Write or check `db/<schema>.sql` | `python tools/db.py script`, `check` |
+| Write or check `api/openapi.v1.json` | `python tools/api.py write`, `check` |
 | Build the server | `dotnet build Taxi.slnx` |
-| All tests of the server | `dotnet test --solution Taxi.slnx` |
+| All tests of the server. Docker must run | `dotnet test --solution Taxi.slnx` |
 | One test project | `dotnet test --project tests/Taxi.UnitTests` |
 | Tests under a culture | `dotnet test --solution Taxi.slnx --culture ar-SA` |
 | Repair the format of the server | `dotnet format Taxi.slnx` |
@@ -44,16 +50,21 @@ Run them in the root folder.
 | Path | What it holds |
 | --- | --- |
 | `Taxi.slnx` | The solution: every project of `src/` and `tests/` |
-| `src/Taxi.Host` | The web application. It lists the modules, starts them, and answers `GET /health` |
-| `src/Taxi.Shared` | What modules may know of each other: contracts, events, primitives, `IModule` and the names of the modules |
+| `src/Taxi.Host` | The web application. It lists the modules, starts them, and does once what holds for every request: context, errors, logs, the description of the interface, health |
+| `src/Taxi.Shared` | What modules may know of each other: contracts, events, errors, settings, primitives, `IModule` and the names of the modules |
+| `src/Taxi.Persistence` | What the `Infrastructure` of every module uses to store data: conventions, migrations, outbox, inbox and dispatcher |
 | `src/Taxi.Modules.<Name>` | One module. There are nine |
 | `tests/Taxi.UnitTests` | Logic without a host |
-| `tests/Taxi.IntegrationTests` | Tests that start the host in memory |
+| `tests/Taxi.IntegrationTests` | Tests that start the host in memory, with a real database in a container |
 | `tests/Taxi.ArchitectureTests` | The rules of section 5 |
 | `tests/Common` | Tests that every test project runs: the culture of the run |
 | `apps/rider`, `apps/driver` | The two apps, Android only for now |
 | `packages/core`, `packages/ui`, `packages/maps` | The packages that the apps share |
+| `db/` | `bootstrap.sql` prepares an empty database. `<schema>.sql` is what the migrations of a module do, for the review |
+| `api/openapi.v1.json` | The description of `/api/v1`, as the server gives it |
+| `compose.dev.yaml` | The database of a developer |
 | `tools/ci.py`, `tools/spec_check.py` | The pipeline, and the checker of the documents |
+| `tools/db.py`, `tools/api.py` | The files of `db/` and `api/` |
 | `.github/` | The CI jobs, and how CI installs Flutter |
 | `docs/`, `reports/` | Specification, plans, decisions and reports. See the [documentation map](../README.md) |
 
@@ -102,19 +113,86 @@ They are tests, so a change that breaks a module border fails the job `server`. 
 
 | Rule | Says | How it is tested |
 | --- | --- | --- |
-| ARCH-1 | A module project references `Taxi.Shared` and no other project | The project files are read |
-| ARCH-2 | `Taxi.Shared` references no project, and only tests reference `Taxi.Host` | The project files are read |
+| ARCH-1 | A module project references `Taxi.Shared` and `Taxi.Persistence`, and no other project | The project files are read |
+| ARCH-2 | `Taxi.Shared` references no project, `Taxi.Persistence` only `Taxi.Shared`, and only tests reference `Taxi.Host` | The project files are read |
 | ARCH-3 | A module assembly references no other module and not the host | The references of the built assembly |
 | ARCH-4 | Every type is the entry type or in a layer, and a layer uses only what the table above allows | The types of the built assembly, with the code inside the methods |
-| ARCH-5 | `Domain` uses no type of ASP.NET Core, EF Core, Npgsql or Redis | The same |
+| ARCH-5 | `Domain` uses no type of ASP.NET Core, EF Core, Npgsql, Redis or `Taxi.Persistence` | The same |
 | ARCH-6 | `Taxi.Shared` uses no type of EF Core, Npgsql or Redis | The same |
 | ARCH-7 | A module has one entry type with its own name, and the host lists the nine modules once each | The built assemblies, and the project files |
+| ARCH-8 | In a module, only `Infrastructure` and the entry type use EF Core, Npgsql or `Taxi.Persistence` | The types of the built assembly |
+| ARCH-9 | A module has at most one database context, and every table of it is in the schema of the module | The assemblies, and the models of the contexts |
+| ARCH-10 | No source project reads the clock of the computer. The time comes from `TimeProvider` | The code inside the methods. The one line that names the clock is in `Program.cs` |
 
 - The tests find the module projects on the disk. A new one is checked without a change of the tests.
-- `tests/Taxi.ArchitectureTests/Sample` breaks ARCH-4 and ARCH-5 on purpose. `TypeRulesTests` expects each violation there, so the rules cannot go silent.
+- `tests/Taxi.ArchitectureTests/Sample` breaks the rules about types on purpose. `TypeRulesTests` expects each violation there, so the rules cannot go silent.
 - When a rule fails, the message names both types: `Taxi.Modules.Trips.Domain.Trip uses Taxi.Modules.Trips.Infrastructure.Store`. Move the type or put an interface between them. Do not change the rule: it changes only through a decision in the [register](../DECISIONS.md).
 
-## 6. CI
+## 6. The first start, and the database
+
+1. `docker compose -f compose.dev.yaml up -d --wait` starts PostgreSQL with PostGIS on `127.0.0.1:5442`. The first time it runs `db/bootstrap.sql`.
+2. `dotnet run --project src/Taxi.Host` applies the migrations and starts the server.
+3. `http://localhost:5135/health/ready` answers 200, and `http://localhost:5135/openapi/v1.json` shows the interface.
+
+To begin again with an empty database: `docker compose -f compose.dev.yaml down --volumes`.
+
+- One database, one schema per module, one context per module. The schema is the name of the module in lower case.
+- The base gives every table its form: names in `snake_case`, `timestamptz` in UTC, `numeric(18,2)` with a currency for `Money`, `geography(Point,4326)` for `GeoPoint`. Do not repeat it in a module.
+- An entity that people edit implements `IRowVersioned`. A stale save becomes `common.version_conflict` by itself.
+- The server and the migrations run as the role `taxi_app`, which is not a superuser. Only `db/bootstrap.sql` needs an administrator. It reads the password of the role from the environment variable `TAXI_DB_APP_PASSWORD`.
+- Only in the environment `Development` the server migrates by itself. Elsewhere `Taxi.Host migrate` runs before the new version starts.
+- `ConnectionStrings:Taxi` is the only setting that the server needs from outside. Without it the server does not start.
+- **Credentials in the repository** are those of the local database, in `compose.dev.yaml` and `src/Taxi.Host/appsettings.Development.json`. They open nothing else. No other password enters the repository.
+
+## 7. How to add something
+
+The module `Admin` is the example for every list.
+
+### A table and its migration
+
+1. Write the entity in `src/Taxi.Modules.<Name>/Domain/`. Its key is `Guid.CreateVersion7(clock.GetUtcNow())`.
+2. The first table of a module: write `Infrastructure/<Name>DbContext.cs` from `ModuleDbContext`, and call `services.AddModuleDbContext<…>(Name)` in the entry type.
+3. Add a `DbSet` with a plural name, and the indexes in `ConfigureModel`.
+4. Run `python tools/db.py add <Name> <WhatChanges>`. Read the new part of `db/<schema>.sql`: that is what happens to the data.
+5. Commit the migration and the file together.
+
+### An event and its handler
+
+1. The event is a record that implements `IDomainEvent`, with a name `<module>.<entity>.<past verb>.v<n>`. When another module handles it, it stands in `src/Taxi.Shared/`.
+2. The first event of a module: call `modelBuilder.MapEvents()` in `ConfigureModel`, and add the migration.
+3. Publish it with `IEventPublisher.PublishChange(…)` before the save of the change. The event is stored exactly when the change is.
+4. The handler implements `IHandles<T>`. Register it in the entry type of its module: with `AddInboxEventHandler<TContext, TEvent, THandler>` when it writes to the database, and with `AddEventHandler<TEvent, THandler>` when it writes nothing.
+5. A handler can be called twice, and an exception means "again later". It has 30 seconds. After 12 failures the event is parked, with a log line of the level `Error`.
+6. A change that is more than a new optional property is a new event, `.v2`.
+
+### An error code
+
+1. Add the row to the table in [02-conventions.md](../spec/02-conventions.md) section 5.
+2. Declare it as a static `ErrorCode` with its status and its texts in both languages: `common.` in `src/Taxi.Shared/Errors/CommonErrors.cs`, another one in its module.
+3. Throw `new AppException(<code>)`. For wrong fields use `Validation`. A module never writes a status or a body.
+
+The tests compare the codes with the table, and refuse a code without Arabic or English.
+
+### A setting
+
+1. Add the row to its table in [06-settings.md](../spec/06-settings.md), and the allowed values to the section "Limits".
+2. Declare it once with `Setting.Number`, `Setting.Flag` or another form, and pass it to `services.AddSettings(…)` in the entry type of the module that uses it.
+3. Name the app that receives it. Without a name no app does, which is right for a secret or an internal limit.
+4. Read it with `ISettings.GetAsync(…)` each time something begins. Do not keep the value.
+5. A feature flag stands in `src/Taxi.Shared/Settings/FeatureFlags.cs`. The endpoints of the feature get `.RequireFeature(…)`, and the server refuses them while the flag is off.
+
+### An endpoint
+
+1. Write it in `src/Taxi.Modules.<Name>/Api/`, on `endpoints.MapApi()`, with the path as in the specification. Call it in `MapEndpoints` of the entry type.
+2. Give it `WithName` and `WithSummary`. The Dart client gets its method from the name.
+3. Return `TypedResults`, so that the description knows the body.
+4. Nothing is needed for the language, the errors, the log line, or the headers of the app: every path under `/api/v1` has them. Only `/public` and `/webhooks` work without the headers. A path there that needs them gets `.RequireAppHeaders()`.
+5. Take what the request says about itself from `IRequestContext`.
+6. Run `python tools/api.py write`, read the change of `api/openapi.v1.json`, and commit it.
+
+A log line never holds a phone number or a name. `Masking` in `src/Taxi.Shared/Privacy/` gives the one form that is allowed.
+
+## 8. CI
 
 [ci.yml](../../.github/workflows/ci.yml) sets up the tools and calls `tools/ci.py`. It holds no build logic.
 
@@ -132,11 +210,15 @@ How to read a failure: open the failed job and go to the last line that begins w
 | --- | --- |
 | `NU1004` in the restore | A package changed without its lock file. Run `dotnet restore Taxi.slnx` and commit the lock files |
 | `error CA…` or `error IDE…` in the build | A rule of the code. The number leads to its page in the documentation of .NET |
+| `Docker is either not running or misconfigured` | The tests of the server start a database. Start Docker |
+| `db.py: db/ differs from the migrations` | Run `python tools/db.py script`, read the change and commit it |
+| `Changes have been made to the model` | An entity changed without a migration. Run `python tools/db.py add <Module> <Name>` |
+| `api/openapi.v1.json is not what the server describes` | The interface changed. Run `python tools/api.py write`, read the change and commit it |
 | Only `ar-SA` fails | The code or the test formats, parses or compares with the culture of the machine |
 | `Unable to satisfy … pubspec.yaml using … pubspec.lock` | A dependency changed without the lock file. Run `flutter pub get` and commit `pubspec.lock` |
 | `leaks found` in `secrets` | A secret is in a commit. **Do not push again.** Make the secret invalid first, then tell the owner: a new commit does not remove it from the history |
 
-## 7. How a change reaches `main`
+## 9. How a change reaches `main`
 
 1. One plan, one branch: `plan-NN-<slug>`, from the newest `main`.
 2. Run `python tools/ci.py all`, push the branch, and open a request to `main`.

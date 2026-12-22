@@ -228,7 +228,7 @@ A flag hides a feature in the apps and refuses its requests. `[proposed]` Every 
 
 ## Limits
 
-`[proposed]` The allowed values of the settings that are built. A plan that builds another setting adds its row here. A setting of a type "per platform" has one value for each of `android`, `ios` and `web`. A flag is `on` or `off`.
+`[proposed]` The allowed values of the settings that are built. A plan that builds another setting adds its row here. A setting with the scope "per platform" has one value for each of `android`, `ios` and `web`. A flag is `on` or `off`.
 
 | Allowed values | Setting |
 | --- | --- |
