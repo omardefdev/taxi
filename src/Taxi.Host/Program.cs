@@ -1,5 +1,6 @@
 using Taxi.Host;
 using Taxi.Host.Errors;
+using Taxi.Host.Logs;
 using Taxi.Host.Requests;
 using Taxi.Persistence;
 
@@ -12,6 +13,7 @@ if (command is not (null or HostCommands.Migrate))
 }
 
 var builder = WebApplication.CreateBuilder(args);
+builder.Logging.AddJsonLines();
 
 // The one place that names the clock of the computer (ARCH-10).
 builder.Services.AddSingleton(TimeProvider.System);
@@ -32,6 +34,7 @@ if (app.Environment.IsDevelopment())
 
 // From the outside to the inside. Routing has already run, so every step knows the endpoint.
 app.UseMiddleware<RequestContextMiddleware>();
+app.UseMiddleware<RequestLogMiddleware>();
 app.UseMiddleware<ErrorMiddleware>();
 app.UseMiddleware<AppPathMiddleware>();
 

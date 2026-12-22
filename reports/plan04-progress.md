@@ -27,6 +27,7 @@
 | P-2 | Done |
 | P-3 | Done |
 | P-4 | Done |
+| P-5 | Done |
 
 ## P-0 Preflight
 
@@ -69,3 +70,7 @@ ARCH-9 needs a context, so it was tried in P-3 on the one of Admin:
 
 - The local database listens on port 5442. Port 5432 was taken by another project of the owner.
 - The stage `server` was not extended yet. The integration tests take 13 s here with the container.
+
+## P-5 Logs
+
+- A filter on the category of the framework that writes the query string was not enough: a setting of one log output overrules it. The test found it. The entry now stops in the formatter, which is the only way out.
