@@ -1,0 +1,152 @@
+# Interface conventions
+
+These rules hold for every interface of the system. What BUILD-PLAN decides is marked `[decided]`. The rest is `[proposed]` and is registered in [../DECISIONS.md](../DECISIONS.md). The team confirms the proposed set in `Q-35`.
+
+## 1. REST
+
+- `[decided]` The two apps talk to the server through REST with JSON, described by OpenAPI. The Dart client is generated from that description.
+- `[proposed]` Every path starts with `/api/v1`. BUILD-PLAN writes `POST /driver/locations`; the full path is `POST /api/v1/driver/locations`. The specs write paths without the prefix.
+- `[proposed]` Path groups:
+
+| Group | Caller | Example |
+| --- | --- | --- |
+| `/auth` | Rider and driver before and during a session | `POST /auth/otp/request` |
+| `/rider` | The signed-in rider | `GET /rider/saved-addresses` |
+| `/driver` | The signed-in driver | `GET /driver/offers/current` |
+| `/trips` | A party of the trip | `GET /trips/{id}` |
+| `/catalog`, `/maps` | Signed-in apps | `GET /catalog/service-types` |
+| `/public` | Anyone, without a session | `GET /public/prices` |
+| `/webhooks` | External providers | `POST /webhooks/payments/{gateway}` |
+
+- `[proposed]` Resource names are plural nouns in lower case with hyphens. An action that is not a plain update is a sub-resource with a verb: `POST /trips/{id}/cancel`.
+- `[proposed]` Property names are `camelCase`. Enumerations are strings that equal the glossary identifiers, for example `InProgress`. A client treats an unknown value as "not supported" and does not fail.
+- `[proposed]` A new optional property or a new path is a compatible change. Removing or changing one needs `/api/v2`, and `v1` stays until the minimum app version has moved past it.
+- `[decided]` The admin panel consists of server-rendered MVC pages. They have no public REST interface. The specs name them by area, for example `/admin/trips`.
+
+## 2. Realtime
+
+- `[decided]` Three SignalR hubs: `/hubs/driver` (DriverHub), `/hubs/rider` (RiderHub), `/hubs/admin` (AdminHub).
+- `[decided]` REST polling is the fallback: `GET /trips/{id}` and `GET /driver/offers/current`. The app polls every `cfg.app.poll_interval_s` while the hub is disconnected.
+- `[decided]` Driver locations go to the server through REST and never through a hub.
+- `[proposed]` An event name is a past-tense or state noun phrase in `PascalCase`: `OfferCreated`, `TripStatusChanged`, `DriverLocationUpdated`.
+- `[proposed]` Every event has the same envelope:
+
+| Field | Content |
+| --- | --- |
+| `eventId` | UUID v7. The client ignores an id that it has already handled |
+| `type` | Event name |
+| `version` | Version of the event body, starting at 1 |
+| `occurredAt` | UTC time |
+| `tripId` | The trip, when there is one |
+| `sequence` | Row version of the trip. The client ignores an event older than the state it shows |
+| `data` | The event body |
+
+- `[proposed]` Delivery is at least once. After a reconnection the app reads the current state through REST before it trusts new events.
+
+| Hub | Events of release 1 | Added later |
+| --- | --- | --- |
+| DriverHub | `OfferCreated`, `OfferWithdrawn`, `TripStatusChanged`, `DriverStateChanged`, `NotificationCreated` | `ChatMessageReceived`, `TripStopsChanged` |
+| RiderHub | `TripStatusChanged`, `DriverLocationUpdated`, `NotificationCreated` | `ChatMessageReceived`, `PaymentStatusChanged`, `SosStatusChanged` |
+| AdminHub | `DriversSnapshot`, `ComplaintCreated`, `TripNeedsAttention`, `StaffAlertCreated` | `SosAlertCreated` |
+
+## 3. Domain events and the outbox
+
+- `[decided]` An event that goes to SignalR or to notifications is first written to the Outbox table, in the same transaction as the trip change.
+- `[proposed]` A domain event is named `<module>.<entity>.<past verb>.v<n>`, for example `trips.trip.accepted.v1`.
+- `[proposed]` Handlers are idempotent. Events of one trip are handled in the order of their `sequence`.
+- `[decided]` A module never reads the tables of another module. It uses the interfaces and events in `Taxi.Shared`.
+
+## 4. Formats
+
+| Value | Rule | Source |
+| --- | --- | --- |
+| Identifier | UUID v7 in every interface | decided |
+| Number shown to people | A separate field: trip number, invoice number, complaint tracking number. Never the UUID | proposed |
+| Time | Stored and sent in UTC, ISO 8601 with `Z`. Shown in Damascus time (`Asia/Damascus`) | decided |
+| Day | A calendar day in Damascus time, starting at `cfg.cash.day_start` for cash | proposed |
+| Money | `numeric(18,2)` with an ISO 4217 currency code. Never a float | decided |
+| Money in JSON | A decimal string beside its currency, because a JSON number becomes a float in Dart | proposed |
+| Phone | E.164. Rider and driver numbers are Syrian mobile numbers that start with `cfg.auth.phone_prefix` | decided |
+| Coordinates | WGS84 decimal degrees in the named properties `lat` and `lng`, with six decimals | decided, names proposed |
+| Distance and duration | Metres and seconds, as integers | proposed |
+| Language | `ar` or `en` | decided |
+| Digits | Western digits (0-9) in both languages, and digits typed in Arabic-Indic form are accepted in input | proposed |
+
+## 5. Errors
+
+- `[proposed]` An error is a problem document (`application/problem+json`) with `type`, `title`, `status`, `detail`, `traceId`, a stable `code`, and `errors` per field for validation.
+- `[proposed]` `code` has the form `<module>.<reason>` in `snake_case` and never changes. The apps decide by `code`, never by the text.
+- `[proposed]` An error never says whether another person's record exists: a record that the caller may not see returns 404.
+
+| Status | Code | When |
+| --- | --- | --- |
+| 400 | `common.validation_failed` | A field is missing or malformed |
+| 400 | `common.idempotency_key_required` | A protected request has no key |
+| 401 | `identity.session_expired` | The access token is missing or expired |
+| 403 | `identity.consent_required` | The current terms are not accepted |
+| 403 | `common.app_update_required` | The app is below the minimum version |
+| 403 | `identity.account_blocked` | The account is blocked or suspended |
+| 404 | `common.not_found` | Nothing here, or not for this caller |
+| 409 | `trips.invalid_transition` | The state of the trip does not allow the action |
+| 409 | `dispatch.offer_no_longer_open` | Another driver won, or the offer ended |
+| 409 | `common.version_conflict` | The record changed since it was read |
+| 422 | `common.idempotency_key_reused` | The same key came with another body |
+| 429 | `common.rate_limited` | Too many requests |
+| 503 | `common.temporarily_unavailable` | A dependency is down. The app may retry |
+
+## 6. Localization
+
+- `[proposed]` The app sends `Accept-Language` with `ar` or `en`. A missing or unknown value means `ar`.
+- `[proposed]` The server localizes the title and detail of an error, the notification texts and the catalogue names. The apps localize their own texts from ARB files, and the panel from resx files.
+- `[proposed]` A record with two languages has both fields. If the English text is empty, the Arabic text is shown.
+
+## 7. Idempotency
+
+- `[proposed]` These requests need an `Idempotency-Key` header with a UUID: a trip request, an offer acceptance, a payment or cash confirmation, and from release 2 a top-up, a tip and a gift-card redemption.
+- `[proposed]` The server keeps the first answer for `cfg.security.idempotency_ttl_h` and returns it again for the same key and the same body.
+- `[proposed]` The app creates the key when the user presses the button and keeps it for every retry of that press.
+- `[decided]` A location batch needs no key: the server ignores a point that it already has for the same driver and time.
+
+## 8. Concurrency
+
+- `[decided]` A trip transition is a conditional update on the state and the row version. The loser of a race gets `trips.invalid_transition` and reads the trip again.
+- `[decided]` Offer acceptance is atomic: a lock in Redis, then the conditional update in PostgreSQL.
+- `[proposed]` An edit form in the panel carries the row version. A stale save returns `common.version_conflict`, and the page shows the newer values.
+
+## 9. Pagination and filtering
+
+- `[proposed]` App lists use a cursor: `limit` (default 20, maximum 100) and `cursor`. The answer has `items` and `nextCursor`.
+- `[decided]` Panel tables are paged and filtered on the server. `[proposed]` The page size is `cfg.admin.page_size`.
+- `[proposed]` Lists are sorted newest first unless a spec says otherwise.
+
+## 10. Rate limits
+
+- `[decided]` Limits apply at the reverse proxy and on the verification-code and trip-request paths.
+- `[proposed]` A limited request returns 429 with `common.rate_limited` and a `Retry-After` header in seconds. The app shows the remaining time and does not retry before it.
+
+## 11. App versions
+
+- `[proposed]` Every app request carries `X-App` (`rider` or `driver`), `X-App-Version` and `X-App-Platform`.
+- `[proposed]` An app below `cfg.app.min_version_rider` or `cfg.app.min_version_driver` gets 403 with `common.app_update_required`, the minimum version and the download address. It shows the update screen and nothing else.
+- `[proposed]` The check never interrupts a trip that is in progress: the trip, location and payment paths of an open trip stay available to an old version.
+
+## 12. Key syntaxes
+
+The checker reads these three forms. Areas, modules, resources, names and events are lower-case words joined by underscores.
+
+| Kind | Form | Example |
+| --- | --- | --- |
+| Setting | `cfg.<area>.<name>` | `cfg.dispatch.initial_radius_km` |
+| Permission | `perm.<module>.<resource>.<action>` | `perm.trips.trip.cancel` |
+| Notification | `ntf.<event>` | `ntf.driver_arrived_rider` |
+
+- `[proposed]` The module in a permission is one of the nine modules in lower case.
+- `[proposed]` The last word of a setting name is its unit when it has one: `_s`, `_min`, `_h`, `_days`, `_m`, `_km`, `_pct`.
+- `[proposed]` A notification event ends with its recipient: `_rider`, `_driver`, `_user` (either app), `_staff`.
+
+## 13. Logs and personal data
+
+- `[decided]` Phone numbers and names are masked in logs, and no external log service is used.
+- `[proposed]` A phone number shows its first five characters and its last two: `+9639*****12`. A name shows only its first letter.
+- `[proposed]` Verification codes, trip codes, tokens, passwords, card data, message texts and coordinates are never written to a log.
+- `[proposed]` Every request has a `traceId` that connects the error, the log lines and the audit record.
