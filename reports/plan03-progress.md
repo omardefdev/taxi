@@ -40,6 +40,7 @@
 | P-4 Unit and integration tests | Done | this step | Both cultures pass. The guard was seen to fail: `ar-SA` asked, `en-US` run, 3 failed tests |
 | P-5 Architecture tests | Done | this step | 21 violations tried, each one in its own scratch copy. The list is below |
 | P-6 Flutter workspace | Done | this step | A pub workspace: two apps, three packages, one lock file, one analysis file |
+| P-7 Pipeline script | Done | this step | `spec`, `server` and `apps` pass on this computer. The `apk` stage is running |
 
 ## Architecture rules, seen to fail
 
