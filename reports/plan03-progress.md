@@ -44,6 +44,8 @@
 | P-8 CI file | Done | this step | Written for GitHub before the owner answered. His answer is GitHub, so the file stays |
 | P-9 Guide, decisions, questions, checker | Done | this step | D-045 to D-057, Q-70 and Q-71 for the team. 24 of 24 |
 | P-10 Remote, first push, request | Done | this step | The owner signed in to `gh` and asked for the repository to be created: `https://github.com/omardefdev/taxi`. Before the first push GitHub reported it as private, with no branch and no tag, and a search of the whole history found no secret. `main` was pushed at `9ce7ff6`. The Git host is D-058 |
+| P-11 Green checks and protection | Done | this step | `spec`, `server`, `apps` and `secrets` were green in the first run: <https://github.com/omardefdev/taxi/actions/runs/51142603288>. The protection of `main` was tried, and GitHub answered 403: it needs GitHub Pro or a public repository. The rule holds by discipline |
+| P-12 Final report and merge | Report done | this step | [plan03-final-report.md](plan03-final-report.md). The merge and the run on `main` come after this commit |
 
 ## Pipeline, seen to fail
 
