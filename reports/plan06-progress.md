@@ -18,7 +18,7 @@
 | P-5 | Done |
 | P-6 | Done |
 | P-7 | Done |
-| P-8 | |
+| P-8 | Done |
 | P-9 | |
 | P-10 | |
 | P-11 | |
@@ -51,3 +51,7 @@ Each in a scratch copy outside the repository, with one violation at a time.
 | `PermissionTests`, AC-06-c | `perm.admin.chart.view` renamed in `04-roles-permissions.md` | Failed, and named both spellings |
 | `RoleTests`, AC-06-c | A mark more in the table of `04-roles-permissions.md` | Failed, and named the permission |
 | `AuditLogTests`, AC-06-k | The migration of the log without its trigger | Failed: the update went through |
+| ARCH-11 | A page `/admin/new-page` without a permission | Failed: `/admin/new-page names no permission` |
+| ARCH-12 | The same page with `[Route]` instead of a method | Failed: `/admin/new-page names no method` |
+| ARCH-12 | `[IgnoreAntiforgeryToken]` on the language switch | Failed: `/admin/language switches the check of the token off` |
+| `PanelBaseTests`, AC-06-n | The text `SignOut` removed from the English file | Failed, and named the text |
