@@ -22,6 +22,16 @@ internal sealed class IdentityDbContext(DbContextOptions<IdentityDbContext> opti
 
     public DbSet<Session> Sessions => Set<Session>();
 
+    public DbSet<StaffAccount> StaffAccounts => Set<StaffAccount>();
+
+    public DbSet<StaffCredentials> StaffCredentials => Set<StaffCredentials>();
+
+    public DbSet<StaffRole> StaffRoles => Set<StaffRole>();
+
+    public DbSet<StaffSession> StaffSessions => Set<StaffSession>();
+
+    public DbSet<PanelKey> PanelKeys => Set<PanelKey>();
+
     /// <inheritdoc />
     protected override void ConfigureModel(ModelBuilder modelBuilder)
     {
@@ -36,6 +46,40 @@ internal sealed class IdentityDbContext(DbContextOptions<IdentityDbContext> opti
             session.HasIndex(row => row.AccountId).HasFilter(Alive);
             session.Ignore(row => row.Caller);
         });
+        ConfigureStaff(modelBuilder);
         modelBuilder.MapEvents();
+    }
+
+    private static void ConfigureStaff(ModelBuilder modelBuilder)
+    {
+        modelBuilder.Entity<StaffAccount>(account =>
+        {
+            account.HasIndex(row => row.UserNameKey).IsUnique();
+            account.HasMany(row => row.Roles).WithMany().UsingEntity(
+                "StaffAccountRole",
+                // A role that staff hold cannot be deleted, also not past the service.
+                right => right.HasOne(typeof(StaffRole)).WithMany().HasForeignKey("RoleId").OnDelete(DeleteBehavior.Restrict),
+                left => left.HasOne(typeof(StaffAccount)).WithMany().HasForeignKey("AccountId").OnDelete(DeleteBehavior.Restrict),
+                held => held.ToTable("staff_account_roles"));
+        });
+        modelBuilder.Entity<StaffCredentials>(credentials =>
+        {
+            credentials.HasKey(row => row.AccountId);
+            credentials.HasOne<StaffAccount>().WithOne().HasForeignKey<StaffCredentials>(row => row.AccountId).OnDelete(DeleteBehavior.Restrict);
+        });
+        modelBuilder.Entity<StaffRole>(role =>
+        {
+            role.Property(row => row.StoredPermissions).HasColumnName("permissions");
+            role.Ignore(row => row.Permissions);
+            role.Ignore(row => row.Name);
+            role.HasIndex(row => row.Initial).IsUnique();
+            role.HasIndex(row => row.NameArabic).IsUnique();
+            role.HasIndex(row => row.NameEnglish).IsUnique();
+        });
+        modelBuilder.Entity<StaffSession>(session =>
+        {
+            session.HasOne<StaffAccount>().WithMany().HasForeignKey(row => row.AccountId).OnDelete(DeleteBehavior.Restrict);
+            session.HasIndex(row => row.AccountId).HasFilter(Alive);
+        });
     }
 }

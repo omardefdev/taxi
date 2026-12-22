@@ -5,12 +5,14 @@ using Microsoft.Extensions.Hosting;
 using Taxi.Modules.Identity.Api;
 using Taxi.Modules.Identity.Application;
 using Taxi.Modules.Identity.Application.Secrets;
+using Taxi.Modules.Identity.Application.Staff;
 using Taxi.Modules.Identity.Infrastructure;
 using Taxi.Persistence;
 using Taxi.Shared;
 using Taxi.Shared.Identity;
 using Taxi.Shared.Requests;
 using Taxi.Shared.Settings;
+using Taxi.Shared.Staff;
 
 namespace Taxi.Modules.Identity;
 
@@ -44,6 +46,14 @@ public sealed class IdentityModule : IModule
         services.AddScoped<Drivers>();
         services.AddScoped<IDriverAccounts>(provider => provider.GetRequiredService<Drivers>());
         services.AddScoped<ICallerCheck, CallerCheck>();
+        AddStaff(services);
+    }
+
+    private static void AddStaff(IServiceCollection services)
+    {
+        services.AddScoped<IStaffStore, StaffStore>();
+        services.AddScoped<IStaffAccounts, StaffAccounts>();
+        services.AddScoped<IStaffRoles, StaffRoles>();
     }
 
     /// <inheritdoc />

@@ -105,6 +105,7 @@ These rules hold for every interface of the system. What BUILD-PLAN decides is m
 | 403 | `common.app_update_required` | The app is below the minimum version |
 | 403 | `identity.account_blocked` | The account is blocked or suspended |
 | 403 | `identity.driver_not_registered` | No driver account has this number. Only staff create one |
+| 403 | `identity.own_account` | A staff member would change the own roles, or end the own access |
 | 403 | `common.feature_disabled` | The feature flag is off |
 | 403 | `common.permission_denied` | The caller may see the record, but the role or the party may not do this |
 | 404 | `common.not_found` | Nothing here, or not for this caller |
@@ -121,6 +122,13 @@ These rules hold for every interface of the system. What BUILD-PLAN decides is m
 | 409 | `catalog.preference_unavailable` | The ride preference is switched off or not offered here |
 | 409 | `identity.code_expired` | The verification code has ended, was replaced, or has no attempt left. The app offers a new one |
 | 409 | `identity.driver_exists` | A driver account with this number exists already |
+| 409 | `identity.staff_exists` | A staff account with this user name exists already |
+| 409 | `identity.role_exists` | A role with this name exists already |
+| 409 | `identity.role_in_use` | Staff hold the role, so it cannot be deleted |
+| 409 | `identity.role_fixed` | `SystemAdmin` cannot be changed or deleted |
+| 409 | `identity.role_read_only` | `Auditor` would receive a permission that changes something |
+| 409 | `identity.last_administrator` | No other administrator could sign in afterwards |
+| 409 | `identity.setup_not_needed` | The staff account has a password and a second step, so there is nothing to set up |
 | 409 | `identity.open_trip_exists` | The account has an open trip and cannot be deleted |
 | 409 | `payments.tip_closed` | The time for a tip has ended |
 | 409 | `common.version_conflict` | The record changed since it was read |

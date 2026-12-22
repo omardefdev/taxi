@@ -12,8 +12,25 @@ internal interface IUnitOfWork
     /// Runs a step in one transaction and saves what it changed, with its events. When the step throws,
     /// nothing is saved. When it returns a refusal, its changes are saved, and then the refusal is thrown.
     /// </summary>
-    /// <param name="phone">Steps of the same number run one after the other, in all servers. Null when the step has none.</param>
-    Task<T> RunAsync<T>(PhoneNumber? phone, Func<Task<Outcome<T>>> step, CancellationToken cancellationToken);
+    /// <param name="turn">Steps of the same turn run one after the other, in all servers. Null when the step has none.</param>
+    /// <param name="step">The step.</param>
+    /// <param name="cancellationToken">Ends the wait.</param>
+    Task<T> RunAsync<T>(Turn? turn, Func<Task<Outcome<T>>> step, CancellationToken cancellationToken);
+}
+
+/// <summary>
+/// What steps have in common that must not run at the same time, although there may be no row that they
+/// could lock.
+/// </summary>
+internal sealed record Turn(string Name)
+{
+    /// <summary>
+    /// Everything that changes an account or a role of staff. The rule about the last administrator
+    /// speaks of all accounts together.
+    /// </summary>
+    public static Turn OfStaff { get; } = new("identity.staff");
+
+    public static implicit operator Turn?(PhoneNumber? phone) => phone is null ? null : new("identity.phone " + phone.Value);
 }
 
 /// <summary>What a step gives back: a value, or a refusal whose changes are kept, such as a wrong attempt.</summary>

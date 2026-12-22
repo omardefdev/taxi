@@ -25,6 +25,25 @@ namespace Taxi.Modules.Identity.Infrastructure.Migrations
             NpgsqlModelBuilderExtensions.HasPostgresExtension(modelBuilder, "postgis");
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("StaffAccountRole", b =>
+                {
+                    b.Property<Guid>("AccountId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("account_id");
+
+                    b.Property<Guid>("RoleId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("role_id");
+
+                    b.HasKey("AccountId", "RoleId")
+                        .HasName("pk_staff_account_roles");
+
+                    b.HasIndex("RoleId")
+                        .HasDatabaseName("ix_staff_account_roles_role_id");
+
+                    b.ToTable("staff_account_roles", "identity");
+                });
+
             modelBuilder.Entity("Taxi.Modules.Identity.Domain.Device", b =>
                 {
                     b.Property<Guid>("Id")
@@ -115,6 +134,32 @@ namespace Taxi.Modules.Identity.Infrastructure.Migrations
                         .HasDatabaseName("ix_drivers_phone");
 
                     b.ToTable("drivers", "identity");
+                });
+
+            modelBuilder.Entity("Taxi.Modules.Identity.Domain.PanelKey", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("name");
+
+                    b.Property<string>("Xml")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("xml");
+
+                    b.HasKey("Id")
+                        .HasName("pk_panel_keys");
+
+                    b.ToTable("panel_keys", "identity");
                 });
 
             modelBuilder.Entity("Taxi.Modules.Identity.Domain.Rider", b =>
@@ -233,6 +278,189 @@ namespace Taxi.Modules.Identity.Infrastructure.Migrations
                         .HasDatabaseName("ix_sessions_device_id");
 
                     b.ToTable("sessions", "identity");
+                });
+
+            modelBuilder.Entity("Taxi.Modules.Identity.Domain.StaffAccount", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("Language")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("language");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("name");
+
+                    b.Property<long>("RowVersion")
+                        .IsConcurrencyToken()
+                        .HasColumnType("bigint")
+                        .HasColumnName("row_version");
+
+                    b.Property<string>("State")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("state");
+
+                    b.Property<string>("UserName")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("user_name");
+
+                    b.Property<string>("UserNameKey")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("user_name_key");
+
+                    b.HasKey("Id")
+                        .HasName("pk_staff_accounts");
+
+                    b.HasIndex("UserNameKey")
+                        .IsUnique()
+                        .HasDatabaseName("ix_staff_accounts_user_name_key");
+
+                    b.ToTable("staff_accounts", "identity");
+                });
+
+            modelBuilder.Entity("Taxi.Modules.Identity.Domain.StaffCredentials", b =>
+                {
+                    b.Property<Guid>("AccountId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("account_id");
+
+                    b.Property<string>("AuthenticatorKey")
+                        .HasColumnType("text")
+                        .HasColumnName("authenticator_key");
+
+                    b.Property<int>("FailedAttempts")
+                        .HasColumnType("integer")
+                        .HasColumnName("failed_attempts");
+
+                    b.Property<DateTimeOffset?>("LockedUntil")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("locked_until");
+
+                    b.Property<string>("PasswordHash")
+                        .HasColumnType("text")
+                        .HasColumnName("password_hash");
+
+                    b.Property<string>("RecoveryCodes")
+                        .HasColumnType("text")
+                        .HasColumnName("recovery_codes");
+
+                    b.Property<DateTimeOffset?>("SecondStepSetAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("second_step_set_at");
+
+                    b.Property<string>("SecurityStamp")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("security_stamp");
+
+                    b.Property<DateTimeOffset?>("SetupLinkEndsAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("setup_link_ends_at");
+
+                    b.Property<byte[]>("SetupLinkHash")
+                        .HasColumnType("bytea")
+                        .HasColumnName("setup_link_hash");
+
+                    b.HasKey("AccountId")
+                        .HasName("pk_staff_credentials");
+
+                    b.ToTable("staff_credentials", "identity");
+                });
+
+            modelBuilder.Entity("Taxi.Modules.Identity.Domain.StaffRole", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Initial")
+                        .HasColumnType("text")
+                        .HasColumnName("initial");
+
+                    b.Property<string>("NameArabic")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("name_arabic");
+
+                    b.Property<string>("NameEnglish")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("name_english");
+
+                    b.Property<long>("RowVersion")
+                        .IsConcurrencyToken()
+                        .HasColumnType("bigint")
+                        .HasColumnName("row_version");
+
+                    b.PrimitiveCollection<List<string>>("StoredPermissions")
+                        .IsRequired()
+                        .HasColumnType("text[]")
+                        .HasColumnName("permissions");
+
+                    b.HasKey("Id")
+                        .HasName("pk_staff_roles");
+
+                    b.HasIndex("Initial")
+                        .IsUnique()
+                        .HasDatabaseName("ix_staff_roles_initial");
+
+                    b.HasIndex("NameArabic")
+                        .IsUnique()
+                        .HasDatabaseName("ix_staff_roles_name_arabic");
+
+                    b.HasIndex("NameEnglish")
+                        .IsUnique()
+                        .HasDatabaseName("ix_staff_roles_name_english");
+
+                    b.ToTable("staff_roles", "identity");
+                });
+
+            modelBuilder.Entity("Taxi.Modules.Identity.Domain.StaffSession", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("AccountId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("account_id");
+
+                    b.Property<string>("EndReason")
+                        .HasColumnType("text")
+                        .HasColumnName("end_reason");
+
+                    b.Property<DateTimeOffset?>("EndedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("ended_at");
+
+                    b.Property<DateTimeOffset>("LastRequestAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("last_request_at");
+
+                    b.Property<DateTimeOffset>("StartedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("started_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_staff_sessions");
+
+                    b.HasIndex("AccountId")
+                        .HasDatabaseName("ix_staff_sessions_account_id")
+                        .HasFilter("ended_at IS NULL");
+
+                    b.ToTable("staff_sessions", "identity");
                 });
 
             modelBuilder.Entity("Taxi.Modules.Identity.Domain.VerificationCode", b =>
@@ -377,6 +605,23 @@ namespace Taxi.Modules.Identity.Infrastructure.Migrations
                     b.ToTable("outbox_events", "identity");
                 });
 
+            modelBuilder.Entity("StaffAccountRole", b =>
+                {
+                    b.HasOne("Taxi.Modules.Identity.Domain.StaffAccount", null)
+                        .WithMany()
+                        .HasForeignKey("AccountId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_staff_account_roles_staff_accounts_account_id");
+
+                    b.HasOne("Taxi.Modules.Identity.Domain.StaffRole", null)
+                        .WithMany()
+                        .HasForeignKey("RoleId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_staff_account_roles_staff_roles_role_id");
+                });
+
             modelBuilder.Entity("Taxi.Modules.Identity.Domain.Session", b =>
                 {
                     b.HasOne("Taxi.Modules.Identity.Domain.Device", null)
@@ -385,6 +630,26 @@ namespace Taxi.Modules.Identity.Infrastructure.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_sessions_devices_device_id");
+                });
+
+            modelBuilder.Entity("Taxi.Modules.Identity.Domain.StaffCredentials", b =>
+                {
+                    b.HasOne("Taxi.Modules.Identity.Domain.StaffAccount", null)
+                        .WithOne()
+                        .HasForeignKey("Taxi.Modules.Identity.Domain.StaffCredentials", "AccountId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_staff_credentials_staff_accounts_account_id");
+                });
+
+            modelBuilder.Entity("Taxi.Modules.Identity.Domain.StaffSession", b =>
+                {
+                    b.HasOne("Taxi.Modules.Identity.Domain.StaffAccount", null)
+                        .WithMany()
+                        .HasForeignKey("AccountId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_staff_sessions_staff_accounts_account_id");
                 });
 #pragma warning restore 612, 618
         }
