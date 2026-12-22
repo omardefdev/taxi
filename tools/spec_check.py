@@ -6,9 +6,12 @@ Usage, from any folder:  python tools/spec_check.py
 Prints one line per check (PASS or FAIL) with details, and exits with 1 when any
 check fails. The tables of PLAN-01 sections 3.1, 3.2 and 4 are the source of truth.
 The state names, the transitions and the compliance rows are compared with BUILD-PLAN.
+The licensing file under docs/licensing/ is compared with the tables of PLAN-02
+sections 3.4, 4 and 5.
 Standard library only, Python 3.8 or later.
 """
 
+import datetime
 import re
 import sys
 from pathlib import Path
@@ -17,7 +20,10 @@ ROOT = Path(__file__).resolve().parent.parent
 DOCS = ROOT / "docs"
 SPEC = DOCS / "spec"
 CLIENT = DOCS / "client"
+LICENSING = DOCS / "licensing"
+LICENSING_README = LICENSING / "README.md"
 PLAN01 = DOCS / "plans" / "PLAN-01-spec-and-parity-matrix.md"
+PLAN02 = DOCS / "plans" / "PLAN-02-licensing-technical-file.md"
 BUILD_PLAN = DOCS / "reference" / "BUILD-PLAN.md"
 
 MODULES = ["Identity", "Catalog", "Trips", "Dispatch", "Tracking", "Payments",
@@ -34,6 +40,7 @@ ROLES = {"SystemAdmin": "مدير النظام", "OperationsSupervisor": "مشر
 MODES = {"Broadcast": "تعميم", "Sequential": "متتابع", "Manual": "يدوي"}
 WAVES = {1: range(1, 46), 2: range(46, 60), 3: range(60, 75)}
 GATES = {45, 59, 74}
+BINARY = {".pdf", ".png", ".jpg", ".jpeg", ".docx", ".zip"}
 MAX_DETAILS = 25
 
 _cache = {}
@@ -187,8 +194,29 @@ def spec_files():
 def written_files():
     """Documents that PLAN-01 and later plans write. The inputs are left out."""
     files = spec_files() + sorted(CLIENT.rglob("*.md"))
-    files += [DOCS / "README.md", DOCS / "DECISIONS.md"]
+    files += [DOCS / "README.md", DOCS / "DECISIONS.md", LICENSING_README]
     return [f for f in files if f.exists()]
+
+
+def licensing_files():
+    """name -> (title, sections) of the Arabic files, from PLAN-02 section 4.2."""
+    out = {}
+    for cells in table_rows(section(read(PLAN02), r"### 4\.2", r"^## ")):
+        name = bare(cells[0])
+        if re.fullmatch(r"\d\d-[a-z-]+\.ar\.md", name) and len(cells) == 3:
+            out[name] = (cells[1], [s.strip() for s in cells[2].split("·")])
+    return out
+
+
+def licensing_texts():
+    """(name, text) of every Arabic file that exists, also of an unplanned one."""
+    paths = sorted(LICENSING.glob("*.ar.md")) if LICENSING.is_dir() else []
+    return [(p.name, read(p)) for p in paths]
+
+
+def missing_licensing(count):
+    """A check over the Arabic files must not pass because there is nothing to check."""
+    return [] if count == 11 else ["checked {} Arabic files, expected 11".format(count)]
 
 
 # -------------------------------------------------------------------- checks
@@ -430,13 +458,28 @@ def k09():
         seen["F"], seen["C"], "/".join(str(v) for v in releases.values()))
 
 
+R_FIELDS = ["Requirement (Arabic)", "Requirement (English)", "Met by", "Plans",
+            "Evidence expected", "Company action", "Status"]
+
+
 def k10():
-    """R-01 to R-20 are traced to items and plans"""
+    """R-01 to R-20 and the later requirements are traced to items and plans"""
     path = SPEC / "10-compliance.md"
     found = headings(path, "R")
     errors = []
-    if [f[0] for f in found] != ["R-{:02d}".format(i) for i in range(1, 21)]:
-        errors.append("requirements found: {}".format(len(found)))
+    names = [f[0] for f in found]
+    if len(names) < 20 or names != ["R-{:02d}".format(i + 1) for i in range(len(names))]:
+        errors.append("requirements are not R-01, R-02, ... in sequence: {}".format(names))
+    bodies = {f[0]: f[2] for f in found}
+    planned = [c for c in table_rows(section(read(PLAN02), r"### 3\.4", r"^### "))
+               if re.fullmatch(r"R-\d\d", c[0])]
+    if not planned:
+        errors.append("PLAN-02 section 3.4 has no rows")
+    for cells in planned:
+        met = re.search(r"\*\*Met by:\*\*(.*)", bodies.get(cells[0], ""))
+        have = set(re.findall(r"\b[FCN]-\d\d\b", met.group(1))) if met else set()
+        if not set(re.findall(r"\b[FCN]-\d\d\b", cells[3])) <= have:
+            errors.append("{}: missing, or not met by the items of PLAN-02".format(cells[0]))
     source = [c[0] for c in table_rows(section(read(BUILD_PLAN), r"## الأمان"))
               if len(c) == 2][1:]
     known = set(ITEMS) | set(first_cells(SPEC / "09-non-functional.md", r"N-\d\d"))
@@ -451,8 +494,8 @@ def k10():
             errors.append(name + ": no plan")
         if "to be confirmed with the authority" not in body.lower():
             errors.append(name + ": confirmation line is missing")
-        if "**Evidence expected:**" not in body:
-            errors.append(name + ": evidence is missing")
+        errors += ["{}: {} is missing".format(name, field) for field in R_FIELDS
+                   if not re.search(r"\*\*" + re.escape(field) + r":\*\* *\S", body)]
         if index < len(source) and source[index] not in body:
             errors.append(name + ": Arabic text differs from BUILD-PLAN")
     if len(source) != 20:
@@ -564,13 +607,14 @@ def k13():
 def k14():
     """No placeholder text, no broken link, valid UTF-8 without a mark"""
     errors, links = [], 0
-    for path in written_files():
+    arabic = [LICENSING / name for name, _ in licensing_texts()]
+    for path in written_files() + arabic:
         text = read(path)
         for word in (r"\bTODO\b", r"\bTBD\b", r"\bFIXME\b", r"\?\?\?", r"(?i)\blorem\b"):
             if re.search(word, text):
                 errors.append("{}: placeholder text".format(rel(path)))
     reports = sorted((ROOT / "reports").rglob("*.md")) if (ROOT / "reports").is_dir() else []
-    for path in written_files() + reports:
+    for path in written_files() + arabic + reports:
         text = re.sub(r"```.*?```", "", read(path), flags=re.S)
         for target in re.findall(r"\]\(([^)\s]+)\)", text):
             if re.match(r"[a-z]+:", target) or target.startswith("#"):
@@ -583,6 +627,8 @@ def k14():
         base = ROOT / folder
         for path in sorted(base.rglob("*")) if base.is_dir() else []:
             if not path.is_file() or "__pycache__" in path.parts:
+                continue
+            if path.suffix.lower() in BINARY:
                 continue
             count += 1
             data = path.read_bytes()
@@ -639,7 +685,256 @@ def k16():
     return errors, "{} files".format(len(spec_files()))
 
 
-CHECKS = [k01, k02, k03, k04, k05, k06, k07, k08, k09, k10, k11, k12, k13, k14, k15, k16]
+def k17():
+    """Every file of PLAN-02 section 4 exists"""
+    errors, names = [], []
+    for cells in table_rows(section(read(PLAN02), r"### 4\.1", r"^### ")):
+        names += [n for n in re.findall(r"`([^`]+)`", cells[0]) if "/" in n]
+    if not names:
+        errors.append("no deliverables found in PLAN-02 section 4.1")
+    arabic = licensing_files()
+    if len(arabic) != 11:
+        errors.append("PLAN-02 section 4.2 lists {} files".format(len(arabic)))
+    names = sorted(set(names) | {"docs/licensing/" + n for n in arabic})
+    for name in names:
+        path = ROOT / name
+        if not path.is_file():
+            errors.append("missing " + name)
+        elif path.stat().st_size == 0:
+            errors.append("empty " + name)
+    errors += ["unexpected docs/licensing/" + n for n, _ in licensing_texts()
+               if n not in arabic]
+    return errors, "{} files".format(len(names))
+
+
+def without_code(text):
+    """Text with the content of code blocks blanked, so that headings are real ones."""
+    return re.sub(r"^```.*?^```", lambda m: "```", text, flags=re.S | re.M)
+
+
+def k18():
+    """Title, banner with a date, and the sections of each Arabic file"""
+    errors, count, total = [], 0, 0
+    block = re.search(r"```\n(.*?)\n```", section(read(PLAN02), r"### 5\.1", r"^### "), re.S)
+    banner = block.group(1).split("\n") if block else []
+    if len(banner) != 2 or "YYYY-MM-DD" not in banner[0]:
+        return ["PLAN-02 section 5.1 has no banner of two lines"], ""
+    first = re.escape(banner[0]).replace(re.escape("YYYY-MM-DD"), r"(\d{4}-\d\d-\d\d)")
+    for name, (title, wanted) in licensing_files().items():
+        text = read(LICENSING / name)
+        if not text:
+            continue
+        count += 1
+        lines = [line for line in text.split("\n") if line.strip()]
+        if lines[0] != "# " + title:
+            errors.append("{}: title is '{}'".format(name, lines[0]))
+        match = re.fullmatch(first, lines[1]) if len(lines) > 1 else None
+        if not match:
+            errors.append(name + ": first banner line differs")
+        else:
+            try:
+                datetime.date(*map(int, match.group(1).split("-")))
+            except ValueError:
+                errors.append("{}: {} is no date".format(name, match.group(1)))
+        if len(lines) < 3 or lines[2] != banner[1]:
+            errors.append(name + ": second banner line differs")
+        if len(re.findall(r"^# ", without_code(text), re.M)) != 1:
+            errors.append(name + ": more than one title")
+        sections = spec_sections(without_code(text))
+        total += len(sections)
+        if [t for t, _ in sections] != wanted:
+            errors.append("{}: sections are {}".format(name, [t for t, _ in sections]))
+        errors += ["{}: section '{}' is empty".format(name, t)
+                   for t, body in sections if not re.sub(r"[#>|\-\s]", "", body)]
+    errors += missing_licensing(count)
+    return errors, "{} files, {} sections".format(count, total)
+
+
+def k19():
+    """No internal identifier, product name, effort, price or other date in Arabic files"""
+    errors = []
+    patterns = [
+        ("identifier", r"(?<![A-Za-z0-9])(?:[FCRNTQD]|S-[RDAPW]|RL|BR|AC|K|P)-\d+"),
+        ("plan", r"(?i)\bPLAN\b|BUILD-PLAN|ROADMAP"),
+        ("key", r"\b(?:cfg|perm|ntf)\."),
+        ("product name", r"(?i)ridy|ريدي|codecanyon"),
+        ("effort", r"(?i)dev-week|man-day|أسبوع-مطو|أسابيع-مطو"),
+        ("price", r"\$|دولار"),
+        ("date", r"\b20\d\d\b"),
+    ]
+    texts = licensing_texts()
+    for name, text in texts:
+        own = re.search(r"— (\d{4}-\d\d-\d\d)$", text, re.M)
+        body = text.replace(own.group(1), "") if own else text
+        for label, pattern in patterns:
+            for found in sorted({m.group(0) for m in re.finditer(pattern, body)}):
+                errors.append("{}: {} '{}'".format(name, label, found))
+    errors += missing_licensing(len(texts))
+    return errors, "{} files".format(len(texts))
+
+
+MARKERS = {"blank": "تملؤه الشركة", "pending": "قرار معلّق"}
+
+
+def markers(text):
+    """Kind -> set of the markers of an Arabic file, word for word."""
+    return {kind: set(re.findall(r"\[" + words + r": [^\[\]\n]+\]", text))
+            for kind, words in MARKERS.items()}
+
+
+def readme_table(heading):
+    """Data rows of the table under a heading of the licensing README."""
+    return table_rows(section(read(LICENSING_README), "## " + heading))[1:]
+
+
+def k20():
+    """The README lists every marker of the Arabic files, and no other"""
+    errors, info = [], []
+    texts = dict(licensing_texts())
+    known = {h[0] for h in headings(SPEC / "11-open-questions.md", "Q", "###")}
+    for name, text in texts.items():
+        good = sum(len(re.findall(re.escape(m), text))
+                   for found in markers(text).values() for m in found)
+        plain = re.sub(DIACRITICS, "", text)
+        started = len(re.findall(r"\[\s*(?:تملؤه|تملأه|قرار)", plain))
+        if started != good:
+            errors.append("{}: {} markers, {} of them well formed".format(name, started, good))
+    for kind, heading in (("blank", "Blanks"), ("pending", "Pending decisions")):
+        rows = readme_table(heading)
+        listed = [(bare(c[0]), c[1].strip("`")) for c in rows if len(c) > 1]
+        errors += ["README lists twice: {} {}".format(*r)
+                   for r in sorted({r for r in listed if listed.count(r) > 1})]
+        present = {(n, m) for n, text in texts.items() for m in markers(text)[kind]}
+        errors += ["not in the README: {} {}".format(*r) for r in sorted(present - set(listed))]
+        errors += ["not in the file: {} {}".format(*r) for r in sorted(set(listed) - present)]
+        errors += ["README, {}: a cell of {} is empty".format(heading, c[0])
+                   for c in rows if not all(c)]
+        if kind == "pending":
+            for cells in rows:
+                cited = re.findall(r"Q-\d+", cells[2]) if len(cells) > 2 else []
+                if not cited or not set(cited) <= known:
+                    errors.append("no valid question: {} {}".format(*cells[:2]))
+        info.append("{} {}".format(len(present), kind))
+    errors += missing_licensing(len(texts))
+    return errors, ", ".join(info)
+
+
+def k21():
+    """Every topic of PLAN-02 section 5.4 is marked as pending"""
+    errors = []
+    topics = [c for c in table_rows(section(read(PLAN02), r"### 5\.4", r"^### "))
+              if re.search(r"Q-\d+", c[-1])]
+    wanted = {q for c in topics for q in re.findall(r"Q-\d+", c[-1])}
+    if not wanted:
+        errors.append("PLAN-02 section 5.4 has no questions")
+    cited = {q for c in readme_table("Pending decisions") if len(c) > 2
+             for q in re.findall(r"Q-\d+", c[2])}
+    errors += ["{} is cited by no pending row".format(q) for q in sorted(wanted - cited)]
+    for name, text in licensing_texts():
+        if name[:2] in ("05", "06") and not markers(text)["pending"]:
+            errors.append(name + ": no pending marker")
+    errors += missing_licensing(len(licensing_texts()))
+    return errors, "{} topics, {} questions".format(len(topics), len(wanted))
+
+
+DIACRITICS = "[\u064b-\u0652\u0670\u0640]"
+
+
+def k22():
+    """No claim word of PLAN-02 section 5.5 is in an Arabic file"""
+    errors = []
+
+    def plain(text):
+        return re.sub(r"\s+", " ", re.sub(DIACRITICS, "", text))
+
+    words = {plain(w) for w in re.findall(
+        r"«([^»]+)»", section(read(PLAN02), r"### 5\.5", r"^### "))}
+    if len(words) < 9:
+        errors.append("PLAN-02 section 5.5 gives {} words".format(len(words)))
+    texts = licensing_texts()
+    for name, text in texts:
+        errors += ["{}: '{}'".format(name, w) for w in sorted(words) if w in plain(text)]
+    errors += missing_licensing(len(texts))
+    return errors, "{} words".format(len(words))
+
+
+def k23():
+    """The table of requirements has its rows, columns and allowed values"""
+    errors = []
+    rules = section(read(PLAN02), r"### 5\.7", r"^## ")
+
+    def quoted(start):
+        line = next((x for x in rules.splitlines() if x.startswith(start)), "")
+        return re.findall(r"«([^»]+)»", line)
+
+    columns, when, status = quoted("Columns"), quoted("- «متى»")[1:], quoted("- «الحالة»")[1:]
+    if (len(columns), len(when), len(status)) != (7, 4, 3):
+        errors.append("PLAN-02 section 5.7 cannot be read")
+        return errors, ""
+    parts = spec_sections(read(LICENSING / "09-requirements-table.ar.md"))
+    if len(parts) != 2:
+        return ["{} parts, expected 2".format(len(parts))], ""
+    counts, seen = {s: 0 for s in status}, []
+    for index, (title, body) in enumerate(parts):
+        rows = table_rows(body)
+        if not rows or rows[0] != columns:
+            errors.append("{}: the columns differ".format(title))
+            continue
+        rows = rows[1:]
+        numbers = [r[0] for r in rows]
+        seen += numbers
+        if index == 0 and numbers != [str(i) for i in range(1, 17)]:
+            errors.append("{}: rows are {}".format(title, numbers))
+        if index == 1 and len(rows) < 11:
+            errors.append("{}: {} rows".format(title, len(rows)))
+        for row in rows:
+            if len(row) != 7 or not all(row):
+                errors.append("row {}: an empty or missing cell".format(row[0]))
+                continue
+            if row[3] not in when:
+                errors.append("row {}: «متى» is '{}'".format(row[0], row[3]))
+            if row[5] not in status:
+                errors.append("row {}: «الحالة» is '{}'".format(row[0], row[5]))
+            else:
+                counts[row[5]] += 1
+    errors += ["row {} appears twice".format(n) for n in sorted(
+        {n for n in seen if seen.count(n) > 1})]
+    return errors, "{} rows: {}".format(
+        len(seen), ", ".join("{} {}".format(v, k) for k, v in counts.items()))
+
+
+def k24():
+    """At least four diagrams, and every section is traced in the README"""
+    errors, diagrams = [], 0
+    for name, text in licensing_texts():
+        for body in re.findall(r"^```mermaid\n(.*?)^```", text, re.S | re.M):
+            diagrams += 1
+            if not re.match(r"(flowchart|stateDiagram-v2|sequenceDiagram|erDiagram)\b", body):
+                errors.append(name + ": a diagram of an unknown type")
+    if diagrams < 4:
+        errors.append("{} diagrams".format(diagrams))
+    known = {i for names in definitions().values() for i in names}
+    titles = set(re.findall(r"^## (.+)$", read(BUILD_PLAN), re.M))
+    wanted = [(n, s) for n, (_, sections) in licensing_files().items() for s in sections]
+    rows = readme_table("Traceability")
+    traced = [(bare(c[0]), c[1]) for c in rows if len(c) == 4]
+    errors += ["not traced: {} {}".format(*w) for w in wanted if traced.count(w) != 1]
+    errors += ["no such section: {} {}".format(*t) for t in traced if t not in wanted]
+    for cells in rows:
+        if len(cells) != 4:
+            errors.append("a traceability row has {} cells".format(len(cells)))
+            continue
+        items = re.findall(r"\b(?:RL-\d+|S-[RDAPW]-\d+|D-\d{3}|[FCNRTQ]-\d\d)\b", cells[2])
+        named = re.findall(r"«([^»]+)»", cells[3])
+        errors += ["{} {}: BUILD-PLAN has no section «{}»".format(cells[0], cells[1], n)
+                   for n in named if n not in titles]
+        if not set(items) & known and not set(named) & titles:
+            errors.append("{} {}: nothing is cited".format(cells[0], cells[1]))
+    return errors, "{} diagrams, {} sections".format(diagrams, len(traced))
+
+
+CHECKS = [k01, k02, k03, k04, k05, k06, k07, k08, k09, k10, k11, k12, k13, k14, k15, k16,
+          k17, k18, k19, k20, k21, k22, k23, k24]
 
 
 def main():

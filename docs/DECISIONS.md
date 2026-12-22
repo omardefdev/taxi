@@ -61,7 +61,16 @@ Nobody except the owner changes a status to `Approved`. A decision that is repla
 | D-039 | Time and digits | Damascus time, Western digits in both languages | [spec/02-conventions.md](spec/02-conventions.md), C-01 | Proposed (PLAN-01) |
 | D-040 | Chat, SOS and sharing | Text only, staff read a chat only with a reason, an alert is acknowledged by a person, a link shows no rider data | F-29, F-30, F-31, Q-13, Q-56, Q-57 | Proposed (PLAN-01) |
 
-## 4. Pending decisions
+## 4. Decisions taken in PLAN-02
+
+| ID | Subject | Decision | Where | Status |
+| --- | --- | --- | --- | --- |
+| D-041 | Structure of the licensing file | Eleven Arabic files with fixed titles and sections, and an internal README that traces every section | [licensing/README.md](licensing/README.md), Q-66 | Proposed (PLAN-02) |
+| D-042 | Markers of the licensing file | Two markers, word for word in the README: one for a blank of the company, one for a pending decision. A blank is never filled with a likely value | [licensing/README.md](licensing/README.md) | Proposed (PLAN-02) |
+| D-043 | Statuses of the requirements table | «مصمَّم» when the design covers the whole requirement, «قرار معلّق» when the answer waits for a decision, a text or a statement, «غير ملبّى» when the design does not cover it | [licensing/09-requirements-table.ar.md](licensing/09-requirements-table.ar.md) | Proposed (PLAN-02) |
+| D-044 | Stage of the licensing file | It stays a design-stage draft until PLAN-45 rewrites it from what was built | [licensing/README.md](licensing/README.md) | Proposed (PLAN-02) |
+
+## 5. Pending decisions
 
 One row per plan that needs an answer. The questions are in [spec/11-open-questions.md](spec/11-open-questions.md).
 
@@ -91,9 +100,10 @@ One row per plan that needs an answer. The questions are in [spec/11-open-questi
 | PLAN-38 | Q-09, Q-25, Q-41 | Company, Team | Pending |
 | PLAN-39 | Q-44 | Company | Pending |
 | PLAN-40 | Q-21, Q-38 | Team, Authority | Pending |
-| PLAN-41 | Q-63 | Team | Pending |
+| PLAN-41 | Q-63, Q-67 | Team, Authority | Pending |
 | PLAN-42 | Q-17, Q-19, Q-23 | Company, Authority | Pending |
 | PLAN-44 | Q-16 | Company | Pending |
+| PLAN-45 | Q-65, Q-66 | Authority | Pending |
 | PLAN-47 | Q-46 | Company | Pending |
 | PLAN-49 | Q-24 | Company | Pending |
 | PLAN-52 | Q-47 | Company | Pending |
