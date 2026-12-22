@@ -1,15 +1,19 @@
 using System.Text.Json;
+using Taxi.Host.Panel;
 using Taxi.Persistence;
 using Taxi.Shared.Errors;
+using Taxi.Shared.Panel;
 
 namespace Taxi.Host.Errors;
 
 /// <summary>
-/// Turns every failure under <c>/api</c> into a problem document: the error of a module, a request
-/// that cannot be read, an empty answer of the framework such as 404 and 405, a database that is
-/// away, and an exception that nobody expected. Other paths, such as pages, are left alone.
+/// Turns every failure into an answer: the error of a module, a request that cannot be read, an empty
+/// answer of the framework such as 404 and 405, a database that is away, and an exception that nobody
+/// expected. Under <c>/api</c> it is a problem document, and under <c>/admin</c> a page. Other paths
+/// are left alone.
 /// </summary>
-internal sealed partial class ErrorMiddleware(RequestDelegate next, ProblemWriter problems, ILogger<ErrorMiddleware> logger)
+internal sealed partial class ErrorMiddleware(
+    RequestDelegate next, ProblemWriter problems, PanelErrorWriter pages, ILogger<ErrorMiddleware> logger)
 {
     private static readonly Dictionary<int, ErrorCode> CodeOfStatus = new()
     {
@@ -24,9 +28,11 @@ internal sealed partial class ErrorMiddleware(RequestDelegate next, ProblemWrite
     };
 
     public Task InvokeAsync(HttpContext context) =>
-        context.Request.Path.StartsWithSegments("/api", StringComparison.OrdinalIgnoreCase) ? RunAsync(context) : next(context);
+        context.Request.Path.StartsWithSegments("/api", StringComparison.OrdinalIgnoreCase) ? RunAsync(context, problems)
+        : PanelRoutes.Contains(context.Request.Path) ? RunAsync(context, pages)
+        : next(context);
 
-    private async Task RunAsync(HttpContext context)
+    private async Task RunAsync(HttpContext context, IErrorWriter writer)
     {
         try
         {
@@ -45,13 +51,13 @@ internal sealed partial class ErrorMiddleware(RequestDelegate next, ProblemWrite
         catch (AppException failure)
         {
             context.Response.Clear();
-            await problems.WriteAsync(context, failure);
+            await writer.WriteAsync(context, failure);
             return;
         }
         catch (BadHttpRequestException failure)
         {
             context.Response.Clear();
-            await WriteUnreadableAsync(context, failure);
+            await WriteUnreadableAsync(context, writer, failure);
             return;
         }
 #pragma warning disable CA1031 // The last stop: nothing of an unexpected failure may leave the server.
@@ -59,35 +65,35 @@ internal sealed partial class ErrorMiddleware(RequestDelegate next, ProblemWrite
 #pragma warning restore CA1031
         {
             context.Response.Clear();
-            await WriteUnexpectedAsync(context, failure);
+            await WriteUnexpectedAsync(context, writer, failure);
             return;
         }
 
         if (IsEmptyFailure(context.Response))
         {
-            await problems.WriteAsync(context, CodeOf(context.Response.StatusCode));
+            await writer.WriteAsync(context, new AppException(CodeOf(context.Response.StatusCode)));
         }
     }
 
     /// <summary>The message of such an exception repeats the input, so it goes neither to the app nor to the log.</summary>
-    private Task WriteUnreadableAsync(HttpContext context, BadHttpRequestException failure)
+    private static Task WriteUnreadableAsync(HttpContext context, IErrorWriter writer, BadHttpRequestException failure)
     {
         var code = CodeOf(failure.StatusCode);
         return code == CommonErrors.ValidationFailed && failure.InnerException is JsonException { Path: { } path }
-            ? problems.WriteAsync(context, Validation.Failure(FieldOf(path), FieldError.Malformed))
-            : problems.WriteAsync(context, code);
+            ? writer.WriteAsync(context, Validation.Failure(FieldOf(path), FieldError.Malformed))
+            : writer.WriteAsync(context, new AppException(code));
     }
 
-    private Task WriteUnexpectedAsync(HttpContext context, Exception failure)
+    private Task WriteUnexpectedAsync(HttpContext context, IErrorWriter writer, Exception failure)
     {
         if (DatabaseFailures.IsTemporary(failure))
         {
             LogDatabaseAway(logger, failure);
-            return problems.WriteAsync(context, CommonErrors.TemporarilyUnavailable);
+            return writer.WriteAsync(context, new AppException(CommonErrors.TemporarilyUnavailable));
         }
 
         LogUnexpected(logger, failure);
-        return problems.WriteAsync(context, CommonErrors.UnexpectedError);
+        return writer.WriteAsync(context, new AppException(CommonErrors.UnexpectedError));
     }
 
     /// <summary>From <c>$.pickup.lat</c> to <c>pickup.lat</c>. The whole body is <c>body</c>.</summary>

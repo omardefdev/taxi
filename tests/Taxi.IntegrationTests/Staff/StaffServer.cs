@@ -15,6 +15,13 @@ namespace Taxi.IntegrationTests.Staff;
 /// </summary>
 public sealed class StaffServer(PostgresServer postgres) : IAsyncLifetime
 {
+    private readonly Action<IWebHostBuilder>? _always;
+
+    /// <param name="postgres">The database server of the run.</param>
+    /// <param name="always">What every host of this server gets.</param>
+    internal StaffServer(PostgresServer postgres, Action<IWebHostBuilder> always)
+        : this(postgres) => _always = always;
+
     private static int _names;
 
     private TaxiHost _host = null!;
@@ -44,6 +51,7 @@ public sealed class StaffServer(PostgresServer postgres) : IAsyncLifetime
             services.AddSingleton<TimeProvider>(Clock);
             services.Configure<EventOptions>(events => events.PollInterval = TimeSpan.FromMilliseconds(20));
         });
+        _always?.Invoke(builder);
         configure?.Invoke(builder);
     });
 

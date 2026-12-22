@@ -34,6 +34,12 @@ internal interface IStaffStore
     /// <summary>Ends every session of an account within the step.</summary>
     Task EndSessionsAsync(Guid accountId, StaffSessionEnd reason, CancellationToken cancellationToken);
 
+    /// <summary>
+    /// Notes a request of a session that is open and whose last request came after a moment. Returns the
+    /// account, or null when there is no such session.
+    /// </summary>
+    Task<Guid?> TouchSessionAsync(Guid sessionId, DateTimeOffset after, CancellationToken cancellationToken);
+
     /// <summary>Ends one session. Returns false when it had ended before.</summary>
     Task<bool> EndSessionAsync(Guid sessionId, StaffSessionEnd reason, CancellationToken cancellationToken);
 

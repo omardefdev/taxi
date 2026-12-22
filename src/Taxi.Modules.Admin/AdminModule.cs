@@ -2,11 +2,13 @@ using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Taxi.Modules.Admin.Api;
+using Taxi.Modules.Admin.Api.Panel;
 using Taxi.Modules.Admin.Application;
 using Taxi.Modules.Admin.Infrastructure;
 using Taxi.Persistence;
 using Taxi.Persistence.Events;
 using Taxi.Shared;
+using Taxi.Shared.Panel;
 using Taxi.Shared.Settings;
 
 namespace Taxi.Modules.Admin;
@@ -32,8 +34,15 @@ public sealed class AdminModule : IModule
         services.AddScoped<SettingService>();
         services.AddScoped<AppConfigQuery>();
         services.AddEventHandler<SettingChanged, SettingChangedHandler>();
+        services.AddScoped<IPanelAccess, PanelAccess>();
+        services.AddScoped<IAccessRecords, AccessRecords>();
+        services.AddPanel();
     }
 
     /// <inheritdoc />
-    public void MapEndpoints(IEndpointRouteBuilder endpoints) => endpoints.MapAppConfig();
+    public void MapEndpoints(IEndpointRouteBuilder endpoints)
+    {
+        endpoints.MapAppConfig();
+        endpoints.MapPanel();
+    }
 }

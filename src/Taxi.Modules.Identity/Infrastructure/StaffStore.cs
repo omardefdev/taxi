@@ -59,6 +59,18 @@ internal sealed class StaffStore(IdentityDbContext context, TimeProvider clock) 
     public Task EndSessionsAsync(Guid accountId, StaffSessionEnd reason, CancellationToken cancellationToken) =>
         EndAsync(context.StaffSessions.Where(session => session.AccountId == accountId), reason, cancellationToken);
 
+    public async Task<Guid?> TouchSessionAsync(Guid sessionId, DateTimeOffset after, CancellationToken cancellationToken)
+    {
+        var now = clock.GetUtcNow();
+        // One statement, so that a sign-out at the same moment is not lost.
+        return (await context.Database.SqlQuery<Guid?>(
+            $"""
+            UPDATE identity.staff_sessions SET last_request_at = greatest(last_request_at, {now})
+            WHERE id = {sessionId} AND ended_at IS NULL AND last_request_at > {after}
+            RETURNING account_id AS "Value"
+            """).ToListAsync(cancellationToken)).SingleOrDefault();
+    }
+
     public async Task<bool> EndSessionAsync(Guid sessionId, StaffSessionEnd reason, CancellationToken cancellationToken) =>
         await EndAsync(context.StaffSessions.Where(session => session.Id == sessionId), reason, cancellationToken) == 1;
 

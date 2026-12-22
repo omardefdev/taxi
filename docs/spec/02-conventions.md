@@ -100,6 +100,7 @@ These rules hold for every interface of the system. What BUILD-PLAN decides is m
 | --- | --- | --- |
 | 400 | `common.validation_failed` | A field is missing or malformed |
 | 400 | `common.idempotency_key_required` | A protected request has no key |
+| 400 | `common.form_expired` | A form of the panel came without the token against forged requests, or with an old one |
 | 401 | `identity.session_expired` | The access token is missing, wrong or expired, or its session has ended. A refresh token is refused with the same code |
 | 403 | `identity.consent_required` | The registration is not finished, or the current terms are not accepted |
 | 403 | `common.app_update_required` | The app is below the minimum version |

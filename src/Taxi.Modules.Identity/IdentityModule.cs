@@ -65,6 +65,7 @@ public sealed class IdentityModule : IModule
         services.AddScoped<IStaffRoles, StaffRoles>();
         services.AddScoped<IStaffSignIn, StaffSignIn>();
         services.AddScoped<IStaffSetup, StaffSetups>();
+        services.AddScoped<IStaffSessions, StaffSessions>();
         services.AddScoped<StaffChecks>();
         services.AddSingleton<DecoyPassword>();
 

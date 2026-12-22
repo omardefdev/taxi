@@ -15,6 +15,12 @@ public static class CommonErrors
         new("مفتاح الطلب ناقص", "The request key is missing"),
         new("هذا الطلب يحتاج الترويسة Idempotency-Key.", "This request needs the header Idempotency-Key."));
 
+    public static readonly ErrorCode FormExpired = new(
+        "common.form_expired",
+        400,
+        new("انتهت صلاحية الصفحة", "The page is out of date"),
+        new("لم يُنفَّذ الطلب. افتح الصفحة من جديد ثم أعد المحاولة.", "The request was not carried out. Open the page again, then repeat it."));
+
     public static readonly ErrorCode AppUpdateRequired = new(
         "common.app_update_required",
         403,

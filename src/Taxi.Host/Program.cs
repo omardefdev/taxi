@@ -2,6 +2,7 @@ using Taxi.Host;
 using Taxi.Host.Errors;
 using Taxi.Host.Logs;
 using Taxi.Host.OpenApi;
+using Taxi.Host.Panel;
 using Taxi.Host.Requests;
 using Taxi.Persistence;
 
@@ -42,7 +43,9 @@ if (command == HostCommands.AddDriver)
 // From the outside to the inside. Routing has already run, so every step knows the endpoint.
 app.UseMiddleware<RequestContextMiddleware>();
 app.UseMiddleware<RequestLogMiddleware>();
+app.UseMiddleware<PanelHeadersMiddleware>();
 app.UseMiddleware<ErrorMiddleware>();
+app.UseMiddleware<PanelAccessMiddleware>();
 app.UseMiddleware<AppPathMiddleware>();
 app.UseMiddleware<CallerMiddleware>();
 app.UseMiddleware<FeatureMiddleware>();

@@ -1,0 +1,129 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms</value>
+  </resheader>
+  <data name="PanelName" xml:space="preserve">
+    <value>Admin panel</value>
+  </data>
+  <data name="LanguageOfPage" xml:space="preserve">
+    <value>Language of the page</value>
+  </data>
+  <data name="SignInTitle" xml:space="preserve">
+    <value>Staff sign-in</value>
+  </data>
+  <data name="UserName" xml:space="preserve">
+    <value>User name</value>
+  </data>
+  <data name="Password" xml:space="preserve">
+    <value>Password</value>
+  </data>
+  <data name="Continue" xml:space="preserve">
+    <value>Continue</value>
+  </data>
+  <data name="SignInRefused" xml:space="preserve">
+    <value>The sign-in details are not right. Repeated wrong attempts lock an account for a time.</value>
+  </data>
+  <data name="SessionEnded" xml:space="preserve">
+    <value>Your session has ended. Sign in again.</value>
+  </data>
+  <data name="StepExpired" xml:space="preserve">
+    <value>The time for this step has ended. Begin the sign-in again.</value>
+  </data>
+  <data name="SecondStepTitle" xml:space="preserve">
+    <value>Two-step verification</value>
+  </data>
+  <data name="SecondStepHint" xml:space="preserve">
+    <value>Type the code of the authenticator app. Without the app, type one of the recovery codes.</value>
+  </data>
+  <data name="SecondStepCode" xml:space="preserve">
+    <value>Code of the authenticator app, or a recovery code</value>
+  </data>
+  <data name="SignIn" xml:space="preserve">
+    <value>Sign in</value>
+  </data>
+  <data name="StartOver" xml:space="preserve">
+    <value>Start over</value>
+  </data>
+  <data name="SetupTitle" xml:space="preserve">
+    <value>Setup of the sign-in</value>
+  </data>
+  <data name="SetupChoosePassword" xml:space="preserve">
+    <value>Choose a password of 12 to 128 characters that not many people use.</value>
+  </data>
+  <data name="SetupProvePassword" xml:space="preserve">
+    <value>Type your present password, to show that it is you.</value>
+  </data>
+  <data name="SetupProveSecondStep" xml:space="preserve">
+    <value>Type a code of the two-step verification, to show that it is you.</value>
+  </data>
+  <data name="PasswordAgain" xml:space="preserve">
+    <value>Password a second time</value>
+  </data>
+  <data name="SetupLinkDead" xml:space="preserve">
+    <value>This setup link does not work, or no longer. Ask whoever manages the staff accounts for a new one.</value>
+  </data>
+  <data name="SetupLink" xml:space="preserve">
+    <value>Setup link</value>
+  </data>
+  <data name="App" xml:space="preserve">
+    <value>Authenticator app</value>
+  </data>
+  <data name="AppScan" xml:space="preserve">
+    <value>Scan this picture with the authenticator app on your phone.</value>
+  </data>
+  <data name="AppType" xml:space="preserve">
+    <value>Or type this key into the app:</value>
+  </data>
+  <data name="AppProve" xml:space="preserve">
+    <value>Then type the code that the app shows.</value>
+  </data>
+  <data name="AppCode" xml:space="preserve">
+    <value>Code of the authenticator app</value>
+  </data>
+  <data name="AppCodeWrong" xml:space="preserve">
+    <value>The code is not right. Check that the clock of the phone is right, then type the code that it shows now.</value>
+  </data>
+  <data name="RecoveryCodes" xml:space="preserve">
+    <value>Recovery codes</value>
+  </data>
+  <data name="RecoveryCodesHint" xml:space="preserve">
+    <value>Write these codes on paper and keep them in a safe place. Each one works once, when you do not have the app.</value>
+  </data>
+  <data name="RecoveryCodesOnce" xml:space="preserve">
+    <value>The codes are shown only now. Leaving the page or changing the language hides them for good.</value>
+  </data>
+  <data name="SetupDone" xml:space="preserve">
+    <value>The setup is complete. You can sign in now.</value>
+  </data>
+  <data name="GoToSignIn" xml:space="preserve">
+    <value>Go to the sign-in</value>
+  </data>
+  <data name="HomeTitle" xml:space="preserve">
+    <value>Home</value>
+  </data>
+  <data name="StaffMember" xml:space="preserve">
+    <value>Staff member</value>
+  </data>
+  <data name="Roles" xml:space="preserve">
+    <value>Roles</value>
+  </data>
+  <data name="SignOut" xml:space="preserve">
+    <value>Sign out</value>
+  </data>
+  <data name="BackToHome" xml:space="preserve">
+    <value>Back to the home page</value>
+  </data>
+  <data name="TraceNumber" xml:space="preserve">
+    <value>Trace number</value>
+  </data>
+</root>

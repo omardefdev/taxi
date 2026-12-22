@@ -1,12 +1,24 @@
-<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk.Razor">
+
+  <PropertyGroup>
+    <!-- The pages of the panel are compiled into the assembly. -->
+    <AddRazorSupportForMvc>true</AddRazorSupportForMvc>
+  </PropertyGroup>
 
   <ItemGroup>
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <PackageReference Include="Net.Codecrete.QrCodeGenerator" />
   </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="../Taxi.Persistence/Taxi.Persistence.csproj" />
     <ProjectReference Include="../Taxi.Shared/Taxi.Shared.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Both languages stand beside each other in this assembly, so a missing text never becomes the other language. -->
+    <EmbeddedResource Update="Api/Panel/PanelTexts.*.resx" WithCulture="false" LogicalName="%(Filename).resources" />
+    <EmbeddedResource Include="Api/Panel/panel.css" LogicalName="panel.css" />
   </ItemGroup>
 
   <ItemGroup>

@@ -1,0 +1,44 @@
+using Microsoft.AspNetCore.Http;
+using Taxi.Shared.Errors;
+using Taxi.Shared.Panel;
+using Taxi.Shared.Requests;
+using Taxi.Shared.Staff;
+
+namespace Taxi.Modules.Admin.Api.Panel;
+
+/// <summary>What every page knows as <c>Panel</c>: its language, its texts, and who is signed in. One per request.</summary>
+internal sealed class PanelView(IRequestContext request, IHttpContextAccessor http)
+{
+    /// <summary>A page sets its title in its first lines. It is the heading as well.</summary>
+    public string Title { get; set; } = "";
+
+    public Language Language => request.Language;
+
+    public string LanguageCode => Languages.CodeOf(Language);
+
+    public string Direction => Language == Language.Arabic ? "rtl" : "ltr";
+
+    /// <summary>What the language switch offers.</summary>
+    public string OtherLanguageCode => Languages.CodeOf(Language == Language.Arabic ? Language.English : Language.Arabic);
+
+    /// <summary>In its own language, so that somebody who cannot read the page finds it.</summary>
+    public string OtherLanguageName => Language == Language.Arabic ? "English" : "العربية";
+
+    public StaffCaller? Staff => request.Staff;
+
+    /// <summary>Where the language switch comes back to. The address of a page, because an action cannot be opened.</summary>
+    public string ReturnTo
+    {
+        get
+        {
+            var address = http.HttpContext!.Request;
+            return field ?? address.Path.ToUriComponent() + address.QueryString.ToUriComponent();
+        }
+        set;
+    }
+
+    public string this[PanelText text] => PanelTexts.Read(text, Language);
+}
+
+/// <summary>What the page of a failure shows. The trace is missing when there is nothing to look up.</summary>
+internal sealed record PanelFailure(LocalizedText Title, LocalizedText Detail, string? TraceId);
