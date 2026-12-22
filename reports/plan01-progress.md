@@ -28,16 +28,16 @@ A first attempt at 18:04 stopped in the preflight: the input files, Python 3 and
 | --- | --- | --- | --- |
 | P-0 Preflight | Done | with P-2 | Python 3 installed and a repository-only git identity set, both on the owner's instruction |
 | P-1 Seed commit and branch | Done | `64a3273` | `.gitattributes` and the four input files |
-| P-2 Foundations | In progress | | |
-| P-3 Checker, first version | Not started | | |
-| P-4 Cross-cutting specs | Not started | | |
-| P-5 Feature specs | Not started | | |
-| P-6 Capability specs | Not started | | |
-| P-7 Non-functional and compliance | Not started | | |
-| P-8 Screens | Not started | | |
-| P-9 Matrix | Not started | | |
-| P-10 Questions and decisions | Not started | | |
-| P-11 Arabic feature list | Not started | | |
-| P-12 Checker green | Not started | | |
+| P-2 Foundations | Done | `c41d18f` |  |
+| P-3 Checker, first version | Done | `e77fa53` | 16 checks |
+| P-4 Cross-cutting specs | Done | `38cb727` | 60 permissions, 129 settings, 43 notifications |
+| P-5 Feature specs | Done | `1c7744e` | 35 specs |
+| P-6 Capability specs | Done | `4c0619d` | 16 specs |
+| P-7 Non-functional and compliance | Done | `a19448f` | 40 N-items, 20 requirements |
+| P-8 Screens | Done | `d2347ca` | 102 screens |
+| P-9 Matrix | Done | `2013456` | Generated from the spec headers |
+| P-10 Questions and decisions | Done | `e4e7771` | 64 questions, 40 decisions |
+| P-11 Arabic feature list | Done | `a839d05` | 35 features, 42 decisions for the company |
+| P-12 Checker green | Done | this commit | All 16 checks pass. Each one was seen to fail on a broken copy |
 | P-13 Independent cross-check | Not started | | |
 | P-14 Final report and merge | Not started | | |

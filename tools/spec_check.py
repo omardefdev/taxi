@@ -227,6 +227,11 @@ def k02():
     return errors, ", ".join(counts)
 
 
+def missing_specs(count):
+    """A check over the specs must not pass because there is nothing to check."""
+    return [] if count == 51 else ["checked {} specs, expected 51".format(count)]
+
+
 def existing_specs():
     for item in sorted(ITEMS, key=lambda i: (i[0] != "F", i)):
         path = spec_path(item)
@@ -259,6 +264,7 @@ def k03():
             errors.append("{}: sections differ from the template".format(item))
         errors += ["{}: section '{}' is empty".format(item, t)
                    for t, body in sections if not body.strip()]
+    errors += missing_specs(count)
     return errors, "{} specs".format(count)
 
 
@@ -276,6 +282,7 @@ def k04():
             errors.append("{}: malformed surfaces".format(item))
         if plan_numbers(values.get("Plans", "")) != fixed["plans"]:
             errors.append("{}: plans {}".format(item, values.get("Plans")))
+    errors += missing_specs(count)
     return errors, "{} specs".format(count)
 
 
@@ -312,6 +319,7 @@ def k05():
         numbers = [f[1] for f in found]
         if numbers != list(range(1, len(numbers) + 1)):
             errors.append("{}: criteria are not numbered 1..n".format(item))
+    errors += missing_specs(len(list(existing_specs())))
     return errors, "{} criteria".format(total)
 
 
@@ -372,6 +380,7 @@ def k07():
             errors.append("{}: release '{}'".format(item, release))
         elif not any(p in WAVES[int(release)] for p in plans):
             errors.append("{}: release {} has no plan of its wave".format(item, release))
+    errors += missing_specs(count)
     return errors, "{} specs".format(count)
 
 
