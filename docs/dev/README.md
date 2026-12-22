@@ -142,7 +142,7 @@ To begin again with an empty database: `docker compose -f compose.dev.yaml down 
 - An entity that people edit implements `IRowVersioned`. A stale save becomes `common.version_conflict` by itself.
 - The server and the migrations run as the role `taxi_app`, which is not a superuser. Only `db/bootstrap.sql` needs an administrator. It reads the password of the role from the environment variable `TAXI_DB_APP_PASSWORD`.
 - Only in the environment `Development` the server migrates by itself. Elsewhere `Taxi.Host migrate` runs before the new version starts.
-- The server needs two settings from outside, and does not start without them: `ConnectionStrings:Taxi`, and outside `Development` the signing key of the next section.
+- The server needs settings from outside, and does not start without them: `ConnectionStrings:Taxi`, and outside `Development` the signing key and the key of the panel, both below.
 - **Credentials in the repository** are those of the local database, in `compose.dev.yaml` and `src/Taxi.Host/appsettings.Development.json`. They open nothing else. No other password enters the repository.
 
 ### The first sign-in
@@ -163,6 +163,19 @@ One key signs the access tokens and protects the stored codes. Whoever has it ca
 - Elsewhere it is the setting `Identity:SigningKeys:Current`, as an environment variable `Identity__SigningKeys__Current`: base64 of at least 32 random bytes, from `openssl rand -base64 32`. It never enters a file of the repository, a log or a message.
 - **To change it:** set `Identity:SigningKeys:Previous` to the old key and `Current` to a new one, on every server, and start them again. After one hour remove `Previous`. No session ends. With several servers, first give all of them the new key as `Previous`, so that each one accepts what another one has signed already.
 - **When it was stolen:** set a new `Current` and no `Previous`. The apps refresh their sessions by themselves, and the open codes end.
+
+### The keys of the panel
+
+The framework makes the keys that protect the cookies and the forms of the panel, and the secrets of the second step of staff with their recovery codes. They are in `identity.panel_keys`, so every server has them and a restart loses nothing. In the table they are encrypted with one more key, which only the configuration has: a copy of the database alone opens nothing.
+
+- In `Development` the first start creates that key beside the signing key, in the file `panel-key` of the same folder. **It belongs to the database:** without it the server refuses the rows of `identity.panel_keys`. Delete the file only together with the database.
+- Elsewhere it is the setting `Identity:PanelKeys:Current`, as an environment variable `Identity__PanelKeys__Current`: base64 of at least 32 random bytes, from `openssl rand -base64 32`. Keep a copy where the copies of the database are not. When it is lost, every staff member needs a new second step.
+- **To change it:**
+  1. With several servers, first give every one of them the new key as `Identity:PanelKeys:Previous`, and start them again.
+  2. Set `Current` to the new key and `Previous` to the old one, on every server, and start them again. At its start a server writes the entries of the table again with the new key.
+  3. Remove `Previous` on every server and start them again. Nobody has to sign in again, and no second step is lost.
+- When step 3 came too early, the panel answers with an error, and the log says that no key opens the entries. Set `Previous` again. Nothing is lost.
+- The signing key above has nothing to do with staff. Its change ends nothing in the panel.
 
 ## 7. How to add something
 
@@ -250,6 +263,8 @@ How to read a failure: open the failed job and go to the last line that begins w
 | `error CA…` or `error IDE…` in the build | A rule of the code. The number leads to its page in the documentation of .NET |
 | `Docker is either not running or misconfigured` | The tests of the server start a database. Start Docker |
 | `The setting Identity:SigningKeys:Current is missing` at the start | The server runs outside `Development` without a signing key. See section 6 |
+| `The setting Identity:PanelKeys:Current is missing` at the start | The same for the key of the panel |
+| `Identity:PanelKeys has no key that opens the entries of identity.panel_keys` | The key of the panel is not the one with which this database was written. See section 6. In `Development`, bring the file `panel-key` back, or begin again with an empty database |
 | `db.py: db/ differs from the migrations` | Run `python tools/db.py script`, read the change and commit it |
 | `Changes have been made to the model` | An entity changed without a migration. Run `python tools/db.py add <Module> <Name>` |
 | `api/openapi.v1.json is not what the server describes` | The interface changed. Run `python tools/api.py write`, read the change and commit it |

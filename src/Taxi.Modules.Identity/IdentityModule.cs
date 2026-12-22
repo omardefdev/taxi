@@ -28,9 +28,12 @@ public sealed class IdentityModule : IModule
         services.AddModuleDbContext<IdentityDbContext>(Name);
         services.AddSettings(AuthSettings.All);
 
-        services.AddSingleton(provider => SigningKeys.Read(
-            provider.GetRequiredService<IConfiguration>(), provider.GetRequiredService<IHostEnvironment>(), DevelopmentKey.DefaultFile));
-        services.AddHostedService<SigningKeyCheck>();
+        services.AddSingleton(provider => new IdentityKeys(
+            [.. ReadKeys(provider, ConfiguredKeys.Signing, DevelopmentKey.SigningFile).Select(key => new KeySet(key))]));
+        services.AddSingleton(provider => new PanelKeyCipher(ReadKeys(provider, ConfiguredKeys.Panel, DevelopmentKey.PanelFile)));
+        // The check comes first, so that a missing key stops the start before anything uses it.
+        services.AddHostedService<ConfiguredKeyCheck>();
+        services.AddPanelKeys();
         services.AddSingleton<CodeHashes>();
         services.AddSingleton<AccessTokens>();
 
@@ -48,6 +51,9 @@ public sealed class IdentityModule : IModule
         services.AddScoped<ICallerCheck, CallerCheck>();
         AddStaff(services);
     }
+
+    private static IReadOnlyList<byte[]> ReadKeys(IServiceProvider provider, string use, string developmentFile) => ConfiguredKeys.Read(
+        provider.GetRequiredService<IConfiguration>(), provider.GetRequiredService<IHostEnvironment>(), use, developmentFile);
 
     private static void AddStaff(IServiceCollection services)
     {

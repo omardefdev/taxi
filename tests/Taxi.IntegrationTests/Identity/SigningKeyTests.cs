@@ -6,7 +6,7 @@ using Taxi.Modules.Identity.Infrastructure;
 
 namespace Taxi.IntegrationTests.Identity;
 
-/// <summary>Where the signing key comes from: the half of AC-05-m that belongs to Identity.</summary>
+/// <summary>Where the keys of the configuration come from: the half of AC-05-m that belongs to Identity.</summary>
 public sealed class SigningKeyTests : IDisposable
 {
     private readonly string _folder = Path.Combine(Path.GetTempPath(), "taxi-tests-" + Guid.NewGuid().ToString("N"));
@@ -17,24 +17,39 @@ public sealed class SigningKeyTests : IDisposable
     [InlineData("Production")]
     public async Task Outside_development_the_server_does_not_start_without_a_key(string environment)
     {
-        var (exitCode, _, errors) = await StartAsync(environment);
+        var (exitCode, _, errors) = await StartAsync(environment, "--Identity:PanelKeys:Current=" + TaxiHost.NewKey());
 
         Assert.NotEqual(0, exitCode);
         Assert.Contains("Identity:SigningKeys:Current is missing", errors, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public async Task Outside_development_the_server_does_not_start_without_a_key_of_the_panel()
+    {
+        var (exitCode, _, errors) = await StartAsync("Testing", "--Identity:SigningKeys:Current=" + TaxiHost.NewKey());
+
+        Assert.NotEqual(0, exitCode);
+        Assert.Contains("Identity:PanelKeys:Current is missing", errors, StringComparison.Ordinal);
+    }
+
     [Theory]
-    [InlineData("Current")]
-    [InlineData("Previous")]
-    public async Task A_key_that_is_too_short_stops_the_start_and_is_not_repeated(string name)
+    [InlineData("SigningKeys", "Current")]
+    [InlineData("SigningKeys", "Previous")]
+    [InlineData("PanelKeys", "Current")]
+    [InlineData("PanelKeys", "Previous")]
+    public async Task A_key_that_is_too_short_stops_the_start_and_is_not_repeated(string use, string name)
     {
         const string Short = "c2hvcnQgYnV0IHNlY3JldA==";
 
+        // The later argument counts.
         var (exitCode, output, errors) = await StartAsync(
-            "Testing", "--Identity:SigningKeys:Current=" + (name == "Current" ? Short : TaxiHost.NewSigningKey()), "--Identity:SigningKeys:Previous=" + Short);
+            "Testing",
+            "--Identity:SigningKeys:Current=" + TaxiHost.NewKey(),
+            "--Identity:PanelKeys:Current=" + TaxiHost.NewKey(),
+            $"--Identity:{use}:{name}=" + Short);
 
         Assert.NotEqual(0, exitCode);
-        Assert.Contains($"Identity:SigningKeys:{name} is no base64 of at least 32 bytes", errors, StringComparison.Ordinal);
+        Assert.Contains($"Identity:{use}:{name} is no base64 of at least 32 bytes", errors, StringComparison.Ordinal);
         Assert.DoesNotContain(Short, output + errors, StringComparison.Ordinal);
     }
 
@@ -85,13 +100,12 @@ public sealed class SigningKeyTests : IDisposable
         var withSetting = new ConfigurationBuilder()
             .AddInMemoryCollection([new("Identity:SigningKeys:Current", TaxiHost.SigningKey)]).Build();
 
-        var fromSetting = SigningKeys.Read(withSetting, development, file);
+        var fromSetting = ConfiguredKeys.Read(withSetting, development, ConfiguredKeys.Signing, file);
         Assert.False(File.Exists(file));
 
-        var fromFile = SigningKeys.Read(new ConfigurationBuilder().Build(), development, file);
+        var fromFile = ConfiguredKeys.Read(new ConfigurationBuilder().Build(), development, ConfiguredKeys.Signing, file);
         Assert.True(File.Exists(file));
-        Assert.Single(fromFile.Accepted);
-        Assert.NotEqual(fromSetting.Current.Id, fromFile.Current.Id);
+        Assert.NotEqual(Assert.Single(fromSetting), Assert.Single(fromFile));
     }
 
     [Fact]
@@ -106,10 +120,14 @@ public sealed class SigningKeyTests : IDisposable
     }
 
     [Fact]
-    public void The_file_of_a_developer_is_outside_the_repository()
+    public void The_files_of_a_developer_are_outside_the_repository()
     {
-        Assert.True(Path.IsPathFullyQualified(DevelopmentKey.DefaultFile));
-        Assert.DoesNotContain(Repository.Root, DevelopmentKey.DefaultFile, StringComparison.OrdinalIgnoreCase);
+        Assert.All([DevelopmentKey.SigningFile, DevelopmentKey.PanelFile], file =>
+        {
+            Assert.True(Path.IsPathFullyQualified(file));
+            Assert.DoesNotContain(Repository.Root, file, StringComparison.OrdinalIgnoreCase);
+        });
+        Assert.NotEqual(DevelopmentKey.SigningFile, DevelopmentKey.PanelFile);
     }
 
     public void Dispose()
