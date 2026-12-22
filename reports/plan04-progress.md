@@ -33,6 +33,8 @@
 | P-8 | Done |
 | P-9 | Done |
 | P-10 | Done |
+| P-11 | Done |
+| P-12 | Report written. The merge comes after this commit |
 
 ## P-0 Preflight
 
@@ -119,3 +121,7 @@ The empty migration of P-3 was replaced by one with all tables. It was never pus
 
 - Fourteen decisions, D-059 to D-072. One new question, Q-72. The checker passes with 24 of 24.
 - The guide was followed once from the start: the schema `admin` of the local database was dropped, then `dotnet run` migrated and answered `/health/ready`, `app-config` and the description. A phone number in the query string of a call was in no line of the output.
+
+## P-11 Request and green checks
+
+Request <https://github.com/omardefdev/taxi/pull/2>. The first run was green at once: <https://github.com/omardefdev/taxi/actions/runs/51161673340>. `server` took 185 s in CI.
