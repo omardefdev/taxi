@@ -1,0 +1,18 @@
+name: taxi_workspace
+description: The Dart workspace of the two apps and the three shared packages.
+publish_to: none
+
+# The one place of the Flutter version. CI installs it, and `pub get` refuses another one.
+environment:
+  sdk: ^3.14.3
+  flutter: 3.50.3
+
+workspace:
+  - apps/rider
+  - apps/driver
+  - packages/core
+  - packages/ui
+  - packages/maps
+
+dev_dependencies:
+  flutter_lints: ^6.0.0

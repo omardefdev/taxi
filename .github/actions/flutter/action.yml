@@ -1,0 +1,27 @@
+# Installs the Flutter version of the root pubspec.yaml from the repository of Flutter itself.
+name: Flutter
+description: Installs the pinned Flutter version and caches it with the packages.
+
+runs:
+  using: composite
+  steps:
+    - id: pin
+      shell: bash
+      run: |
+        version="$(python3 tools/ci.py flutter-version)"
+        echo "version=$version" >> "$GITHUB_OUTPUT"
+    - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: |
+          ~/flutter
+          ~/.pub-cache
+        key: flutter-${{ steps.pin.outputs.version }}-${{ github.job }}-${{ hashFiles('pubspec.lock') }}
+    - shell: bash
+      env:
+        FLUTTER_VERSION: ${{ steps.pin.outputs.version }}
+      run: |
+        if [ ! -x "$HOME/flutter/bin/flutter" ]; then
+          git clone --quiet --depth 1 --branch "$FLUTTER_VERSION" https://github.com/flutter/flutter.git "$HOME/flutter"
+        fi
+        echo "$HOME/flutter/bin" >> "$GITHUB_PATH"
+        "$HOME/flutter/bin/flutter" --version

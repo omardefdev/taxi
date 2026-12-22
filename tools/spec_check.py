@@ -198,6 +198,12 @@ def written_files():
     return [f for f in files if f.exists()]
 
 
+def guide_files():
+    """The root README and the developer guide. K-14 reads them, and no other check."""
+    files = [ROOT / "README.md"] + sorted((DOCS / "dev").rglob("*.md"))
+    return [f for f in files if f.exists()]
+
+
 def licensing_files():
     """name -> (title, sections) of the Arabic files, from PLAN-02 section 4.2."""
     out = {}
@@ -608,13 +614,16 @@ def k14():
     """No placeholder text, no broken link, valid UTF-8 without a mark"""
     errors, links = [], 0
     arabic = [LICENSING / name for name, _ in licensing_texts()]
-    for path in written_files() + arabic:
+    pages = written_files() + guide_files() + arabic
+    if DOCS / "dev" / "README.md" not in pages or ROOT / "README.md" not in pages:
+        errors.append("README.md or docs/dev/README.md is missing")
+    for path in pages:
         text = read(path)
         for word in (r"\bTODO\b", r"\bTBD\b", r"\bFIXME\b", r"\?\?\?", r"(?i)\blorem\b"):
             if re.search(word, text):
                 errors.append("{}: placeholder text".format(rel(path)))
     reports = sorted((ROOT / "reports").rglob("*.md")) if (ROOT / "reports").is_dir() else []
-    for path in written_files() + arabic + reports:
+    for path in pages + reports:
         text = re.sub(r"```.*?```", "", read(path), flags=re.S)
         for target in re.findall(r"\]\(([^)\s]+)\)", text):
             if re.match(r"[a-z]+:", target) or target.startswith("#"):
@@ -623,9 +632,9 @@ def k14():
             if not (path.parent / target.split("#")[0]).exists():
                 errors.append("{}: broken link {}".format(rel(path), target))
     count = 0
-    for folder in ("docs", "tools", "reports"):
+    for folder in ("docs", "tools", "reports", "README.md"):
         base = ROOT / folder
-        for path in sorted(base.rglob("*")) if base.is_dir() else []:
+        for path in sorted(base.rglob("*")) if base.is_dir() else [base]:
             if not path.is_file() or "__pycache__" in path.parts:
                 continue
             if path.suffix.lower() in BINARY:

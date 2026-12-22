@@ -1,0 +1,60 @@
+# .NET
+[Bb]in/
+[Oo]bj/
+artifacts/
+TestResults/
+*.binlog
+*.user
+*.suo
+.vs/
+
+# Dart and Flutter
+.dart_tool/
+.flutter-plugins-dependencies
+.pub/
+.widget_preview/
+build/
+coverage/
+app.*.symbols
+app.*.map.json
+
+# Gradle and Android
+.gradle/
+.kotlin/
+.cxx/
+local.properties
+captures/
+
+# Python
+__pycache__/
+*.pyc
+
+# Editors
+.idea/
+*.iml
+.vscode/*
+!.vscode/extensions.json
+*.swp
+.DS_Store
+Thumbs.db
+
+# Local settings
+*.local.json
+.claude/settings.local.json
+*.log
+
+# Secrets: never in the repository
+.env
+.env.*
+!.env.example
+secrets.json
+key.properties
+keystore.properties
+signing.properties
+*.jks
+*.keystore
+*.p12
+*.pfx
+*.pem
+*.key
+*.snk

@@ -1,0 +1,20 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Taxi.Host/Taxi.Host.csproj" />
+    <Project Path="src/Taxi.Modules.Admin/Taxi.Modules.Admin.csproj" />
+    <Project Path="src/Taxi.Modules.Catalog/Taxi.Modules.Catalog.csproj" />
+    <Project Path="src/Taxi.Modules.Dispatch/Taxi.Modules.Dispatch.csproj" />
+    <Project Path="src/Taxi.Modules.Identity/Taxi.Modules.Identity.csproj" />
+    <Project Path="src/Taxi.Modules.Messaging/Taxi.Modules.Messaging.csproj" />
+    <Project Path="src/Taxi.Modules.Payments/Taxi.Modules.Payments.csproj" />
+    <Project Path="src/Taxi.Modules.Support/Taxi.Modules.Support.csproj" />
+    <Project Path="src/Taxi.Modules.Tracking/Taxi.Modules.Tracking.csproj" />
+    <Project Path="src/Taxi.Modules.Trips/Taxi.Modules.Trips.csproj" />
+    <Project Path="src/Taxi.Shared/Taxi.Shared.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Taxi.ArchitectureTests/Taxi.ArchitectureTests.csproj" />
+    <Project Path="tests/Taxi.IntegrationTests/Taxi.IntegrationTests.csproj" />
+    <Project Path="tests/Taxi.UnitTests/Taxi.UnitTests.csproj" />
+  </Folder>
+</Solution>

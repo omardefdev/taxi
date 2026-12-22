@@ -1,0 +1,143 @@
+#!/usr/bin/env python3
+"""The pipeline of the repository, the same on a developer's computer and in CI.
+
+Usage, from any folder:  python tools/ci.py <stage>
+
+  spec      the checker of the documents
+  server    restore in locked mode, build, format check, tests under two cultures
+  apps      packages in locked mode, format check, analysis, tests of apps and packages
+  apk       a debug APK of each app
+  all       spec, server and apps
+
+  flutter-version   prints the pinned Flutter version, for the setup of CI
+
+Every command is printed before it runs. The first failure stops the run, and the exit
+code is then not 0. Standard library only, Python 3.8 or later, Windows and Linux.
+"""
+
+import os
+import re
+import shutil
+import subprocess
+import sys
+import time
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+SOLUTION = "Taxi.slnx"
+# Arabic of Saudi Arabia has its own calendar and digits, so a format that depends on the
+# culture of the machine shows here and not on the server.
+CULTURES = ("ar-SA", "en-US")
+APPS = ("apps/rider", "apps/driver")
+PACKAGES = ("packages/core", "packages/ui", "packages/maps")
+
+ENVIRONMENT = {
+    "DOTNET_CLI_TELEMETRY_OPTOUT": "1",
+    "DOTNET_GENERATE_ASPNET_CERTIFICATE": "false",
+    "DOTNET_NOLOGO": "1",
+}
+
+
+def announce(command, folder, variables):
+    """Prints a command before it runs. Returns the text and the program to start."""
+    shown = ["{}={}".format(name, value) for name, value in variables.items()]
+    shown = " ".join(shown + [Path(command[0]).name, *command[1:]])
+    print("\n[{}] {}".format(folder, shown), flush=True)
+    # On Windows this finds flutter.bat and dart.bat as well.
+    program = shutil.which(command[0])
+    if program is None:
+        sys.exit("ci.py: '{}' is not on the path. See docs/dev/README.md.".format(command[0]))
+    return shown, program
+
+
+def run(*command, folder=".", **variables):
+    """Runs a command, and ends the pipeline when it fails."""
+    shown, program = announce(command, folder, variables)
+    result = subprocess.run([program, *command[1:]], cwd=str(ROOT / folder),
+                            env={**os.environ, **ENVIRONMENT, **variables})
+    if result.returncode != 0:
+        sys.exit("ci.py: failed with exit code {}: {}".format(result.returncode, shown))
+
+
+def run_in_each(folders, *command):
+    """Runs one command in several folders at the same time. Each output is printed whole."""
+    started = [(folder, *announce(command, folder, {})) for folder in folders]
+
+    def start(item):
+        return subprocess.run([item[2], *command[1:]], cwd=str(ROOT / item[0]),
+                              env={**os.environ, **ENVIRONMENT},
+                              stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+
+    failed = []
+    with ThreadPoolExecutor(max_workers=min(len(folders), os.cpu_count() or 1)) as pool:
+        for (folder, _, _), result in zip(started, pool.map(start, started)):
+            print("\n--- {}".format(folder), flush=True)
+            sys.stdout.buffer.write(result.stdout)
+            sys.stdout.flush()
+            if result.returncode != 0:
+                failed.append(folder)
+    if failed:
+        sys.exit("ci.py: failed in {}: {}".format(", ".join(failed), started[0][1]))
+
+
+def spec():
+    run(sys.executable, "tools/spec_check.py")
+
+
+def server():
+    run("dotnet", "restore", SOLUTION, "--locked-mode")
+    run("dotnet", "build", SOLUTION, "--configuration", "Release", "--no-restore")
+    run("dotnet", "format", SOLUTION, "--verify-no-changes", "--no-restore")
+    for culture in CULTURES:
+        run("dotnet", "test", "--solution", SOLUTION, "--configuration", "Release",
+            "--no-build", "--culture", culture, TAXI_TEST_CULTURE=culture)
+
+
+def pub_get():
+    run("flutter", "pub", "get", "--enforce-lockfile")
+
+
+def apps():
+    pub_get()
+    run("dart", "format", "--output=none", "--set-exit-if-changed", "apps", "packages")
+    run("flutter", "analyze", "--no-pub")
+    run_in_each(APPS + PACKAGES, "flutter", "test", "--no-pub")
+
+
+def apk():
+    pub_get()
+    # One after the other: each Gradle build may take 8 GB of memory.
+    for folder in APPS:
+        run("flutter", "build", "apk", "--debug", "--no-pub", folder=folder)
+
+
+def flutter_version():
+    """The exact version in the root pubspec.yaml, the one place where it is written."""
+    text = (ROOT / "pubspec.yaml").read_text(encoding="utf-8")
+    found = re.search(r"^  flutter: (\d+\.\d+\.\d+)$", text, flags=re.M)
+    if found is None:
+        sys.exit("ci.py: pubspec.yaml has no exact Flutter version")
+    print(found.group(1))
+
+
+STAGES = {"spec": (spec,), "server": (server,), "apps": (apps,), "apk": (apk,),
+          "all": (spec, server, apps)}
+
+
+def main(arguments):
+    if arguments == ["flutter-version"]:
+        flutter_version()
+        return
+    if len(arguments) != 1 or arguments[0] not in STAGES:
+        sys.exit(__doc__)
+    for stage in STAGES[arguments[0]]:
+        start = time.monotonic()
+        print("=== {} ===".format(stage.__name__), flush=True)
+        stage()
+        print("\n=== {}: passed in {:.0f} s ===\n".format(
+            stage.__name__, time.monotonic() - start), flush=True)
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])
