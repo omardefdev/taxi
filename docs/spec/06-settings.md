@@ -4,7 +4,7 @@ Every configurable value of the system. The server holds them, the panel changes
 
 ## Rules
 
-- "Source" says where the default comes from: `BUILD-PLAN`, or `proposed` when PLAN-01 chose it.
+- "Source" says where the default comes from: `BUILD-PLAN`, `owner` with the decision, or `proposed` when PLAN-01 chose it.
 - "Changed by" is `Admin` for `perm.admin.setting.manage`, `Dispatch` for `perm.dispatch.parameter.manage`, `Catalog` for `perm.catalog.service_type.manage` and `Finance` for `perm.payments.commission.manage`.
 - `[proposed]` Every change is validated against a minimum and a maximum, written to the audit log, and applied within one minute without a restart. This file holds the defaults only. The detailed plan that builds a setting chooses its limits and adds them here.
 - `[proposed]` A change never alters a trip that is already open: the trip keeps the values it started with.
@@ -51,7 +51,7 @@ Every configurable value of the system. The server holds them, the panel changes
 | `cfg.auth.otp_max_sends` | 3 | messages | per number | Admin | 1 | BUILD-PLAN | F-01, C-11 |
 | `cfg.auth.otp_send_window_min` | 10 | minutes | per number | Admin | 1 | BUILD-PLAN | F-01, C-11 |
 | `cfg.auth.access_token_min` | 15 | minutes | global | Admin | 1 | BUILD-PLAN | F-01, C-11 |
-| `cfg.auth.refresh_token_days` | 30 | days | global | Admin | 1 | proposed, `Q-40` | F-01, C-11 |
+| `cfg.auth.refresh_token_days` | 30 | days | global | Admin | 1 | owner, D-074 | F-01, C-11 |
 | `cfg.auth.staff_lockout_attempts` | 5 | attempts | per account | Admin | 1 | proposed, `Q-39` | F-17, C-11 |
 | `cfg.auth.staff_lockout_min` | 15 | minutes | per account | Admin | 1 | proposed, `Q-39` | F-17, C-11 |
 | `cfg.auth.staff_idle_min` | 30 | minutes | global | Admin | 1 | proposed, `Q-39` | F-17, C-11 |

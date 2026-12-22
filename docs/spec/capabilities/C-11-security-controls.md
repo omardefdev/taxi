@@ -89,4 +89,4 @@
 
 ## 12. Open questions
 
-- `Q-20` asks about the notification permission. `Q-39`, `Q-40` and `Q-63` confirm the limits.
+- `Q-20` asks about the notification permission. `Q-39` and `Q-63` confirm the limits. The length of a session is decided (D-074).

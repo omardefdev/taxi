@@ -88,4 +88,4 @@ The drivers are employees of the company. Staff create their accounts, record th
 
 ## 12. Open questions
 
-- `Q-62` decides what an expired permit blocks. `Q-37` confirms shared vehicles. `Q-26` confirms that only staff create accounts.
+- `Q-62` decides what an expired permit blocks. `Q-37` confirms shared vehicles. That only staff create accounts is decided (D-073).
