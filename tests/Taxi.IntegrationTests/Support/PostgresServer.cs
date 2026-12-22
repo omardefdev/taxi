@@ -34,8 +34,9 @@ public sealed class PostgresServer : IAsyncLifetime
         .WithCommand("-c", "fsync=off", "-c", "full_page_writes=off", "-c", "synchronous_commit=off", "-c", "max_connections=400")
         .Build();
 
-    // Two copies of one template at the same moment disturb each other.
-    private readonly SemaphoreSlim _copying = new(1);
+    // Two copies of one template at the same moment disturb each other. So do two runs of the script,
+    // because every database of the server shares the role that it changes.
+    private readonly SemaphoreSlim _preparing = new(1);
     private int _databases;
 
     public async ValueTask InitializeAsync()
@@ -47,7 +48,7 @@ public sealed class PostgresServer : IAsyncLifetime
 
     public async ValueTask DisposeAsync()
     {
-        _copying.Dispose();
+        _preparing.Dispose();
         await _container.DisposeAsync();
     }
 
@@ -55,14 +56,14 @@ public sealed class PostgresServer : IAsyncLifetime
     public async Task<string> CreateDatabaseAsync()
     {
         var name = string.Create(CultureInfo.InvariantCulture, $"test_{Interlocked.Increment(ref _databases)}");
-        await _copying.WaitAsync();
+        await _preparing.WaitAsync();
         try
         {
             await RunAsAdministratorAsync($"CREATE DATABASE {name} TEMPLATE {Template}");
         }
         finally
         {
-            _copying.Release();
+            _preparing.Release();
         }
 
         // The copy has the extension. The rights on the database are not copied.
@@ -81,9 +82,17 @@ public sealed class PostgresServer : IAsyncLifetime
     /// <summary>Runs db/bootstrap.sql with psql, as an administrator does.</summary>
     public async Task RunBootstrapAsync(string database)
     {
-        var result = await _container.ExecAsync(
-            ["psql", "--no-psqlrc", "--username", Administrator, "--dbname", database, "--file", Bootstrap]);
-        Assert.True(result.ExitCode == 0, result.Stderr);
+        await _preparing.WaitAsync();
+        try
+        {
+            var result = await _container.ExecAsync(
+                ["psql", "--no-psqlrc", "--username", Administrator, "--dbname", database, "--file", Bootstrap]);
+            Assert.True(result.ExitCode == 0, result.Stderr);
+        }
+        finally
+        {
+            _preparing.Release();
+        }
     }
 
     public string ConnectionTo(string database, string role) =>
