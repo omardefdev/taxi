@@ -108,14 +108,20 @@ Nobody except the owner changes a status to `Approved`. A decision that is repla
 | D-071 | Settings | A module declares a setting in code: key, type, default, limits, and the app that receives it. The database holds only the values that a person changed, as text with the scope `global` or `platform:<name>`. Changes run one after the other. Every server keeps all values in memory and reads them again every 30 seconds, and at once after its own change | An app cannot receive a value that nobody declared for it. Reading again needs no second channel between the servers and is inside the minute of C-12 | Proposed (PLAN-04) |
 | D-072 | A feature whose flag is off | 403 with `common.feature_disabled`, before anything of the endpoint runs. An endpoint gets the gate with `RequireFeature` | The app can tell it from a path that does not exist, and hide the feature | Proposed (PLAN-04) |
 
-## 7. Pending decisions
+## 7. Decisions of the owner before PLAN-05
+
+| ID | Subject | Decision | Reason | Status |
+| --- | --- | --- | --- | --- |
+| D-073 | Registration of drivers | A driver cannot register in the app. Staff create the account, and the driver signs in with the registered phone number | The drivers are employees. Closes Q-26 | Approved (owner, 2026-12-22) |
+| D-074 | Session of the apps | A session lives for 30 days, and its token rotates. A rider can use several devices, a driver one | A long session saves SMS, and the rotation protects a lost phone. Closes Q-40 | Approved (owner, 2026-12-22) |
+
+## 8. Pending decisions
 
 One row per plan that needs an answer. The questions are in [spec/11-open-questions.md](spec/11-open-questions.md).
 
 | Needed before | Questions | Owners | Status |
 | --- | --- | --- | --- |
 | PLAN-04 | Q-34, Q-35 | Team | Pending |
-| PLAN-05 | Q-26, Q-40 | Team | Pending |
 | PLAN-06 | Q-39 | Team | Pending |
 | PLAN-07 | Q-14, Q-15, Q-43 | Company, Team | Pending |
 | PLAN-09 | Q-45 | Company | Pending |

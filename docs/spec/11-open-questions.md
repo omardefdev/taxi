@@ -4,11 +4,11 @@ Every point that BUILD-PLAN leaves open and that somebody has to decide. Q-65 to
 
 - **Owner:** `Company` decides about business, `Team` about technology, `Authority` about the licensing rules.
 - **Needed before:** the plan that cannot be finished without the answer.
-- **Status:** `Open` until the owner of the project records an answer. PLAN-01 and PLAN-02 close none.
+- **Status:** `Open` until the owner of the project records an answer. Then `Closed`, with the decision in the [register](../DECISIONS.md). A closed question stays in this file.
 
 ## 1. Overview
 
-72 questions: 42 for the company, 21 for the team, 9 for the authority.
+72 questions: 42 for the company, 21 for the team, 9 for the authority. Two are closed: Q-26 and Q-40.
 
 | Owner | Questions |
 | --- | --- |
@@ -406,7 +406,7 @@ Every point that BUILD-PLAN leaves open and that somebody has to decide. Q-65 to
 
 **Needed before:** PLAN-05
 
-**Status:** Open
+**Status:** Closed. The owner approved the proposed default on 2026-12-22 (D-073)
 
 ### Q-27 — Dispatch mode at the launch
 
@@ -602,7 +602,7 @@ Every point that BUILD-PLAN leaves open and that somebody has to decide. Q-65 to
 
 **Needed before:** PLAN-05
 
-**Status:** Open
+**Status:** Closed. The owner approved the proposed default on 2026-12-22 (D-074)
 
 ### Q-41 — Time to answer a complaint
 

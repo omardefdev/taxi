@@ -100,4 +100,4 @@
 
 ## 12. Open questions
 
-- `Q-26` confirms that only staff create driver accounts. `Q-40` covers the length of a session and the single device of a driver.
+- None. `Q-26` and `Q-40` are closed: only staff create driver accounts (D-073), and a session lives for 30 days, with one device for a driver (D-074).
