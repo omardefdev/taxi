@@ -23,8 +23,8 @@
 | P-10 | Done |
 | P-11 | Done |
 | P-12 | Done |
-| P-13 | The pipeline passed on this computer |
-| P-14 | |
+| P-13 | Done |
+| P-14 | The report is in the request. The merge follows the last checks |
 
 ## P-0 Preflight (AC-06-a)
 
