@@ -66,7 +66,8 @@ internal interface IAccountStore
     /// <summary>For reading only.</summary>
     Task<Driver> GetDriverAsync(Guid id, CancellationToken cancellationToken);
 
-    Task<bool> HasDriverAsync(PhoneNumber phone, CancellationToken cancellationToken);
+    /// <summary>The identifier of the account that has a number, or null.</summary>
+    Task<Guid?> FindAsync(AccountKind kind, PhoneNumber phone, CancellationToken cancellationToken);
 
     void Add(Rider rider);
 

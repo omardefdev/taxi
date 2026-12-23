@@ -49,6 +49,7 @@ public sealed class MessagingModule : IModule
         services.AddHostedService<SessionWatch>();
 
         services.AddSingleton<RealtimeCatalog>();
+        services.AddSingleton<RealtimeDescription>();
         services.AddScoped<IRealtimeSender, RealtimeSender>();
         services.AddRealtimeReceiver<RealtimeDelivery>();
         services.AddScoped<IChannelTest, ChannelTest>();

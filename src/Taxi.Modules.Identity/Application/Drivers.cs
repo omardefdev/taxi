@@ -29,7 +29,7 @@ internal sealed class Drivers(IUnitOfWork work, IAccountStore accounts, ISetting
             number,
             async () =>
             {
-                if (await accounts.HasDriverAsync(number!, cancellationToken))
+                if (await accounts.FindAsync(AccountKind.Driver, number!, cancellationToken) is not null)
                 {
                     throw new AppException(IdentityErrors.DriverExists);
                 }

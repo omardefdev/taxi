@@ -1,0 +1,87 @@
+{
+  "info": {
+    "title": "Taxi realtime channel",
+    "description": "The messages of the server over SignalR. The rules are in docs/spec/02-conventions.md.",
+    "version": "v1"
+  },
+  "hubs": {
+    "rider": "/hubs/rider",
+    "driver": "/hubs/driver",
+    "admin": "/admin/hub"
+  },
+  "clientMethod": "ReceiveEvent",
+  "signOfLifeSeconds": 5,
+  "deadAfterSeconds": 15,
+  "envelope": {
+    "$ref": "#/components/schemas/RealtimeEnvelope"
+  },
+  "events": [
+    {
+      "type": "ChannelTested",
+      "version": 1,
+      "module": "Messaging",
+      "hubs": [
+        "rider",
+        "driver",
+        "admin"
+      ],
+      "data": {
+        "$ref": "#/components/schemas/ChannelTested"
+      }
+    }
+  ],
+  "components": {
+    "schemas": {
+      "ChannelTested": {
+        "required": [
+          "note"
+        ],
+        "type": "object",
+        "properties": {
+          "note": {
+            "type": "string"
+          }
+        }
+      },
+      "RealtimeEnvelope": {
+        "required": [
+          "eventId",
+          "type",
+          "version",
+          "occurredAt",
+          "tripId",
+          "sequence",
+          "data"
+        ],
+        "type": "object",
+        "properties": {
+          "eventId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "type": {
+            "type": "string"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "occurredAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "tripId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "sequence": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "data": {}
+        }
+      }
+    }
+  }
+}

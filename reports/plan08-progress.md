@@ -16,6 +16,7 @@
 | P-3 | Done |
 | P-4 | Done |
 | P-5 | Done |
+| P-6 | Done |
 
 ## P-0 Preflight (AC-08-a)
 
@@ -49,3 +50,10 @@
 - `IRealtimeSender` has the two ways. A message with a change is the event `<module>.realtime_message.sent.v1` in the outbox of the module, like an audit record. The event says on itself whether it holds a secret, and then this way refuses it.
 - A receiver is one group of one hub: the identifier of the account, or the name of the permission. Nothing that a second server would have to know stays in memory.
 - An event has to be registered with `AddRealtimeEvent`. One that is not, or that goes to a hub whose clients do not know it, fails when it is sent.
+
+## P-6 Description, command, setting
+
+- `api/realtime.v1.json` is written by `python tools/api.py write` together with `api/openapi.v1.json`, and the same test compares both in the stage `server`. Its schemas have the form of the other file, so that `tools/client.py` reads both. It also names the hubs, the method of the client, and the times after which a side takes a connection for dead, so that the apps cannot have other ones.
+- **Seen to fail (AC-08-h).** In a copy outside the repository, `ChannelTested` got the version 2: `api/realtime.v1.json is not what the server describes. Run: python tools/api.py write. Then read the change.`
+- `Taxi.Host send-test-event rider|driver <phone number> [<note>]` finds the account by its number, stores the message, and ends. The running server sends it. It ran as a process of its own beside a server of the tests, and `Production` refuses it.
+- `cfg.app.poll_interval_s`: the existing tests compare the default and the limits with `docs/spec/06-settings.md`, and the answer of `app-config` for both apps.
