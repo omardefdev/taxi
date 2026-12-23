@@ -79,6 +79,11 @@ The identifier is the name to use in code. The Arabic term is the one to use on 
 | `Reconnecting` | Reconnecting | جارٍ إعادة الاتصال | The app opens the realtime channel again by itself |
 | `UpdateApp` | Update the app | تحديث التطبيق | The screen of an app that is too old to be served |
 | `Help` | Help | المساعدة | The button that calls the support number |
+| `LocationSending` | Location sending | إرسال الموقع | The recording of the driver's location and its way to the server, also while the app is hidden |
+| `LocationIsSent` | Your location is being sent to the company | يُرسَل موقعك إلى الشركة | What the app and its permanent notification say while the location sending is on |
+| `LocationPermission` | Location permission | إذن الموقع | The permission of the phone without which the location sending cannot begin |
+| `PreciseLocation` | Precise location | الموقع الدقيق | The form of the location permission that the driver app needs. The approximate one is not enough |
+| `LocationSwitchedOff` | The location is switched off on the phone | الموقع مطفأ في الهاتف | The switch of the whole phone is off, so no app gets a location |
 
 ## Trip terms
 

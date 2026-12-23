@@ -65,7 +65,7 @@
 
 ## 9. Settings
 
-- `cfg.tracking.interval_in_trip_s`, `cfg.tracking.batch_max_points`, `cfg.tracking.max_accuracy_m`, `cfg.tracking.max_speed_kmh`, `cfg.tracking.write_batch_s`, `cfg.tracking.signal_lost_s`
+- `cfg.tracking.interval_in_trip_s`, `cfg.tracking.batch_max_points`, `cfg.tracking.queue_max_h`, `cfg.tracking.max_accuracy_m`, `cfg.tracking.max_speed_kmh`, `cfg.tracking.write_batch_s`, `cfg.tracking.signal_lost_s`
 - `cfg.trip.attention_no_signal_min`, `cfg.app.poll_interval_s`
 
 ## 10. Acceptance criteria
