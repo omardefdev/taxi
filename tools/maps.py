@@ -134,7 +134,7 @@ def chosen(build):
 
 # --- Containers
 
-def compose(*arguments, quiet=False, check=True):
+def compose(*arguments, quiet=False):
     """Runs Docker Compose on maps/compose.yaml, and prints the command before it."""
     for folder in (SOURCES, TILES, STYLES, WORK / "styles"):
         folder.mkdir(parents=True, exist_ok=True)
@@ -146,7 +146,7 @@ def compose(*arguments, quiet=False, check=True):
                             stdout=subprocess.PIPE if quiet else None,
                             stderr=subprocess.STDOUT if quiet else None)
     text = (result.stdout or b"").decode("utf-8", "replace")
-    if check and result.returncode:
+    if result.returncode:
         raise MapError("the command ended with {}\n{}".format(result.returncode, text))
     return text
 
