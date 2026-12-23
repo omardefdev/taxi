@@ -45,24 +45,25 @@
 | AC-07-q | Pass, on an emulator | Section 7. No real phone was connected |
 | AC-07-r | Pass | Section 5 |
 | AC-07-s | Pass | Checker 24 of 24, job `spec` |
-| AC-07-t | Pass on the computer and in the second run. Last commit: on the page of the request | Section 4. The job `secrets` reads the history |
-| AC-07-u | After this commit | The merge is on the page of the request, the run on `main` on the page of the [CI runs](https://github.com/omardefdev/taxi/actions) |
+| AC-07-t | Pass | Section 4. The job `secrets` reads the history |
+| AC-07-u | The first request is merged. The first run on `main` was red in `apk`, section 4. The green run on `main` comes after this commit | Page of the [CI runs](https://github.com/omardefdev/taxi/actions) |
 
-## 4. Request and CI
+## 4. Requests and CI
 
-- Request: <https://github.com/omardefdev/taxi/pull/7>
-- First run, `apps` red: <https://github.com/omardefdev/taxi/actions/runs/51294449264>
-- Second run, green: <https://github.com/omardefdev/taxi/actions/runs/51296842994>. The run of the commit with this report is on the page of the request.
+- Request: <https://github.com/omardefdev/taxi/pull/7>, merged as `d94794b` at 13:00, Damascus time.
+- Second request, one step for the job `apk` and this report: <https://github.com/omardefdev/taxi/pull/8>
 
-| Job | First run | Second run | On this computer |
-| --- | --- | --- | --- |
-| `spec` | Green, 5 s | Green, 6 s | 1 s |
-| `server` | Green, 403 s | Green, 498 s, 677 tests under each culture | 134 s |
-| `apps` | Red, 212 s | Green, 183 s | 54 s. In PLAN-06 it was 17 s |
-| `secrets` | Green, 6 s | Green, 12 s | |
-| `apk` | Skipped, it runs on `main` only | The same | 117 s |
+| Job | [First run](https://github.com/omardefdev/taxi/actions/runs/51294449264) | [Last run of the request](https://github.com/omardefdev/taxi/actions/runs/51298700415) | [Run on `main`](https://github.com/omardefdev/taxi/actions/runs/51304047859) | On this computer |
+| --- | --- | --- | --- | --- |
+| `spec` | Green, 5 s | Green, 6 s | Green, 5 s | 1 s |
+| `server` | Green, 403 s | Green, 480 s | Green, 490 s | 134 s |
+| `apps` | **Red**, 212 s | Green, 138 s | Green, 202 s | 54 s. In PLAN-06 it was 17 s |
+| `secrets` | Green, 6 s | Green, 7 s | Green, 7 s | |
+| `apk` | Skipped | Skipped, it runs on `main` or by hand | **Red**, 599 s | 117 s |
 
 **Why `apps` was red.** The check of the contrast failed for one screen of the rider app, whose colours are right. It counts pixels, and the thin letters of one short word had almost as many soft edges as letters, so the drawing of Linux decided. The check has the same limits now and looks at letters of three times the size. It was seen to fail with a pale colour. The progress log has the numbers.
+
+**Why `apk` was red on `main`.** The disk of the machine was full during the second app. `shared_preferences` brings `jni`, which compiles native code, so each build leaves about 2 GB. The job now first removes the tools of other languages from its machine, which is thrown away afterwards. The repair was tried before its merge, by hand on its branch: <https://github.com/omardefdev/taxi/actions/runs/51306486105>. All five jobs were green, `apk` in 646 s. The free space was 11 GB before the step and 26 GB after it.
 
 ## 5. Packages
 
@@ -153,6 +154,6 @@ The [guide](../docs/dev/README.md) says how to add a screen, a text, a call, a s
 
 ## 10. Timing
 
-- Start 2026-12-23 10:44, request opened 12:09, Damascus time. The merge and its time are on the page of the request.
+- Start 2026-12-23 10:44, request opened 12:09, merged 13:00, Damascus time. The merge of the second request is on its page.
 - Waiting for the owner: none.
-- CI minutes: 10.4 in the first run and 11.7 in the second, or 28 together when every job is rounded up to a minute. The runs of the last commit and of `main` come after this report.
+- CI minutes: 75.7 in five runs, or 90 when every job is rounded up to a minute. The runs of the second request and of its merge come after this report.

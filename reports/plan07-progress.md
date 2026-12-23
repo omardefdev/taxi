@@ -25,7 +25,7 @@
 | P-12 | Done |
 | P-13 | Done |
 | P-14 | Done |
-| P-15 | The final report is written. The merge and the run on `main` are on the page of the request |
+| P-15 | The request is merged. The job `apk` on `main` needed a second request, below |
 
 ## P-0 Preflight (AC-07-a)
 
@@ -147,6 +147,14 @@ The first run of the request, <https://github.com/omardefdev/taxi/actions/runs/5
 - **Repair:** the same guideline with the same limits looks at letters of three times the size, and the test also fails when a part of the screen is not in the picture. At five sizes all 160 screens passed. With a pale text colour in a scratch copy all 28 screens of the driver app failed, as they must.
 
 The second run, <https://github.com/omardefdev/taxi/actions/runs/51296842994>, is green in `spec`, `server`, `apps` and `secrets`.
+
+## P-15 The merge, and the second request (AC-07-u)
+
+- The checks of `432e2be` were green, <https://github.com/omardefdev/taxi/actions/runs/51298700415>, and the request was merged as `d94794b` with a merge commit.
+- The run on `main`, <https://github.com/omardefdev/taxi/actions/runs/51304047859>: `spec`, `server`, `apps` and `secrets` green, `apk` red with `No space left on device` during the second app. The first app was built.
+- **Cause:** `shared_preferences` brings `jni`, which compiles native code. A build leaves about 2 GB, and the machine installs CMake too. Before this plan the apps had no native code of their own, and the space was enough.
+- **Repair:** the job `apk` first removes CodeQL, .NET, Swift and Haskell from its own machine, which is thrown away after the job. Nothing of the build, of a check or of the owner's computer changed.
+- Tried by hand on the branch `plan-07-apk-space` before the merge: <https://github.com/omardefdev/taxi/actions/runs/51306486105>. All five jobs green, 11 GB free before the step and 26 GB after it, and `apk_check.py` found both apps right on Linux too.
 
 ## Checks that were seen to fail
 
