@@ -14,6 +14,7 @@
 | P-1 | Done |
 | P-2 | Done |
 | P-3 | Done |
+| P-4 | Done |
 
 ## P-0 Preflight (AC-08-a)
 
@@ -35,3 +36,9 @@
 - Only the `GET` of a hub exists. The address of the protocol that chooses between several ways (`/negotiate`) is taken out, because there is one way.
 - `CallerCheck` now answers `403 identity.account_blocked` when staff blocked the account, on every path and at the hubs. Before, such a token got `401 identity.session_expired`, and the person learned the reason only at the next sign-in. PLAN-08 section 3.2 asks for the code at the hubs, and F-16 AC-2 on every path. One line of an old test changed with it.
 - The clock of the tests can now move timers too, so that a check every ten seconds needs no real second.
+
+## P-4 AdminHub
+
+- The hub is one more line in the list of what any session may open, so ARCH-11 and ARCH-12 hold without a change of a rule.
+- A mark (`NoActivity`) says that a request is no activity of the staff member. The step of the panel then reads the session without moving its time, and refuses without a session with 403 instead of a redirect. The cookie stays, so that the next page can still say that the session has ended.
+- A connection notes the permissions with which it opened. When they differ from those of now, it closes, and the page connects again with the new ones.
