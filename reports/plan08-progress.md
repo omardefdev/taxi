@@ -21,6 +21,7 @@
 | P-8 | Done |
 | P-9 | Done |
 | P-10 | Done |
+| P-11 | Done |
 
 ## P-0 Preflight (AC-08-a)
 
@@ -118,3 +119,43 @@
 | The address of the hub with the token in the log of the phone | 4 tests: In the log of the phone |
 
 **A client is open a moment before it receives.** The server answers the client, and right after that the connection joins its groups. A test that sent at once was too early on a cold server. The apps are safe, because they read through REST after they connect (rule 4 of a live value), and that takes longer. The test client now waits for it. With Redis (PLAN-17) the joining takes a round trip, so that plan has to look at it again.
+
+## P-11 Trials (AC-08-o, AC-08-p)
+
+`python tools/live_trial.py`, against a server in `Development` with a database of its own. The three trials of PLAN-07 passed too. This is the part of the channel:
+
+```
+00:01 +3: the channel
+rider: a code was sent. It ends in 120 s, and a new one may follow in 0 s
+rider: the channel is connected, after 0 ms
+driver: the channel is connected, after 22 ms
+rider: the hub of the other app refuses with 404
+driver: the hub of the other app refuses with 404
+rider: the event ChannelTested came 750 ms after the command had ended
+driver: the event ChannelTested came 387 ms after the command had ended
+rider: the channel is lost, after 0 ms
+driver: the channel is lost, after 0 ms
+rider: a live value reads through REST, and says that nobody answers
+rider: the channel is connected, after 2964 ms
+driver: the channel is connected, after 0 ms
+rider: the live value is current again
+rider: the event ChannelTested came 412 ms after the command had ended
+driver: the event ChannelTested came 409 ms after the command had ended
+second phone of the driver: a code was sent. It ends in 120 s, and a new one may follow in 0 s
+second phone of the driver: the channel is connected, after 22 ms
+driver: the channel is closed, after 989 ms
+driver: the first phone has no connection and no session any more
+second phone of the driver: the event ChannelTested came 853 ms after the command had ended
+rider: the channel is connected, after 21 ms
+second phone of the driver: the channel is closed, after 0 ms
+rider: 40 lines of the log, and no secret in them
+driver: 40 lines of the log, and no secret in them
+second phone of the driver: 40 lines of the log, and no secret in them
+rider: no token and no note in the log of the server
+00:40 +4: All tests passed!
+live_trial.py: passed in 68 s
+```
+
+**What the trial showed.** In its first full run the first phone of the driver needed 15.4 s to learn that its session had ended. The server had closed the connection 16 ms after the second sign-in. The delay was in the app: its pauses had grown while the server was away, and only a connection of 30 s made them short again. Now a connection that heard one sign of life, 5 s, does that. The test `after the server was away, the next loss does not wait long` failed with the old rule. In the run above it takes 1.0 s, and the trial fails above 5 s.
+
+**A device.** `flutter devices` shows Windows, Chrome and Edge only. The emulator that the owner made does not run, and nothing was created or installed. So nobody has seen the channel on a phone yet.

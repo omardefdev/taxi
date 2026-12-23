@@ -1,5 +1,6 @@
 import 'package:fake_async/fake_async.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:taxi_core/src/client/realtime_events.dart' show Realtime;
 import 'package:taxi_core/taxi_core.dart';
 import 'package:taxi_core/testing.dart';
 
@@ -188,6 +189,27 @@ void main() {
         time.elapse(const Duration(minutes: 1));
 
         loseAndCount(1);
+        core.close();
+      });
+    });
+
+    test('after the server was away, the next loss does not wait long', () {
+      inOwnTime((time) {
+        final core = open(time);
+        phone.channel
+          ..isReachable = false
+          ..drop();
+        time.elapse(const Duration(minutes: 5));
+        phone.channel.isReachable = true;
+        time.elapse(const Duration(seconds: 30));
+        expect(core.channel.value, ChannelState.connected);
+        time.elapse(Realtime.signOfLife);
+
+        // For example the driver signs in on another phone.
+        phone.channel.drop();
+        time.elapse(const Duration(seconds: 1));
+
+        expect(core.channel.value, ChannelState.connected);
         core.close();
       });
     });

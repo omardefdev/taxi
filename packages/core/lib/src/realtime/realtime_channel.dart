@@ -98,7 +98,9 @@ final class RealtimeChannel {
         isRenewed = false;
         final life = clock.stopwatch()..start();
         await opening.connection!.closed;
-        if (life.elapsed >= pauses.last) {
+        // One that heard a sign of life was a good one. The pauses grow for a server that takes a phone
+        // and lets it go at once, and not for one that was away before.
+        if (life.elapsed >= Realtime.signOfLife) {
           failures = 0;
         }
       } on ChannelRefused catch (refusal) {
