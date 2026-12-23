@@ -10,6 +10,9 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  flutter_riverpod: ^3.5.0
+  go_router: ^18.2.1
+  material_ui: ^1.14.0
   taxi_core:
     path: ../../packages/core
   taxi_ui:
@@ -18,3 +21,6 @@ dependencies:
 dev_dependencies:
   flutter_test:
     sdk: flutter
+
+flutter:
+  uses-material-design: true

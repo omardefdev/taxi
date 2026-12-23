@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Working names until Q-43. Arabic stands here, so a phone in any other language than English
+     shows it too. -->
+<resources>
+    <string name="app_name">تكسي الزبون</string>
+</resources>

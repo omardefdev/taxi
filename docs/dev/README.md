@@ -1,6 +1,6 @@
 # Developer guide
 
-How to build, test and change the system. The rules come from [PLAN-03](../plans/PLAN-03-repository-solution-ci.md), [PLAN-04](../plans/PLAN-04-server-base.md) and [PLAN-05](../plans/PLAN-05-identity-code-sessions.md), and what the system does is in the [specification](../spec/00-overview.md).
+How to build, test and change the system. The rules come from [PLAN-03](../plans/PLAN-03-repository-solution-ci.md), [PLAN-04](../plans/PLAN-04-server-base.md), [PLAN-05](../plans/PLAN-05-identity-code-sessions.md) and, for the apps, [PLAN-07](../plans/PLAN-07-flutter-base.md), and what the system does is in the [specification](../spec/00-overview.md).
 
 ## 1. What to install
 
@@ -43,7 +43,12 @@ Run them in the root folder.
 | Analyse the apps and packages | `flutter analyze` |
 | Repair the format of the apps and packages | `dart format apps packages` |
 | Test one app or package | `flutter test` in its folder |
-| Start an app | `flutter run` in `apps/rider` or `apps/driver` |
+| Start an app | `flutter run` in `apps/rider` or `apps/driver`. See section 6 |
+| Write or check the Dart client of the interface | `python tools/client.py write`, `check` |
+| Write or check the class of the texts of the apps | `python tools/texts.py write`, `check` |
+| Check the rules APP-1 to APP-5 | `python tools/app_rules.py` |
+| A picture of every screen, in both languages | `python tools/pictures.py`, with larger texts `python tools/pictures.py 130`. Then look into `build/pictures` |
+| Try the code of the apps against a real server | `python tools/live_trial.py`. Docker must run |
 
 `tools/ci.py` prints every command before it runs, so a failed step can be repeated alone.
 
@@ -62,12 +67,18 @@ Run them in the root folder.
 | `tests/Taxi.ArchitectureTests` | The rules of section 5 |
 | `tests/Common` | Tests that every test project runs: the culture of the run |
 | `apps/rider`, `apps/driver` | The two apps, Android only for now |
-| `packages/core`, `packages/ui`, `packages/maps` | The packages that the apps share |
+| `packages/core` | `taxi_core`: the client of the interface, the session, the settings, the errors, the log of the phone. No screen |
+| `packages/ui` | `taxi_ui`: the theme, the components, the texts of both apps, the screens that both share, the start and the navigation |
+| `packages/maps` | `taxi_maps`: waits for PLAN-12 |
+| `apps/permissions.json` | Every permission of each app, with its reason |
 | `db/` | `bootstrap.sql` prepares an empty database. `<schema>.sql` is what the migrations of a module do, for the review |
 | `api/openapi.v1.json` | The description of `/api/v1`, as the server gives it |
 | `compose.dev.yaml` | The database of a developer |
 | `tools/ci.py`, `tools/spec_check.py` | The pipeline, and the checker of the documents |
 | `tools/db.py`, `tools/api.py` | The files of `db/` and `api/` |
+| `tools/client.py`, `tools/texts.py` | The two files that a tool writes for the apps |
+| `tools/app_rules.py`, `tools/apk_check.py` | The rules of the apps, and the check of the built apps |
+| `tools/pictures.py`, `tools/live_trial.py` | Two trials that no stage runs |
 | `.github/` | The CI jobs, and how CI installs Flutter |
 | `docs/`, `reports/` | Specification, plans, decisions and reports. See the [documentation map](../README.md) |
 
@@ -83,7 +94,9 @@ Run them in the root folder.
 - The root `pubspec.yaml` lists the five members. There is one `pubspec.lock` and one `analysis_options.yaml`, both in the root.
 - After a change of a dependency, run `flutter pub get` and commit `pubspec.lock`.
 - An app imports packages and never the other app. A package never imports an app. The analysis refuses an import that the `pubspec.yaml` of the member does not name.
-- A new package gets `resolution: workspace`, a line in the root `pubspec.yaml`, and a line in `PACKAGES` of `tools/ci.py`.
+- **A package of others:** first look at its page. It must be maintained, free for commercial use, and work on Android and iOS, and it must speak to no other service. Then add it to its member, and to the list `MEMBERS` in `tools/app_rules.py`. The stage `apk` shows whether it brings a permission along.
+- `flutter test` in a member uses a server that the test plays, `PlayedServer`, and a clock that the test moves. No test needs a network or waits for real seconds. The helpers are in `package:taxi_core/testing.dart` and `package:taxi_ui/testing.dart`, which no app may import.
+- A new member gets `resolution: workspace`, a line in the root `pubspec.yaml`, and a line in `PACKAGES` of `tools/ci.py`.
 
 ## 4. The module contract
 
@@ -131,8 +144,22 @@ They are tests, so a change that breaks a module border fails the job `server`. 
 
 - The tests find the module projects on the disk. A new one is checked without a change of the tests.
 - `tests/Taxi.ArchitectureTests/Sample` breaks the rules about types on purpose. `TypeRulesTests` expects each violation there, so the rules cannot go silent.
-- When a rule fails, the message names both types: `Taxi.Modules.Trips.Domain.Trip uses Taxi.Modules.Trips.Infrastructure.Store`. Move the type or put an interface between them. Do not change the rule: it changes only through a decision in the [register](../DECISIONS.md).
+- When a rule of the server fails, the message names both types: `Taxi.Modules.Trips.Domain.Trip uses Taxi.Modules.Trips.Infrastructure.Store`. Move the type or put an interface between them. Do not change the rule: it changes only through a decision in the [register](../DECISIONS.md).
 
+
+### Rules of the apps
+
+`tools/app_rules.py` checks them in the stage `apps`. The message begins with the rule and names the file and the line. `tools/tests/test_app_rules.py` breaks each of them on purpose.
+
+| Rule | Says | Exception |
+| --- | --- | --- |
+| APP-1 | A member names only the packages of its line in `MEMBERS`. Only `taxi_core` names a package of the network or of the storage, an app never names the other app, and nobody imports `testing.dart` or the inside of another member. Nothing loads a picture or a font from another site | None |
+| APP-2 | No side has a fixed name, so every screen turns with its language: `start` and `end`, never `left` and `right` | None |
+| APP-3 | No text for a person stands in the code. Both ARB files have the same keys and the same placeholders | The credit line of the map in `taxi_maps`, which its licence fixes |
+| APP-4 | A colour, a text style and a font size stand only in `packages/ui/lib/src/theme/` | None |
+| APP-5 | Only `packages/core/lib/src/log/app_log.dart` writes to the log of the phone. No `print`, no `debugPrint`, no log of a package | One file that Flutter writes and git ignores |
+
+A rule changes only through a decision in the [register](../DECISIONS.md).
 
 ## 6. The first start, and the database
 
@@ -152,13 +179,25 @@ To begin again with an empty database: `docker compose -f compose.dev.yaml down 
 
 ### The first sign-in of an app
 
-The apps have no screen for it yet, so these are requests. Every one needs the three headers of the app: `X-App: rider` or `driver`, `X-App-Platform: android`, `X-App-Version: 1.0.0`.
-
-1. For the driver app, create the driver first with `add-driver`. A rider needs nothing.
-2. `POST http://localhost:5135/api/v1/auth/otp/request` with `{"phone":"0944123456"}`.
+1. Start the database and the server as above. For the driver app, create the driver first with `add-driver`. A rider needs nothing.
+2. Start the app: see the next part. Type the number.
 3. Read the code at `http://localhost:5135/dev/sms`. Nothing is sent. The page exists only in `Development`.
-4. `POST /api/v1/auth/otp/verify` with `{"phone":"0944123456","code":"…","deviceId":"<any UUID>"}`. The answer has the access token and the refresh token.
-5. Send the access token in the header `Authorization: Bearer …`, for example with `GET /api/v1/driver/profile`. A new rider first sends `POST /api/v1/rider/registration` with a name.
+
+A number receives three codes in ten minutes. The help button stays hidden until `cfg.app.support_phone` has a number.
+
+### An app on an emulator or on a phone
+
+The address of the server is the build value `TAXI_SERVER_URL`. Only a debug build may leave it out or use an address without TLS. Every other build needs `https://…`, or it shows what is missing.
+
+| Where the app runs | The server | The app, in `apps/rider` or `apps/driver` |
+| --- | --- | --- |
+| Emulator of Android | `dotnet run --project src/Taxi.Host` | `flutter run`. The emulator reaches this computer at `10.0.2.2`, and a debug build knows that |
+| Phone with a cable | The same | `adb reverse tcp:5135 tcp:5135`, then `flutter run --dart-define=TAXI_SERVER_URL=http://localhost:5135` |
+| Phone in the same network | `dotnet run --project src/Taxi.Host -- --urls http://0.0.0.0:5135`. Allow it in the firewall for private networks only | `flutter run --dart-define=TAXI_SERVER_URL=http://<address of this computer>:5135` |
+
+- In the third case everybody in the network reaches the server, and also `/dev/sms` with the codes. Use a network that you trust, and prefer the cable.
+- `adb` is in the folder `platform-tools` of the Android SDK. The phone needs the developer options with USB debugging. The oldest Android is 8.0.
+- `python tools/live_trial.py serve` starts a server with an empty database of its own and a known driver, for the emulator. Everything is gone after Ctrl+C.
 
 ### The first sign-in to the panel
 
@@ -291,6 +330,45 @@ A log line never holds a phone number or a name. `Masking` in `src/Taxi.Shared/P
 
 A test that depends on time moves `TestClock`. `IdentityServer` in `tests/Taxi.IntegrationTests/Identity/` starts a server with a clock of its own, and gives signed-in riders and drivers. `StaffServer` in `Staff/` does the same for staff.
 
+### A screen of an app
+
+`screens/phone_screen.dart` and `screens/temporary_home_screen.dart` in `packages/ui/lib/src/` are the examples.
+
+1. A screen of both apps stands in `packages/ui/lib/src/screens/`, a screen of one app in `apps/<app>/lib/screens/`.
+2. Build it with `ScreenFrame`. What it loads comes from a provider and goes through `LoadedPart`, which shows loading, offline and error by itself. A form uses the mixin `Sending`, and shows a failure with `FailureNotice`.
+3. A screen behind the home goes into `routes` of `AppParts`, in `rider_app.dart` or `driver_app.dart`. A screen that the state of the account decides gets its place in `Places`, and `navigation_test.dart` gets its case.
+4. Use `Gaps`, `Sizes` and the text styles of the theme. An icon that points somewhere is a `TurningIcon`.
+5. Add each of its states to `playedScreens` in `packages/ui/lib/src/testing/played_screens.dart`. From then on the tests try it in both languages at 130 percent on 360 by 640 and search it for leaks.
+6. Run `python tools/pictures.py` and look at it in both languages.
+
+### A text of an app
+
+1. Add the key to `texts_ar.arb` and `texts_en.arb` in `packages/ui/lib/src/l10n/`. A text with a placeholder also needs its `@` entry in the Arabic file. Take the word from the [glossary](../spec/01-glossary.md).
+2. Run `python tools/texts.py write`, and commit the three files in `generated/` too.
+3. Use it as `Texts.of(context).<key>`. Put a phone number, an address or a code inside a text through `DirectionOfText.leftToRight(…)`.
+
+The words of an error come from the server, not from here.
+
+### A call of the server
+
+1. Build the endpoint, and run `python tools/api.py write`. Then run `python tools/client.py write` and commit both files.
+2. Call the new method of `TaxiClient`, from a provider or from `send(…)` of a form: `ref.read(coreProvider).client`. The headers, the session, the refresh, the time limits and the repeats of a `GET` are there already.
+3. A call throws only an `ApiFailure`: `NoAnswer`, `Refusal` with its code, `UnreadableAnswer` or `NotSignedIn`. Decide by the code and never by a text. A code that the app decides by goes into `ErrorCodes`, and a test compares it with the conventions.
+4. Teach `PlayedServer` in `packages/core/lib/src/testing/` the answer, and test the screen with it. One other answer in one test: `server.instead[Operations.<name>] = …`.
+
+An enumeration can have the value `unknown`, from a newer server. Never send it, and show it as "not supported".
+
+### A setting that an app reads
+
+1. The setting names the app that receives it: see "A setting" above.
+2. Add it to `Settings` in `packages/core/lib/src/settings/settings.dart`, with its key, its default from [06-settings.md](../spec/06-settings.md) and its form, and to the list `all`. A test compares the default with the file. A flag goes into `FeatureFlags` below it.
+3. Read it where it is needed: `ref.watch(settingsProvider).of(Settings.<name>)`, or `.isOn(FeatureFlags.<name>)`. Do not keep the value.
+
+### A permission of an app
+
+1. R-08 allows location, phone and storage. Another one needs a decision of the owner first.
+2. Add it to the manifest in `apps/<app>/android/app/src/main/`, and to `apps/permissions.json` with the reason. The stage `apk` compares the two, also when a package brought it.
+
 ## 8. CI
 
 [ci.yml](../../.github/workflows/ci.yml) sets up the tools and calls `tools/ci.py`. It holds no build logic.
@@ -301,7 +379,7 @@ A test that depends on time moves `TestClock`. `IdentityServer` in `tests/Taxi.I
 | `server` | The same | `python tools/ci.py server` |
 | `apps` | The same | `python tools/ci.py apps` |
 | `secrets` | The same. It scans the whole history with gitleaks | `gitleaks git --redact .`, when it is installed |
-| `apk` | Every push to `main`, and on demand. The two debug APKs stay for 7 days as an artifact of the run | `python tools/ci.py apk` |
+| `apk` | Every push to `main`, and on demand. It also checks the permissions, the oldest Android, the names, the backup and TLS. The two debug APKs stay for 7 days as an artifact of the run | `python tools/ci.py apk` |
 
 How to read a failure: open the failed job and go to the last line that begins with `ci.py:`. It names the command that failed, and its output is above it.
 
@@ -317,6 +395,14 @@ How to read a failure: open the failed job and go to the last line that begins w
 | `Changes have been made to the model` | An entity changed without a migration. Run `python tools/db.py add <Module> <Name>` |
 | `api/openapi.v1.json is not what the server describes` | The interface changed. Run `python tools/api.py write`, read the change and commit it |
 | Only `ar-SA` fails | The code or the test formats, parses or compares with the culture of the machine |
+| `client.py: … is not what api/openapi.v1.json describes` | The interface changed and the client did not. Run `python tools/client.py write`, read the change and commit it |
+| `client.py: … Teach it to tools/client.py` | The description has a form that the tool does not know. Add it there, with a test |
+| `texts.py: … does not follow from the ARB files` | Run `python tools/texts.py write` and commit the result |
+| `APP-1 …` to `APP-5 …` | A rule of the apps, see section 5. The line names the file and the place |
+| `APP-3 …: the text … is missing` | One of the two ARB files lacks the key |
+| `In the log of the phone`, `In the plain store as …` | A test found a phone number, a code, a name or a token there. Never write one down |
+| `apk_check.py: … the permission … is not in apps/permissions.json` | The app or a package asks for a new permission. See "A permission of an app" in section 7 |
+| `the values inside the app are the defaults of the specification` | A setting differs between `settings.dart` and `06-settings.md` |
 | `Unable to satisfy … pubspec.yaml using … pubspec.lock` | A dependency changed without the lock file. Run `flutter pub get` and commit `pubspec.lock` |
 | `leaks found` in `secrets` | A secret is in a commit. **Do not push again.** Make the secret invalid first, then tell the owner: a new commit does not remove it from the history |
 

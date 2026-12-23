@@ -1,0 +1,572 @@
+// Written by tools/client.py from api/openapi.v1.json. Never change it by hand:
+//   python tools/client.py write
+
+import 'package:taxi_core/src/network/api_operation.dart';
+import 'package:taxi_core/src/network/json_reader.dart';
+
+/// Every operation of the interface.
+abstract final class Operations {
+  static const changeDriverProfile = ApiOperation(
+    'ChangeDriverProfile',
+    'PATCH',
+    '/api/v1/driver/profile',
+    needsSession: true,
+  );
+  static const changeRiderProfile = ApiOperation(
+    'ChangeRiderProfile',
+    'PATCH',
+    '/api/v1/rider/profile',
+    needsSession: true,
+  );
+  static const getAppConfig = ApiOperation(
+    'GetAppConfig',
+    'GET',
+    '/api/v1/public/app-config',
+    needsSession: false,
+  );
+  static const getDriverProfile = ApiOperation(
+    'GetDriverProfile',
+    'GET',
+    '/api/v1/driver/profile',
+    needsSession: true,
+  );
+  static const getRiderProfile = ApiOperation(
+    'GetRiderProfile',
+    'GET',
+    '/api/v1/rider/profile',
+    needsSession: true,
+  );
+  static const refreshTokens = ApiOperation(
+    'RefreshTokens',
+    'POST',
+    '/api/v1/auth/token/refresh',
+    needsSession: false,
+  );
+  static const registerRider = ApiOperation(
+    'RegisterRider',
+    'POST',
+    '/api/v1/rider/registration',
+    needsSession: true,
+  );
+  static const requestCode = ApiOperation(
+    'RequestCode',
+    'POST',
+    '/api/v1/auth/otp/request',
+    needsSession: false,
+  );
+  static const signOut = ApiOperation(
+    'SignOut',
+    'POST',
+    '/api/v1/auth/sign-out',
+    needsSession: true,
+  );
+  static const verifyCode = ApiOperation(
+    'VerifyCode',
+    'POST',
+    '/api/v1/auth/otp/verify',
+    needsSession: false,
+  );
+  static const all = [
+    changeDriverProfile,
+    changeRiderProfile,
+    getAppConfig,
+    getDriverProfile,
+    getRiderProfile,
+    refreshTokens,
+    registerRider,
+    requestCode,
+    signOut,
+    verifyCode,
+  ];
+}
+
+/// The interface of the server, with one method per operation. Every failure is an `ApiFailure`.
+final class TaxiClient {
+  const TaxiClient(this._sender);
+  final ApiSender _sender;
+
+  /// Changes the language.
+  Future<DriverProfile> changeDriverProfile(ChangeDriverProfileBody body) =>
+      _sender.send(
+        Operations.changeDriverProfile,
+        DriverProfile.fromJson,
+        body: body.toJson(),
+      );
+
+  /// Changes the name or the language. The name needs a finished registration.
+  Future<RiderProfile> changeRiderProfile(ChangeRiderProfileBody body) =>
+      _sender.send(
+        Operations.changeRiderProfile,
+        RiderProfile.fromJson,
+        body: body.toJson(),
+      );
+
+  /// The settings, the feature flags and the minimum version for the app that asks. An old app is never refused here.
+  Future<AppConfig> getAppConfig() =>
+      _sender.send(Operations.getAppConfig, AppConfig.fromJson);
+
+  /// The name and the language of the own account.
+  Future<DriverProfile> getDriverProfile() =>
+      _sender.send(Operations.getDriverProfile, DriverProfile.fromJson);
+
+  /// The name, the language and the state of the own account.
+  Future<RiderProfile> getRiderProfile() =>
+      _sender.send(Operations.getRiderProfile, RiderProfile.fromJson);
+
+  /// Replaces both tokens. An old refresh token ends the session, except a repetition within 60 seconds.
+  Future<SessionTokens> refreshTokens(RefreshTokensBody body) => _sender.send(
+    Operations.refreshTokens,
+    SessionTokens.fromJson,
+    body: body.toJson(),
+  );
+
+  /// Finishes the registration with a name, and the account becomes Active. For an active rider it changes nothing.
+  Future<RiderProfile> registerRider(RegisterRiderBody body) => _sender.send(
+    Operations.registerRider,
+    RiderProfile.fromJson,
+    body: body.toJson(),
+  );
+
+  /// Sends a verification code by SMS. The rider app speaks of riders, and the driver app of drivers.
+  Future<CodeSent> requestCode(RequestCodeBody body) => _sender.send(
+    Operations.requestCode,
+    CodeSent.fromJson,
+    body: body.toJson(),
+  );
+
+  /// Ends this session. The other devices stay signed in.
+  Future<void> signOut() => _sender.send(Operations.signOut, readNothing);
+
+  /// Opens a session on this device with the code of the SMS. A new number in the rider app gets an account.
+  Future<SignedIn> verifyCode(VerifyCodeBody body) => _sender.send(
+    Operations.verifyCode,
+    SignedIn.fromJson,
+    body: body.toJson(),
+  );
+}
+
+enum AccountState {
+  registering('Registering'),
+  active('Active'),
+
+  /// A value that this version of the app does not know. It is never sent.
+  unknown('');
+
+  const AccountState(this.value);
+  factory AccountState.fromJson(Object? json, [String place = 'AccountState']) {
+    final value = readText(json, place);
+    return values.firstWhere(
+      (known) => known.value == value,
+      orElse: () => unknown,
+    );
+  }
+
+  /// As it stands in JSON.
+  final String value;
+
+  String toJson() => this == unknown
+      ? throw StateError('An unknown AccountState is never sent.')
+      : value;
+}
+
+final class AppConfig {
+  const AppConfig({
+    required this.minimumVersion,
+    required this.updateRequired,
+    this.downloadUrl,
+    required this.settings,
+    required this.flags,
+  });
+
+  factory AppConfig.fromJson(Object? json, [String place = 'AppConfig']) {
+    final object = JsonObject(json, place);
+    return AppConfig(
+      minimumVersion: object.required('minimumVersion', readText),
+      updateRequired: object.required('updateRequired', readFlag),
+      downloadUrl: object.optional('downloadUrl', readText),
+      settings: object.required('settings', readMap(readText)),
+      flags: object.required('flags', readMap(readFlag)),
+    );
+  }
+
+  final String minimumVersion;
+  final bool updateRequired;
+  final String? downloadUrl;
+  final Map<String, String> settings;
+  final Map<String, bool> flags;
+
+  Map<String, Object?> toJson() => {
+    'minimumVersion': minimumVersion,
+    'updateRequired': updateRequired,
+    'downloadUrl': ?downloadUrl,
+    'settings': settings,
+    'flags': flags,
+  };
+}
+
+final class ChangeDriverProfileBody {
+  const ChangeDriverProfileBody({this.language});
+
+  factory ChangeDriverProfileBody.fromJson(
+    Object? json, [
+    String place = 'ChangeDriverProfileBody',
+  ]) {
+    final object = JsonObject(json, place);
+    return ChangeDriverProfileBody(
+      language: object.optional('language', Language.fromJson),
+    );
+  }
+
+  final Language? language;
+
+  Map<String, Object?> toJson() => {'language': ?language?.toJson()};
+}
+
+final class ChangeRiderProfileBody {
+  const ChangeRiderProfileBody({this.name, this.language});
+
+  factory ChangeRiderProfileBody.fromJson(
+    Object? json, [
+    String place = 'ChangeRiderProfileBody',
+  ]) {
+    final object = JsonObject(json, place);
+    return ChangeRiderProfileBody(
+      name: object.optional('name', readText),
+      language: object.optional('language', Language.fromJson),
+    );
+  }
+
+  final String? name;
+  final Language? language;
+
+  Map<String, Object?> toJson() => {
+    'name': ?name,
+    'language': ?language?.toJson(),
+  };
+}
+
+final class CodeSent {
+  const CodeSent({
+    required this.codeEndsInSeconds,
+    required this.newCodeInSeconds,
+  });
+
+  factory CodeSent.fromJson(Object? json, [String place = 'CodeSent']) {
+    final object = JsonObject(json, place);
+    return CodeSent(
+      codeEndsInSeconds: object.required('codeEndsInSeconds', readInteger),
+      newCodeInSeconds: object.required('newCodeInSeconds', readInteger),
+    );
+  }
+
+  final int codeEndsInSeconds;
+  final int newCodeInSeconds;
+
+  Map<String, Object?> toJson() => {
+    'codeEndsInSeconds': codeEndsInSeconds,
+    'newCodeInSeconds': newCodeInSeconds,
+  };
+}
+
+final class DriverProfile {
+  const DriverProfile({required this.name, required this.language});
+
+  factory DriverProfile.fromJson(
+    Object? json, [
+    String place = 'DriverProfile',
+  ]) {
+    final object = JsonObject(json, place);
+    return DriverProfile(
+      name: object.required('name', readText),
+      language: object.required('language', Language.fromJson),
+    );
+  }
+
+  final String name;
+  final Language language;
+
+  Map<String, Object?> toJson() => {
+    'name': name,
+    'language': language.toJson(),
+  };
+}
+
+enum Language {
+  ar('ar'),
+  en('en'),
+
+  /// A value that this version of the app does not know. It is never sent.
+  unknown('');
+
+  const Language(this.value);
+  factory Language.fromJson(Object? json, [String place = 'Language']) {
+    final value = readText(json, place);
+    return values.firstWhere(
+      (known) => known.value == value,
+      orElse: () => unknown,
+    );
+  }
+
+  /// As it stands in JSON.
+  final String value;
+
+  String toJson() => this == unknown
+      ? throw StateError('An unknown Language is never sent.')
+      : value;
+}
+
+final class ProblemDocument {
+  const ProblemDocument({
+    required this.type,
+    required this.title,
+    required this.status,
+    required this.detail,
+    required this.code,
+    required this.traceId,
+    this.errors,
+    this.attemptsLeft,
+    this.minimumVersion,
+    this.downloadUrl,
+  });
+
+  factory ProblemDocument.fromJson(
+    Object? json, [
+    String place = 'ProblemDocument',
+  ]) {
+    final object = JsonObject(json, place);
+    return ProblemDocument(
+      type: object.required('type', readText),
+      title: object.required('title', readText),
+      status: object.required('status', readInteger),
+      detail: object.required('detail', readText),
+      code: object.required('code', readText),
+      traceId: object.required('traceId', readText),
+      errors: object.optional(
+        'errors',
+        readMap(readList(ProblemField.fromJson)),
+      ),
+      attemptsLeft: object.optional('attemptsLeft', readInteger),
+      minimumVersion: object.optional('minimumVersion', readText),
+      downloadUrl: object.optional('downloadUrl', readText),
+    );
+  }
+
+  final String type;
+  final String title;
+  final int status;
+  final String detail;
+  final String code;
+  final String traceId;
+  final Map<String, List<ProblemField>>? errors;
+  final int? attemptsLeft;
+  final String? minimumVersion;
+  final String? downloadUrl;
+
+  Map<String, Object?> toJson() => {
+    'type': type,
+    'title': title,
+    'status': status,
+    'detail': detail,
+    'code': code,
+    'traceId': traceId,
+    'errors': ?switch (errors) {
+      null => null,
+      final all => {
+        for (final MapEntry(:key, :value) in all.entries)
+          key: [for (final value in value) value.toJson()],
+      },
+    },
+    'attemptsLeft': ?attemptsLeft,
+    'minimumVersion': ?minimumVersion,
+    'downloadUrl': ?downloadUrl,
+  };
+}
+
+final class ProblemField {
+  const ProblemField({required this.code, required this.message});
+
+  factory ProblemField.fromJson(Object? json, [String place = 'ProblemField']) {
+    final object = JsonObject(json, place);
+    return ProblemField(
+      code: object.required('code', readText),
+      message: object.required('message', readText),
+    );
+  }
+
+  final String code;
+  final String message;
+
+  Map<String, Object?> toJson() => {'code': code, 'message': message};
+}
+
+final class RefreshTokensBody {
+  const RefreshTokensBody({required this.refreshToken, required this.deviceId});
+
+  factory RefreshTokensBody.fromJson(
+    Object? json, [
+    String place = 'RefreshTokensBody',
+  ]) {
+    final object = JsonObject(json, place);
+    return RefreshTokensBody(
+      refreshToken: object.required('refreshToken', readText),
+      deviceId: object.required('deviceId', readText),
+    );
+  }
+
+  final String refreshToken;
+  final String deviceId;
+
+  Map<String, Object?> toJson() => {
+    'refreshToken': refreshToken,
+    'deviceId': deviceId,
+  };
+}
+
+final class RegisterRiderBody {
+  const RegisterRiderBody({required this.name});
+
+  factory RegisterRiderBody.fromJson(
+    Object? json, [
+    String place = 'RegisterRiderBody',
+  ]) {
+    final object = JsonObject(json, place);
+    return RegisterRiderBody(name: object.required('name', readText));
+  }
+
+  final String name;
+
+  Map<String, Object?> toJson() => {'name': name};
+}
+
+final class RequestCodeBody {
+  const RequestCodeBody({required this.phone});
+
+  factory RequestCodeBody.fromJson(
+    Object? json, [
+    String place = 'RequestCodeBody',
+  ]) {
+    final object = JsonObject(json, place);
+    return RequestCodeBody(phone: object.required('phone', readText));
+  }
+
+  final String phone;
+
+  Map<String, Object?> toJson() => {'phone': phone};
+}
+
+final class RiderProfile {
+  const RiderProfile({
+    required this.name,
+    required this.language,
+    required this.accountState,
+  });
+
+  factory RiderProfile.fromJson(Object? json, [String place = 'RiderProfile']) {
+    final object = JsonObject(json, place);
+    return RiderProfile(
+      name: object.nullable('name', readText),
+      language: object.required('language', Language.fromJson),
+      accountState: object.required('accountState', AccountState.fromJson),
+    );
+  }
+
+  final String? name;
+  final Language language;
+  final AccountState accountState;
+
+  Map<String, Object?> toJson() => {
+    'name': name,
+    'language': language.toJson(),
+    'accountState': accountState.toJson(),
+  };
+}
+
+final class SessionTokens {
+  const SessionTokens({
+    required this.accessToken,
+    required this.accessTokenEndsInSeconds,
+    required this.refreshToken,
+    required this.refreshTokenEndsInSeconds,
+  });
+
+  factory SessionTokens.fromJson(
+    Object? json, [
+    String place = 'SessionTokens',
+  ]) {
+    final object = JsonObject(json, place);
+    return SessionTokens(
+      accessToken: object.required('accessToken', readText),
+      accessTokenEndsInSeconds: object.required(
+        'accessTokenEndsInSeconds',
+        readInteger,
+      ),
+      refreshToken: object.required('refreshToken', readText),
+      refreshTokenEndsInSeconds: object.required(
+        'refreshTokenEndsInSeconds',
+        readInteger,
+      ),
+    );
+  }
+
+  final String accessToken;
+  final int accessTokenEndsInSeconds;
+  final String refreshToken;
+  final int refreshTokenEndsInSeconds;
+
+  Map<String, Object?> toJson() => {
+    'accessToken': accessToken,
+    'accessTokenEndsInSeconds': accessTokenEndsInSeconds,
+    'refreshToken': refreshToken,
+    'refreshTokenEndsInSeconds': refreshTokenEndsInSeconds,
+  };
+}
+
+final class SignedIn {
+  const SignedIn({required this.tokens, required this.accountState});
+
+  factory SignedIn.fromJson(Object? json, [String place = 'SignedIn']) {
+    final object = JsonObject(json, place);
+    return SignedIn(
+      tokens: object.required('tokens', SessionTokens.fromJson),
+      accountState: object.required('accountState', AccountState.fromJson),
+    );
+  }
+
+  final SessionTokens tokens;
+  final AccountState accountState;
+
+  Map<String, Object?> toJson() => {
+    'tokens': tokens.toJson(),
+    'accountState': accountState.toJson(),
+  };
+}
+
+final class VerifyCodeBody {
+  const VerifyCodeBody({
+    required this.phone,
+    required this.code,
+    required this.deviceId,
+  });
+
+  factory VerifyCodeBody.fromJson(
+    Object? json, [
+    String place = 'VerifyCodeBody',
+  ]) {
+    final object = JsonObject(json, place);
+    return VerifyCodeBody(
+      phone: object.required('phone', readText),
+      code: object.required('code', readText),
+      deviceId: object.required('deviceId', readText),
+    );
+  }
+
+  final String phone;
+  final String code;
+  final String deviceId;
+
+  Map<String, Object?> toJson() => {
+    'phone': phone,
+    'code': code,
+    'deviceId': deviceId,
+  };
+}

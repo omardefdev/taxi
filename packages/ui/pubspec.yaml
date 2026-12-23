@@ -1,5 +1,5 @@
 name: taxi_ui
-description: Theme, components and languages of both apps.
+description: The theme, the components, the languages and the shared screens of both apps.
 publish_to: none
 resolution: workspace
 
@@ -7,9 +7,32 @@ environment:
   sdk: ^3.14.3
 
 dependencies:
+  clock: ^1.1.2
   flutter:
     sdk: flutter
-
-dev_dependencies:
+  flutter_localizations:
+    sdk: flutter
+  flutter_riverpod: ^3.5.0
+  # Only lib/testing.dart uses it, which no app imports (APP-1).
   flutter_test:
     sdk: flutter
+  go_router: ^18.2.1
+  intl: ^0.20.3
+  material_ui: ^1.14.0
+  taxi_core:
+    path: ../core
+  url_launcher: ^6.3.3
+
+flutter:
+  # `flutter gen-l10n` asks for it. tools/texts.py runs the generator, and nothing else does.
+  generate: true
+  fonts:
+    - family: IBMPlexSansArabic
+      fonts:
+        - asset: fonts/IBMPlexSansArabic-Regular.ttf
+          weight: 400
+        - asset: fonts/IBMPlexSansArabic-SemiBold.ttf
+          weight: 600
+  # It goes into the list of licences of both apps.
+  licenses:
+    - fonts/OFL.txt

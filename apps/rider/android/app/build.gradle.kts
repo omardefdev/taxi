@@ -17,9 +17,8 @@ android {
     defaultConfig {
         // Provisional. The final identifier follows the name of the app (Q-43).
         applicationId = "dev.taxi.rider"
-        // You can update the following values to match your application needs.
-        // For more information, see: https://flutter.dev/to/review-gradle-config.
-        minSdk = flutter.minSdkVersion
+        // Android 8.0 (N-36, the default of Q-15).
+        minSdk = 26
         targetSdk = flutter.targetSdkVersion
         // Uses the version code from pubspec.yaml. When using split APKs, 1000 * ABI_VERSION
         // is added automatically by Flutter. (https://developer.android.com/studio/build/configure-apk-splits#configure-APK-versions)
@@ -45,4 +44,11 @@ kotlin {
 
 flutter {
     source = "../.."
+}
+
+// The stage apk (tools/ci.py) checks the manifest of the release beside the one of the debug build.
+if (project.hasProperty("releaseManifest")) {
+    tasks.matching { it.name == "assembleDebug" }.configureEach {
+        dependsOn("processReleaseManifest")
+    }
 }

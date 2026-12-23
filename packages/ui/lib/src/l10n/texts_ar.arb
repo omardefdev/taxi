@@ -1,0 +1,229 @@
+{
+  "@@locale": "ar",
+  "appOfRider": "تكسي الزبون",
+  "@appOfRider": {
+    "description": "Working name of the app of the rider until Q-43"
+  },
+  "appOfDriver": "تكسي السائق",
+  "@appOfDriver": {
+    "description": "Working name of the app of the driver until Q-43"
+  },
+  "language": "اللغة",
+  "@language": {
+    "description": "Names the switch of the language"
+  },
+  "arabic": "العربية",
+  "@arabic": {
+    "description": "Every language is named in itself"
+  },
+  "english": "English",
+  "@english": {
+    "description": "Every language is named in itself"
+  },
+  "goOn": "متابعة",
+  "@goOn": {
+    "description": "Button to the next screen"
+  },
+  "tryAgain": "إعادة المحاولة",
+  "@tryAgain": {
+    "description": "Button after a failure"
+  },
+  "help": "المساعدة",
+  "@help": {
+    "description": "Button that calls the support"
+  },
+  "signOut": "الخروج",
+  "@signOut": {
+    "description": "Button that ends the session"
+  },
+  "loading": "جارٍ التحميل",
+  "@loading": {
+    "description": "Read aloud while something loads"
+  },
+  "noConnection": "لا يوجد اتصال",
+  "@noConnection": {
+    "description": "Title when the server gave no answer"
+  },
+  "noConnectionText": "تحقق من الإنترنت ثم أعد المحاولة.",
+  "failure": "حدث خطأ غير متوقع",
+  "@failure": {
+    "description": "Title when an answer cannot be read"
+  },
+  "failureText": "أعد المحاولة بعد قليل.",
+  "traceNumber": "رقم التتبع",
+  "@traceNumber": {
+    "description": "Title of the number by which the support finds a failure"
+  },
+  "tryAgainIn": "يمكنك المحاولة بعد {time}",
+  "@tryAgainIn": {
+    "description": "The pause that the server asks for",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "callNumber": "اتصل بالرقم {phone}",
+  "@callNumber": {
+    "description": "When the phone cannot open its dialer",
+    "placeholders": {
+      "phone": {
+        "type": "String"
+      }
+    }
+  },
+  "openAddress": "افتح هذا العنوان: {address}",
+  "@openAddress": {
+    "description": "When the phone cannot open an address",
+    "placeholders": {
+      "address": {
+        "type": "String"
+      }
+    }
+  },
+  "welcome": "أهلاً بك",
+  "@welcome": {
+    "description": "Title of the first screen"
+  },
+  "chooseLanguage": "اختر لغة التطبيق. يمكنك تغييرها لاحقاً.",
+  "signIn": "الدخول",
+  "@signIn": {
+    "description": "Title of the sign-in, and the button that sends the code"
+  },
+  "sessionEnded": "انتهت الجلسة",
+  "@sessionEnded": {
+    "description": "Note above the sign-in"
+  },
+  "sessionEndedText": "سجّل الدخول من جديد.",
+  "phoneNumber": "رقم الهاتف",
+  "phoneNumberText": "نرسل إليك رمز التحقق برسالة قصيرة.",
+  "phoneNumberWrong": "هذا الرقم غير صحيح. اكتب رقم هاتفك المحمول كاملاً، مثل {example}.",
+  "@phoneNumberWrong": {
+    "placeholders": {
+      "example": {
+        "type": "String"
+      }
+    }
+  },
+  "sendCode": "إرسال الرمز",
+  "verificationCode": "رمز التحقق",
+  "codeSentTo": "أرسلنا الرمز إلى {phone}",
+  "@codeSentTo": {
+    "placeholders": {
+      "phone": {
+        "type": "String"
+      }
+    }
+  },
+  "digitsTyped": "أُدخل {typed} من {all}",
+  "@digitsTyped": {
+    "description": "Read aloud, because the digits are hidden",
+    "placeholders": {
+      "typed": {
+        "type": "int"
+      },
+      "all": {
+        "type": "int"
+      }
+    }
+  },
+  "timeLeft": "الوقت المتبقي: {time}",
+  "@timeLeft": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "attemptsLeft": "المحاولات المتبقية: {count}",
+  "@attemptsLeft": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "codeEnded": "انتهت صلاحية الرمز",
+  "codeEndedText": "اطلب رمزاً جديداً.",
+  "newCode": "رمز جديد",
+  "@newCode": {
+    "description": "Button"
+  },
+  "newCodeIn": "رمز جديد بعد {time}",
+  "@newCodeIn": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "changeNumber": "تغيير الرقم",
+  "@changeNumber": {
+    "description": "Button"
+  },
+  "registration": "إكمال التسجيل",
+  "name": "الاسم",
+  "nameText": "اكتب الاسم الذي نستخدمه في رحلاتك.",
+  "nameMissing": "اكتب اسمك.",
+  "otherNumber": "الدخول برقم آخر",
+  "@otherNumber": {
+    "description": "Button"
+  },
+  "updateApp": "تحديث التطبيق",
+  "updateText": "هذا الإصدار من التطبيق لم يعد مدعوماً. يلزم الإصدار {version} أو أحدث.",
+  "@updateText": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "updateWithoutAddress": "اطلب أحدث إصدار من الشركة.",
+  "download": "تنزيل الإصدار الجديد",
+  "@download": {
+    "description": "Button"
+  },
+  "hello": "أهلاً، {name}",
+  "@hello": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "homeText": "تأتي الخريطة والرحلات في إصدار لاحق.",
+  "@homeText": {
+    "description": "The temporary home"
+  },
+  "notSetUp": "التطبيق غير مُعدّ",
+  "@notSetUp": {
+    "description": "Title of a build that cannot start"
+  },
+  "addressMissing": "لا تعرف هذه النسخة عنوان الخادم. ابنِها مع القيمة {value}.",
+  "@addressMissing": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "addressNotSecure": "يجب أن يبدأ عنوان الخادم في القيمة {value} بـ {start}.",
+  "@addressNotSecure": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      },
+      "start": {
+        "type": "String"
+      }
+    }
+  },
+  "addressMalformed": "القيمة {value} ليست عنواناً صحيحاً.",
+  "@addressMalformed": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  }
+}

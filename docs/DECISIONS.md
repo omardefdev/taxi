@@ -164,7 +164,31 @@ Nobody except the owner changes a status to `Approved`. A decision that is repla
 | D-112 | Command `add-staff` | `add-staff <user name> <role>[,<role>] <name>` creates an account in every environment and prints the setup link once. In `Development` it prints the whole address, elsewhere only the path, which its reader puts behind the address of the panel. The entries in the audit log name the system | It brings the first administrator, and the administration back when nobody can sign in. Whoever may run it has the database already. The server does not know its public address before PLAN-42 | Proposed (PLAN-06) |
 | D-113 | New error codes of staff | `common.form_expired` 400, `identity.own_account` 403, and with 409 `identity.staff_exists`, `identity.role_exists`, `identity.role_in_use`, `identity.role_fixed`, `identity.role_read_only`, `identity.last_administrator` and `identity.setup_not_needed` | The pages of PLAN-34 show each one with its own text. A wrong sign-in has no code, because its page has one general text | Proposed (PLAN-06) |
 
-## 10. Pending decisions
+## 10. Decisions taken in PLAN-07
+
+| ID | Subject | Decision | Reason | Status |
+| --- | --- | --- | --- | --- |
+| D-114 | Client of the interface | `tools/client.py` of this repository writes it from `api/openapi.v1.json`: one method per operation, one type per schema. It is committed, and the stage `apps` compares it | The tool needs only Python and the formatter of Dart. `swagger_parser` 2.5.0 was tried: its result had 445 findings of the analysis, and it cannot say which operation needs a session | Proposed (PLAN-07) |
+| D-115 | State, navigation and network of the apps | `flutter_riverpod` 3.5.0, `go_router` 18.2.1 and `dio` 5.11.1. The providers are written by hand, without generated code. A provider never repeats a request by itself | BUILD-PLAN names the three and leaves the form open. The few providers of the apps need no generator. The base of the network knows what may be repeated | Proposed (PLAN-07) |
+| D-116 | Components of Material | From the package `material_ui`, not from `package:flutter/material.dart` | The pinned Flutter marks the old library as deprecated, and its own templates use the package | Proposed (PLAN-07) |
+| D-117 | Stores of the phone | `flutter_secure_storage` 11.2.0 for the tokens and the device identifier, `shared_preferences` 2.5.6 for the rest. Both are behind an interface of `taxi_core`, with a closed list of keys | The first keeps its key in the key store of the phone. The second has an interface without a cache of its own, so the service of PLAN-09 reads the same values. What cannot be read counts as not there | Proposed (PLAN-07) |
+| D-118 | Version and links of an app | `package_info_plus` 10.2.2 gives the installed version. `url_launcher` 6.3.3 opens the dialer and the browser | The version is the one that Android knows, and cannot differ from a number in the code. The dialer needs no permission | Proposed (PLAN-07) |
+| D-119 | Font of the apps | IBM Plex Sans Arabic 1.005, regular and semi-bold, inside `taxi_ui`, from `github.com/IBM/plex`, licence OFL-1.1 | One family has Arabic and Latin letters of one design. The licence allows it in an app, and the list of licences of both apps names it | Proposed (PLAN-07) |
+| D-120 | Neutral theme | One light theme of Material, from one blue-grey seed colour. Every colour, text style, distance and size is in `packages/ui/lib/src/theme/` | The brand of `Q-43` replaces one folder and no screen | Proposed (PLAN-07) |
+| D-121 | Shared screens | The screens of the sign-in, the blocked account, the update and the temporary home are in `taxi_ui`. An app gives its parts in one object, `AppParts`: the first screen, the registration, the home and the screens behind it. The driver app gives no registration. One function without side effects decides from the state which place can be reached | Both apps sign in the same way, and a repair reaches both. No button and no address leads around the state | Proposed (PLAN-07) |
+| D-122 | Texts of the apps | One pair of ARB files in `taxi_ui` for both apps, Arabic as the template. `flutter gen-l10n` makes the class, which is committed and compared. The stage `apps` fails on a missing key and names it | Both apps share most words. The generator of Flutter alone shows the other language when a text is missing, and nobody notices | Proposed (PLAN-07) |
+| D-123 | Rules APP-1 to APP-5 | APP-1 which package a member may name, APP-2 no fixed side, APP-3 no text in the code, APP-4 no colour and no text style outside the theme, APP-5 one place that writes to the log. `tools/app_rules.py` reads the sources in the stage `apps`. Two exceptions: the credit line of the map in `taxi_maps` for APP-3, and one file that Flutter writes for APP-5 | A rule that nobody checks is forgotten with the third screen. The licence of the map data fixes the words of its credit line | Proposed (PLAN-07) |
+| D-124 | Digits and direction of a number | No format of a language touches a number: the apps write Western digits themselves. A phone number and an address stand between the signs U+2066 and U+2069 inside a text. Input takes Western, Arabic-Indic and Persian digits | The formats for Arabic change their digits with the region. Without the two signs the plus of a number jumps to its other end | Proposed (PLAN-07) |
+| D-125 | Address of the server in a build | The build value `TAXI_SERVER_URL`. A debug build without it uses `http://10.0.2.2:5135`, the computer of the developer as the emulator sees it. Every other build needs an address with `https://`, or shows what is missing | Dart has its own network code and does not follow the setting of Android for connections without TLS, so the app checks the address itself | Proposed (PLAN-07) |
+| D-126 | Time limits and repeats | 10 seconds to connect, 15 to send, 20 to wait for the answer. A `GET` without an answer is repeated after 0.5 and after 1.5 seconds. A refresh inside of it is not repeated | Long enough for a weak mobile network, and short enough that a person still waits. A second refresh with the same token could come too late (D-082) | Proposed (PLAN-07) |
+| D-127 | Check of the built apps | `apps/permissions.json` has every permission of each app with its reason. `tools/apk_check.py` compares it in the stage `apk` with the debug APK, which `aapt2` reads, and with the merged manifest of the release. It checks `minSdk`, the names, the backup, TLS and debugging too | A package can bring a permission along without a word. The manifest of the release comes from the same build and needs no release build | Proposed (PLAN-07) |
+| D-128 | Backup of the apps | Off: `allowBackup` and `fullBackupContent` are false, and `dataExtractionRules` excludes everything from the cloud and from the copy to a new phone | Since Android 12 the first setting alone does not close the copy from phone to phone on every phone | Proposed (PLAN-07) |
+| D-129 | Log of an app | A line has a closed form: the operation, the status, the time, the error code and the trace, or the name of an event. A failure that nobody expected is written with its type and place, and without its message. The tests of both apps search the log and the stores for every secret | A message of an exception may repeat what a person typed. A log without free text cannot leak | Proposed (PLAN-07) |
+| D-130 | Tests of the apps | A server that the test plays stands below `dio`, so that the whole app runs above it. It is in `taxi_core/testing.dart`, and the whole played app in `taxi_ui/testing.dart`. No app may import either. `tools/live_trial.py` runs the same code against a real server with a database of its own, and `tools/pictures.py` writes a picture of every screen | Both apps and all packages share one played server. A test compares its words with the sources of the real one | Proposed (PLAN-07) |
+| D-131 | Registration in PLAN-07 | The screen with the name is in this plan. PLAN-22 adds the terms and the deletion of the account to it | The roadmap puts the registration into PLAN-22. Without the name a new rider could not reach the home, and no plan before PLAN-22 could be tried with a new account | Proposed (PLAN-07) |
+| D-132 | Whose language | The account holds the language. A choice before the sign-in goes to the account after it, a choice while signed in at once, and without a choice the app takes the language of the account. The phone keeps a copy. A sign-out forgets a choice that was not sent | The SMS and the notifications of the server need the language too. The next person on the same phone has an account with a language of its own | Proposed (PLAN-07) |
+
+## 11. Pending decisions
 
 One row per plan that needs an answer. The questions are in [spec/11-open-questions.md](spec/11-open-questions.md).
 
@@ -175,7 +199,7 @@ One row per plan that needs an answer. The questions are in [spec/11-open-questi
 | PLAN-07 | Q-14, Q-15, Q-43 | Company, Team | Pending |
 | PLAN-09 | Q-45 | Company | Pending |
 | PLAN-11 | Q-01 | Team | Pending |
-| PLAN-13 | Q-73, Q-74 | Team | Pending |
+| PLAN-13 | Q-73, Q-74, Q-83 | Team | Pending |
 | PLAN-14 | Q-12, Q-29, Q-37 | Company | Pending |
 | PLAN-15 | Q-05, Q-06 | Company | Pending |
 | PLAN-16 | Q-02, Q-03, Q-04, Q-33 | Company | Pending |
@@ -197,10 +221,10 @@ One row per plan that needs an answer. The questions are in [spec/11-open-questi
 | PLAN-38 | Q-09, Q-25, Q-41 | Company, Team | Pending |
 | PLAN-39 | Q-44 | Company | Pending |
 | PLAN-40 | Q-21, Q-38 | Team, Authority | Pending |
-| PLAN-41 | Q-63, Q-67, Q-78, Q-80 | Team, Authority | Pending |
+| PLAN-41 | Q-63, Q-67, Q-78, Q-80, Q-84 | Team, Authority | Pending |
 | PLAN-42 | Q-17, Q-19, Q-23, Q-68, Q-72, Q-75, Q-79 | Company, Team, Authority | Pending |
 | PLAN-44 | Q-16, Q-70, Q-71 | Company, Team | Pending |
-| PLAN-45 | Q-65, Q-66 | Authority | Pending |
+| PLAN-45 | Q-65, Q-66, Q-82 | Authority | Pending |
 | PLAN-47 | Q-46 | Company | Pending |
 | PLAN-49 | Q-24 | Company | Pending |
 | PLAN-52 | Q-47 | Company | Pending |

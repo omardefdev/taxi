@@ -6,8 +6,10 @@ Usage, from any folder:  python tools/ci.py <stage>
   spec      the checker of the documents
   server    restore in locked mode, build, format check, check of the database scripts, tests
             under two cultures. The tests start PostgreSQL in a container, so Docker must run
-  apps      packages in locked mode, format check, analysis, tests of apps and packages
-  apk       a debug APK of each app
+  apps      packages in locked mode, format check, check of the generated client and texts, the
+            rules of the apps, analysis, tests of apps, packages and tools
+  apk       a debug APK of each app, and the check of its permissions, its oldest Android, its
+            name, its backup, and of TLS in a release
   all       spec, server and apps
 
   flutter-version   prints the pinned Flutter version, for the setup of CI
@@ -106,8 +108,13 @@ def pub_get():
 
 def apps():
     pub_get()
-    run("dart", "format", "--output=none", "--set-exit-if-changed", "apps", "packages")
-    run("flutter", "analyze", "--no-pub")
+    # None of them writes anything into the repository.
+    run_together((".", ("dart", "format", "--output=none", "--set-exit-if-changed", "apps", "packages")),
+                 (".", (sys.executable, "tools/client.py", "check")),
+                 (".", (sys.executable, "tools/texts.py", "check")),
+                 (".", (sys.executable, "tools/app_rules.py")),
+                 (".", (sys.executable, "-m", "unittest", "discover", "--start-directory", "tools/tests")),
+                 (".", ("flutter", "analyze", "--no-pub")))
     run_together(*((folder, ("flutter", "test", "--no-pub")) for folder in APPS + PACKAGES))
 
 
@@ -115,7 +122,9 @@ def apk():
     pub_get()
     # One after the other: each Gradle build may take 8 GB of memory.
     for folder in APPS:
-        run("flutter", "build", "apk", "--debug", "--no-pub", folder=folder)
+        run("flutter", "build", "apk", "--debug", "--no-pub",
+            "--android-project-arg=releaseManifest=true", folder=folder)
+    run(sys.executable, "tools/apk_check.py")
 
 
 def flutter_version():
