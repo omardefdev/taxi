@@ -17,6 +17,7 @@ from dart_source import line_of, read
 
 ROOT = Path(__file__).resolve().parent.parent
 CORE, UI, MAPS = "packages/core", "packages/ui", "packages/maps"
+LOCATION = "packages/driver_location"
 APPS = ("apps/rider", "apps/driver")
 
 # APP-1. What a member may name in its pubspec.yaml, beside Flutter itself. A new package gets its line
@@ -28,8 +29,12 @@ MEMBERS = {
     UI: FLUTTER | {"clock", "flutter_localizations", "flutter_riverpod", "go_router", "intl",
                    "material_ui", "taxi_core", "url_launcher"},
     MAPS: FLUTTER,
+    # The one member with the package of the location and the package of the queue. Only the driver
+    # app names it, so nothing of them comes into the rider app.
+    LOCATION: FLUTTER | {"clock", "fake_async", "geolocator", "sqflite", "sqflite_common_ffi", "taxi_core"},
     APPS[0]: FLUTTER | {"flutter_riverpod", "go_router", "material_ui", "taxi_core", "taxi_ui"},
-    APPS[1]: FLUTTER | {"flutter_riverpod", "go_router", "material_ui", "taxi_core", "taxi_ui"},
+    APPS[1]: FLUTTER | {"flutter_riverpod", "go_router", "material_ui", "taxi_core", "taxi_driver_location",
+                        "taxi_ui"},
 }
 # Dart itself can open a connection or a file, and Flutter can load a picture from another site.
 OUTSIDE = re.compile(r"\b(?:NetworkImage|NetworkAssetBundle|Image\s*\.\s*network|FadeInImage)\b")

@@ -75,6 +75,18 @@ class RuleTests(unittest.TestCase):
         self.assertBroken("APP-1", "packages/core/pubspec.yaml", "dependencies:\n  taxi_ui:\n    path: ../ui\n")
         self.assertHolds("packages/core/pubspec.yaml", "dependencies:\n  dio: ^5.0.0\n")
 
+    def test_APP_1_the_location_belongs_to_one_member_and_to_the_driver_app(self):
+        member = "dependencies:\n  taxi_driver_location:\n    path: x\n"
+        self.assertHolds("apps/driver/pubspec.yaml", member)
+        self.assertBroken("APP-1", "apps/rider/pubspec.yaml", member)
+        for package in ("geolocator", "sqflite", "sqflite_common_ffi"):
+            named = "dependencies:\n  {}: ^1.0.0\n".format(package)
+            self.assertHolds("packages/driver_location/pubspec.yaml", named)
+            for other in ("packages/core", "packages/ui", "packages/maps", "apps/rider", "apps/driver"):
+                self.assertBroken("APP-1", other + "/pubspec.yaml", named)
+        for other in ("packages/core", "packages/ui", "packages/maps"):
+            self.assertBroken("APP-1", other + "/pubspec.yaml", member)
+
     def test_APP_1_the_helpers_for_tests_stay_out_of_the_apps(self):
         self.assertBroken("APP-1", "apps/driver/lib/a.dart", "import 'package:taxi_core/testing.dart';\n",
                           "import 'package:taxi_ui/src/testing/checks.dart';\n")
