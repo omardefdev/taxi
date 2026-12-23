@@ -49,7 +49,7 @@ public sealed class DescriptionTests(PostgresServer server)
     {
         await using var host = new TaxiHost(TaxiHost.NoDatabase, builder => ProbeModule.AddTo(builder, endpoints =>
         {
-            endpoints.MapApi().MapGet("/rider/probe", () => TypedResults.Ok(new Probe(new(1, "SYP"), new(0, 0))));
+            endpoints.MapApi().MapGet("/rider/probe", () => TypedResults.Ok(new Probe(new(1, "SYP"), new(0, 0), default, null)));
             endpoints.MapApi().MapGet("/public/probe", () => TypedResults.Ok());
         }));
         var document = JsonDocument.Parse(await DescribeAsync(host)).RootElement;
@@ -61,6 +61,9 @@ public sealed class DescriptionTests(PostgresServer server)
         Assert.Equal(["Accept-Language"], Headers(paths.GetProperty("/api/v1/public/probe").GetProperty("get")));
         Assert.Equal("string", schemas.GetProperty("Money").GetProperty("properties").GetProperty("amount").GetProperty("type").GetString());
         Assert.Equal("number", schemas.GetProperty("GeoPoint").GetProperty("properties").GetProperty("lat").GetProperty("type").GetString());
+        var probe = schemas.GetProperty("Probe").GetProperty("properties");
+        Assert.Equal("""{"type":"string","format":"date-time"}""", Compact(probe.GetProperty("startedAt")));
+        Assert.Equal("""{"type":"string","format":"date-time","nullable":true}""", Compact(probe.GetProperty("endedAt")));
     }
 
     [Fact]
@@ -79,7 +82,7 @@ public sealed class DescriptionTests(PostgresServer server)
         Assert.Equal(
             [
                 "get /driver/profile", "get /rider/profile", "patch /driver/profile", "patch /rider/profile",
-                "post /auth/sign-out", "post /rider/registration",
+                "post /auth/sign-out", "post /driver/locations", "post /rider/registration",
             ],
             withSession.Order(StringComparer.Ordinal));
         var scheme = document.GetProperty("components").GetProperty("securitySchemes").GetProperty("session");
@@ -124,6 +127,8 @@ public sealed class DescriptionTests(PostgresServer server)
         }
     }
 
+    private static string Compact(JsonElement schema) => JsonSerializer.Serialize(schema);
+
     private static IEnumerable<string> Headers(JsonElement operation) =>
         from parameter in operation.GetProperty("parameters").EnumerateArray()
         let required = parameter.TryGetProperty("required", out var value) && value.GetBoolean()
@@ -138,5 +143,5 @@ public sealed class DescriptionTests(PostgresServer server)
         return text.ReplaceLineEndings("\n") + "\n";
     }
 
-    private sealed record Probe(Money Fare, GeoPoint Pickup);
+    private sealed record Probe(Money Fare, GeoPoint Pickup, DateTimeOffset StartedAt, DateTimeOffset? EndedAt);
 }

@@ -24,6 +24,7 @@ public sealed class AdminModule : IModule
     {
         services.AddModuleDbContext<AdminDbContext>(Name);
         services.AddSettings(AppSettings.All);
+        services.AddSettingOrders(AppSettings.Orders);
         services.AddSettings(FeatureFlags.All);
         services.AddSingleton<SettingCatalog>();
         services.AddSingleton<SettingCache>();

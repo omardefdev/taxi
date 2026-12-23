@@ -1,3 +1,4 @@
+using System.Globalization;
 using Taxi.Persistence;
 using Taxi.Shared.Errors;
 using Taxi.Shared.Identity;
@@ -5,6 +6,7 @@ using Taxi.Shared.Panel;
 using Taxi.Shared.Realtime;
 using Taxi.Shared.Requests;
 using Taxi.Shared.Staff;
+using Taxi.Shared.Tracking;
 
 namespace Taxi.Host;
 
@@ -33,6 +35,12 @@ internal static partial class HostCommands
     /// <c>Production</c> refuses it.
     /// </summary>
     public const string SendTestEvent = "send-test-event";
+
+    /// <summary>
+    /// Prints how many locations of a driver arrived in a span of time, and how late, and ends. It
+    /// prints no place. It is for developers, trials and gate G0, so <c>Production</c> refuses it.
+    /// </summary>
+    public const string LocationReport = "location-report";
 
     /// <summary>Returns the exit code of the process: 0 when every module is up to date.</summary>
     public static async Task<int> MigrateAsync(this WebApplication app)
@@ -143,6 +151,77 @@ internal static partial class HostCommands
             await Console.Out.WriteLineAsync($"The event is stored. The running server sends it to the open connections of the {words[0]} {account}.");
             return 0;
         });
+    }
+
+    /// <summary>Returns the exit code of the process: 0 when the report is printed, whatever it says.</summary>
+    /// <param name="app">The host. It does not serve requests.</param>
+    /// <param name="arguments">
+    /// The command line: the command, the phone number, the span as two times or as <c>last</c> and a
+    /// number of minutes, and the seconds in which one point is expected.
+    /// </param>
+    public static async Task<int> LocationReportAsync(this WebApplication app, IReadOnlyList<string> arguments)
+    {
+        if (app.Environment.IsProduction())
+        {
+            return await RefuseAsync($"{LocationReport} is refused in Production.");
+        }
+
+        var words = WordsOf(arguments);
+        if (words.Count is not (3 or 4)
+            || SpanOf(words[1], words[2], app.Services.GetRequiredService<TimeProvider>().GetUtcNow()) is not { } span
+            || !TryReadSeconds(words.ElementAtOrDefault(3), out var interval))
+        {
+            return await RefuseAsync(
+                $"""
+                Usage: {LocationReport} <phone number> <from> <to> [<seconds>]
+                   or: {LocationReport} <phone number> last <minutes> [<seconds>]
+                A time has its zone, for example 2027-03-01T18:30:00Z. One point is expected in each interval of <seconds>. Without it, the interval is that of a trip.
+                """);
+        }
+
+        return await RunAsync(app, async services =>
+        {
+            if (await services.GetRequiredService<IAccountSearch>().FindAsync(AccountKind.Driver, words[0], CancellationToken.None) is not { } driver)
+            {
+                return await RefuseAsync("No driver has this number.");
+            }
+
+            var report = await services.GetRequiredService<ILocationReports>()
+                .CreateAsync(driver, span.From, span.To, interval, CancellationToken.None);
+            foreach (var line in LocationReportText.Of(report, span.From, span.To))
+            {
+                await Console.Out.WriteLineAsync(line);
+            }
+
+            return 0;
+        });
+    }
+
+    private static (DateTimeOffset From, DateTimeOffset To)? SpanOf(string first, string second, DateTimeOffset now)
+    {
+        if (first == "last")
+        {
+            return int.TryParse(second, NumberStyles.None, CultureInfo.InvariantCulture, out var minutes) && minutes > 0
+                ? (now.AddMinutes(-minutes), now)
+                : null;
+        }
+
+        return TryReadTime(first, out var from) && TryReadTime(second, out var to) && from < to ? (from, to) : null;
+    }
+
+    /// <summary>A time without its zone is refused, as everywhere.</summary>
+    private static bool TryReadTime(string text, out DateTimeOffset time) => DateTimeOffset.TryParseExact(
+        text,
+        ["yyyy-MM-dd'T'HH:mm:ss.FFFFFFF'Z'", "yyyy-MM-dd'T'HH:mm:ss.FFFFFFFzzz"],
+        CultureInfo.InvariantCulture,
+        DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal,
+        out time);
+
+    private static bool TryReadSeconds(string? text, out TimeSpan? interval)
+    {
+        var isNumber = int.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out var seconds) && seconds > 0;
+        interval = isNumber ? TimeSpan.FromSeconds(seconds) : null;
+        return isNumber || text is null;
     }
 
     private static List<string> WordsOf(IReadOnlyList<string> arguments) =>

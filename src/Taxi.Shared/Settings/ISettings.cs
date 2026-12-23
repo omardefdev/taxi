@@ -30,4 +30,15 @@ public static class SettingRegistration
 
         return services;
     }
+
+    /// <summary>Adds the pairs of settings of a module of which one is never above the other.</summary>
+    public static IServiceCollection AddSettingOrders(this IServiceCollection services, params IReadOnlyList<SettingOrder> orders)
+    {
+        foreach (var order in orders)
+        {
+            services.AddSingleton(order);
+        }
+
+        return services;
+    }
 }

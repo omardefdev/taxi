@@ -48,7 +48,10 @@ public sealed partial class SettingDeclarationTests : IDisposable
             rows.Keys.Order(StringComparer.Ordinal));
         Assert.All(
             Declared.Where(setting => setting.Limits is not null),
-            setting => Assert.Equal($"{setting.Limits!.Value.From} to {setting.Limits.Value.To}", rows[setting.Key]));
+            setting => Assert.Equal($"{setting.Limits!.Value.From} to {setting.Limits.Value.To}{OrderOf(setting)}", rows[setting.Key]));
+
+        string OrderOf(Setting setting) => string.Concat(_host.Services.GetServices<SettingOrder>()
+            .Where(order => order.Upper == setting).Select(order => $", and not below `{order.Lower.Key}`"));
     }
 
     public void Dispose() => _host.Dispose();

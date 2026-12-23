@@ -148,6 +148,15 @@ internal static class DescriptionServices
             // The framework names the values and not their type.
             schema.Type = JsonSchemaType.String;
         }
+        else if (context.JsonTypeInfo.Type == typeof(DateTimeOffset))
+        {
+            // The framework names the format and not the type.
+            schema.Type = JsonSchemaType.String;
+        }
+        else if (context.JsonTypeInfo.Type == typeof(DateTimeOffset?))
+        {
+            schema.Type = JsonSchemaType.String | JsonSchemaType.Null;
+        }
         else if (context.JsonTypeInfo.Type == typeof(Money))
         {
             schema.Type = JsonSchemaType.Object;
