@@ -215,7 +215,7 @@ The address of the server is the build value `TAXI_SERVER_URL`. Only a debug bui
 | `trip` | In a trip, with the app hidden and the screen off | 10 |
 | `offline` | The same without a network. All points of these minutes arrive afterwards | 3 |
 | `path` | Outside a trip, while the vehicle moves | 5 |
-| `manager` | In a trip, with the location manager of Android in place of Google Play services | 5 |
+| `manager` | In a trip, with the location manager of Android, which the app takes on a phone without Google Play services. On a phone that has them, the manager can still take the places from them | 5 |
 
 - Name the parts that you want: `python tools/device_trial.py trip offline`. `--quick` waits one minute for each: it tries the tool, and its numbers do not count.
 - **Emulator:** start one first. The tool feeds it with made-up places.

@@ -12,8 +12,8 @@ Without a part it goes through all of them, for about half an hour:
   trip      ten minutes in a trip, with the app hidden and the screen off
   offline   three minutes in a trip without a network. All of their points arrive afterwards
   path      five minutes outside a trip, while the vehicle moves
-  manager   five minutes in a trip with the location manager of Android, as on a phone without Google
-            Play services
+  manager   five minutes in a trip with the location manager of Android, which the app takes on a phone
+            without Google Play services
 
 The server runs on this computer with a database of its own, as `tools/live_trial.py serve` starts
 it. For each part the tool prints what `location-report` says of it, and at the end whether the server
@@ -185,6 +185,12 @@ class Device:
         shown = self.shell("dumpsys activity services " + APP)
         return "isForeground=true" in shown and "GeolocatorLocationService" in shown
 
+    def asks_location_manager(self):
+        """Whether the app itself asks the location manager, and not Google Play services. On a phone that
+        has these services, the manager can still take the places from them."""
+        return re.search(r"^ +\d+/{}\S* Request\[".format(re.escape(APP)), self.shell("dumpsys location"),
+                         flags=re.M) is not None
+
 
 class Path:
     """The made-up places for an emulator: 10 metres to the north every second."""
@@ -314,8 +320,10 @@ class Trial:
     def manager(self):
         self._device.show()
         self._since = self._device.now()
-        # The wish of the driver outlives the program, so the sending begins by itself.
-        self._device.look_for(TEXTS["locationSending"])
+        self._begin("inTrip")
+        # Older versions of Android write this list in another way.
+        if int(self._device.shell("getprop ro.build.version.sdk")) >= 31 and not self._device.asks_location_manager():
+            raise Failed("the app does not ask the location manager of Android")
         self._measure("manager", "inTrip", IN_TRIP)
 
     def offline(self):
