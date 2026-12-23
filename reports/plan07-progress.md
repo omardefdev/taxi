@@ -139,6 +139,12 @@ The stages of `python tools/ci.py all`, with `server` beside the other two, and 
 
 The longer time of `apps` comes from its tests: 246 in the four members with screens or a core, where there were 5, and 25 of the tools.
 
+The first run of the request, <https://github.com/omardefdev/taxi/actions/runs/51294449264>: `spec`, `server` (677 tests under each culture) and `secrets` green, `apps` red. The client, the class of the texts, the rules and the analysis were right on Linux, and so were the tests of `core`, `ui` and the driver app. Two of the 59 tests of the rider app failed: the contrast on the screen `registration-refused`, in both languages.
+
+- **Cause:** a mistake of the check and not of the screen. The guideline of Flutter takes the most frequent dark pixel around a text. The letters of the word «الاسم» are one pixel thin, so they have 39 pixels of their own colour against 29 of one soft edge, and Linux draws them a little differently. The colour itself has a contrast of 6.14, and 4.5 is needed.
+- **Seen on Windows too:** with four other sizes of the letters beside 130 percent, 4 of 160 screens failed the old way, among them the two of Linux.
+- **Repair:** the same guideline with the same limits looks at letters of three times the size, and the test also fails when a part of the screen is not in the picture. At five sizes all 160 screens passed. With a pale text colour in a scratch copy all 28 screens of the driver app failed, as they must.
+
 ## Checks that were seen to fail
 
 Each in a scratch copy outside the repository, with one violation at a time.
@@ -160,3 +166,4 @@ Each in a scratch copy outside the repository, with one violation at a time.
 | Permissions, AC-07-o | `ACCESS_FINE_LOCATION` in the manifest of the driver app | Stage `apk` failed, and named the permission for the APK and for the release |
 | Leaks, AC-07-n | The refresh token is printed when the session opens | 7 of 18 tests of the rider app failed: `In the log of the phone` |
 | Leaks, AC-07-n | The access token goes to the plain store | 6 of 16 tests of the driver app failed: `In the plain store` |
+| Contrast, after its repair | The text colour `#8A8A8A` in the theme | 28 of 28 screens of the driver app failed: `at least 4.5 but found 3.28` |

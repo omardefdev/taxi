@@ -1,4 +1,5 @@
 import 'package:flutter/rendering.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:taxi_core/testing.dart';
 
@@ -55,8 +56,31 @@ Future<void> expectUsable(WidgetTester tester) async {
   final semantics = tester.ensureSemantics();
   await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
   await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
-  await expectLater(tester, meetsGuideline(textContrastGuideline));
+  await _expectContrast(tester);
   semantics.dispose();
+}
+
+/// The guideline takes the most frequent dark and light colour around a text. Thin letters have more
+/// pixels of their soft edges than of themselves, and then the computer that draws them decides. So
+/// it looks at large letters. Its limits stay those of the size that a person sees.
+Future<void> _expectContrast(WidgetTester tester) async {
+  final size = tester.view.physicalSize;
+  final scale = tester.platformDispatcher.textScaleFactor;
+  tester.view.physicalSize = Size(size.width * 2, size.height * 5);
+  tester.platformDispatcher.textScaleFactorTestValue = 3;
+  await tester.pump();
+  // The guideline leaves out what is not on the screen.
+  for (final part in tester.stateList<ScrollableState>(
+    find.byType(Scrollable),
+  )) {
+    if (part.position.axis == Axis.vertical) {
+      expect(part.position.maxScrollExtent, 0, reason: 'Not on the screen');
+    }
+  }
+  await expectLater(tester, meetsGuideline(textContrastGuideline));
+  tester.view.physicalSize = size;
+  tester.platformDispatcher.textScaleFactorTestValue = scale;
+  await tester.pump();
 }
 
 /// Searches the log and the stores of the phone for what may not be there (PLAN-07 section 3.12):
