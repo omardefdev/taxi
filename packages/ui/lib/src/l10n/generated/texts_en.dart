@@ -52,9 +52,7 @@ class TextsEn extends Texts {
   String get failureText => 'Try again in a moment.';
 
   @override
-  String traceNumber(String number) {
-    return 'Trace number: $number';
-  }
+  String get traceNumber => 'Trace number';
 
   @override
   String tryAgainIn(String time) {
@@ -82,7 +80,10 @@ class TextsEn extends Texts {
   String get signIn => 'Sign in';
 
   @override
-  String get sessionEnded => 'The session has ended. Sign in again.';
+  String get sessionEnded => 'The session has ended';
+
+  @override
+  String get sessionEndedText => 'Sign in again.';
 
   @override
   String get phoneNumber => 'Phone number';
@@ -123,7 +124,10 @@ class TextsEn extends Texts {
   }
 
   @override
-  String get codeEnded => 'The code has ended. Ask for a new one.';
+  String get codeEnded => 'The code has ended';
+
+  @override
+  String get codeEndedText => 'Ask for a new one.';
 
   @override
   String get newCode => 'New code';

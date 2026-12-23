@@ -178,11 +178,11 @@ abstract class Texts {
   /// **'أعد المحاولة بعد قليل.'**
   String get failureText;
 
-  /// The number by which the support finds a failure
+  /// Title of the number by which the support finds a failure
   ///
   /// In ar, this message translates to:
-  /// **'رقم التتبع: {number}'**
-  String traceNumber(String number);
+  /// **'رقم التتبع'**
+  String get traceNumber;
 
   /// The pause that the server asks for
   ///
@@ -223,8 +223,14 @@ abstract class Texts {
   /// Note above the sign-in
   ///
   /// In ar, this message translates to:
-  /// **'انتهت الجلسة. سجّل الدخول من جديد.'**
+  /// **'انتهت الجلسة'**
   String get sessionEnded;
+
+  /// No description provided for @sessionEndedText.
+  ///
+  /// In ar, this message translates to:
+  /// **'سجّل الدخول من جديد.'**
+  String get sessionEndedText;
 
   /// No description provided for @phoneNumber.
   ///
@@ -283,8 +289,14 @@ abstract class Texts {
   /// No description provided for @codeEnded.
   ///
   /// In ar, this message translates to:
-  /// **'انتهت صلاحية الرمز. اطلب رمزاً جديداً.'**
+  /// **'انتهت صلاحية الرمز'**
   String get codeEnded;
+
+  /// No description provided for @codeEndedText.
+  ///
+  /// In ar, this message translates to:
+  /// **'اطلب رمزاً جديداً.'**
+  String get codeEndedText;
 
   /// Button
   ///

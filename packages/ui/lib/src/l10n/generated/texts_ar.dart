@@ -52,9 +52,7 @@ class TextsAr extends Texts {
   String get failureText => 'أعد المحاولة بعد قليل.';
 
   @override
-  String traceNumber(String number) {
-    return 'رقم التتبع: $number';
-  }
+  String get traceNumber => 'رقم التتبع';
 
   @override
   String tryAgainIn(String time) {
@@ -81,7 +79,10 @@ class TextsAr extends Texts {
   String get signIn => 'الدخول';
 
   @override
-  String get sessionEnded => 'انتهت الجلسة. سجّل الدخول من جديد.';
+  String get sessionEnded => 'انتهت الجلسة';
+
+  @override
+  String get sessionEndedText => 'سجّل الدخول من جديد.';
 
   @override
   String get phoneNumber => 'رقم الهاتف';
@@ -121,7 +122,10 @@ class TextsAr extends Texts {
   }
 
   @override
-  String get codeEnded => 'انتهت صلاحية الرمز. اطلب رمزاً جديداً.';
+  String get codeEnded => 'انتهت صلاحية الرمز';
+
+  @override
+  String get codeEndedText => 'اطلب رمزاً جديداً.';
 
   @override
   String get newCode => 'رمز جديد';

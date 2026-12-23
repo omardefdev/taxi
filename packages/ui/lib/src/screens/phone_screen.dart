@@ -63,7 +63,7 @@ class _PhoneScreenState extends ConsumerState<PhoneScreen> with Sending {
       title: texts.signIn,
       children: [
         if (session case SignedOut(sessionEnded: true))
-          Notice(title: texts.sessionEnded),
+          Notice(title: texts.sessionEnded, text: texts.sessionEndedText),
         Text(texts.phoneNumberText),
         PhoneField(
           controller: _typed,

@@ -8,6 +8,7 @@ export 'package:taxi_ui/src/components/notice.dart';
 export 'package:taxi_ui/src/components/phone_field.dart';
 export 'package:taxi_ui/src/components/screen_frame.dart';
 export 'package:taxi_ui/src/components/short_message.dart';
+export 'package:taxi_ui/src/components/turning_icon.dart';
 export 'package:taxi_ui/src/l10n/generated/texts.dart';
 export 'package:taxi_ui/src/language/direction_of_text.dart';
 export 'package:taxi_ui/src/language/text_direction.dart';

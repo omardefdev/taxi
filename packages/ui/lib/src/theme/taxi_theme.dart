@@ -34,6 +34,8 @@ abstract final class TaxiTheme {
         backgroundColor: colors.surface,
         scrolledUnderElevation: 0,
         centerTitle: false,
+        titleSpacing: Gaps.large,
+        actionsPadding: const EdgeInsetsDirectional.only(end: Gaps.small),
         titleTextStyle: texts.titleMedium,
       ),
       filledButtonTheme: FilledButtonThemeData(

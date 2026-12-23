@@ -4,9 +4,7 @@ import 'package:taxi_core/taxi_core.dart';
 import 'package:taxi_ui/src/state/links.dart';
 
 /// The core of the app. `TaxiApp` puts it here.
-final coreProvider = Provider<TaxiCore>(
-  (ref) => throw UnimplementedError(),
-);
+final coreProvider = Provider<TaxiCore>((ref) => throw UnimplementedError());
 
 final sessionProvider = _follow((core) => core.session);
 

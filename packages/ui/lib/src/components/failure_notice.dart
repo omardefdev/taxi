@@ -5,17 +5,24 @@ import 'package:taxi_ui/src/components/countdown.dart';
 import 'package:taxi_ui/src/components/help_button.dart';
 import 'package:taxi_ui/src/components/notice.dart';
 import 'package:taxi_ui/src/l10n/generated/texts.dart';
-import 'package:taxi_ui/src/language/direction_of_text.dart';
 import 'package:taxi_ui/src/language/time_text.dart';
 
 /// Says why a request brought no result, in the words of the server when it gave some (PLAN-07
 /// section 3.5). With [onTryAgain] it has the button for it.
 class FailureNotice extends StatefulWidget {
-  const FailureNotice(this.failure, {this.onTryAgain, super.key});
+  const FailureNotice(
+    this.failure, {
+    this.onTryAgain,
+    this.hasHelp = true,
+    super.key,
+  });
 
   /// An `ApiFailure`, or whatever else went wrong.
   final Object failure;
   final VoidCallback? onTryAgain;
+
+  /// Whether it may offer the help. A screen that has the button already says no.
+  final bool hasHelp;
 
   @override
   State<FailureNotice> createState() => _FailureNoticeState();
@@ -40,6 +47,10 @@ class _FailureNoticeState extends State<FailureNotice> {
   @override
   Widget build(BuildContext context) {
     final texts = Texts.of(context);
+    final isUnknown = switch (widget.failure) {
+      Refusal(:final code) => !ErrorCodes.all.contains(code),
+      _ => false,
+    };
     return Countdown(
       until: _tryAgainAt,
       builder: (context, pause) {
@@ -64,15 +75,16 @@ class _FailureNoticeState extends State<FailureNotice> {
             isProblem: true,
             children: [
               // The support finds a failure that the app does not know by this number.
-              if (!ErrorCodes.all.contains(code))
+              if (isUnknown) ...[
+                Text(texts.traceNumber),
                 SelectableText(
-                  texts.traceNumber(
-                    DirectionOfText.leftToRight(problem.traceId),
-                  ),
+                  problem.traceId,
+                  textDirection: TextDirection.ltr,
                 ),
+              ],
               ...below,
-              if (!ErrorCodes.all.contains(code) ||
-                  code == ErrorCodes.driverNotRegistered)
+              if (widget.hasHelp &&
+                  (isUnknown || code == ErrorCodes.driverNotRegistered))
                 const HelpButton(),
             ],
           ),

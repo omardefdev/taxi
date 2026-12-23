@@ -50,14 +50,9 @@
     "description": "Title when an answer cannot be read"
   },
   "failureText": "أعد المحاولة بعد قليل.",
-  "traceNumber": "رقم التتبع: {number}",
+  "traceNumber": "رقم التتبع",
   "@traceNumber": {
-    "description": "The number by which the support finds a failure",
-    "placeholders": {
-      "number": {
-        "type": "String"
-      }
-    }
+    "description": "Title of the number by which the support finds a failure"
   },
   "tryAgainIn": "يمكنك المحاولة بعد {time}",
   "@tryAgainIn": {
@@ -95,10 +90,11 @@
   "@signIn": {
     "description": "Title of the sign-in, and the button that sends the code"
   },
-  "sessionEnded": "انتهت الجلسة. سجّل الدخول من جديد.",
+  "sessionEnded": "انتهت الجلسة",
   "@sessionEnded": {
     "description": "Note above the sign-in"
   },
+  "sessionEndedText": "سجّل الدخول من جديد.",
   "phoneNumber": "رقم الهاتف",
   "phoneNumberText": "نرسل إليك رمز التحقق برسالة قصيرة.",
   "phoneNumberWrong": "هذا الرقم غير صحيح. اكتب رقم هاتفك المحمول كاملاً، مثل {example}.",
@@ -147,7 +143,8 @@
       }
     }
   },
-  "codeEnded": "انتهت صلاحية الرمز. اطلب رمزاً جديداً.",
+  "codeEnded": "انتهت صلاحية الرمز",
+  "codeEndedText": "اطلب رمزاً جديداً.",
   "newCode": "رمز جديد",
   "@newCode": {
     "description": "Button"

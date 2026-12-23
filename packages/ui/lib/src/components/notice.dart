@@ -68,7 +68,12 @@ class Notice extends StatelessWidget {
                       padding: const EdgeInsetsDirectional.only(
                         top: Gaps.small,
                       ),
-                      child: child,
+                      child: DefaultTextStyle.merge(
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          color: front,
+                        ),
+                        child: child,
+                      ),
                     ),
                 ],
               ),

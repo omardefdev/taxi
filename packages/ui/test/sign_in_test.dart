@@ -275,6 +275,27 @@ void main() {
         await app.stop();
       });
 
+      testWidgets('offers the help once when the home cannot be read', (
+        tester,
+      ) async {
+        final app = play(tester);
+        await app.start();
+        await app.signIn();
+        for (final operation in [
+          Operations.getRiderProfile,
+          Operations.getDriverProfile,
+        ]) {
+          app.server.instead[operation] = (request) =>
+              request.refuse('common.unexpected_error');
+        }
+        app.server.settings[Settings.supportPhone.key] = '+963112345678';
+        await app.start();
+
+        expect(find.textContaining(PlayedServer.traceId), findsOneWidget);
+        expect(find.byType(HelpButton), findsOneWidget);
+        await app.stop();
+      });
+
       testWidgets('leaves nothing of the code when the number is changed', (
         tester,
       ) async {

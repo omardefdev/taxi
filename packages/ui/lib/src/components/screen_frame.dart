@@ -82,6 +82,7 @@ class LoadedPart<T> extends StatelessWidget {
     required this.value,
     required this.onTryAgain,
     required this.builder,
+    this.hasHelp = true,
     super.key,
   });
 
@@ -89,12 +90,16 @@ class LoadedPart<T> extends StatelessWidget {
   final VoidCallback onTryAgain;
   final Widget Function(BuildContext context, T content) builder;
 
+  /// Whether a failure may offer the help.
+  final bool hasHelp;
+
   @override
   Widget build(BuildContext context) => switch (value) {
     AsyncValue(hasValue: true, :final value) => builder(context, value as T),
     AsyncValue(isLoading: false, :final error?) => FailureNotice(
       error,
       onTryAgain: onTryAgain,
+      hasHelp: hasHelp,
     ),
     _ => Center(
       child: Padding(

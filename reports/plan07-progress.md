@@ -19,6 +19,7 @@
 | P-6 | Done |
 | P-7 | Done |
 | P-8 | Done |
+| P-9 | Done |
 
 ## P-0 Preflight (AC-07-a)
 
@@ -55,6 +56,17 @@ Read on pub.dev on 2026-12-23. The table is in the final report. What was looked
 - The code is shown as filled cells. The text field above them is not painted, because Flutter shows the last typed character of a hidden text for a moment.
 - The tests found one defect of my own: after the registration the home greeted without the name, because it showed the profile that was read before. Repaired.
 - Every screen in every state is tested in both languages at 130 percent on 360 by 640: no text is cut, and the size, the name and the contrast of what is touched follow the guidelines of Android.
+
+## P-9 Pictures (AC-07-m)
+
+- `python tools/pictures.py` writes 60 pictures, 32 of the rider app and 28 of the driver app, into `build/pictures/100`. With `130` it writes them with larger texts.
+- I looked at all of them, at 100 and at 130 percent. No text was cut, and no digit and no direction was wrong. Repaired:
+  1. The home offered the help twice after an unexpected failure. Now once, with a test.
+  2. The arrow of «الخروج» pointed into the door in Arabic. Icons that point somewhere now turn (`TurningIcon`).
+  3. The trace number was black inside a red notice, and its label pulled it apart. Now it has the colour of the notice and a line of its own.
+  4. The time until a new code stood only on a button that cannot be pressed, in pale letters. Now it stands in the notice.
+  5. "The session has ended" and "The code has ended" were one long title each. Now a title and a sentence.
+  6. The name of the app and the language did not stand in line with the content.
 
 ## Checks that were seen to fail
 

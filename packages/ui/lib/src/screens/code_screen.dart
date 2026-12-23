@@ -15,6 +15,7 @@ import 'package:taxi_ui/src/start/navigation.dart';
 import 'package:taxi_ui/src/state/providers.dart';
 import 'package:taxi_ui/src/state/sending.dart';
 import 'package:taxi_ui/src/state/sign_in_flow.dart';
+import 'package:taxi_ui/src/theme/taxi_theme.dart';
 
 /// The second step of the sign-in: the code of the SMS (S-R-02, S-D-01).
 class CodeScreen extends ConsumerStatefulWidget {
@@ -89,17 +90,29 @@ class _CodeScreenState extends ConsumerState<CodeScreen> with Sending {
             if (sent.attemptsLeft case final attempts? when !hasEnded)
               Text(texts.attemptsLeft(attempts)),
             if (hasEnded) ...[
-              Notice(title: texts.codeEnded, icon: Icons.timer_off_outlined),
               Countdown(
                 until: sent.newCodeAt,
-                builder: (context, pause) => MainButton(
-                  label: pause == Duration.zero
-                      ? texts.newCode
-                      : texts.newCodeIn(timeText(pause)),
-                  isBusy: isSending,
-                  onPressed: pause == Duration.zero
-                      ? () => _sendNewCode(sent.phone)
-                      : null,
+                builder: (context, pause) => Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  spacing: Gaps.medium,
+                  children: [
+                    // The time stands here and not on the button, whose text is pale as long as it
+                    // cannot be pressed.
+                    Notice(
+                      title: texts.codeEnded,
+                      text: pause == Duration.zero
+                          ? texts.codeEndedText
+                          : texts.newCodeIn(timeText(pause)),
+                      icon: Icons.timer_off_outlined,
+                    ),
+                    MainButton(
+                      label: texts.newCode,
+                      isBusy: isSending,
+                      onPressed: pause == Duration.zero
+                          ? () => _sendNewCode(sent.phone)
+                          : null,
+                    ),
+                  ],
                 ),
               ),
             ] else
