@@ -83,14 +83,15 @@ Future<void> _expectContrast(WidgetTester tester) async {
   await tester.pump();
 }
 
-/// Searches the log and the stores of the phone for what may not be there (PLAN-07 section 3.12):
-/// the phone number, the code, the name and the tokens.
+/// Searches the log and the stores of the phone for what may not be there (PLAN-07 section 3.12,
+/// PLAN-08 section 3.11): the phone number, the code, the name, the tokens, and the data of events.
 void expectNoLeak(
   PlayedPhone phone, {
   required List<String> lines,
   required List<String> secrets,
 }) {
   final tokens = phone.server.allTokens;
+  secrets = [...secrets, ...phone.channel.textsOfData];
   final log = lines.join('\n');
   for (final secret in [
     ...secrets,

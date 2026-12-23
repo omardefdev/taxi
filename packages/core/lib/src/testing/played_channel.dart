@@ -24,6 +24,9 @@ final class PlayedChannel implements ChannelConnector {
   /// Messages that come before the phone knows that the connection is open.
   final List<Object?> early = [];
 
+  /// Every text in the data of an event that was sent. None may be in the log or in a store.
+  final List<String> textsOfData = [];
+
   /// Every attempt, in its order.
   final List<PlayedAttempt> attempts = [];
 
@@ -96,15 +99,18 @@ final class PlayedChannel implements ChannelConnector {
     int version = 1,
     int sequence = 1,
     String? tripId,
-  }) => RealtimeEnvelope(
-    eventId: 'played-event-${++_sent}',
-    type: type,
-    version: version,
-    occurredAt: clock.now(),
-    tripId: tripId,
-    sequence: sequence,
-    data: data,
-  ).toJson();
+  }) {
+    textsOfData.addAll(data.values.whereType<String>());
+    return RealtimeEnvelope(
+      eventId: 'played-event-${++_sent}',
+      type: type,
+      version: version,
+      occurredAt: clock.now(),
+      tripId: tripId,
+      sequence: sequence,
+      data: data,
+    ).toJson();
+  }
 
   /// Sends a message of any form, also one that came before.
   void sendMessage(Object? message) {

@@ -20,6 +20,7 @@
 | P-7 | Done |
 | P-8 | Done |
 | P-9 | Done |
+| P-10 | Done |
 
 ## P-0 Preflight (AC-08-a)
 
@@ -100,3 +101,20 @@
 - The notice appears 5 s after the loss, and goes by itself. A loss that ends sooner shows nothing. The app closes the channel when it is hidden, not when it only loses the focus.
 - The states `home-channel-lost` and `home-offline` are in the list that the tests of both apps go through: both languages and directions, 130 percent, 360 by 640.
 - `tools/pictures.py` wrote 64 pictures. The home with and without the notice was looked at in Arabic and in English: whole texts, the icon on the side where the line begins. Without any network the notice stands above the failure of the profile, and both are readable.
+
+## P-10 Search for leaks (AC-08-n)
+
+- Server: `ChannelLeakTests`, for a rider, a driver and a member of staff. It searches every line of the log at its finest level and every table of every module, after connections, four refusals, a message with a change, a message at once, a renewal and a sign-out.
+- Apps: `expectNoLeak` also searches for every text in the data of a played event, and a new test goes through a session with the channel: an event, the same one again, an unknown type, a newer version, one without its field, a message of no form, a loss, a renewal and a refusal.
+- `PlayedApp` searches at the end of every test, so each screen test searches for the data too.
+
+**Seen to fail, each in a copy outside the repository.**
+
+| Planted | Found |
+| --- | --- |
+| The address with its query, and the data, in the log of the server | `In the log: first access token, …, data of a message at once` |
+| A message at once and a token in the outbox | `In identity.outbox_events: first access token, …, data of a message at once` |
+| The message of an event in the log of the phone | `a session with the channel leaves nothing`: In the log of the phone |
+| The address of the hub with the token in the log of the phone | 4 tests: In the log of the phone |
+
+**A client is open a moment before it receives.** The server answers the client, and right after that the connection joins its groups. A test that sent at once was too early on a cold server. The apps are safe, because they read through REST after they connect (rule 4 of a live value), and that takes longer. The test client now waits for it. With Redis (PLAN-17) the joining takes a round trip, so that plan has to look at it again.

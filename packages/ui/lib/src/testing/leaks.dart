@@ -7,8 +7,8 @@ import 'package:taxi_ui/src/testing/played_app.dart';
 import 'package:taxi_ui/src/testing/played_screens.dart';
 
 /// Goes through an app, writes down everything that reaches the log, and searches it and the stores
-/// for the phone number, the code, the name and the tokens (PLAN-07 section 3.12). `PlayedApp`
-/// searches at the end of each test.
+/// for the phone number, the code, the name, the tokens and the data of events (PLAN-07 section 3.12,
+/// PLAN-08 section 3.11). `PlayedApp` searches at the end of each test.
 void testLeaks(AppParts parts) {
   for (final PlayedScreen(:name, :open) in playedScreens(parts.app)) {
     testWidgets('$name leaves nothing in the log and in the stores', (
@@ -58,6 +58,51 @@ void testLeaks(AppParts parts) {
     await app.stop();
   });
 
+  testWidgets('a session with the channel leaves nothing', (tester) async {
+    final app = PlayedApp(tester, parts);
+    preparePhone(app, AppLanguage.arabic);
+    app.server.name = 'ليلى حداد';
+    final channel = app.phone.channel;
+    await app.recorded(() async {
+      await app.start();
+      await app.signIn();
+      channel.sendMessage(channel.send({'note': 'news of a trip'}));
+      channel
+        ..send({'code': 'news of a later version'}, type: 'TripCodeIssued')
+        ..send({'note': 'news in another form', 'more': 7}, version: 2)
+        ..send({'noted': 'news without its field'})
+        ..sendMessage('news that is no message');
+      // The access token ended while the app ran, so the hub refuses once.
+      app.server.expireAccess();
+      channel.drop();
+      await tester.pump(const Duration(seconds: 2));
+      await tester.pumpAndSettle();
+      expect(app.core.channel.value, ChannelState.connected);
+      channel.send({'note': 'news after the loss'});
+      channel.refuseWith = 403;
+      channel.drop();
+      await tester.pump(const Duration(seconds: 2));
+      await app.tap(app.texts.signOut);
+    });
+
+    final log = app.lines.join('\n');
+    for (final line in [
+      'event ChannelTested taken',
+      'event ChannelTested repeated',
+      'event TripCodeIssued unknown',
+      'event ChannelTested notReadable',
+      AppEvent.channelConnected.name,
+      AppEvent.channelLost.name,
+      AppEvent.channelRefused.name,
+    ]) {
+      expect(log, contains('taxi: $line'));
+    }
+    expect(log, isNot(contains('news')));
+    expect(log, isNot(contains('/hubs/')));
+    expect(channel.textsOfData, hasLength(5));
+    await app.stop();
+  });
+
   // The search itself, with one planted leak at a time.
   testWidgets('the search finds every leak', (tester) async {
     final app = PlayedApp(tester, parts);
@@ -66,6 +111,7 @@ void testLeaks(AppParts parts) {
     await app.start();
     await app.signIn();
     final phone = app.phone;
+    phone.channel.send({'note': 'news of a trip'});
 
     void search([List<String> lines = const []]) =>
         expectNoLeak(phone, lines: lines, secrets: app.secrets);
@@ -80,10 +126,15 @@ void testLeaks(AppParts parts) {
       'ليلى حداد',
       ...phone.server.allTokens,
       phone.secure.values[SecretKey.deviceId]!,
+      'news of a trip',
     ]) {
       expect(() => search(['taxi: {"value":"$leak"}']), isFound);
     }
-    for (final leak in [PlayedApp.numberInFull, ...phone.server.allTokens]) {
+    for (final leak in [
+      PlayedApp.numberInFull,
+      ...phone.server.allTokens,
+      'news of a trip',
+    ]) {
       final before = phone.plain.values[PlainKey.language]!;
       phone.plain.values[PlainKey.language] = leak;
       expect(search, isFound);

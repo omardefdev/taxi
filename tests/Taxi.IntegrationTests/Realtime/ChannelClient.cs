@@ -3,10 +3,12 @@ using System.Text.Json;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.Connections;
 using Microsoft.AspNetCore.SignalR.Client;
+using Microsoft.Extensions.DependencyInjection;
 using Taxi.IntegrationTests.Events;
 using Taxi.IntegrationTests.Identity;
 using Taxi.IntegrationTests.Panel;
 using Taxi.IntegrationTests.Support;
+using Taxi.Modules.Messaging.Application.Realtime;
 using Taxi.Shared.Realtime;
 
 namespace Taxi.IntegrationTests.Realtime;
@@ -69,9 +71,13 @@ internal sealed class ChannelClient : IAsyncDisposable
     public static async Task<ChannelClient> ConnectAsync(TaxiHost host, string path, Action<HttpRequest> prepare)
     {
         var client = new ChannelClient(host, path, prepare);
+        var before = Connections(host);
         try
         {
             await client.Connection.StartAsync(TestContext.Current.CancellationToken);
+            // The server answers the client, and right after that the connection joins its groups. An app
+            // reads through REST in the meantime. A test that sends at once would be too early.
+            await EventHost.WaitUntilAsync(() => client._closed.Task.IsCompleted || Connections(host).Except(before).Any());
             return client;
         }
         catch
@@ -80,6 +86,12 @@ internal sealed class ChannelClient : IAsyncDisposable
             throw;
         }
     }
+
+    private static HashSet<string> Connections(TaxiHost host) =>
+    [
+        .. host.Services.GetRequiredService<OpenConnections>().Of(RealtimeHubs.All)
+            .SelectMany(session => session.Value).Select(connection => connection.Id),
+    ];
 
     /// <summary>Waits until an event with a note is here.</summary>
     public Task WaitForAsync(string note) => EventHost.WaitUntilAsync(() => Notes.Contains(note));
