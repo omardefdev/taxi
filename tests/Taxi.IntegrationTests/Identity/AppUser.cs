@@ -11,6 +11,8 @@ internal sealed partial class AppUser(IdentityServer server, string app, string 
 {
     public string Phone { get; } = phone;
 
+    public bool IsRider => app == "rider";
+
     public Guid DeviceId { get; init; } = Guid.NewGuid();
 
     public string Language { get; set; } = language;

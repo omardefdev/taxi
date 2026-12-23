@@ -46,6 +46,10 @@ final class JsonObject {
 /// The answer has no body.
 void readNothing(Object? json) {}
 
+/// Whatever is there, for a reader who learns its form from somewhere else.
+Object readAnything(Object? json, [String place = 'anything']) =>
+    json ?? (throw JsonMismatch(place));
+
 String readText(Object? json, [String place = 'text']) =>
     json is String ? json : throw JsonMismatch(place);
 

@@ -11,7 +11,8 @@ using Taxi.Shared;
 namespace Taxi.ArchitectureTests;
 
 /// <summary>
-/// The rules ARCH-1 to ARCH-10 of PLAN-03 section 3.4 and PLAN-04 section 3.1. The name of a test begins with its rule.
+/// The rules ARCH-1 to ARCH-10 of PLAN-03 section 3.4 and PLAN-04 section 3.1, and ARCH-13 of PLAN-08 section 3.12.
+/// The name of a test begins with its rule.
 /// ARCH-11 and ARCH-12 ask the running server, so they are in <c>PanelRuleTests</c> of the integration tests.
 /// The developer guide, docs/dev/README.md, says what each rule means for a new type.
 /// </summary>
@@ -21,6 +22,7 @@ public class ArchitectureTests
     private const string SharedName = "Taxi.Shared";
     private const string PersistenceName = "Taxi.Persistence";
     private const string HostName = "Taxi.Host";
+    private const string MessagingName = ModulePrefix + "Messaging";
 
     /// <summary>Found on the disk, so that a tenth project does not escape the rules.</summary>
     public static TheoryData<string> ModuleProjects =>
@@ -177,6 +179,16 @@ public class ArchitectureTests
         string[] expected = project == HostName ? ["Program.<Main>$ calls System.TimeProvider.get_System"] : [];
 
         Assert.Equal(expected, ClockRules.Readings(Assembly.Load(project).Location));
+    }
+
+    [Theory]
+    [MemberData(nameof(SourceProjects))]
+    public void ARCH_13_only_Messaging_and_the_host_use_a_type_of_SignalR(string project)
+    {
+        if (project is not (MessagingName or HostName))
+        {
+            Assert.Empty(SignalRRules.TypesIn(Assembly.Load(project).Location));
+        }
     }
 
     /// <summary>The services of one module, as the host adds them. Nothing connects to the database.</summary>

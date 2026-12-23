@@ -17,6 +17,9 @@ public static class PanelRoutes
     /// <summary>Takes the choice of the language switch.</summary>
     public const string Language = Prefix + "/language";
 
+    /// <summary>The hub of the panel, which a page opens by itself.</summary>
+    public const string Hub = Prefix + "/hub";
+
     /// <summary>The style of the pages.</summary>
     public const string Style = Prefix + "/panel.css";
 

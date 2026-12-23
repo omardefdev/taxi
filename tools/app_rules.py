@@ -24,7 +24,7 @@ APPS = ("apps/rider", "apps/driver")
 FLUTTER = {"flutter", "flutter_test"}
 MEMBERS = {
     CORE: FLUTTER | {"clock", "dio", "fake_async", "flutter_secure_storage", "package_info_plus",
-                     "shared_preferences"},
+                     "shared_preferences", "signalr_netcore"},
     UI: FLUTTER | {"clock", "flutter_localizations", "flutter_riverpod", "go_router", "intl",
                    "material_ui", "taxi_core", "url_launcher"},
     MAPS: FLUTTER,

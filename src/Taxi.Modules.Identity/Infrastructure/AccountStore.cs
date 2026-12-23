@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Taxi.Modules.Identity.Application;
 using Taxi.Modules.Identity.Domain;
 using Taxi.Shared.Primitives;
+using Taxi.Shared.Requests;
 
 namespace Taxi.Modules.Identity.Infrastructure;
 
@@ -30,8 +31,13 @@ internal sealed class AccountStore(IdentityDbContext context) : IAccountStore
     public Task<Driver> GetDriverAsync(Guid id, CancellationToken cancellationToken) =>
         context.Drivers.AsNoTracking().SingleAsync(driver => driver.Id == id, cancellationToken);
 
-    public Task<bool> HasDriverAsync(PhoneNumber phone, CancellationToken cancellationToken) =>
-        context.Drivers.AnyAsync(driver => driver.Phone == phone, cancellationToken);
+    public async Task<Guid?> FindAsync(AccountKind kind, PhoneNumber phone, CancellationToken cancellationToken)
+    {
+        var found = kind == AccountKind.Rider
+            ? context.Riders.Where(rider => rider.Phone == phone).Select(rider => rider.Id)
+            : context.Drivers.Where(driver => driver.Phone == phone).Select(driver => driver.Id);
+        return await found.Select(id => (Guid?)id).SingleOrDefaultAsync(cancellationToken);
+    }
 
     public void Add(Rider rider) => context.Riders.Add(rider);
 

@@ -2,7 +2,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Taxi.Persistence.Events;
 
-/// <summary>The two tables of a module that publishes or handles events.</summary>
+/// <summary>The tables of a module that publishes or handles events.</summary>
 public static class EventTables
 {
     internal const string Outbox = "outbox_events";
@@ -16,13 +16,7 @@ public static class EventTables
     /// </summary>
     public static ModelBuilder MapEvents(this ModelBuilder modelBuilder)
     {
-        modelBuilder.Entity<OutboxEvent>(outbox =>
-        {
-            outbox.ToTable(Outbox);
-            outbox.Property(stored => stored.Body).HasColumnType("jsonb");
-            outbox.HasIndex(stored => new { stored.OrderingKey, stored.Sequence, stored.Ordinal, stored.Id }).HasFilter(Waiting);
-            outbox.HasIndex(stored => stored.NextAttemptAt).HasFilter(Waiting);
-        });
+        modelBuilder.MapOutbox();
         modelBuilder.Entity<InboxEvent>(inbox =>
         {
             inbox.ToTable(Inbox);
@@ -31,6 +25,22 @@ public static class EventTables
         return modelBuilder;
     }
 
-    /// <summary>Whether the module of this context has the tables.</summary>
+    /// <summary>Adds the outbox alone, for a module whose handlers write nothing.</summary>
+    public static ModelBuilder MapOutbox(this ModelBuilder modelBuilder)
+    {
+        modelBuilder.Entity<OutboxEvent>(outbox =>
+        {
+            outbox.ToTable(Outbox);
+            outbox.Property(stored => stored.Body).HasColumnType("jsonb");
+            outbox.HasIndex(stored => new { stored.OrderingKey, stored.Sequence, stored.Ordinal, stored.Id }).HasFilter(Waiting);
+            outbox.HasIndex(stored => stored.NextAttemptAt).HasFilter(Waiting);
+        });
+        return modelBuilder;
+    }
+
+    /// <summary>Whether the module of this context publishes events.</summary>
     internal static bool HasEvents(this DbContext context) => context.Model.FindEntityType(typeof(OutboxEvent)) is not null;
+
+    /// <summary>Whether the module of this context has handlers that write.</summary>
+    internal static bool HasInbox(this DbContext context) => context.Model.FindEntityType(typeof(InboxEvent)) is not null;
 }

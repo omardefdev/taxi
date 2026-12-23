@@ -3,6 +3,8 @@ export 'package:taxi_core/src/account/digits.dart';
 export 'package:taxi_core/src/account/phone_number.dart';
 export 'package:taxi_core/src/app_kind.dart';
 export 'package:taxi_core/src/app_version.dart';
+export 'package:taxi_core/src/client/realtime_events.dart'
+    hide Realtime, RealtimeEnvelope;
 export 'package:taxi_core/src/client/taxi_client.dart';
 export 'package:taxi_core/src/language/app_language.dart';
 export 'package:taxi_core/src/log/app_log.dart';
@@ -10,6 +12,9 @@ export 'package:taxi_core/src/network/api_failure.dart';
 export 'package:taxi_core/src/network/api_operation.dart';
 export 'package:taxi_core/src/network/error_codes.dart';
 export 'package:taxi_core/src/network/json_reader.dart' show JsonMismatch;
+export 'package:taxi_core/src/realtime/channel_state.dart';
+export 'package:taxi_core/src/realtime/live_value.dart';
+export 'package:taxi_core/src/realtime/realtime_event.dart';
 export 'package:taxi_core/src/server_address.dart';
 export 'package:taxi_core/src/session/session_state.dart';
 export 'package:taxi_core/src/settings/app_settings.dart';

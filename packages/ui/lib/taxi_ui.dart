@@ -1,4 +1,5 @@
 export 'package:taxi_ui/src/components/code_field.dart';
+export 'package:taxi_ui/src/components/connection_notice.dart';
 export 'package:taxi_ui/src/components/countdown.dart';
 export 'package:taxi_ui/src/components/failure_notice.dart';
 export 'package:taxi_ui/src/components/help_button.dart';

@@ -166,6 +166,24 @@ abstract class Texts {
   /// **'تحقق من الإنترنت ثم أعد المحاولة.'**
   String get noConnectionText;
 
+  /// The realtime channel is lost, and the app still reads through REST
+  ///
+  /// In ar, this message translates to:
+  /// **'انقطع الاتصال'**
+  String get connectionLost;
+
+  /// Below connectionLost: the app does it by itself
+  ///
+  /// In ar, this message translates to:
+  /// **'جارٍ إعادة الاتصال…'**
+  String get reconnecting;
+
+  /// Below reconnecting
+  ///
+  /// In ar, this message translates to:
+  /// **'قد تتأخر المعلومات المعروضة بضع ثوانٍ.'**
+  String get dataIsLate;
+
   /// Title when an answer cannot be read
   ///
   /// In ar, this message translates to:

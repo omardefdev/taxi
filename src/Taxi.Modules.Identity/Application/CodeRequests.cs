@@ -54,7 +54,7 @@ internal sealed class CodeRequests(
     private async Task<CodeSent> StoreAsync(
         AccountKind kind, PhoneNumber phone, string code, Rules rules, CancellationToken cancellationToken)
     {
-        if (kind == AccountKind.Driver && !await accounts.HasDriverAsync(phone, cancellationToken))
+        if (kind == AccountKind.Driver && await accounts.FindAsync(kind, phone, cancellationToken) is null)
         {
             throw new AppException(IdentityErrors.DriverNotRegistered);
         }

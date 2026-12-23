@@ -6,15 +6,23 @@ import 'package:package_info_plus/package_info_plus.dart';
 import 'package:taxi_core/src/account/account.dart';
 import 'package:taxi_core/src/app_kind.dart';
 import 'package:taxi_core/src/app_version.dart';
+import 'package:taxi_core/src/client/realtime_events.dart';
 import 'package:taxi_core/src/client/taxi_client.dart';
 import 'package:taxi_core/src/language/app_language.dart';
 import 'package:taxi_core/src/language/language_choice.dart';
 import 'package:taxi_core/src/network/api_base.dart';
+import 'package:taxi_core/src/realtime/channel_connector.dart';
+import 'package:taxi_core/src/realtime/channel_state.dart';
+import 'package:taxi_core/src/realtime/live_value.dart';
+import 'package:taxi_core/src/realtime/realtime_channel.dart';
+import 'package:taxi_core/src/realtime/realtime_event.dart';
+import 'package:taxi_core/src/realtime/signalr_connector.dart';
 import 'package:taxi_core/src/server_address.dart';
 import 'package:taxi_core/src/session/device_identifier.dart';
 import 'package:taxi_core/src/session/session.dart';
 import 'package:taxi_core/src/session/session_state.dart';
 import 'package:taxi_core/src/settings/app_settings.dart';
+import 'package:taxi_core/src/settings/settings.dart';
 import 'package:taxi_core/src/settings/settings_reader.dart';
 import 'package:taxi_core/src/store/phone_stores.dart';
 import 'package:taxi_core/src/store/stores.dart';
@@ -29,6 +37,7 @@ final class TaxiCore {
     required SecureStore secure,
     required PlainStore plain,
     HttpClientAdapter? adapter,
+    ChannelConnector connector = const SignalRConnector(),
   }) : _stores = Stores(secure, plain) {
     _language = LanguageChoice(_stores);
     _base = ApiBase(
@@ -49,6 +58,17 @@ final class TaxiCore {
         _session.learnFrom(refusal);
         _settings.learnFrom(refusal);
       };
+    _channel = RealtimeChannel(
+      address: address.of(switch (app) {
+        AppKind.rider => Realtime.riderHub,
+        AppKind.driver => Realtime.driverHub,
+      }),
+      connector: connector,
+      tokens: _session,
+      askServer: account.readProfile,
+    );
+    session.addListener(_openOrCloseChannel);
+    settings.addListener(_openOrCloseChannel);
   }
 
   /// Joins the core with the stores of the phone, the version of the installed app and the address of
@@ -89,6 +109,8 @@ final class TaxiCore {
   late final Session _session;
   late final SettingsReader _settings;
   late final LanguageChoice _language;
+  late final RealtimeChannel _channel;
+  bool _isInFront = false;
   final _isWelcomed = ValueNotifier(false);
 
   /// Whether somebody is signed in.
@@ -99,6 +121,13 @@ final class TaxiCore {
 
   /// The language of the app.
   ValueListenable<AppLanguage> get language => _language.current;
+
+  /// What the realtime channel does now.
+  ValueListenable<ChannelState> get channel => _channel.state;
+
+  /// The events of the realtime channel. A state that a screen shows is a [live] value, and does not
+  /// listen here.
+  Stream<RealtimeEvent> get events => _channel.events;
 
   /// Whether the first screen of the rider app was passed on this phone.
   ValueListenable<bool> get isWelcomed => _isWelcomed;
@@ -117,9 +146,37 @@ final class TaxiCore {
 
   /// The app is in front of the person: at its start, and each time it comes back.
   void comeToFront() {
+    _isInFront = true;
+    _openOrCloseChannel();
+    if (channel.value == ChannelState.lost) {
+      _channel.open();
+    }
     unawaited(_settings.read());
     unawaited(account.sendLanguage());
   }
+
+  /// The person sees another app, or none.
+  void goToBack() {
+    _isInFront = false;
+    _openOrCloseChannel();
+  }
+
+  /// A state of the server that stays current while a screen shows it. The guide has an example.
+  ///
+  /// [read] asks the server. [sequenceOf] is the version of the record in an answer. [change] says
+  /// what an event means for the state that is shown.
+  LiveValue<T> live<T extends Object>({
+    required Future<T> Function() read,
+    required int Function(T value) sequenceOf,
+    required LiveChange<T> Function(T value, RealtimeEvent event) change,
+  }) => LiveValue(
+    channel: channel,
+    events: events,
+    interval: () => Duration(seconds: settings.value.of(Settings.pollSeconds)),
+    read: read,
+    sequenceOf: sequenceOf,
+    change: change,
+  );
 
   Future<void> passWelcome() {
     _isWelcomed.value = true;
@@ -130,10 +187,27 @@ final class TaxiCore {
   void leaveBlockedAccount() => _session.leaveBlockedAccount();
 
   void close() {
+    session.removeListener(_openOrCloseChannel);
+    settings.removeListener(_openOrCloseChannel);
+    _channel.dispose();
     _settings.close();
     _session.close();
     _language.close();
     _isWelcomed.dispose();
     _base.close();
+  }
+
+  /// The channel is open while the app is in front, the account is active, and no update is required.
+  void _openOrCloseChannel() {
+    final isWanted = switch (session.value) {
+      OpenSession(:final isRegistering) =>
+        _isInFront && !isRegistering && !settings.value.isUpdateNeeded,
+      _ => false,
+    };
+    if (!isWanted) {
+      _channel.close();
+    } else if (channel.value == ChannelState.closed) {
+      _channel.open();
+    }
   }
 }

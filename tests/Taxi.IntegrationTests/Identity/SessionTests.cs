@@ -249,30 +249,17 @@ public sealed class SessionTests(IdentityServer server) : IClassFixture<Identity
     // Blocked accounts
 
     [Theory]
-    [InlineData("rider", "Blocked")]
-    [InlineData("driver", "Suspended")]
-    public async Task A_blocked_account_loses_its_sessions_and_gets_no_new_one(string app, string state)
+    [InlineData("rider")]
+    [InlineData("driver")]
+    public async Task A_blocked_account_loses_its_sessions_and_gets_no_new_one(string app)
     {
         var user = await (app == "rider" ? server.Rider() : await server.DriverAsync()).EnterAsync();
-        var path = $"/{app}/caller";
-        var account = Guid.Parse((await SessionOf(user)).AccountId);
-        await server.QueryAsync<Guid>($"UPDATE identity.{app}s SET state = '{state}' WHERE id = '{account}' RETURNING id");
+        var account = await server.AccountOfAsync(user);
 
-        await using (var scope = server.Host.Services.CreateAsyncScope())
-        {
-            var sessions = scope.ServiceProvider.GetRequiredService<Sessions>();
-            var kind = app == "rider" ? AccountKind.Rider : AccountKind.Driver;
-            await scope.ServiceProvider.GetRequiredService<IUnitOfWork>().RunAsync<bool>(
-                null,
-                async () =>
-                {
-                    await sessions.EndAllAsync(kind, account, SessionEndReason.AccountBlocked, TestContext.Current.CancellationToken);
-                    return true;
-                },
-                TestContext.Current.CancellationToken);
-        }
+        await server.BlockAsync(user);
 
-        Assert.Equal(Ended, await user.TryAsync(path));
+        // The person learns the reason from the first request, and not only at the next sign-in.
+        Assert.Equal("403 identity.account_blocked", await user.TryAsync($"/{app}/caller"));
         var code = await user.NewCodeAsync();
         Assert.Equal("403 identity.account_blocked", AppUser.Short(await user.VerifyAsync(code)));
         Assert.Equal("409 identity.code_expired", AppUser.Short(await user.VerifyAsync(code)));

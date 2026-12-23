@@ -6,6 +6,7 @@ using Npgsql;
 using Taxi.Persistence.Events;
 using Taxi.Shared.Audit;
 using Taxi.Shared.Events;
+using Taxi.Shared.Realtime;
 
 namespace Taxi.Persistence;
 
@@ -34,6 +35,7 @@ public static class PersistenceServices
         services.TryAddScoped<Outboxes>();
         services.TryAddScoped<IEventPublisher, EventPublisher>();
         services.TryAddScoped<IAuditLog, AuditLog>();
+        services.TryAddScoped<IRealtimeOutbox, RealtimeOutbox>();
         services.AddHostedService<EventDispatcher>();
         return services;
     }

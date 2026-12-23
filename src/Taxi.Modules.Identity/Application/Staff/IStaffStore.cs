@@ -40,6 +40,10 @@ internal interface IStaffStore
     /// </summary>
     Task<Guid?> TouchSessionAsync(Guid sessionId, DateTimeOffset after, CancellationToken cancellationToken);
 
+    /// <summary>Those of the sessions that are open and whose last request came after a moment, with their accounts, for reading only.</summary>
+    Task<IReadOnlyDictionary<Guid, StaffMember>> FindOpenAsync(
+        IReadOnlyCollection<Guid> sessionIds, DateTimeOffset after, CancellationToken cancellationToken);
+
     /// <summary>Ends one session. Returns false when it had ended before.</summary>
     Task<bool> EndSessionAsync(Guid sessionId, StaffSessionEnd reason, CancellationToken cancellationToken);
 

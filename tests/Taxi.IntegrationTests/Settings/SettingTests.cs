@@ -215,12 +215,12 @@ public sealed class SettingTests(TestDatabase database) : IClassFixture<TestData
 
         Assert.Equal(
             """
-            {"minimumVersion":"1.0.0","updateRequired":false,"settings":{"cfg.app.config_refresh_min":"60","cfg.app.support_phone":"","cfg.auth.otp_length":"6","cfg.auth.phone_prefix":"+9639"},"flags":{"cfg.feature.announcements":false,"cfg.feature.chat":false,"cfg.feature.coupons":false,"cfg.feature.electronic_payment":false,"cfg.feature.favorite_driver":false,"cfg.feature.gift_cards":false,"cfg.feature.multi_stop":false,"cfg.feature.paid_waiting":false,"cfg.feature.push":true,"cfg.feature.ride_preferences":false,"cfg.feature.rider_web":false,"cfg.feature.round_trip":false,"cfg.feature.scheduled_booking":false,"cfg.feature.sos":false,"cfg.feature.tipping":false,"cfg.feature.trip_sharing":false}}
+            {"minimumVersion":"1.0.0","updateRequired":false,"settings":{"cfg.app.config_refresh_min":"60","cfg.app.poll_interval_s":"5","cfg.app.support_phone":"","cfg.auth.otp_length":"6","cfg.auth.phone_prefix":"+9639"},"flags":{"cfg.feature.announcements":false,"cfg.feature.chat":false,"cfg.feature.coupons":false,"cfg.feature.electronic_payment":false,"cfg.feature.favorite_driver":false,"cfg.feature.gift_cards":false,"cfg.feature.multi_stop":false,"cfg.feature.paid_waiting":false,"cfg.feature.push":true,"cfg.feature.ride_preferences":false,"cfg.feature.rider_web":false,"cfg.feature.round_trip":false,"cfg.feature.scheduled_booking":false,"cfg.feature.sos":false,"cfg.feature.tipping":false,"cfg.feature.trip_sharing":false}}
             """,
             rider.Text);
         Assert.Equal(
             """
-            {"minimumVersion":"1.0.0","updateRequired":false,"settings":{"cfg.app.config_refresh_min":"60","cfg.app.support_phone":"","cfg.auth.otp_length":"6","cfg.auth.phone_prefix":"+9639"},"flags":{"cfg.feature.announcements":false,"cfg.feature.chat":false,"cfg.feature.distance_filter":false,"cfg.feature.driver_earnings":false,"cfg.feature.multi_stop":false,"cfg.feature.paid_waiting":false,"cfg.feature.push":true,"cfg.feature.rider_rating":false,"cfg.feature.round_trip":false}}
+            {"minimumVersion":"1.0.0","updateRequired":false,"settings":{"cfg.app.config_refresh_min":"60","cfg.app.poll_interval_s":"5","cfg.app.support_phone":"","cfg.auth.otp_length":"6","cfg.auth.phone_prefix":"+9639"},"flags":{"cfg.feature.announcements":false,"cfg.feature.chat":false,"cfg.feature.distance_filter":false,"cfg.feature.driver_earnings":false,"cfg.feature.multi_stop":false,"cfg.feature.paid_waiting":false,"cfg.feature.push":true,"cfg.feature.rider_rating":false,"cfg.feature.round_trip":false}}
             """,
             driver.Text);
     }

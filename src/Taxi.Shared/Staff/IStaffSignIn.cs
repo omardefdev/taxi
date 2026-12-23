@@ -42,4 +42,10 @@ public interface IStaffSessions
     /// ended. The call counts as a request, so it keeps the session open.
     /// </summary>
     Task<StaffCaller?> FindAsync(Guid sessionId, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// The staff members of those sessions that are still open, with the rights of this moment, all in
+    /// one question. The call is no request, so it does not keep a session open.
+    /// </summary>
+    Task<IReadOnlyList<StaffCaller>> FindOpenAsync(IReadOnlyCollection<Guid> sessionIds, CancellationToken cancellationToken);
 }

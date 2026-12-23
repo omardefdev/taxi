@@ -31,9 +31,10 @@ Run them in the root folder.
 | Apply the migrations and end | `dotnet run --project src/Taxi.Host -- migrate` |
 | Create the account of a driver. Refused in `Production` | `dotnet run --project src/Taxi.Host -- add-driver 0944123456 "Samer Haddad"` |
 | Create the account of a staff member, and print the setup link once | `dotnet run --project src/Taxi.Host -- add-staff sara SystemAdmin "Sara Haddad"` |
+| Send the event of a test to a rider or a driver whose app is open. Refused in `Production` | `dotnet run --no-build --project src/Taxi.Host -- send-test-event driver 0944123456 "a note"`, beside the running server |
 | A new migration of a module | `python tools/db.py add <Module> <Name>` |
 | Write or check `db/<schema>.sql` | `python tools/db.py script`, `check` |
-| Write or check `api/openapi.v1.json` | `python tools/api.py write`, `check` |
+| Write or check `api/openapi.v1.json` and `api/realtime.v1.json` | `python tools/api.py write`, `check` |
 | Build the server | `dotnet build Taxi.slnx` |
 | All tests of the server. Docker must run | `dotnet test --solution Taxi.slnx` |
 | One test project | `dotnet test --project tests/Taxi.UnitTests` |
@@ -44,11 +45,11 @@ Run them in the root folder.
 | Repair the format of the apps and packages | `dart format apps packages` |
 | Test one app or package | `flutter test` in its folder |
 | Start an app | `flutter run` in `apps/rider` or `apps/driver`. See section 6 |
-| Write or check the Dart client of the interface | `python tools/client.py write`, `check` |
+| Write or check the Dart client of the interface and the Dart types of the events | `python tools/client.py write`, `check` |
 | Write or check the class of the texts of the apps | `python tools/texts.py write`, `check` |
 | Check the rules APP-1 to APP-5 | `python tools/app_rules.py` |
 | A picture of every screen, in both languages | `python tools/pictures.py`, with larger texts `python tools/pictures.py 130`. Then look into `build/pictures` |
-| Try the code of the apps against a real server | `python tools/live_trial.py`. Docker must run |
+| Try the code of the apps against a real server, with the realtime channel while the server stops and starts | `python tools/live_trial.py`. Docker must run |
 
 `tools/ci.py` prints every command before it runs, so a failed step can be repeated alone.
 
@@ -67,16 +68,17 @@ Run them in the root folder.
 | `tests/Taxi.ArchitectureTests` | The rules of section 5 |
 | `tests/Common` | Tests that every test project runs: the culture of the run |
 | `apps/rider`, `apps/driver` | The two apps, Android only for now |
-| `packages/core` | `taxi_core`: the client of the interface, the session, the settings, the errors, the log of the phone. No screen |
+| `packages/core` | `taxi_core`: the client of the interface, the realtime channel, the session, the settings, the errors, the log of the phone. No screen |
 | `packages/ui` | `taxi_ui`: the theme, the components, the texts of both apps, the screens that both share, the start and the navigation |
 | `packages/maps` | `taxi_maps`: waits for PLAN-12 |
 | `apps/permissions.json` | Every permission of each app, with its reason |
 | `db/` | `bootstrap.sql` prepares an empty database. `<schema>.sql` is what the migrations of a module do, for the review |
 | `api/openapi.v1.json` | The description of `/api/v1`, as the server gives it |
+| `api/realtime.v1.json` | The description of the hubs and of their events, as the server gives it |
 | `compose.dev.yaml` | The database of a developer |
 | `tools/ci.py`, `tools/spec_check.py` | The pipeline, and the checker of the documents |
 | `tools/db.py`, `tools/api.py` | The files of `db/` and `api/` |
-| `tools/client.py`, `tools/texts.py` | The two files that a tool writes for the apps |
+| `tools/client.py`, `tools/texts.py` | The files that a tool writes for the apps: the client, the types of the events, the class of the texts |
 | `tools/app_rules.py`, `tools/apk_check.py` | The rules of the apps, and the check of the built apps |
 | `tools/pictures.py`, `tools/live_trial.py` | Two trials that no stage runs |
 | `.github/` | The CI jobs, and how CI installs Flutter |
@@ -125,7 +127,7 @@ Where a new type goes, with the trip as the example:
 
 ## 5. Architecture rules
 
-They are tests, so a change that breaks a module border fails the job `server`. The name of a test begins with its rule: `ARCH_4_…`. ARCH-1 to ARCH-10 are in `tests/Taxi.ArchitectureTests`. ARCH-11 and ARCH-12 are in `tests/Taxi.IntegrationTests/Panel/PanelRuleTests.cs`, because they ask the running server for its pages.
+They are tests, so a change that breaks a module border fails the job `server`. The name of a test begins with its rule: `ARCH_4_…`. ARCH-1 to ARCH-10 and ARCH-13 are in `tests/Taxi.ArchitectureTests`. ARCH-11 and ARCH-12 are in `tests/Taxi.IntegrationTests/Panel/PanelRuleTests.cs`, because they ask the running server for its pages.
 
 | Rule | Says | How it is tested |
 | --- | --- | --- |
@@ -141,6 +143,7 @@ They are tests, so a change that breaks a module border fails the job `server`. 
 | ARCH-10 | No source project reads the clock of the computer. The time comes from `TimeProvider` | The code inside the methods. The one line that names the clock is in `Program.cs` |
 | ARCH-11 | Every page and every action of the panel names a permission that exists, or is in one of the two lists of `PanelRules` | The endpoints of the server |
 | ARCH-12 | Every page and every action of the panel names its HTTP method, and nothing switches the check of the token off for a `POST` | The same, and a request without the token to every action |
+| ARCH-13 | Only `Messaging` and the host use a type of SignalR. Every other module sends through `IRealtimeSender` | The types that the built assembly names, also inside the methods |
 
 - The tests find the module projects on the disk. A new one is checked without a change of the tests.
 - `tests/Taxi.ArchitectureTests/Sample` breaks the rules about types on purpose. `TypeRulesTests` expects each violation there, so the rules cannot go silent.
@@ -257,6 +260,26 @@ The module `Admin` is the example for every list.
 5. A handler can be called twice, and an exception means "again later". It has 30 seconds. After 12 failures the event is parked, with a log line of the level `Error`.
 6. A change that is more than a new optional property is a new event, `.v2`.
 
+### An event of the realtime channel
+
+The channel only makes a change arrive sooner. Whatever an event says can also be read through REST. `ChannelTested` in `src/Taxi.Shared/Realtime/` is the shortest example.
+
+1. Add the name to the hubs in [02-conventions.md](../spec/02-conventions.md) section 2.
+2. Write a record that implements `IRealtimeEvent`, in the module that sends it or in `src/Taxi.Shared/`. Its `EventType` names the module, the event, the version, the hubs, and `HoldsSecret: true` when the data has a secret such as a trip code. Register it with `services.AddRealtimeEvent<T>()` in the entry type of the module.
+3. Send it with `IRealtimeSender`, in one of two ways:
+
+| Way | For | What happens |
+| --- | --- | --- |
+| `SendWithChange(receiver, subject, data)`, before the save and in its scope | Every change that a person should see | It is stored with the change, and arrives at least once. The messages about one subject arrive in their order |
+| `await SendNowAsync(receiver, subject, data, …)` | A value of which only the newest counts, such as a position. **Every secret** | It goes to the open connections, is stored nowhere, and may be lost |
+
+4. The receiver is `RealtimeReceiver.Rider(id)`, `Driver(id)` or `StaffWith(permission)`. The subject is `RealtimeSubject.Trip(id, sequence)` or `Record(kind, id, sequence)`, and `sequence` is the row version after the change. An app drops what is older than its state.
+5. The first event of a module needs `modelBuilder.MapEvents()`, as above, because a message with a change travels in the outbox of the module.
+6. Run `python tools/api.py write` and `python tools/client.py write`. Read the change of `api/realtime.v1.json`, and commit it with `packages/core/lib/src/client/realtime_events.dart`.
+7. A change that is more than a new optional property is a new `Version`. An app ignores a version that it does not know.
+
+`RealtimeServer` and `ChannelClient` in `tests/Taxi.IntegrationTests/Realtime/` open connections of riders, drivers and staff. A page of the panel connects to `/admin/hub` with its cookie and receives by its permissions.
+
 ### An error code
 
 1. Add the row to the table in [02-conventions.md](../spec/02-conventions.md) section 5.
@@ -358,6 +381,30 @@ The words of an error come from the server, not from here.
 
 An enumeration can have the value `unknown`, from a newer server. Never send it, and show it as "not supported".
 
+### A live value on a screen
+
+A state that changes while a person looks at it, such as a trip or an offer, is a `LiveValue`. It reads through REST at its start, follows the events, reads at every `cfg.app.poll_interval_s` while the channel is lost, and never goes back to an older state. A screen gives three functions:
+
+```dart
+final trip = core.live<Trip>(
+  read: () => core.client.getTrip(tripId),
+  sequenceOf: (trip) => trip.version,
+  change: (trip, event) => switch (event.data) {
+    TripStatusChanged(:final status) when event.tripId == trip.id =>
+      ChangedTo(trip.withStatus(status, event.sequence)),
+    TripRouteChanged() when event.tripId == trip.id => const ReadAgain(),
+    _ => const Unrelated(),
+  },
+);
+```
+
+1. `Trip` and its events are only the example here. PLAN-12 and the plans after it bring them.
+2. Make it in a provider, listen to `trip.current`, and call `trip.close()` in `ref.onDispose`. `current.value.value` is the newest state, and `failure` says why the last reading failed.
+3. Show `ConnectionNotice` while `ref.watch(isChannelLateProvider)` is true, as the temporary home does.
+4. Test it with `PlayedPhone.channel`: `send(…)` sends an event, `drop()` ends the connections, and `isReachable = false` keeps the channel away while REST works. `packages/core/test/realtime/live_value_test.dart` has one test for each rule.
+
+Never read `core.events` for a state that a screen shows. An event alone may be missing, late or repeated.
+
 ### A setting that an app reads
 
 1. The setting names the app that receives it: see "A setting" above.
@@ -394,13 +441,19 @@ How to read a failure: open the failed job and go to the last line that begins w
 | `db.py: db/ differs from the migrations` | Run `python tools/db.py script`, read the change and commit it |
 | `Changes have been made to the model` | An entity changed without a migration. Run `python tools/db.py add <Module> <Name>` |
 | `api/openapi.v1.json is not what the server describes` | The interface changed. Run `python tools/api.py write`, read the change and commit it |
+| `api/realtime.v1.json is not what the server describes` | An event of a hub changed. Run `python tools/api.py write`, read the change and commit it |
+| `… has a form of its own. Teach it to RealtimeDescription` | The data of an event has a type with a converter, such as `Money`. Add its schema to `RealtimeDescription` in the module Messaging, as the host has it for the other description |
+| `… holds a secret, and an event is stored. Send it at once` | An event with a secret was sent with a change. Use `SendNowAsync` |
+| `ARCH_13…` | A module names a type of SignalR. Send through `IRealtimeSender` |
+| `In the log: …` or `In <schema>.<table>: …` from `ChannelLeakTests` | A token or the data of an event is there. The message names it and never shows it |
 | Only `ar-SA` fails | The code or the test formats, parses or compares with the culture of the machine |
 | `client.py: … is not what api/openapi.v1.json describes` | The interface changed and the client did not. Run `python tools/client.py write`, read the change and commit it |
+| `client.py: … is not what api/realtime.v1.json describes` | The same for the events of the hubs |
 | `client.py: … Teach it to tools/client.py` | The description has a form that the tool does not know. Add it there, with a test |
 | `texts.py: … does not follow from the ARB files` | Run `python tools/texts.py write` and commit the result |
 | `APP-1 …` to `APP-5 …` | A rule of the apps, see section 5. The line names the file and the place |
 | `APP-3 …: the text … is missing` | One of the two ARB files lacks the key |
-| `In the log of the phone`, `In the plain store as …` | A test found a phone number, a code, a name or a token there. Never write one down |
+| `In the log of the phone`, `In the plain store as …` | A test found a phone number, a code, a name, a token or the data of an event there. Never write one down |
 | `apk_check.py: … the permission … is not in apps/permissions.json` | The app or a package asks for a new permission. See "A permission of an app" in section 7 |
 | `the values inside the app are the defaults of the specification` | A setting differs between `settings.dart` and `06-settings.md` |
 | `Unable to satisfy … pubspec.yaml using … pubspec.lock` | A dependency changed without the lock file. Run `flutter pub get` and commit `pubspec.lock` |

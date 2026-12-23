@@ -17,22 +17,11 @@ public sealed class DescriptionTests(PostgresServer server)
 {
     private const string FileName = "api/openapi.v1.json";
 
-    /// <summary>Set by <c>tools/api.py write</c>.</summary>
-    private const string WriteVariable = "TAXI_WRITE_OPENAPI";
-
     [Fact]
     public async Task The_file_in_the_repository_is_what_the_server_describes()
     {
         await using var host = new TaxiHost(TaxiHost.NoDatabase);
-        var described = await DescribeAsync(host);
-        if (Environment.GetEnvironmentVariable(WriteVariable) == "1")
-        {
-            await File.WriteAllTextAsync(Path.Combine(Repository.Root, FileName), described, TestContext.Current.CancellationToken);
-        }
-
-        Assert.True(
-            Repository.Read(FileName).ReplaceLineEndings("\n") == described,
-            $"{FileName} is not what the server describes. Run: python tools/api.py write. Then read the change.");
+        await DescribedFile.CompareAsync(FileName, await DescribeAsync(host));
     }
 
     [Fact]

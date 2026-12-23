@@ -188,7 +188,28 @@ Nobody except the owner changes a status to `Approved`. A decision that is repla
 | D-131 | Registration in PLAN-07 | The screen with the name is in this plan. PLAN-22 adds the terms and the deletion of the account to it | The roadmap puts the registration into PLAN-22. Without the name a new rider could not reach the home, and no plan before PLAN-22 could be tried with a new account | Proposed (PLAN-07) |
 | D-132 | Whose language | The account holds the language. A choice before the sign-in goes to the account after it, a choice while signed in at once, and without a choice the app takes the language of the account. The phone keeps a copy. A sign-out forgets a choice that was not sent | The SMS and the notifications of the server need the language too. The next person on the same phone has an account with a language of its own | Proposed (PLAN-07) |
 
-## 11. Pending decisions
+## 11. Decisions taken in PLAN-08
+
+| ID | Subject | Decision | Reason | Status |
+| --- | --- | --- | --- | --- |
+| D-133 | Direction and way of the channel | The channel goes from the server to a client only, and no hub has a method that a client calls. WebSockets only: one `GET` opens a connection, and the address of the negotiation does not exist | An app acts through REST, where every check is. A second way would need the sticky sessions of a proxy, and the fallback through REST exists already | Proposed (PLAN-08) |
+| D-134 | Path of the AdminHub | `/admin/hub` in place of `/hubs/admin`. This changes one line of the [conventions](spec/02-conventions.md) | The cookie of the panel travels only to `/admin` (D-102), and a wider cookie would reach the interface of the apps | Proposed (PLAN-08) |
+| D-135 | Caller of a hub | A hub is an endpoint, and the steps of the host check its caller: the token of an app in the header `Authorization`, or the session of the panel. A token in the address is not read. A refusal is the answer of a path, and an account that was blocked gets `identity.account_blocked` on every path. The AdminHub also compares the site that starts the connection with its own scheme and host | One place decides who a caller is. `signalr_netcore` puts the token into the header, so no address and no log of a proxy can hold it | Proposed (PLAN-08) |
+| D-136 | Life of a connection | A connection lives as long as its session. Each server keeps a list of its connections. It closes them at once when it handles the event `SessionEnded`, and looks at all their sessions every 10 seconds, for an end that another server saw, an idle or disabled account and a changed permission. At most 3 connections of a session in an app and 10 in the panel | An access token of 15 minutes would cut every connection four times in an hour. The look needs one query for the apps and one for the panel, however many connections there are, and 10 seconds stay far inside the 30 of the plan. An app needs one connection, and the others are the rest of a change of the network | Proposed (PLAN-08) |
+| D-137 | Dead connections | Both sides send a sign of life every 5 seconds and end the connection after 15 seconds of silence. A message of a client has at most 256 bytes | A phone that changes its network gets no word of the end. A change can be late by 15 seconds in this one case, before the fallback begins. A client only sends the greeting and the signs of life | Proposed (PLAN-08) |
+| D-138 | Sending on the channel | `IRealtimeSender` with a receiver, a subject and an event. `SendWithChange` stores `<module>.realtime_message.sent.v1` in the outbox of the module, and Messaging delivers it. `SendNowAsync` stores nothing. An event says whether it holds a secret, and then the first way refuses it | A module knows neither SignalR nor Messaging, as with the audit log (D-108). The refusal does not depend on anybody remembering the rule | Proposed (PLAN-08) |
+| D-139 | Receivers in the panel | A connection of staff joins one group for each permission it has at that moment. When the permissions change, the connection closes, and the page opens another one | Nobody has to know which roles hold a permission. A list that changes under an open connection could miss a change | Proposed (PLAN-08) |
+| D-140 | The channel is no activity | Opening or keeping a connection of the panel does not move the idle time of the session, and the end of the session closes it | A page that stays open would keep a session for ever, and F-17 asks for its end (`Q-76`) | Proposed (PLAN-08) |
+| D-141 | One server until Redis | A message reaches the connections of the server that delivers it. The sending already names groups and no connection, as the distribution over Redis needs | The launch has one server of the application. `Q-85` decides when Redis joins | Proposed (PLAN-08) |
+| D-142 | Description of the events | `api/realtime.v1.json`: the hubs, the times, the envelope, and each event with its version, its hubs and the schema of its data. `tools/api.py` writes both descriptions, and `tools/client.py` writes the Dart types of both. The stages `server` and `apps` compare them | OpenAPI has no form for a hub. The schemas have the form of the other description, so one tool reads both | Proposed (PLAN-08) |
+| D-143 | ARCH-13 | Only `Messaging` and the host use a type of SignalR. The test reads the types that the built assemblies name, also inside the methods. In the apps, APP-1 allows `signalr_netcore` in `taxi_core` only | The next module would otherwise send through a hub of its own, past the outbox and the rule for secrets | Proposed (PLAN-08) |
+| D-144 | SignalR in the apps | `signalr_netcore` 1.4.4, MIT, as D-004 says. One file names it. It gets no logger, and its own reconnection is off | It passed the tests and the live trial with the pinned Flutter, and brings no plugin and no permission. It has no verified publisher and its last release is of 2025-09-05, so it stays easy to replace. Its reconnection ends after four attempts, and its logger writes addresses | Proposed (PLAN-08) |
+| D-145 | Reconnection of an app | Pauses of 1, 2, 4, 8, 16 and then 30 seconds, each shortened by up to a half at random. They begin again after a connection that heard a sign of life. An attempt ends after 10 seconds. After `401` one renewal of the token, and after another refusal a request through REST and then no attempt before the session changes | The phones do not all come back in the same second. The live trial showed that a longer condition for the short pauses keeps a phone away after the server was back | Proposed (PLAN-08) |
+| D-146 | A live value | `TaxiCore.live(read:, sequenceOf:, change:)` gives a `LiveValue` with the newest value and the last failure. An event is unrelated, says the whole change, or makes the app read again. It reads at every interval while the channel is not connected, counted from the start of the last reading | The five rules of the fallback stand and are tested once, and a screen gives only what is its own. A slow answer does not add to the interval, so N-08 holds with the largest one | Proposed (PLAN-08) |
+| D-147 | Command `send-test-event` | `send-test-event rider\|driver <phone number> [<note>]` stores `ChannelTested` in the outbox of Messaging, and the running server delivers it. Refused in `Production` | It goes the whole way of a message with a change. In `Production` nobody has a reason to send to a person by hand | Proposed (PLAN-08) |
+| D-148 | Notice of the lost channel | It appears 5 seconds after the loss and goes by itself. It has no button. An app closes its channel when it is hidden, and not when it only loses the focus | Every phone has a short loss now and then, and nobody can do anything about it. A question of the phone, for example about the location, takes the focus for a moment | Proposed (PLAN-08) |
+
+## 12. Pending decisions
 
 One row per plan that needs an answer. The questions are in [spec/11-open-questions.md](spec/11-open-questions.md).
 
@@ -199,11 +220,11 @@ One row per plan that needs an answer. The questions are in [spec/11-open-questi
 | PLAN-07 | Q-14, Q-15, Q-43 | Company, Team | Pending |
 | PLAN-09 | Q-45 | Company | Pending |
 | PLAN-11 | Q-01 | Team | Pending |
-| PLAN-13 | Q-73, Q-74, Q-83 | Team | Pending |
+| PLAN-13 | Q-73, Q-74, Q-83, Q-86 | Team | Pending |
 | PLAN-14 | Q-12, Q-29, Q-37 | Company | Pending |
 | PLAN-15 | Q-05, Q-06 | Company | Pending |
 | PLAN-16 | Q-02, Q-03, Q-04, Q-33 | Company | Pending |
-| PLAN-17 | Q-18, Q-59 | Team, Authority | Pending |
+| PLAN-17 | Q-18, Q-59, Q-85 | Team, Authority | Pending |
 | PLAN-18 | Q-27, Q-28 | Company, Team | Pending |
 | PLAN-19 | Q-20 | Authority | Pending |
 | PLAN-20 | Q-08, Q-32 | Company | Pending |

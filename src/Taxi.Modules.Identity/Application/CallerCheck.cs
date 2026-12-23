@@ -16,7 +16,10 @@ internal sealed class CallerCheck(AccessTokens tokens, ISessionStore sessions) :
         var live = session is { } id ? await sessions.FindCallerAsync(id, cancellationToken) : null;
         if (live is null)
         {
-            throw new AppException(IdentityErrors.SessionExpired);
+            // Whoever was blocked learns it here, and not only at the next sign-in (F-16 AC-2).
+            throw new AppException(session is { } ended && await sessions.EndedByBlockAsync(ended, cancellationToken)
+                ? IdentityErrors.AccountBlocked
+                : IdentityErrors.SessionExpired);
         }
 
         if (rule.Kind is { } kind && kind != live.Caller.Kind)

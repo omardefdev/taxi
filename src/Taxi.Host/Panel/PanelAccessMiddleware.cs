@@ -37,13 +37,21 @@ internal sealed class PanelAccessMiddleware(RequestDelegate next, IAntiforgery a
         var rule = PanelRules.Find(template, endpoint.Metadata)
             ?? throw new InvalidOperationException($"{page} names no permission, so nobody may open it (ARCH-11).");
 
-        if (await FindStaffAsync(context) is { } staff)
+        var isActivity = endpoint.Metadata.GetMetadata<NoActivity>() is null;
+        if (await FindStaffAsync(context, isActivity) is { } staff)
         {
             request.Staff = staff;
             request.Language = staff.Language;
         }
         else if (rule.NeedsSession)
         {
+            if (!isActivity)
+            {
+                // Nobody would see the sign-in. The cookie stays, so that the next page can say what happened.
+                context.Response.StatusCode = StatusCodes.Status403Forbidden;
+                return;
+            }
+
             await SendToSignInAsync(context);
             return;
         }
@@ -81,7 +89,7 @@ internal sealed class PanelAccessMiddleware(RequestDelegate next, IAntiforgery a
     }
 
     /// <summary>The staff member of the cookie, when its session is still open on the server.</summary>
-    private static async Task<StaffCaller?> FindStaffAsync(HttpContext context)
+    private static async Task<StaffCaller?> FindStaffAsync(HttpContext context, bool isActivity)
     {
         var ticket = await context.AuthenticateAsync(PanelCookies.Session);
         if (!Guid.TryParse(ticket.Principal?.FindFirstValue(ClaimTypes.NameIdentifier), out var session))
@@ -89,7 +97,10 @@ internal sealed class PanelAccessMiddleware(RequestDelegate next, IAntiforgery a
             return null;
         }
 
-        var staff = await context.RequestServices.GetRequiredService<IStaffSessions>().FindAsync(session, context.RequestAborted);
+        var sessions = context.RequestServices.GetRequiredService<IStaffSessions>();
+        var staff = isActivity
+            ? await sessions.FindAsync(session, context.RequestAborted)
+            : (await sessions.FindOpenAsync([session], context.RequestAborted)).SingleOrDefault();
         if (staff is not null)
         {
             // Ties the tokens of the forms to this session.

@@ -29,6 +29,13 @@ abstract final class Settings {
     _refreshMinutes,
   );
 
+  /// The seconds between two readings of a live value while the realtime channel is lost.
+  static const pollSeconds = Setting(
+    'cfg.app.poll_interval_s',
+    5,
+    _pollSeconds,
+  );
+
   /// The number behind the help button. Empty hides the button (C-12 BR-9).
   static const supportPhone = Setting('cfg.app.support_phone', '', _phone);
 
@@ -36,6 +43,7 @@ abstract final class Settings {
     phonePrefix,
     codeLength,
     refreshMinutes,
+    pollSeconds,
     supportPhone,
   ];
 
@@ -46,6 +54,8 @@ abstract final class Settings {
   static int? _codeLength(String text) => _whole(text, from: 6, to: 8);
 
   static int? _refreshMinutes(String text) => _whole(text, from: 5, to: 1440);
+
+  static int? _pollSeconds(String text) => _whole(text, from: 2, to: 10);
 
   static String? _phone(String text) =>
       RegExp(r'^(\+[1-9][0-9]{6,14})?$').hasMatch(text) ? text : null;

@@ -12,8 +12,7 @@ internal sealed class StaffSessions(IStaffStore store, ISettings settings, TimeP
 {
     public async Task<StaffCaller?> FindAsync(Guid sessionId, CancellationToken cancellationToken)
     {
-        var idleTime = TimeSpan.FromMinutes(await settings.GetAsync(AuthSettings.StaffIdleMinutes, cancellationToken));
-        if (await store.TouchSessionAsync(sessionId, clock.GetUtcNow() - idleTime, cancellationToken) is not { } accountId)
+        if (await store.TouchSessionAsync(sessionId, await IdleSinceAsync(cancellationToken), cancellationToken) is not { } accountId)
         {
             // For the record. A session that has ended for another reason keeps that one.
             await store.EndSessionAsync(sessionId, StaffSessionEnd.Idle, cancellationToken);
@@ -21,12 +20,24 @@ internal sealed class StaffSessions(IStaffStore store, ISettings settings, TimeP
         }
 
         // A reset and a disabled account have ended the session already. This is the second look.
-        return await store.FindAsync(accountId, cancellationToken) is { } member
-            && member.Account.State == StaffState.Active
-            && member.Credentials.IsComplete
-                ? Describe(member.Account, sessionId)
-                : null;
+        return await store.FindAsync(accountId, cancellationToken) is { } member && MayWork(member)
+            ? Describe(member.Account, sessionId)
+            : null;
     }
+
+    public async Task<IReadOnlyList<StaffCaller>> FindOpenAsync(IReadOnlyCollection<Guid> sessionIds, CancellationToken cancellationToken) =>
+    [
+        .. (await store.FindOpenAsync(sessionIds, await IdleSinceAsync(cancellationToken), cancellationToken))
+            .Where(session => MayWork(session.Value))
+            .Select(session => Describe(session.Value.Account, session.Key)),
+    ];
+
+    /// <summary>A session whose last request came before this moment is over.</summary>
+    private async Task<DateTimeOffset> IdleSinceAsync(CancellationToken cancellationToken) =>
+        clock.GetUtcNow() - TimeSpan.FromMinutes(await settings.GetAsync(AuthSettings.StaffIdleMinutes, cancellationToken));
+
+    private static bool MayWork(StaffMember member) =>
+        member.Account.State == StaffState.Active && member.Credentials.IsComplete;
 
     private static StaffCaller Describe(StaffAccount account, Guid sessionId) => new()
     {

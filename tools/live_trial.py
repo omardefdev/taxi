@@ -3,8 +3,9 @@
 
 Usage, from any folder:
 
-  python tools/live_trial.py         signs in a new rider and a driver through packages/core, and
-                                     tries a wrong code and an unknown driver (AC-07-p)
+  python tools/live_trial.py         signs in a new rider and a driver through packages/core, tries a
+                                     wrong code and an unknown driver (AC-07-p), and tries the
+                                     realtime channel while the server stops and starts (AC-08-o)
   python tools/live_trial.py serve   only starts the server at http://localhost:5135, for an app on
                                      an emulator, until Ctrl+C
 
@@ -16,6 +17,8 @@ Needs Docker, .NET and Flutter. Standard library only, Python 3.8 or later, Wind
 """
 
 import base64
+import http.server
+import json
 import os
 import re
 import secrets
@@ -23,6 +26,7 @@ import shutil
 import socket
 import subprocess
 import sys
+import threading
 import time
 import urllib.error
 import urllib.request
@@ -85,6 +89,66 @@ def is_healthy(url):
         return False
 
 
+class Server:
+    """The server of the trial, which can stop and start again on its port."""
+
+    def __init__(self, url, environment, log):
+        self.url, self._log = url, log
+        self._command = [program("dotnet"), str(HOST / "bin" / "Release" / "net10.0" / "Taxi.Host.dll")]
+        self._options = {"cwd": str(HOST), "env": environment, "stdout": log, "stderr": log}
+        self._process = None
+
+    def run(self, *command):
+        """Runs a command of the host beside the server."""
+        subprocess.run([*self._command, *command], check=True, **self._options)
+
+    def start(self):
+        self._process = subprocess.Popen(self._command, **self._options)
+        wait_until(lambda: self._process.poll() is not None or is_healthy(self.url), "the server")
+        if self._process.poll() is not None:
+            sys.exit("live_trial.py: the server ended. See {}".format(LOG))
+
+    def wait(self):
+        self._process.wait()
+
+    def stop(self):
+        """Ends it at once, like a server that lost its power: no connection gets a word."""
+        if self._process is not None and self._process.poll() is None:
+            self._process.kill()
+            self._process.wait()
+
+
+def search_log(texts):
+    log = LOG.read_text(encoding="utf-8")
+    if any(text in log for text in texts):
+        sys.exit("live_trial.py: a secret is in {}".format(LOG))
+
+
+def control(server):
+    """An address of this computer where the trial in Dart asks for what only this tool can do."""
+
+    class Handler(http.server.BaseHTTPRequestHandler):
+        def do_POST(self):
+            words = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+            try:
+                {
+                    "start": server.start,
+                    "stop": server.stop,
+                    "search": lambda: search_log(words[1:]),
+                }.get(words[0], lambda: server.run(*words))()
+                self.send_response(204)
+            except (subprocess.CalledProcessError, SystemExit):
+                self.send_response(500)
+            self.end_headers()
+
+        def log_message(self, *_):
+            """The output belongs to the trial."""
+
+    listener = http.server.HTTPServer(("127.0.0.1", 0), Handler)
+    threading.Thread(target=listener.serve_forever, daemon=True).start()
+    return "http://127.0.0.1:{}".format(listener.server_port)
+
+
 def trial(is_serving):
     started = time.monotonic()
     port = PORT_OF_SERVE if is_serving else free_port()
@@ -107,15 +171,11 @@ def trial(is_serving):
             "Identity__SigningKeys__Current": base64.b64encode(secrets.token_bytes(32)).decode(),
             "Identity__PanelKeys__Current": base64.b64encode(secrets.token_bytes(32)).decode(),
         }
-        host = [program("dotnet"), str(HOST / "bin" / "Release" / "net10.0" / "Taxi.Host.dll")]
         with LOG.open("wb") as log:
+            server = Server(url, environment, log)
             # It applies the migrations too.
-            subprocess.run([*host, "add-driver", DRIVER_PHONE, DRIVER_NAME], cwd=str(HOST),
-                           env=environment, stdout=log, stderr=log, check=True)
-            server = subprocess.Popen(host, cwd=str(HOST), env=environment, stdout=log, stderr=log)
-            wait_until(lambda: server.poll() is not None or is_healthy(url), "the server")
-            if server.poll() is not None:
-                sys.exit("live_trial.py: the server ended. See {}".format(LOG))
+            server.run("add-driver", DRIVER_PHONE, DRIVER_NAME)
+            server.start()
             print("live_trial.py: the server is ready after {:.0f} s".format(
                 time.monotonic() - started), flush=True)
             if is_serving:
@@ -126,6 +186,7 @@ def trial(is_serving):
             else:
                 run("flutter", "test", "--no-pub", "--reporter=expanded", "tool/live_trial.dart",
                     "--dart-define=TAXI_SERVER_URL=" + url,
+                    "--dart-define=TRIAL_CONTROL=" + control(server),
                     "--dart-define=DRIVER_PHONE=" + DRIVER_PHONE,
                     "--dart-define=DRIVER_NAME=" + DRIVER_NAME, cwd=str(ROOT / "packages" / "core"))
                 print("live_trial.py: passed in {:.0f} s".format(time.monotonic() - started))
@@ -135,9 +196,8 @@ def trial(is_serving):
         sys.exit("live_trial.py: failed with exit code {}. The log of the server is {}"
                  .format(failure.returncode, LOG))
     finally:
-        if server is not None and server.poll() is None:
-            server.terminate()
-            server.wait()
+        if server is not None:
+            server.stop()
         subprocess.run([program("docker"), "rm", "--force", name], stdout=subprocess.DEVNULL,
                        stderr=subprocess.DEVNULL)
 

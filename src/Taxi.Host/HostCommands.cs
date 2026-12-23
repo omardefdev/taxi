@@ -2,6 +2,7 @@ using Taxi.Persistence;
 using Taxi.Shared.Errors;
 using Taxi.Shared.Identity;
 using Taxi.Shared.Panel;
+using Taxi.Shared.Realtime;
 using Taxi.Shared.Requests;
 using Taxi.Shared.Staff;
 
@@ -25,6 +26,13 @@ internal static partial class HostCommands
     /// every environment allows it. Whoever may run it can read the database already.
     /// </summary>
     public const string AddStaff = "add-staff";
+
+    /// <summary>
+    /// Sends <c>ChannelTested</c> to one rider or one driver as a module would, and ends. It only stores
+    /// the message. The server that runs delivers it. It is for developers and trials, so
+    /// <c>Production</c> refuses it.
+    /// </summary>
+    public const string SendTestEvent = "send-test-event";
 
     /// <summary>Returns the exit code of the process: 0 when every module is up to date.</summary>
     public static async Task<int> MigrateAsync(this WebApplication app)
@@ -106,6 +114,37 @@ internal static partial class HostCommands
         });
     }
 
+    /// <summary>Returns the exit code of the process: 0 when the message is stored.</summary>
+    /// <param name="app">The host. It does not serve requests.</param>
+    /// <param name="arguments">The command line: the command, <c>rider</c> or <c>driver</c>, the phone number, and a note in any number of words.</param>
+    public static async Task<int> SendTestEventAsync(this WebApplication app, IReadOnlyList<string> arguments)
+    {
+        if (app.Environment.IsProduction())
+        {
+            return await RefuseAsync($"{SendTestEvent} is refused in Production.");
+        }
+
+        var words = WordsOf(arguments);
+        if (words is not ["rider" or "driver", _, ..])
+        {
+            return await RefuseAsync($"Usage: {SendTestEvent} rider|driver <phone number> [<note>]");
+        }
+
+        var kind = words[0] == "rider" ? AccountKind.Rider : AccountKind.Driver;
+        return await RunAsync(app, async services =>
+        {
+            if (await services.GetRequiredService<IAccountSearch>().FindAsync(kind, words[1], CancellationToken.None) is not { } account)
+            {
+                return await RefuseAsync($"No {words[0]} has this number.");
+            }
+
+            var receiver = kind == AccountKind.Rider ? RealtimeReceiver.Rider(account) : RealtimeReceiver.Driver(account);
+            await services.GetRequiredService<IChannelTest>().SendAsync(receiver, string.Join(' ', words.Skip(2)), CancellationToken.None);
+            await Console.Out.WriteLineAsync($"The event is stored. The running server sends it to the open connections of the {words[0]} {account}.");
+            return 0;
+        });
+    }
+
     private static List<string> WordsOf(IReadOnlyList<string> arguments) =>
         [.. arguments.Skip(1).TakeWhile(word => !word.StartsWith("--", StringComparison.Ordinal))];
 
@@ -152,6 +191,6 @@ internal static partial class HostCommands
     [LoggerMessage(Level = LogLevel.Critical, Message = "The migration failed")]
     private static partial void LogMigrationFailed(ILogger logger, Exception failure);
 
-    [LoggerMessage(Level = LogLevel.Critical, Message = "The account was not created")]
+    [LoggerMessage(Level = LogLevel.Critical, Message = "The command failed")]
     private static partial void LogCommandFailed(ILogger logger, Exception failure);
 }

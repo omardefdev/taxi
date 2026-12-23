@@ -1,10 +1,13 @@
 using System.Diagnostics;
+using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Routing;
+using Microsoft.AspNetCore.SignalR;
 using Microsoft.EntityFrameworkCore;
 using Taxi.Persistence;
 
 // A module that breaks the rules of the layers on purpose. TypeRulesTests expects each violation,
-// so that ARCH-4, ARCH-5, ARCH-8 and ARCH-10 cannot go silent.
+// so that ARCH-4, ARCH-5, ARCH-8, ARCH-10 and ARCH-13 cannot go silent.
 namespace Taxi.ArchitectureTests.Sample.Domain
 {
     public class CleanEntity;
@@ -109,6 +112,14 @@ namespace Taxi.ArchitectureTests.Sample.Api
     public class Controller
     {
         public Application.CleanService? Service { get; init; }
+    }
+
+    // Two ways to name SignalR: a type in a signature, and a call of a method in the namespace of somebody else.
+    public class OwnHub : Hub
+    {
+        public IHubContext<OwnHub>? Hub { get; init; }
+
+        public static void Map(IEndpointRouteBuilder endpoints) => endpoints.MapHub<OwnHub>("/hub");
     }
 
     public class ApiUsesInfrastructure
