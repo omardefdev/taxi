@@ -45,6 +45,18 @@
     "description": "Title when the server gave no answer"
   },
   "noConnectionText": "تحقق من الإنترنت ثم أعد المحاولة.",
+  "connectionLost": "انقطع الاتصال",
+  "@connectionLost": {
+    "description": "The realtime channel is lost, and the app still reads through REST"
+  },
+  "reconnecting": "جارٍ إعادة الاتصال…",
+  "@reconnecting": {
+    "description": "Below connectionLost: the app does it by itself"
+  },
+  "dataIsLate": "قد تتأخر المعلومات المعروضة بضع ثوانٍ.",
+  "@dataIsLate": {
+    "description": "Below reconnecting"
+  },
   "failure": "حدث خطأ غير متوقع",
   "@failure": {
     "description": "Title when an answer cannot be read"

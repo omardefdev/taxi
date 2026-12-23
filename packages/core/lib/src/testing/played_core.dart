@@ -17,6 +17,16 @@ final class PlayedPhone {
   final MemorySecureStore secure = MemorySecureStore();
   final MemoryPlainStore plain = MemoryPlainStore();
 
+  /// Whether the phone has a network: for the requests and for the channel.
+  // ignore: avoid_setters_without_getters, a test only switches it
+  set hasNetwork(bool value) {
+    server.isOnline = value;
+    channel.isReachable = value;
+    if (!value) {
+      channel.drop();
+    }
+  }
+
   /// The installed version.
   AppVersion version = const AppVersion(1, 0, 0);
 

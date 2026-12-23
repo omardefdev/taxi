@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:taxi_core/taxi_core.dart';
+import 'package:taxi_ui/src/components/connection_notice.dart';
 import 'package:taxi_ui/src/components/help_button.dart';
 import 'package:taxi_ui/src/components/screen_frame.dart';
 import 'package:taxi_ui/src/components/turning_icon.dart';
@@ -28,6 +29,7 @@ class TemporaryHomeScreen extends ConsumerWidget {
         null => texts.welcome,
       },
       children: [
+        if (ref.watch(isChannelLateProvider)) const ConnectionNotice(),
         LoadedPart<AccountProfile>(
           value: profile,
           // It stands right below.

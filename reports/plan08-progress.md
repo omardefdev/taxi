@@ -19,6 +19,7 @@
 | P-6 | Done |
 | P-7 | Done |
 | P-8 | Done |
+| P-9 | Done |
 
 ## P-0 Preflight (AC-08-a)
 
@@ -93,3 +94,9 @@
 - `TaxiCore.live` makes a `LiveValue` from three functions: how it is read, which version an answer has, and what an event means for it. The screen closes it.
 - The interval counts from the start of a reading, so that a slow answer does not make a change late.
 - The played server has no trip yet. In the tests the name of the profile plays one, with its version and its state.
+
+## P-9 Notice and home (AC-08-m)
+
+- The notice appears 5 s after the loss, and goes by itself. A loss that ends sooner shows nothing. The app closes the channel when it is hidden, not when it only loses the focus.
+- The states `home-channel-lost` and `home-offline` are in the list that the tests of both apps go through: both languages and directions, 130 percent, 360 by 640.
+- `tools/pictures.py` wrote 64 pictures. The home with and without the notice was looked at in Arabic and in English: whole texts, the icon on the side where the line begins. Without any network the notice stands above the failure of the profile, and both are readable.

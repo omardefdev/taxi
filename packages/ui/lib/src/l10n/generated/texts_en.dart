@@ -47,6 +47,15 @@ class TextsEn extends Texts {
       'Check the internet connection, then try again.';
 
   @override
+  String get connectionLost => 'Connection lost';
+
+  @override
+  String get reconnecting => 'Reconnecting…';
+
+  @override
+  String get dataIsLate => 'What you see may be a few seconds late.';
+
+  @override
   String get failure => 'Something went wrong';
 
   @override

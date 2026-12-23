@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:taxi_core/taxi_core.dart';
@@ -11,6 +13,28 @@ final sessionProvider = _follow((core) => core.session);
 final settingsProvider = _follow((core) => core.settings);
 
 final languageProvider = _follow((core) => core.language);
+
+/// What the realtime channel does now.
+final channelProvider = _follow((core) => core.channel);
+
+/// Whether the realtime channel has been lost for so long that a person should know. A short loss
+/// shows nothing, because every phone has one now and then.
+final isChannelLateProvider = NotifierProvider<LateChannel, bool>(
+  LateChannel.new,
+);
+
+final class LateChannel extends Notifier<bool> {
+  static const patience = Duration(seconds: 5);
+
+  @override
+  bool build() {
+    if (ref.watch(channelProvider) == ChannelState.lost) {
+      final timer = Timer(patience, () => state = true);
+      ref.onDispose(timer.cancel);
+    }
+    return false;
+  }
+}
 
 /// The profile of the account, read again each time that a screen begins to show it.
 final profileProvider = FutureProvider.autoDispose<AccountProfile>(

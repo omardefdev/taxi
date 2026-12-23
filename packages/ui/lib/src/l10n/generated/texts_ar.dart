@@ -46,6 +46,15 @@ class TextsAr extends Texts {
   String get noConnectionText => 'تحقق من الإنترنت ثم أعد المحاولة.';
 
   @override
+  String get connectionLost => 'انقطع الاتصال';
+
+  @override
+  String get reconnecting => 'جارٍ إعادة الاتصال…';
+
+  @override
+  String get dataIsLate => 'قد تتأخر المعلومات المعروضة بضع ثوانٍ.';
+
+  @override
   String get failure => 'حدث خطأ غير متوقع';
 
   @override

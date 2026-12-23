@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:taxi_core/taxi_core.dart';
 import 'package:taxi_core/testing.dart';
+import 'package:taxi_ui/src/state/providers.dart';
 import 'package:taxi_ui/src/testing/played_app.dart';
 
 /// One screen in one of its states, and how the app comes there.
@@ -98,12 +99,23 @@ List<PlayedScreen> playedScreens(AppKind app) => [
     app.server.name = _name;
     await _signedIn(app);
   }),
+  PlayedScreen('home-channel-lost', (app) async {
+    app.server.name = _name;
+    await _signedIn(app);
+    app.phone.channel
+      ..isReachable = false
+      ..drop();
+    await app.tester.pump();
+    await app.tester.pump(LateChannel.patience);
+    await app.tester.pumpAndSettle();
+  }),
   PlayedScreen('home-offline', (app) async {
     app.server.name = _name;
     await _signedIn(app);
-    app.server.isOnline = false;
+    app.phone.hasNetwork = false;
     await app.start();
     await app.tester.pump(const Duration(seconds: 3));
+    await app.tester.pump(LateChannel.patience);
     await app.tester.pumpAndSettle();
   }),
   PlayedScreen('home-unexpected', (app) async {

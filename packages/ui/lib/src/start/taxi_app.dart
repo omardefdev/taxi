@@ -59,7 +59,11 @@ class _RootState extends ConsumerState<_Root> {
     super.initState();
     final core = widget.core;
     final parts = widget.parts;
-    _life = AppLifecycleListener(onResume: core.comeToFront);
+    _life = AppLifecycleListener(
+      onResume: core.comeToFront,
+      // Not when it only loses the focus, for example to a question of the phone.
+      onHide: core.goToBack,
+    );
     core.comeToFront();
     _router = GoRouter(
       initialLocation: Places.home,
