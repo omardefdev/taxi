@@ -74,6 +74,9 @@ The identifier is the name to use in code. The Arabic term is the one to use on 
 | `GoOn` | Continue | متابعة | The button that leads to the next step |
 | `TryAgain` | Try again | إعادة المحاولة | The button that repeats what failed |
 | `NoConnection` | No connection | لا يوجد اتصال | No answer came from the server. It is not the driver state `Offline` |
+| `RealtimeChannel` | Realtime channel | القناة اللحظية | The connection over which the server tells an app or a page at once that something has changed |
+| `ConnectionLost` | Connection lost | انقطع الاتصال | The realtime channel is lost, and what a screen shows may be a few seconds late |
+| `Reconnecting` | Reconnecting | جارٍ إعادة الاتصال | The app opens the realtime channel again by itself |
 | `UpdateApp` | Update the app | تحديث التطبيق | The screen of an app that is too old to be served |
 | `Help` | Help | المساعدة | The button that calls the support number |
 

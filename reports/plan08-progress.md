@@ -22,6 +22,7 @@
 | P-9 | Done |
 | P-10 | Done |
 | P-11 | Done |
+| P-12 | Done |
 
 ## P-0 Preflight (AC-08-a)
 
@@ -159,3 +160,9 @@ live_trial.py: passed in 68 s
 **What the trial showed.** In its first full run the first phone of the driver needed 15.4 s to learn that its session had ended. The server had closed the connection 16 ms after the second sign-in. The delay was in the app: its pauses had grown while the server was away, and only a connection of 30 s made them short again. Now a connection that heard one sign of life, 5 s, does that. The test `after the server was away, the next loss does not wait long` failed with the old rule. In the run above it takes 1.0 s, and the trial fails above 5 s.
 
 **A device.** `flutter devices` shows Windows, Chrome and Edge only. The emulator that the owner made does not run, and nothing was created or installed. So nobody has seen the channel on a phone yet.
+
+## P-12 Guide, specification, decisions, questions
+
+- Conventions section 2 as this plan builds it, with the AdminHub at `/admin/hub`. Three words in the glossary. In `06-settings.md` only the limit of `cfg.app.poll_interval_s` is new.
+- D-133 to D-148, all `Proposed (PLAN-08)`. Q-85 (Redis, before PLAN-17) and Q-86 (new connections from one address, before PLAN-13). The token does not travel in an address, so there is no question about that. `Q-58` already asks about the web.
+- The files in `db/` and `api/` are what the server gives: the stage `server` compares them. `python tools/spec_check.py`: 24 of 24 (AC-08-r).

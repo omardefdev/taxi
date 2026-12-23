@@ -31,10 +31,16 @@ These rules hold for every interface of the system. What BUILD-PLAN decides is m
 
 ## 2. Realtime
 
-- `[decided]` Three SignalR hubs: `/hubs/driver` (DriverHub), `/hubs/rider` (RiderHub), `/hubs/admin` (AdminHub).
+- `[decided]` Three SignalR hubs: `/hubs/driver` (DriverHub), `/hubs/rider` (RiderHub), `/admin/hub` (AdminHub). The cookie of the panel travels only to `/admin`, so its hub is there.
+- `[proposed]` The channel only makes a change arrive sooner. It carries messages from the server to a client and nothing back: no hub has a method that a client calls. Whoever wants something uses REST, and every state can be read there.
+- `[proposed]` WebSockets only. One `GET` opens a connection, without the `POST` with which the protocol can choose another way.
+- `[proposed]` The hubs of the apps take the access token from the header `Authorization`, and never from the address. A refused caller gets the answer of a path under `/api/v1`. The AdminHub takes the session of the panel, and refuses a connection that another site starts.
+- `[proposed]` A connection lives as long as its session, also after the access token has ended. It closes at most 30 seconds after the end of the session. A session has at most 3 connections in an app and 10 in the panel, and one more closes the oldest.
+- `[proposed]` Each side sends a sign of life every 5 seconds, and takes the connection for dead after 15 seconds of silence.
 - `[decided]` REST polling is the fallback: `GET /trips/{id}` and `GET /driver/offers/current`. The app polls every `cfg.app.poll_interval_s` while the hub is disconnected.
 - `[decided]` Driver locations go to the server through REST and never through a hub.
 - `[proposed]` An event name is a past-tense or state noun phrase in `PascalCase`: `OfferCreated`, `TripStatusChanged`, `DriverLocationUpdated`.
+- `[proposed]` One method of the client, `ReceiveEvent`, receives every event. `api/realtime.v1.json` describes the events of every hub. A client ignores an event whose type it does not know or whose version is newer than it knows.
 - `[proposed]` Every event has the same envelope:
 
 | Field | Content |
@@ -44,16 +50,19 @@ These rules hold for every interface of the system. What BUILD-PLAN decides is m
 | `version` | Version of the event body, starting at 1 |
 | `occurredAt` | UTC time |
 | `tripId` | The trip, when there is one |
-| `sequence` | Row version of the trip. The client ignores an event older than the state it shows |
+| `sequence` | Row version of the trip, or of the record that the event is about. The client ignores an event older than the state it shows |
 | `data` | The event body |
 
-- `[proposed]` Delivery is at least once. After a reconnection the app reads the current state through REST before it trusts new events.
+- `[proposed]` An event of a change goes through the outbox (section 3), and its delivery is at least once. A value of which only the newest counts, such as a position, and a secret go to the open connections at once. Such a message is stored nowhere and may be lost.
+- `[proposed]` After a reconnection the app reads the current state through REST before it trusts new events.
 
 | Hub | Events of release 1 | Added later |
 | --- | --- | --- |
 | DriverHub | `OfferCreated`, `OfferWithdrawn`, `TripStatusChanged`, `DriverStateChanged`, `NotificationCreated` | `ChatMessageReceived`, `TripStopsChanged` |
 | RiderHub | `TripStatusChanged`, `DriverLocationUpdated`, `NotificationCreated` | `ChatMessageReceived`, `PaymentStatusChanged`, `SosStatusChanged` |
 | AdminHub | `DriversSnapshot`, `ComplaintCreated`, `TripNeedsAttention`, `StaffAlertCreated` | `SosAlertCreated` |
+
+`ChannelTested` goes to every hub. It proves the way, and a client does nothing with it.
 
 ## 3. Domain events and the outbox
 
