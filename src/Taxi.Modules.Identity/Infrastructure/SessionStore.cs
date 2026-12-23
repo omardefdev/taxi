@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Taxi.Modules.Identity.Application;
 using Taxi.Modules.Identity.Domain;
+using Taxi.Shared.Identity;
 using Taxi.Shared.Requests;
 
 namespace Taxi.Modules.Identity.Infrastructure;
@@ -47,6 +48,22 @@ internal sealed class SessionStore(IdentityDbContext context) : ISessionStore
                 session.AccountKind == AccountKind.Rider
                     && context.Riders.Any(rider => rider.Id == session.AccountId && rider.State == RiderState.Registering)))
             .SingleOrDefaultAsync(cancellationToken);
+
+    public Task<bool> EndedByBlockAsync(Guid sessionId, CancellationToken cancellationToken) =>
+        context.Sessions.AnyAsync(
+            session => session.Id == sessionId
+                && session.EndReason == SessionEndReason.AccountBlocked
+                && (session.AccountKind == AccountKind.Rider
+                    ? context.Riders.Any(rider => rider.Id == session.AccountId && rider.State == RiderState.Blocked)
+                    : context.Drivers.Any(driver => driver.Id == session.AccountId && driver.State == DriverState.Suspended)),
+            cancellationToken);
+
+    public async Task<IReadOnlySet<Guid>> FindLiveAsync(
+        IReadOnlyCollection<Guid> sessionIds, DateTimeOffset moment, CancellationToken cancellationToken) =>
+        await context.Sessions
+            .Where(session => sessionIds.Contains(session.Id) && session.EndedAt == null && session.RefreshTokenExpiresAt > moment)
+            .Select(session => session.Id)
+            .ToHashSetAsync(cancellationToken);
 
     public void Add(Device device) => context.Devices.Add(device);
 

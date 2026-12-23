@@ -52,6 +52,7 @@ public sealed class IdentityModule : IModule
         services.AddScoped<Drivers>();
         services.AddScoped<IDriverAccounts>(provider => provider.GetRequiredService<Drivers>());
         services.AddScoped<ICallerCheck, CallerCheck>();
+        services.AddScoped<ILiveSessions, LiveSessions>();
         AddStaff(services);
     }
 

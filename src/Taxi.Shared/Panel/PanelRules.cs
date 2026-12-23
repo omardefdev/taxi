@@ -13,6 +13,13 @@ public sealed class NeedsPermissionAttribute(string permission) : Attribute
     public string Permission { get; } = permission;
 }
 
+/// <summary>
+/// The mark of an address that a page asks for by itself, such as the hub. Such a request is no activity
+/// of the staff member, so it does not keep the session open. Without a session it is refused, and not
+/// sent to the sign-in.
+/// </summary>
+public sealed record NoActivity;
+
 /// <summary>What a page of the panel asks of whoever opens it.</summary>
 /// <param name="NeedsSession">Whether somebody has to be signed in.</param>
 /// <param name="Permissions">The permissions, all of them.</param>
@@ -30,7 +37,7 @@ public static class PanelRules
 
     /// <summary>Open with any session.</summary>
     public static IReadOnlyList<string> WithAnySession { get; } =
-        [PanelRoutes.Home, PanelRoutes.SignOut, PanelRoutes.AccessDenied];
+        [PanelRoutes.Home, PanelRoutes.SignOut, PanelRoutes.AccessDenied, PanelRoutes.Hub];
 
     /// <summary>The rule of a page, or null when it names nothing that the system knows. Such a page stays closed.</summary>
     /// <param name="page">The template of the route, and not the address of a request.</param>

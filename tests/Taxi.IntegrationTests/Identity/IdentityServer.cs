@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 using Taxi.IntegrationTests.Support;
+using Taxi.Modules.Identity.Application;
 using Taxi.Shared.Api;
 using Taxi.Shared.Identity;
 using Taxi.Shared.Requests;
@@ -29,6 +30,9 @@ public sealed class IdentityServer(PostgresServer postgres) : IAsyncLifetime
 
     internal TaxiHost Host => _host;
 
+    /// <summary>What every host of this server gets.</summary>
+    internal Action<IWebHostBuilder>? Always { get; init; }
+
     /// <summary>The accounts that have an open trip, as the module Trips will know one day.</summary>
     internal OpenTrips Trips { get; } = new();
 
@@ -50,6 +54,7 @@ public sealed class IdentityServer(PostgresServer postgres) : IAsyncLifetime
             services.AddSingleton<TimeProvider>(Clock);
             services.AddSingleton<IOpenTrips>(Trips);
         });
+        Always?.Invoke(builder);
         configure?.Invoke(builder);
     });
 
@@ -73,6 +78,27 @@ public sealed class IdentityServer(PostgresServer postgres) : IAsyncLifetime
         return await scope.ServiceProvider.GetRequiredService<IDriverAccounts>()
             .CreateAsync(phone, name, Language.Arabic, TestContext.Current.CancellationToken);
     }
+
+    /// <summary>Does what the step will do that blocks a rider or suspends a driver.</summary>
+    internal async Task BlockAsync(AppUser user)
+    {
+        var (table, state, kind) = user.IsRider ? ("riders", "Blocked", AccountKind.Rider) : ("drivers", "Suspended", AccountKind.Driver);
+        var account = await AccountOfAsync(user);
+        await using var scope = _host.Services.CreateAsyncScope();
+        var sessions = scope.ServiceProvider.GetRequiredService<Sessions>();
+        await scope.ServiceProvider.GetRequiredService<IUnitOfWork>().RunAsync<bool>(
+            null,
+            async () =>
+            {
+                await QueryAsync<Guid>($"UPDATE identity.{table} SET state = '{state}' WHERE id = '{account}' RETURNING id");
+                await sessions.EndAllAsync(kind, account, SessionEndReason.AccountBlocked, TestContext.Current.CancellationToken);
+                return true;
+            },
+            TestContext.Current.CancellationToken);
+    }
+
+    internal async Task<Guid> AccountOfAsync(AppUser user) => Assert.Single(await QueryAsync<Guid>(
+        $"SELECT id FROM identity.{(user.IsRider ? "riders" : "drivers")} WHERE phone = '{user.Phone}'"));
 
     internal Task<List<T>> QueryAsync<T>(string sql) => TestDatabase.QueryAsync<T>(Connection, sql);
 

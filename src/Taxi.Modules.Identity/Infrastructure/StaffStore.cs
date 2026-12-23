@@ -71,6 +71,21 @@ internal sealed class StaffStore(IdentityDbContext context, TimeProvider clock) 
             """).ToListAsync(cancellationToken)).SingleOrDefault();
     }
 
+    public async Task<IReadOnlyDictionary<Guid, StaffMember>> FindOpenAsync(
+        IReadOnlyCollection<Guid> sessionIds, DateTimeOffset after, CancellationToken cancellationToken)
+    {
+        var open = await context.StaffSessions
+            .Where(session => sessionIds.Contains(session.Id) && session.EndedAt == null && session.LastRequestAt > after)
+            .ToDictionaryAsync(session => session.Id, session => session.AccountId, cancellationToken);
+        var ids = open.Values.Distinct().ToList();
+        var accounts = await context.StaffAccounts.AsNoTracking()
+            .Include(account => account.Roles).Where(account => ids.Contains(account.Id)).ToListAsync(cancellationToken);
+        var credentials = await context.StaffCredentials.AsNoTracking()
+            .Where(row => ids.Contains(row.AccountId)).ToDictionaryAsync(row => row.AccountId, cancellationToken);
+        var members = accounts.ToDictionary(account => account.Id, account => new StaffMember(account, credentials[account.Id]));
+        return open.ToDictionary(session => session.Key, session => members[session.Value]);
+    }
+
     public async Task<bool> EndSessionAsync(Guid sessionId, StaffSessionEnd reason, CancellationToken cancellationToken) =>
         await EndAsync(context.StaffSessions.Where(session => session.Id == sessionId), reason, cancellationToken) == 1;
 

@@ -105,6 +105,13 @@ internal interface ISessionStore
     /// <summary>Who a session belongs to, or null when it has ended.</summary>
     Task<LiveCaller?> FindCallerAsync(Guid sessionId, CancellationToken cancellationToken);
 
+    /// <summary>Whether a session ended because staff blocked its account, and the account still is blocked.</summary>
+    Task<bool> EndedByBlockAsync(Guid sessionId, CancellationToken cancellationToken);
+
+    /// <summary>Those of the sessions that have not ended, and whose refresh token still works at a moment.</summary>
+    Task<IReadOnlySet<Guid>> FindLiveAsync(
+        IReadOnlyCollection<Guid> sessionIds, DateTimeOffset moment, CancellationToken cancellationToken);
+
     void Add(Device device);
 
     void Add(Session session);

@@ -3,14 +3,15 @@ using Taxi.Host.Panel;
 using Taxi.Persistence;
 using Taxi.Shared.Errors;
 using Taxi.Shared.Panel;
+using Taxi.Shared.Realtime;
 
 namespace Taxi.Host.Errors;
 
 /// <summary>
 /// Turns every failure into an answer: the error of a module, a request that cannot be read, an empty
 /// answer of the framework such as 404 and 405, a database that is away, and an exception that nobody
-/// expected. Under <c>/api</c> it is a problem document, and under <c>/admin</c> a page. Other paths
-/// are left alone.
+/// expected. Under <c>/api</c> and at the hubs of the apps it is a problem document, and under
+/// <c>/admin</c> a page. Other paths are left alone.
 /// </summary>
 internal sealed partial class ErrorMiddleware(
     RequestDelegate next, ProblemWriter problems, PanelErrorWriter pages, ILogger<ErrorMiddleware> logger)
@@ -28,7 +29,8 @@ internal sealed partial class ErrorMiddleware(
     };
 
     public Task InvokeAsync(HttpContext context) =>
-        context.Request.Path.StartsWithSegments("/api", StringComparison.OrdinalIgnoreCase) ? RunAsync(context, problems)
+        context.Request.Path.StartsWithSegments("/api", StringComparison.OrdinalIgnoreCase) || RealtimeRoutes.Contains(context.Request.Path)
+            ? RunAsync(context, problems)
         : PanelRoutes.Contains(context.Request.Path) ? RunAsync(context, pages)
         : next(context);
 

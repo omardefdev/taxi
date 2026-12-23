@@ -87,7 +87,11 @@ internal sealed partial class EventDispatcher(
         var handledBefore = now - options.Value.KeepHandled;
         var receivedBefore = now - options.Value.KeepInbox;
         await context.Set<OutboxEvent>().Where(stored => stored.HandledAt < handledBefore).ExecuteDeleteAsync(stopping);
-        await context.Set<InboxEvent>().Where(received => received.HandledAt < receivedBefore).ExecuteDeleteAsync(stopping);
+        if (context.HasInbox())
+        {
+            await context.Set<InboxEvent>().Where(received => received.HandledAt < receivedBefore).ExecuteDeleteAsync(stopping);
+        }
+
         return true;
     }
 

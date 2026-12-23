@@ -13,6 +13,7 @@
 | P-0 | Done |
 | P-1 | Done |
 | P-2 | Done |
+| P-3 | Done |
 
 ## P-0 Preflight (AC-08-a)
 
@@ -27,3 +28,10 @@
 
 - ARCH-13 was seen to fail (AC-08-g). A hub in the module `Catalog`, in a copy outside the repository, gave: `ARCH_13_only_Messaging_and_the_host_use_a_type_of_SignalR(project: "Taxi.Modules.Catalog")`, `Collection: ["Microsoft.AspNetCore.SignalR.Hub"]`.
 - The sample module of the architecture tests names SignalR on purpose, so the rule cannot go silent.
+
+## P-3 Hubs of the apps
+
+- The hubs and everything that names SignalR are in the layer `Api` of `Messaging`. The marks `ForRiders` and `ForDrivers` of PLAN-05 stand on the hubs, so the same step of the host checks the caller of a hub and of a path.
+- Only the `GET` of a hub exists. The address of the protocol that chooses between several ways (`/negotiate`) is taken out, because there is one way.
+- `CallerCheck` now answers `403 identity.account_blocked` when staff blocked the account, on every path and at the hubs. Before, such a token got `401 identity.session_expired`, and the person learned the reason only at the next sign-in. PLAN-08 section 3.2 asks for the code at the hubs, and F-16 AC-2 on every path. One line of an old test changed with it.
+- The clock of the tests can now move timers too, so that a check every ten seconds needs no real second.

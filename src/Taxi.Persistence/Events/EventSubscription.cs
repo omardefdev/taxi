@@ -4,6 +4,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using Taxi.Shared;
 using Taxi.Shared.Audit;
 using Taxi.Shared.Events;
+using Taxi.Shared.Realtime;
 
 namespace Taxi.Persistence.Events;
 
@@ -50,6 +51,23 @@ public static class EventSubscriptions
         {
             services.Add<TReceiver>(AuditLog.EventOf(ModuleSchema.Of(module)), Once<TContext, TReceiver>((receiver, stored, cancellationToken) =>
                 receiver.ReceiveAsync(stored.Id, stored.OccurredAt, stored.Read<AuditRecorded>(), cancellationToken)));
+        }
+
+        return services;
+    }
+
+    /// <summary>
+    /// The one receiver of the messages for the realtime channel, which every module stores under a name
+    /// of its own. It writes nothing, and a client ignores a message that it has seen, so it needs no inbox.
+    /// </summary>
+    public static IServiceCollection AddRealtimeReceiver<TReceiver>(this IServiceCollection services)
+        where TReceiver : class, IRealtimeDelivery
+    {
+        foreach (var module in ModuleNames.All)
+        {
+            services.Add<TReceiver>(RealtimeOutbox.EventOf(module), (scope, stored, cancellationToken) =>
+                scope.GetRequiredService<TReceiver>().DeliverAsync(
+                    stored.Id, stored.OccurredAt, stored.Read<RealtimeMessage>(), cancellationToken));
         }
 
         return services;
