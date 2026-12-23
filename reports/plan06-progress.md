@@ -23,7 +23,7 @@
 | P-10 | Done |
 | P-11 | Done |
 | P-12 | Done |
-| P-13 | |
+| P-13 | The pipeline passed on this computer |
 | P-14 | |
 
 ## P-0 Preflight (AC-06-a)
@@ -57,3 +57,8 @@ Each in a scratch copy outside the repository, with one violation at a time.
 | `PanelBaseTests`, AC-06-n | The text `SignOut` removed from the English file | Failed, and named the text |
 | `StaffLeakTests`, AC-06-l | The address of the page in the line of the request, in place of its template | Failed: `first link is in the log` |
 | `StaffLeakTests`, AC-06-l | The recovery codes as values of the audit entry | Failed: `recovery code 0 is in support.audit_entries` |
+
+## P-13 The pipeline on this computer
+
+- The three stages, started at the same time, all with exit code 0: `spec` 1 s, `server` 104 s with 677 tests under each culture, `apps` 17 s. Before this plan the stage `server` took 54 s after PLAN-05, and 66 s at the start of this work, with 516 tests.
+- Two runs before it were red: three tests of a server without the key of the panel, and then two tests because the test database had no connection left. Both causes are repaired, see the final report.
