@@ -31,11 +31,10 @@ services:
     command: ["--config", "/maps/martin.yaml"]
     environment:
       MARTIN_HEALTH_URL: http://127.0.0.1:3200/health
-      MAPS_DRAW: "true"
     ports:
       - "127.0.0.1:3201:3200"
     volumes:
-      - ./martin.yaml:/maps/martin.yaml:ro
+      - ./drawer.yaml:/maps/martin.yaml:ro
       - ${TAXI_MAPS_OUT:-./out}/tiles:/maps/tiles:ro
       - ${TAXI_MAPS_OUT:-./out}/work/styles:/maps/styles:ro
       - ../packages/ui/fonts:/maps/fonts:ro
@@ -46,6 +45,8 @@ services:
     # Planetiler 0.11.2
     image: ghcr.io/onthegomap/planetiler:0.11.2@sha256:8700aa6806247a3272fca820f99559ff3ec8b313bb54192edad9565c9880b3cc
     network_mode: none
+    # Without a network Java cannot look up any other name of the computer, and prints an error.
+    hostname: localhost
     environment:
       # Enough for a country of this size: with 1 GB the build of Syria took the same time.
       JAVA_TOOL_OPTIONS: -Xmx2g

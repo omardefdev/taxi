@@ -8,7 +8,5 @@ mbtiles:
   paths: /maps/tiles
 styles:
   paths: /maps/styles
-  # Only the image that draws the pictures can do it.
-  rendering: ${MAPS_DRAW:-false}
 fonts:
   paths: /maps/fonts

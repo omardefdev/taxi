@@ -1,0 +1,14 @@
+# The service that draws the pictures of `tools/maps.py pictures`. No client uses it.
+listen_addresses: 0.0.0.0:3200
+on_invalid: abort
+web_ui: disable
+mbtiles:
+  paths: /maps/tiles
+styles:
+  paths: /maps/styles
+  rendering:
+    enabled: true
+    # A picture shows what is there now, and nothing that was kept.
+    ambient_cache_size_mb: 0
+fonts:
+  paths: /maps/fonts

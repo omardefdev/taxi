@@ -31,9 +31,9 @@ import subprocess
 import sys
 import threading
 import time
-import urllib.error
 import urllib.request
 from collections import Counter
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -50,8 +50,11 @@ SOURCES, TILES, STYLES, WORK, PICTURES = (
 # What Planetiler wrote. It gets the name of a build after its checks.
 RAW = WORK / "build.mbtiles"
 FONTS = ROOT / "packages/ui/fonts"
-# The service of this computer, and the one that draws the pictures: maps/compose.yaml.
-SERVICE, DRAWER = "http://localhost:3200", "http://localhost:3201"
+# The address in the styles of a developer's computer: the browser and `adb reverse` know it.
+ADDRESS = "http://localhost:3200"
+# The same service, as the tool asks it, and the one that draws the pictures: maps/compose.yaml. Not
+# `localhost`, which Windows tries with IPv6 first, and that costs two seconds each time.
+SERVICE, DRAWER = "http://127.0.0.1:3200", "http://127.0.0.1:3201"
 ZOOMS = range(0, 15)
 OPTIONS = ("--offline", "--languages=ar,en", "--transliterate=false", "--use_wikidata=false",
            "--minzoom=0", "--maxzoom=14")
@@ -356,7 +359,7 @@ def use(build, address=None):
     """The exchange. It writes two files and removes nothing."""
     build = chosen(build)
     before, address_before = live()
-    address = (address or address_before or SERVICE).rstrip("/")
+    address = (address or address_before or ADDRESS).rstrip("/")
     if not re.fullmatch(r"https?://[^\s/]+(/[^\s]*)?", address):
         raise MapError("the address of the service is a whole one, like https://example.org/map")
     if answers(SERVICE + "/health"):
@@ -382,7 +385,7 @@ def start():
         raise MapError("no style names a build that is there. Run `use <build>` first")
     compose("up", "--detach", "--wait", "service")
     print("Look at the map: {}/?tab=styles&style=taxi-ar#map=13/33.5138/36.2765\n"
-          "The styles: {}".format(SERVICE, " ".join("{}/style/{}".format(SERVICE, name)
+          "The styles: {}".format(ADDRESS, " ".join("{}/style/{}".format(ADDRESS, name)
                                                      for name in map_style.STYLES)))
 
 
@@ -392,23 +395,24 @@ def stop():
 
 # --- Questions to the service
 
-def get(address, **headers):
-    request = urllib.request.Request(address, headers={"Accept-Encoding": "gzip", **headers})
-    with urllib.request.urlopen(request, timeout=30) as answer:
-        return answer.read(), answer.headers
+def get(address):
+    request = urllib.request.Request(address, headers={"Accept-Encoding": "gzip"})
+    try:
+        with urllib.request.urlopen(request, timeout=30) as answer:
+            return answer.read(), answer.headers
+    except OSError as error:  # Also a status that is not 200.
+        raise MapError("{}: {}".format(address, error))
 
 
 def get_json(address):
-    request = urllib.request.Request(address, headers={"Accept-Encoding": "identity"})
-    with urllib.request.urlopen(request, timeout=30) as answer:
-        return json.loads(answer.read().decode("utf-8"))
+    return json.loads(map_tiles.unpacked(get(address)[0]).decode("utf-8"))
 
 
 def answers(address):
     try:
         get(address)
         return True
-    except (OSError, urllib.error.URLError):
+    except MapError:
         return False
 
 
@@ -478,24 +482,34 @@ def pictures(build=None):
     """Draws both styles. Every word of warning of the service fails the command."""
     build = chosen(build)
     # The renderer asks its own container, whatever the address of the live styles is.
-    write_styles(WORK / "styles", build, SERVICE)
+    write_styles(WORK / "styles", build, ADDRESS)
     folder = PICTURES / build
     folder.mkdir(parents=True, exist_ok=True)
     try:
         compose("up", "--detach", "--wait", "pictures")
-        for name in map_style.STYLES:
-            for view, longitude, latitude, zoom in VIEWS:
-                blob, _ = get("{}/style/{}/static/{},{},{}/{}x{}.png".format(
-                    DRAWER, name, longitude, latitude, zoom, *PICTURE))
-                require(blob[:4] == b"\x89PNG", "the answer for {} is no picture".format(view))
-                (folder / "{}-{}.png".format(view, name)).write_bytes(blob)
+        with ThreadPoolExecutor(max_workers=4) as pool:
+            problems = [found for found in pool.map(draw, [
+                (folder, name, view) for name in map_style.STYLES for view in VIEWS]) if found]
         log = compose("logs", "--no-color", "--no-log-prefix", "pictures", quiet=True)
     finally:
         compose("rm", "--stop", "--force", "pictures", quiet=True)
-    warnings = [line for line in log.splitlines() if re.search(r"\b(WARN|ERROR)\b", line)]
-    require(not warnings, "the service warned while it drew:\n  " + "\n  ".join(warnings[:20]))
+    log = re.sub(r"\x1b\[[0-9;]*m", "", log)
+    problems += [line for line in log.splitlines() if re.search(r"\b(WARN|ERROR)\b", line)]
+    require(not problems, "\n  ".join(["the pictures are not right:", *problems[:20]]))
     print("{} pictures are in {}. The service warned of nothing.".format(
         len(VIEWS) * len(map_style.STYLES), folder))
+
+
+def draw(task):
+    """Draws one picture. Returns the problem, or nothing."""
+    folder, name, (view, longitude, latitude, zoom) = task
+    try:
+        blob, _ = get("{}/style/{}/static/{},{},{}/{}x{}.png".format(
+            DRAWER, name, longitude, latitude, zoom, *PICTURE))
+        require(blob[:4] == b"\x89PNG", "the answer for {} is no picture".format(view))
+        (folder / "{}-{}.png".format(view, name)).write_bytes(blob)
+    except MapError as problem:
+        return str(problem)
 
 
 # --- The trial of an exchange
@@ -516,7 +530,7 @@ def trial(other):
             with lock:
                 done[kind] += 1
             return blob
-        except (OSError, urllib.error.URLError, MapError) as error:
+        except MapError as error:
             with lock:
                 done[kind] += 1
                 failures.append("{}: {}".format(address, error))
@@ -562,7 +576,7 @@ def trial(other):
 # --- The checks of the pipeline
 
 # Everything that git may track in maps/. The rest of what the tool makes stays outside.
-KEPT = {"area.json", "compose.yaml", "layers.json", "martin.yaml", "sources.json", "style.json"}
+KEPT = {"area.json", "compose.yaml", "drawer.yaml", "layers.json", "martin.yaml", "sources.json", "style.json"}
 BUILT = (".mbtiles", ".pmtiles", ".pbf", ".parquet", ".mvt", ".part")
 FONT_KINDS = (".ttf", ".otf", ".ttc", ".woff", ".woff2")
 
