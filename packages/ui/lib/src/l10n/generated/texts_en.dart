@@ -40,10 +40,11 @@ class TextsEn extends Texts {
   String get loading => 'Loading';
 
   @override
-  String get offline => 'No connection';
+  String get noConnection => 'No connection';
 
   @override
-  String get offlineText => 'Check the internet connection, then try again.';
+  String get noConnectionText =>
+      'Check the internet connection, then try again.';
 
   @override
   String get failure => 'Something went wrong';

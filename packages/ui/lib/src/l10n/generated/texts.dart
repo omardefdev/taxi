@@ -158,13 +158,13 @@ abstract class Texts {
   ///
   /// In ar, this message translates to:
   /// **'لا يوجد اتصال'**
-  String get offline;
+  String get noConnection;
 
-  /// No description provided for @offlineText.
+  /// No description provided for @noConnectionText.
   ///
   /// In ar, this message translates to:
   /// **'تحقق من الإنترنت ثم أعد المحاولة.'**
-  String get offlineText;
+  String get noConnectionText;
 
   /// Title when an answer cannot be read
   ///

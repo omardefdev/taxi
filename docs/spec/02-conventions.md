@@ -179,6 +179,7 @@ These rules hold for every interface of the system. What BUILD-PLAN decides is m
 - `[proposed]` An app below `cfg.app.min_version_rider` or `cfg.app.min_version_driver` gets 403 with `common.app_update_required`, the minimum version and the download address. It shows the update screen and nothing else.
 - `[proposed]` The group `/public` never refuses an old version, so the app can always read its settings.
 - `[proposed]` The check never interrupts a trip that is in progress: the trip, location and payment paths of an open trip stay available to an old version.
+- `[proposed]` An app compares its own version with the stored minimum too, so an old app shows the update without asking, and an updated one opens without waiting.
 
 ## 12. Key syntaxes
 
@@ -210,3 +211,15 @@ The checker reads these three forms. Areas, modules, resources, names and events
 - `[proposed]` A page loads nothing from another site. The headers of the answer forbid it, forbid a script inside the page, forbid that another site shows the page in a frame, and keep the page out of every cache.
 - `[decided]` A password and a code are typed into hidden fields without automatic completion and without keyboard memory, and no button shows them. `[proposed]` The same holds for a recovery code.
 - `[proposed]` A failure has a page of the panel with the texts of its code and the trace number, in place of the JSON of the interface.
+
+## 15. The two apps
+
+- `[proposed]` The apps speak to this server and to nothing else: no analytics, no crash service, no font and no picture from another site. The server's address comes from the build. Only a debug build may speak without TLS, and a release build without a right address does not start.
+- `[proposed]` A `GET` without an answer is repeated at most twice, after 0.5 and 1.5 seconds. No other method is repeated by itself. The time limits are 10 seconds for the connection, 15 for sending and 20 for the answer.
+- `[proposed]` `identity.session_expired` leads to one refresh and one repetition of the request, without a word to the person. Requests that fail at one moment share the refresh. The new tokens are stored before they are used. A refused refresh ends the session.
+- `[proposed]` A request that was limited is not sent again before the time of `Retry-After`.
+- `[proposed]` The account holds the language. A choice before the sign-in goes to the account after it. Without a choice the app takes the language of the account. The language of the phone is never asked, and Arabic is the first one.
+- `[proposed]` Tokens and the device identifier are in the secure store of the phone only. The verification code, the phone number and the name are never stored there or elsewhere on the phone. None of them reaches the log of the phone in any build. The apps are closed to the backup and to the copy to a new phone.
+- `[proposed]` Every text for a person is in the ARB files, with the same keys in both languages. A number shows Western digits. A phone number, a code and a trace number are written from left to right inside an Arabic text.
+- `[proposed]` A failure that the app does not know shows the trace number, so that the support can find it.
+- `[proposed]` Every permission of an app is in `apps/permissions.json` with its reason. A build with another one fails.

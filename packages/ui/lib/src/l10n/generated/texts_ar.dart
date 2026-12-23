@@ -40,10 +40,10 @@ class TextsAr extends Texts {
   String get loading => 'جارٍ التحميل';
 
   @override
-  String get offline => 'لا يوجد اتصال';
+  String get noConnection => 'لا يوجد اتصال';
 
   @override
-  String get offlineText => 'تحقق من الإنترنت ثم أعد المحاولة.';
+  String get noConnectionText => 'تحقق من الإنترنت ثم أعد المحاولة.';
 
   @override
   String get failure => 'حدث خطأ غير متوقع';

@@ -59,6 +59,24 @@ The identifier is the name to use in code. The Arabic term is the one to use on 
 | `SetupLink` | Setup link | رابط الإعداد | A link for the owner of a new or reset account, who sets the missing part of the sign-in there. It works once and ends after 72 hours |
 | `SignOut` | Sign out | الخروج | The end of a session by its owner |
 
+## Words of the app screens
+
+| Identifier | English | Arabic | Definition |
+| --- | --- | --- | --- |
+| `Language` | Language | اللغة | The switch between Arabic and English |
+| `PhoneNumber` | Phone number | رقم الهاتف | The Syrian mobile number with which a rider or a driver signs in |
+| `SignIn` | Sign in | الدخول | The act by which a rider or a driver opens a session |
+| `SendCode` | Send the code | إرسال الرمز | The button that asks for a verification code |
+| `NewCode` | New code | رمز جديد | The button that asks for another verification code |
+| `AttemptsLeft` | Attempts left | المحاولات المتبقية | How often a wrong verification code may still be typed |
+| `Registration` | Registration | إكمال التسجيل | The step after the first verification code, where a new rider gives the name |
+| `Name` | Name | الاسم | The name that a rider gives at the registration, or that staff give to a driver |
+| `GoOn` | Continue | متابعة | The button that leads to the next step |
+| `TryAgain` | Try again | إعادة المحاولة | The button that repeats what failed |
+| `NoConnection` | No connection | لا يوجد اتصال | No answer came from the server. It is not the driver state `Offline` |
+| `UpdateApp` | Update the app | تحديث التطبيق | The screen of an app that is too old to be served |
+| `Help` | Help | المساعدة | The button that calls the support number |
+
 ## Trip terms
 
 | Identifier | English | Arabic | Definition |

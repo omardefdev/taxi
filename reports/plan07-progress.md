@@ -23,6 +23,7 @@
 | P-10 | Done |
 | P-11 | Done |
 | P-12 | Done |
+| P-13 | Done |
 
 ## P-0 Preflight (AC-07-a)
 
@@ -113,6 +114,16 @@ The device. `flutter devices` showed no phone and no running emulator. The owner
 - Android holds the network permission and no backup flag for both. No crash.
 - The apps wrote no number, no code, no name and no token into the log of the phone, and none is readable in their files. The number and the code are in that log only where `adbd` repeats the commands with which I typed them.
 - No defect was found. Nobody has tried a real phone, an older Android or a release build.
+
+## P-13 Documents (AC-07-s)
+
+- Decisions `D-114` to `D-132`, all `Proposed (PLAN-07)`. The pending decisions are section 11 now.
+- Questions `Q-82` (authority, before PLAN-45), `Q-83` (team, before PLAN-13) and `Q-84` (team, before PLAN-41). `Q-14`, `Q-15` and `Q-43` stay open.
+- Glossary and conventions have additions only: the words of the app screens, and section 15 about the two apps.
+- The guide has the map of the packages, APP-1 to APP-5, how to start an app on an emulator and on a phone, how to add a screen, a text, a call, a setting and a permission, and the messages of the new checks.
+- The text key `offline` is `noConnection` now, because the glossary has `Offline` as a state of the driver. The words on the screen are the same. After it the tests of all four members passed again (core 87, ui 51, rider 59, driver 49), and the analysis found nothing.
+- That `--urls` on the command line wins over the address of the settings was tried with the real server, because the guide says so for a phone in the same network. The way over the network itself was not tried with a phone.
+- `python tools/spec_check.py`: 24 of 24.
 
 ## Checks that were seen to fail
 

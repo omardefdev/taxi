@@ -40,11 +40,11 @@
   "@loading": {
     "description": "Read aloud while something loads"
   },
-  "offline": "لا يوجد اتصال",
-  "@offline": {
+  "noConnection": "لا يوجد اتصال",
+  "@noConnection": {
     "description": "Title when the server gave no answer"
   },
-  "offlineText": "تحقق من الإنترنت ثم أعد المحاولة.",
+  "noConnectionText": "تحقق من الإنترنت ثم أعد المحاولة.",
   "failure": "حدث خطأ غير متوقع",
   "@failure": {
     "description": "Title when an answer cannot be read"

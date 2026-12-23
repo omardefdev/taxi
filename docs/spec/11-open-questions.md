@@ -1,6 +1,6 @@
 # Open questions
 
-Every point that BUILD-PLAN leaves open and that somebody has to decide. Q-65 to Q-67 come from the reading of the regulation in PLAN-02, and Q-68 and Q-69 from the writing of its licensing file. Q-70 and Q-71 come from the first build of the apps in PLAN-03, Q-72 from the events of PLAN-04, Q-73 to Q-75 from the sign-in of PLAN-05, and Q-76 to Q-81 from the staff accounts of PLAN-06. Each one has a proposed default, and the specs are written with it. If the answer differs, the setting or the spec changes before the named plan starts.
+Every point that BUILD-PLAN leaves open and that somebody has to decide. Q-65 to Q-67 come from the reading of the regulation in PLAN-02, and Q-68 and Q-69 from the writing of its licensing file. Q-70 and Q-71 come from the first build of the apps in PLAN-03, Q-72 from the events of PLAN-04, Q-73 to Q-75 from the sign-in of PLAN-05, Q-76 to Q-81 from the staff accounts of PLAN-06, and Q-82 to Q-84 from the apps of PLAN-07. Each one has a proposed default, and the specs are written with it. If the answer differs, the setting or the spec changes before the named plan starts.
 
 - **Owner:** `Company` decides about business, `Team` about technology, `Authority` about the licensing rules.
 - **Needed before:** the plan that cannot be finished without the answer.
@@ -8,18 +8,18 @@ Every point that BUILD-PLAN leaves open and that somebody has to decide. Q-65 to
 
 ## 1. Overview
 
-81 questions: 42 for the company, 30 for the team, 9 for the authority. Two are closed: Q-26 and Q-40.
+84 questions: 42 for the company, 32 for the team, 10 for the authority. Two are closed: Q-26 and Q-40.
 
 | Owner | Questions |
 | --- | --- |
 | Company | Q-02, Q-03, Q-04, Q-05, Q-06, Q-07, Q-08, Q-09, Q-11, Q-12, Q-14, Q-16, Q-22, Q-23, Q-24, Q-27, Q-29, Q-30, Q-31, Q-32, Q-33, Q-36, Q-37, Q-41, Q-42, Q-43, Q-44, Q-45, Q-46, Q-47, Q-48, Q-49, Q-50, Q-52, Q-53, Q-54, Q-55, Q-56, Q-57, Q-61, Q-62, Q-64 |
-| Team | Q-01, Q-10, Q-13, Q-15, Q-25, Q-26, Q-28, Q-34, Q-35, Q-38, Q-39, Q-40, Q-51, Q-58, Q-59, Q-60, Q-63, Q-68, Q-70, Q-71, Q-72, Q-73, Q-74, Q-75, Q-76, Q-77, Q-78, Q-79, Q-80, Q-81 |
-| Authority | Q-17, Q-18, Q-19, Q-20, Q-21, Q-65, Q-66, Q-67, Q-69 |
+| Team | Q-01, Q-10, Q-13, Q-15, Q-25, Q-26, Q-28, Q-34, Q-35, Q-38, Q-39, Q-40, Q-51, Q-58, Q-59, Q-60, Q-63, Q-68, Q-70, Q-71, Q-72, Q-73, Q-74, Q-75, Q-76, Q-77, Q-78, Q-79, Q-80, Q-81, Q-83, Q-84 |
+| Authority | Q-17, Q-18, Q-19, Q-20, Q-21, Q-65, Q-66, Q-67, Q-69, Q-82 |
 
 | Needed for | Questions |
 | --- | --- |
-| Foundation (PLAN-01 to PLAN-13) | Q-01, Q-14, Q-15, Q-26, Q-34, Q-35, Q-39, Q-40, Q-43, Q-45, Q-73, Q-74 |
-| Release 1 (PLAN-14 to PLAN-45) | Q-02, Q-03, Q-04, Q-05, Q-06, Q-08, Q-09, Q-10, Q-12, Q-16, Q-17, Q-18, Q-19, Q-20, Q-21, Q-22, Q-23, Q-25, Q-27, Q-28, Q-29, Q-30, Q-31, Q-32, Q-33, Q-36, Q-37, Q-38, Q-41, Q-42, Q-44, Q-59, Q-62, Q-63, Q-64, Q-65, Q-66, Q-67, Q-68, Q-69, Q-70, Q-71, Q-72, Q-75, Q-76, Q-77, Q-78, Q-79, Q-80, Q-81 |
+| Foundation (PLAN-01 to PLAN-13) | Q-01, Q-14, Q-15, Q-26, Q-34, Q-35, Q-39, Q-40, Q-43, Q-45, Q-73, Q-74, Q-83 |
+| Release 1 (PLAN-14 to PLAN-45) | Q-02, Q-03, Q-04, Q-05, Q-06, Q-08, Q-09, Q-10, Q-12, Q-16, Q-17, Q-18, Q-19, Q-20, Q-21, Q-22, Q-23, Q-25, Q-27, Q-28, Q-29, Q-30, Q-31, Q-32, Q-33, Q-36, Q-37, Q-38, Q-41, Q-42, Q-44, Q-59, Q-62, Q-63, Q-64, Q-65, Q-66, Q-67, Q-68, Q-69, Q-70, Q-71, Q-72, Q-75, Q-76, Q-77, Q-78, Q-79, Q-80, Q-81, Q-82, Q-84 |
 | Release 2 (PLAN-46 to PLAN-59) | Q-07, Q-24, Q-46, Q-47, Q-48, Q-49 |
 | Release 3 (PLAN-60 to PLAN-74) | Q-11, Q-13, Q-50, Q-51, Q-52, Q-53, Q-54, Q-55, Q-56, Q-57, Q-58, Q-60, Q-61 |
 
@@ -1175,5 +1175,47 @@ Every point that BUILD-PLAN leaves open and that somebody has to decide. Q-65 to
 **Owner:** Team
 
 **Needed before:** PLAN-34
+
+**Status:** Open
+
+### Q-82 — Permissions that nobody is asked for
+
+**Question:** Does the limit of R-08, location, phone and storage, also count a permission that Android gives without asking, like the access to the network?
+
+**Why it matters:** No app can reach the server without the permission of the network, and Android asks nobody for it. The built apps also hold one permission that a library declares for the app itself. The authority may compare the list of the installed app with the three words of the rule.
+
+**Proposed default:** No. The rule means what a person is asked for. The technical file names every permission of both apps with its reason, from `apps/permissions.json`.
+
+**Owner:** Authority
+
+**Needed before:** PLAN-45
+
+**Status:** Open
+
+### Q-83 — The app of the test environment
+
+**Question:** How does a build get the address of each environment, and can the app of the test environment stand beside the released one on the same phone?
+
+**Why it matters:** The address is a build value today, and both builds have the same identifier and the same name. So the test app would replace the released one on a phone, with its session, and nobody could tell the two apart.
+
+**Proposed default:** The pipeline gives the address of its environment to the build, and it is no secret. The app of the test environment gets its own identifier with the ending `.test`, a name with the word for test, and an icon of its own, so both can stand on one phone.
+
+**Owner:** Team
+
+**Needed before:** PLAN-13
+
+**Status:** Open
+
+### Q-84 — Pinning of the certificate
+
+**Question:** Do the apps accept only the certificate or the key of our own server, beside the usual check of TLS?
+
+**Why it matters:** Pinning stops somebody who can bring a false authority onto a phone. But a certificate that changes without a new app locks every rider and every driver out, and only an update of the app helps then.
+
+**Proposed default:** No pinning in release 1. TLS with the authorities of the phone, and a release build that refuses an address without it. PLAN-41 looks at it again with the security test, and then with a second key in reserve.
+
+**Owner:** Team
+
+**Needed before:** PLAN-41
 
 **Status:** Open

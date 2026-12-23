@@ -62,8 +62,8 @@ class _FailureNoticeState extends State<FailureNotice> {
         ];
         return switch (widget.failure) {
           NoAnswer() => Notice(
-            title: texts.offline,
-            text: texts.offlineText,
+            title: texts.noConnection,
+            text: texts.noConnectionText,
             icon: Icons.wifi_off,
             isProblem: true,
             children: below,
