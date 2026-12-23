@@ -22,3 +22,17 @@ dependencies:
   taxi_core:
     path: ../core
   url_launcher: ^6.3.3
+
+flutter:
+  # `flutter gen-l10n` asks for it. tools/texts.py runs the generator, and nothing else does.
+  generate: true
+  fonts:
+    - family: IBMPlexSansArabic
+      fonts:
+        - asset: fonts/IBMPlexSansArabic-Regular.ttf
+          weight: 400
+        - asset: fonts/IBMPlexSansArabic-SemiBold.ttf
+          weight: 600
+  # It goes into the list of licences of both apps.
+  licenses:
+    - fonts/OFL.txt

@@ -1,0 +1,191 @@
+// ignore: unused_import
+import 'package:intl/intl.dart' as intl;
+
+import 'texts.dart';
+
+// ignore_for_file: type=lint
+
+/// The translations for Arabic (`ar`).
+class TextsAr extends Texts {
+  TextsAr([String locale = 'ar']) : super(locale);
+
+  @override
+  String get appOfRider => 'تكسي الزبون';
+
+  @override
+  String get appOfDriver => 'تكسي السائق';
+
+  @override
+  String get language => 'اللغة';
+
+  @override
+  String get arabic => 'العربية';
+
+  @override
+  String get english => 'English';
+
+  @override
+  String get goOn => 'متابعة';
+
+  @override
+  String get tryAgain => 'إعادة المحاولة';
+
+  @override
+  String get help => 'المساعدة';
+
+  @override
+  String get signOut => 'الخروج';
+
+  @override
+  String get loading => 'جارٍ التحميل';
+
+  @override
+  String get offline => 'لا يوجد اتصال';
+
+  @override
+  String get offlineText => 'تحقق من الإنترنت ثم أعد المحاولة.';
+
+  @override
+  String get failure => 'حدث خطأ غير متوقع';
+
+  @override
+  String get failureText => 'أعد المحاولة بعد قليل.';
+
+  @override
+  String traceNumber(String number) {
+    return 'رقم التتبع: $number';
+  }
+
+  @override
+  String tryAgainIn(String time) {
+    return 'يمكنك المحاولة بعد $time';
+  }
+
+  @override
+  String callNumber(String phone) {
+    return 'اتصل بالرقم $phone';
+  }
+
+  @override
+  String openAddress(String address) {
+    return 'افتح هذا العنوان: $address';
+  }
+
+  @override
+  String get welcome => 'أهلاً بك';
+
+  @override
+  String get chooseLanguage => 'اختر لغة التطبيق. يمكنك تغييرها لاحقاً.';
+
+  @override
+  String get signIn => 'الدخول';
+
+  @override
+  String get sessionEnded => 'انتهت الجلسة. سجّل الدخول من جديد.';
+
+  @override
+  String get phoneNumber => 'رقم الهاتف';
+
+  @override
+  String get phoneNumberText => 'نرسل إليك رمز التحقق برسالة قصيرة.';
+
+  @override
+  String phoneNumberWrong(String example) {
+    return 'هذا الرقم غير صحيح. اكتب رقم هاتفك المحمول كاملاً، مثل $example.';
+  }
+
+  @override
+  String get sendCode => 'إرسال الرمز';
+
+  @override
+  String get verificationCode => 'رمز التحقق';
+
+  @override
+  String codeSentTo(String phone) {
+    return 'أرسلنا الرمز إلى $phone';
+  }
+
+  @override
+  String digitsTyped(int typed, int all) {
+    return 'أُدخل $typed من $all';
+  }
+
+  @override
+  String timeLeft(String time) {
+    return 'الوقت المتبقي: $time';
+  }
+
+  @override
+  String attemptsLeft(int count) {
+    return 'المحاولات المتبقية: $count';
+  }
+
+  @override
+  String get codeEnded => 'انتهت صلاحية الرمز. اطلب رمزاً جديداً.';
+
+  @override
+  String get newCode => 'رمز جديد';
+
+  @override
+  String newCodeIn(String time) {
+    return 'رمز جديد بعد $time';
+  }
+
+  @override
+  String get changeNumber => 'تغيير الرقم';
+
+  @override
+  String get registration => 'إكمال التسجيل';
+
+  @override
+  String get name => 'الاسم';
+
+  @override
+  String get nameText => 'اكتب الاسم الذي نستخدمه في رحلاتك.';
+
+  @override
+  String get nameMissing => 'اكتب اسمك.';
+
+  @override
+  String get otherNumber => 'الدخول برقم آخر';
+
+  @override
+  String get updateApp => 'تحديث التطبيق';
+
+  @override
+  String updateText(String version) {
+    return 'هذا الإصدار من التطبيق لم يعد مدعوماً. يلزم الإصدار $version أو أحدث.';
+  }
+
+  @override
+  String get updateWithoutAddress => 'اطلب أحدث إصدار من الشركة.';
+
+  @override
+  String get download => 'تنزيل الإصدار الجديد';
+
+  @override
+  String hello(String name) {
+    return 'أهلاً، $name';
+  }
+
+  @override
+  String get homeText => 'تأتي الخريطة والرحلات في إصدار لاحق.';
+
+  @override
+  String get notSetUp => 'التطبيق غير مُعدّ';
+
+  @override
+  String addressMissing(String value) {
+    return 'لا تعرف هذه النسخة عنوان الخادم. ابنِها مع القيمة $value.';
+  }
+
+  @override
+  String addressNotSecure(String value, String start) {
+    return 'يجب أن يبدأ عنوان الخادم في القيمة $value بـ $start.';
+  }
+
+  @override
+  String addressMalformed(String value) {
+    return 'القيمة $value ليست عنواناً صحيحاً.';
+  }
+}

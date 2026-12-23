@@ -1,5 +1,6 @@
 """Tests of tools/app_rules.py. Every rule is broken here on purpose, so that none can go silent."""
 
+import json
 import sys
 import tempfile
 import unittest
@@ -75,12 +76,57 @@ class RuleTests(unittest.TestCase):
         self.assertHolds("packages/core/pubspec.yaml", "dependencies:\n  dio: ^5.0.0\n")
 
     def test_APP_1_the_helpers_for_tests_stay_out_of_the_apps(self):
-        self.assertBroken("APP-1", "apps/driver/lib/a.dart", "import 'package:taxi_core/testing.dart';\n")
+        self.assertBroken("APP-1", "apps/driver/lib/a.dart", "import 'package:taxi_core/testing.dart';\n",
+                          "import 'package:taxi_ui/src/testing/checks.dart';\n")
+        self.assertHolds("packages/ui/lib/src/testing/a.dart", "import 'package:taxi_core/testing.dart';\n")
 
     def test_APP_1_only_the_core_opens_a_connection_or_a_file(self):
         self.assertBroken("APP-1", "packages/ui/lib/a.dart", "import 'dart:io';\n",
                           "final a = Image.network(address);\n", "final a = NetworkImage(address);\n")
         self.assertHolds("packages/core/lib/a.dart", "import 'dart:io';\n")
+
+    def test_APP_2_a_layout_names_start_and_end(self):
+        self.assertBroken("APP-2", "packages/ui/lib/a.dart", "final a = EdgeInsets.only(left: 8);\n",
+                          "final a = Alignment.centerRight;\n", "final a = TextAlign.left;\n",
+                          "final a = EdgeInsets.fromLTRB(1, 2, 3, 4);\n", "final a = Positioned(right: 0);\n",
+                          "final a = BorderRadius.only(topLeft: b);\n")
+        self.assertHolds("apps/rider/lib/a.dart", "final a = EdgeInsetsDirectional.only(start: 8);\n",
+                         "final left = end.difference(now);\n", "// left: 8\n")
+
+    def test_APP_3_no_text_for_a_person_in_the_code(self):
+        self.assertBroken("APP-3", "apps/rider/lib/a.dart", "final a = Text('مرحبا');\n",
+                          "final a = Text('Hello');\n", "final a = 'Hello $name';\n",
+                          "final a = 'try again';\n", "final a = Text('help');\n", "final a = '\\u0645\\u0631';\n")
+        self.assertBroken("APP-3", "packages/core/lib/a.dart", "const a = 'رسالة';\n")
+        self.assertHolds("apps/rider/lib/a.dart", "final a = '/sign-in/code';\n", "final a = '$b: $c';\n",
+                         "final a = 'packages/taxi_ui/IBMPlexSansArabic';\n", "final a = '\\u2066$b\\u2069';\n",
+                         "import 'package:taxi_ui/Names of Files.dart';\n")
+
+    def test_APP_3_both_languages_have_the_same_texts(self):
+        def arb(language, content):
+            self.plant(app_rules.TEXTS[language], json.dumps(content))
+
+        arb("ar", {"@@locale": "ar", "help": "a", "code": "a {time}", "@code": {}})
+        for content, missing in (({"help": "b"}, "the text code is missing"),
+                                 ({"help": " ", "code": "b {time}"}, "the text help is missing"),
+                                 ({"help": "b", "code": "b"}, "the text code has other placeholders")):
+            arb("en", content)
+            found = [line for line in app_rules.violations(self.root) if app_rules.TEXTS["en"] in line]
+            self.assertEqual(len(found), 1, found)
+            self.assertIn(missing, found[0])
+        arb("en", {"help": "b", "code": "{time} b"})
+        self.assertEqual(list(app_rules.violations(self.root)), [])
+        arb("en", {"help": "b", "code": "{time} b", "new": "c"})
+        self.assertIn("texts_ar.arb: the text new is missing", list(app_rules.violations(self.root))[0])
+
+    def test_APP_4_only_the_theme_names_a_colour_or_a_text_style(self):
+        violations = ("final a = Color(0xFF000000);\n", "final a = Colors.red;\n",
+                      "final a = TextStyle(b);\n", "final a = b.copyWith(fontSize: 12);\n")
+        self.assertBroken("APP-4", "apps/driver/lib/a.dart", *violations)
+        self.assertBroken("APP-4", "packages/ui/lib/src/components/a.dart", *violations)
+        self.assertHolds("packages/ui/lib/src/theme/a.dart", *violations)
+        self.assertHolds("apps/driver/lib/a.dart", "final a = Theme.of(context).colorScheme.primary;\n",
+                         "final TextStyle? a = null;\n")
 
     def test_APP_5_one_place_writes_to_the_log(self):
         self.assertBroken("APP-5", "packages/core/lib/a.dart", "void a() => print(1);\n",
