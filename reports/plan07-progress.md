@@ -24,7 +24,8 @@
 | P-11 | Done |
 | P-12 | Done |
 | P-13 | Done |
-| P-14 | The pipeline passed on this computer. The checks of the request are on its page |
+| P-14 | Done |
+| P-15 | The final report is written. The merge and the run on `main` are on the page of the request |
 
 ## P-0 Preflight (AC-07-a)
 
@@ -144,6 +145,8 @@ The first run of the request, <https://github.com/omardefdev/taxi/actions/runs/5
 - **Cause:** a mistake of the check and not of the screen. The guideline of Flutter takes the most frequent dark pixel around a text. The letters of the word «الاسم» are one pixel thin, so they have 39 pixels of their own colour against 29 of one soft edge, and Linux draws them a little differently. The colour itself has a contrast of 6.14, and 4.5 is needed.
 - **Seen on Windows too:** with four other sizes of the letters beside 130 percent, 4 of 160 screens failed the old way, among them the two of Linux.
 - **Repair:** the same guideline with the same limits looks at letters of three times the size, and the test also fails when a part of the screen is not in the picture. At five sizes all 160 screens passed. With a pale text colour in a scratch copy all 28 screens of the driver app failed, as they must.
+
+The second run, <https://github.com/omardefdev/taxi/actions/runs/51296842994>, is green in `spec`, `server`, `apps` and `secrets`.
 
 ## Checks that were seen to fail
 
