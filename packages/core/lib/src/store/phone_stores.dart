@@ -25,8 +25,7 @@ final class PhoneSecureStore implements SecureStore {
   Future<void> delete(SecretKey key) => _storage.delete(key: key.name);
 }
 
-/// The preferences of the phone. This interface of the package has no cache, so a service in the
-/// background reads the same values.
+/// The preferences of the phone, through the interface of the package that has no cache.
 final class PhonePlainStore implements PlainStore {
   PhonePlainStore();
 

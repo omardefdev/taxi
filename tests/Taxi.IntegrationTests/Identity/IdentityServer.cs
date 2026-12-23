@@ -33,13 +33,16 @@ public sealed class IdentityServer(PostgresServer postgres) : IAsyncLifetime
     /// <summary>What every host of this server gets.</summary>
     internal Action<IWebHostBuilder>? Always { get; init; }
 
+    /// <summary>What only the first host gets.</summary>
+    internal Action<IWebHostBuilder>? First { get; init; }
+
     /// <summary>The accounts that have an open trip, as the module Trips will know one day.</summary>
     internal OpenTrips Trips { get; } = new();
 
     public async ValueTask InitializeAsync()
     {
         Connection = await postgres.CreateDatabaseAsync();
-        _host = Start();
+        _host = Start(First);
         await _host.MigrateAsync();
     }
 

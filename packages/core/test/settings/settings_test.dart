@@ -50,6 +50,11 @@ void main() {
             '+963112345678',
             ['0112345678', 'tel:1', '+0'],
           ),
+          (Settings.inTripSeconds, '15', ['', '1', '16', '5.5']),
+          (Settings.idleMovingSeconds, '60', ['', '4', '61']),
+          (Settings.idleStandingSeconds, '120', ['', '9', '121']),
+          (Settings.batchPoints, '500', ['', '9', '501']),
+          (Settings.queueHours, '72', ['', '0', '73']),
         ]) {
       AppSettings settings(String value) => AppSettings.of(
         const AppVersion(1, 0, 0),

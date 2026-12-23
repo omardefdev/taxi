@@ -65,6 +65,7 @@ class _RootState extends ConsumerState<_Root> {
       onHide: core.goToBack,
     );
     core.comeToFront();
+    parts.services.forEach(ref.read);
     _router = GoRouter(
       initialLocation: Places.home,
       refreshListenable: Listenable.merge([

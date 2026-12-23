@@ -97,8 +97,12 @@ def check():
     extra = sorted(path.name for path in SCRIPTS.glob("*.sql") if path.name not in wanted)
     if extra:
         sys.exit("db.py: no module has a context for db/" + ", db/".join(extra))
+    # The first command after a new build copies files of the tool into the output folder of the host.
+    # Two that do it at one moment stop each other, so one module goes ahead of the others.
+    first, *others = found.items()
+    differences = check_module(first)
     with ThreadPoolExecutor(max_workers=4) as pool:
-        differences = [line for lines in pool.map(check_module, found.items()) for line in lines]
+        differences += [line for lines in pool.map(check_module, others) for line in lines]
     if differences:
         print("\n".join(differences))
         sys.exit("db.py: db/ differs from the migrations. Run: python tools/db.py script")

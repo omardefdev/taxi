@@ -1,4 +1,5 @@
 import 'package:flutter/widgets.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:taxi_core/taxi_core.dart';
 
@@ -10,6 +11,7 @@ final class AppParts {
     this.welcome,
     this.registration,
     this.routes = const [],
+    this.services = const [],
   });
 
   final AppKind app;
@@ -23,4 +25,8 @@ final class AppParts {
 
   /// The screens behind the home. Only somebody with an account reaches them.
   final List<RouteBase> routes;
+
+  /// What works beside the screens from the start of the app to its end, whatever it shows. Each one
+  /// closes what it made when its provider ends.
+  final List<Provider<Object>> services;
 }

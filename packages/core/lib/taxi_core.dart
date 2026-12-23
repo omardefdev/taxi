@@ -11,6 +11,7 @@ export 'package:taxi_core/src/log/app_log.dart';
 export 'package:taxi_core/src/network/api_failure.dart';
 export 'package:taxi_core/src/network/api_operation.dart';
 export 'package:taxi_core/src/network/error_codes.dart';
+export 'package:taxi_core/src/network/growing_pauses.dart';
 export 'package:taxi_core/src/network/json_reader.dart' show JsonMismatch;
 export 'package:taxi_core/src/realtime/channel_state.dart';
 export 'package:taxi_core/src/realtime/live_value.dart';

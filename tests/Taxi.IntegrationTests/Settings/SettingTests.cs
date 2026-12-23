@@ -152,6 +152,25 @@ public sealed class SettingTests(TestDatabase database) : IClassFixture<TestData
         await Assert.ThrowsAsync<AppException>(() => ChangeAsync(new("cfg.app.min_version_driver", Android, "1.2.0", RowVersion: 0)));
     }
 
+    [Fact]
+    public async Task The_longest_idle_interval_is_never_below_the_shortest_one()
+    {
+        const string Shortest = "cfg.tracking.interval_idle_min_s";
+        const string Longest = "cfg.tracking.interval_idle_max_s";
+
+        var tooShort = await Assert.ThrowsAsync<AppException>(() => ChangeAsync(new(Longest, "global", "14", RowVersion: 0)));
+        Assert.Contains("15 to 120", tooShort.Fields!["value"][0].Message.English, StringComparison.Ordinal);
+        var tooLong = await Assert.ThrowsAsync<AppException>(() => ChangeAsync(new(Shortest, "global", "31", RowVersion: 0)));
+        Assert.Contains("5 to 30", tooLong.Fields!["value"][0].Message.English, StringComparison.Ordinal);
+        await AssertStoredAsync(settings: 0, events: 0);
+
+        // Both may be the same, and each compares itself with the stored value of the other one.
+        await ChangeAsync(new(Longest, "global", "15", RowVersion: 0));
+        await Assert.ThrowsAsync<AppException>(() => ChangeAsync(new(Shortest, "global", "16", RowVersion: 0)));
+        await ChangeAsync(new(Shortest, "global", "10", RowVersion: 0));
+        await ChangeAsync(new(Longest, "global", "10", RowVersion: 1));
+    }
+
     // The use of a setting
 
     [Fact]
@@ -220,7 +239,7 @@ public sealed class SettingTests(TestDatabase database) : IClassFixture<TestData
             rider.Text);
         Assert.Equal(
             """
-            {"minimumVersion":"1.0.0","updateRequired":false,"settings":{"cfg.app.config_refresh_min":"60","cfg.app.poll_interval_s":"5","cfg.app.support_phone":"","cfg.auth.otp_length":"6","cfg.auth.phone_prefix":"+9639"},"flags":{"cfg.feature.announcements":false,"cfg.feature.chat":false,"cfg.feature.distance_filter":false,"cfg.feature.driver_earnings":false,"cfg.feature.multi_stop":false,"cfg.feature.paid_waiting":false,"cfg.feature.push":true,"cfg.feature.rider_rating":false,"cfg.feature.round_trip":false}}
+            {"minimumVersion":"1.0.0","updateRequired":false,"settings":{"cfg.app.config_refresh_min":"60","cfg.app.poll_interval_s":"5","cfg.app.support_phone":"","cfg.auth.otp_length":"6","cfg.auth.phone_prefix":"+9639","cfg.tracking.batch_max_points":"100","cfg.tracking.interval_idle_max_s":"30","cfg.tracking.interval_idle_min_s":"15","cfg.tracking.interval_in_trip_s":"5","cfg.tracking.queue_max_h":"24"},"flags":{"cfg.feature.announcements":false,"cfg.feature.chat":false,"cfg.feature.distance_filter":false,"cfg.feature.driver_earnings":false,"cfg.feature.multi_stop":false,"cfg.feature.paid_waiting":false,"cfg.feature.push":true,"cfg.feature.rider_rating":false,"cfg.feature.round_trip":false}}
             """,
             driver.Text);
     }

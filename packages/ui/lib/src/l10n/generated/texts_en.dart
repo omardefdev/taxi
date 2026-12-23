@@ -188,6 +188,64 @@ class TextsEn extends Texts {
   String get homeText => 'The map and the trips come in a later version.';
 
   @override
+  String get locationSending => 'Location sending';
+
+  @override
+  String get locationSendingText =>
+      'While the location sending is on, your location is sent to the company, also when the app is in the background and when the screen is off. A permanent notification is shown meanwhile.';
+
+  @override
+  String get locationIsSent => 'Your location is being sent to the company';
+
+  @override
+  String get locationIsNotSent => 'Your location is not being sent';
+
+  @override
+  String get locationPermissionMissing => 'The location permission is missing';
+
+  @override
+  String get locationPermissionMissingText =>
+      'Allow the app to use the precise location in the settings of the phone.';
+
+  @override
+  String get preciseLocationMissing => 'The precise location is needed';
+
+  @override
+  String get preciseLocationMissingText =>
+      'The app may only use the approximate location. Switch the precise location on in the settings of the phone.';
+
+  @override
+  String get locationSwitchedOff => 'The location is switched off on the phone';
+
+  @override
+  String get locationSwitchedOffText =>
+      'Switch the location on in the settings of the phone, and the sending begins again.';
+
+  @override
+  String get openPhoneSettings => 'Open the phone settings';
+
+  @override
+  String get outsideTrip => 'Outside a trip';
+
+  @override
+  String get inTrip => 'In a trip';
+
+  @override
+  String pointsRecorded(int count) {
+    return 'Points recorded: $count';
+  }
+
+  @override
+  String pointsSent(int count) {
+    return 'Points sent: $count';
+  }
+
+  @override
+  String pointsWaiting(int count) {
+    return 'Points waiting: $count';
+  }
+
+  @override
   String get notSetUp => 'The app is not set up';
 
   @override

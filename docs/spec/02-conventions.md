@@ -163,7 +163,7 @@ These rules hold for every interface of the system. What BUILD-PLAN decides is m
 - `[proposed]` These requests need an `Idempotency-Key` header with a UUID: a trip request, an offer acceptance, a payment or cash confirmation, and from release 2 a top-up, a tip and a gift-card redemption.
 - `[proposed]` The server keeps the first answer for `cfg.security.idempotency_ttl_h` and returns it again for the same key and the same body.
 - `[proposed]` The app creates the key when the user presses the button and keeps it for every retry of that press.
-- `[proposed]` A location batch needs no key: the server ignores a point that it already has for the same driver and time.
+- `[proposed]` A location batch needs no key: the server ignores a point that it already has for the same driver and time. Its answer says how many points were new and how many were known, so the app may send a batch again without harm.
 
 ## 8. Concurrency
 
@@ -224,11 +224,13 @@ The checker reads these three forms. Areas, modules, resources, names and events
 ## 15. The two apps
 
 - `[proposed]` The apps speak to this server and to nothing else: no analytics, no crash service, no font and no picture from another site. The server's address comes from the build. Only a debug build may speak without TLS, and a release build without a right address does not start.
-- `[proposed]` A `GET` without an answer is repeated at most twice, after 0.5 and 1.5 seconds. No other method is repeated by itself. The time limits are 10 seconds for the connection, 15 for sending and 20 for the answer.
+- `[proposed]` A `GET` without an answer is repeated at most twice, after 0.5 and 1.5 seconds. No other method is repeated by itself, except a location batch. The time limits are 10 seconds for the connection, 15 for sending and 20 for the answer.
 - `[proposed]` `identity.session_expired` leads to one refresh and one repetition of the request, without a word to the person. Requests that fail at one moment share the refresh. The new tokens are stored before they are used. A refused refresh ends the session.
 - `[proposed]` A request that was limited is not sent again before the time of `Retry-After`.
+- `[proposed]` The driver app sends the locations in batches of at most `cfg.tracking.batch_max_points`, the oldest points first, one batch after the other. A point leaves the queue on the phone when the server has taken it, or when it is older than `cfg.tracking.queue_max_h`. Without a yes of the server the app sends the batch again, with pauses that grow up to 30 seconds and differ from phone to phone.
+- `[proposed]` The queue of the locations belongs to one session. A sign-out tries once to send what waits, and every end of a session empties the queue.
 - `[proposed]` The account holds the language. A choice before the sign-in goes to the account after it. Without a choice the app takes the language of the account. The language of the phone is never asked, and Arabic is the first one.
-- `[proposed]` Tokens and the device identifier are in the secure store of the phone only. The verification code, the phone number and the name are never stored there or elsewhere on the phone. None of them reaches the log of the phone in any build. The apps are closed to the backup and to the copy to a new phone.
+- `[proposed]` Tokens and the device identifier are in the secure store of the phone only. The verification code, the phone number and the name are never stored there or elsewhere on the phone. None of them reaches the log of the phone in any build, and no coordinate does. A coordinate of the driver is on the phone in the queue and nowhere else. The apps are closed to the backup and to the copy to a new phone.
 - `[proposed]` Every text for a person is in the ARB files, with the same keys in both languages. A number shows Western digits. A phone number, a code and a trace number are written from left to right inside an Arabic text.
 - `[proposed]` A failure that the app does not know shows the trace number, so that the support can find it.
 - `[proposed]` Every permission of an app is in `apps/permissions.json` with its reason. A build with another one fails.

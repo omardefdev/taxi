@@ -37,6 +37,7 @@ Every configurable value of the system. The server holds them, the panel changes
 | `cfg.tracking.max_speed_kmh` | 160 | km/h | global | Admin | 1 | proposed, `Q-59` | F-07, C-11 |
 | `cfg.tracking.write_batch_s` | 1 | seconds | global | Admin | 1 | BUILD-PLAN | F-07 |
 | `cfg.tracking.batch_max_points` | 100 | points | global | Admin | 1 | proposed, `Q-59` | F-07 |
+| `cfg.tracking.queue_max_h` | 24 | hours | global | Admin | 1 | proposed (PLAN-09) | F-07 |
 | `cfg.tracking.admin_broadcast_s` | 5 | seconds | global | Admin | 1 | BUILD-PLAN | F-14 |
 | `cfg.tracking.signal_lost_s` | 30 | seconds | global | Admin | 1 | proposed, `Q-59` | F-07 |
 
@@ -249,3 +250,8 @@ A flag hides a feature in the apps and refuses its requests. `[proposed]` Every 
 | 3 to 10 | `cfg.auth.staff_lockout_attempts` |
 | 5 to 1440 | `cfg.auth.staff_lockout_min` |
 | 5 to 120 | `cfg.auth.staff_idle_min` |
+| 2 to 15 | `cfg.tracking.interval_in_trip_s` |
+| 5 to 60 | `cfg.tracking.interval_idle_min_s` |
+| 10 to 120, and not below `cfg.tracking.interval_idle_min_s` | `cfg.tracking.interval_idle_max_s` |
+| 10 to 500 | `cfg.tracking.batch_max_points` |
+| 1 to 72 | `cfg.tracking.queue_max_h` |

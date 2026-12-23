@@ -10,7 +10,8 @@ Future<void> main() async {
   const percent = int.fromEnvironment('PERCENT', defaultValue: 100);
   await loadRealFonts();
   paintScreens(
-    riderApp,
+    (tester) => PlayedApp(tester, riderApp),
+    playedScreens(riderApp.app),
     textScale: percent / 100,
     onPicture: (name, png) =>
         File('$folder/rider-$name.png').writeAsBytesSync(png),

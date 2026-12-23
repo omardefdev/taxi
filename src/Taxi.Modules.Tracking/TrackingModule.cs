@@ -1,7 +1,13 @@
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Taxi.Modules.Tracking.Api;
+using Taxi.Modules.Tracking.Application;
+using Taxi.Modules.Tracking.Infrastructure;
+using Taxi.Persistence;
 using Taxi.Shared;
+using Taxi.Shared.Settings;
+using Taxi.Shared.Tracking;
 
 namespace Taxi.Modules.Tracking;
 
@@ -14,10 +20,14 @@ public sealed class TrackingModule : IModule
     /// <inheritdoc />
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
+        services.AddModuleDbContext<TrackingDbContext>(Name);
+        services.AddSettings(TrackingSettings.All);
+        services.AddSettingOrders(TrackingSettings.Orders);
+        services.AddScoped<ILocationStore, LocationStore>();
+        services.AddScoped<LocationBatches>();
+        services.AddScoped<ILocationReports, LocationReports>();
     }
 
     /// <inheritdoc />
-    public void MapEndpoints(IEndpointRouteBuilder endpoints)
-    {
-    }
+    public void MapEndpoints(IEndpointRouteBuilder endpoints) => endpoints.MapLocations();
 }

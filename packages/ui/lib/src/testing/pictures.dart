@@ -3,20 +3,20 @@ import 'dart:ui' as ui;
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:taxi_core/taxi_core.dart';
-import 'package:taxi_ui/src/start/app_parts.dart';
 import 'package:taxi_ui/src/testing/played_app.dart';
 import 'package:taxi_ui/src/testing/played_screens.dart';
 
-/// Paints every screen of an app in both languages, and hands over the PNG of each. The phone has 360
+/// Paints the screens of an app in both languages, and hands over the PNG of each. The phone has 360
 /// by 780 points, and the texts have the size [textScale].
 void paintScreens(
-  AppParts parts, {
+  PlayedAppOf played,
+  List<PlayedScreen> screens, {
   required double textScale,
   required void Function(String name, List<int> png) onPicture,
 }) {
   const size = Size(360, 780);
   const pixels = 2.0;
-  for (final screen in playedScreens(parts.app)) {
+  for (final screen in screens) {
     for (final language in AppLanguage.values) {
       final name = '${screen.name}-${language.code}';
       testWidgets(name, (tester) async {
@@ -26,7 +26,7 @@ void paintScreens(
         tester.platformDispatcher.textScaleFactorTestValue = textScale;
         addTearDown(tester.view.reset);
         addTearDown(tester.platformDispatcher.clearAllTestValues);
-        final app = PlayedApp(tester, parts);
+        final app = played(tester);
         preparePhone(app, language);
         await screen.open(app);
 

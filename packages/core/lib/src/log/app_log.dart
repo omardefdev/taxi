@@ -17,6 +17,16 @@ enum AppEvent {
   channelConnected,
   channelLost,
   channelRefused,
+  locationSendingOn,
+  locationSendingBlocked,
+  locationSendingOff,
+
+  /// The server refused a batch of points for a reason that nobody expects.
+  locationsRefused,
+
+  /// Points left the queue of the phone by their age.
+  locationsTooOld,
+  locationQueueFailed,
 }
 
 /// What became of an event of the realtime channel.

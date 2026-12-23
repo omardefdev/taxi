@@ -5,6 +5,12 @@
   },
   "driver": {
     "android.permission.INTERNET": "The app speaks to the server of the company. Nobody is asked for it.",
+    "android.permission.ACCESS_FINE_LOCATION": "The location of the vehicle while the driver has switched the sending on. The driver is asked, for the time in which the app is used, after the app has said what happens with the location.",
+    "android.permission.ACCESS_COARSE_LOCATION": "Android asks for it together with the precise location, in the same question.",
+    "android.permission.FOREGROUND_SERVICE": "The service that keeps the sending alive while the app is hidden. Nobody is asked for it.",
+    "android.permission.FOREGROUND_SERVICE_LOCATION": "The type of this service, which Android wants since version 14. Nobody is asked for it.",
+    "android.permission.WAKE_LOCK": "The processor stays awake while the sending is on. Nobody is asked for it.",
+    "android.permission.POST_NOTIFICATIONS": "The permanent notification while the sending is on, from Android 13 on. The driver is asked, and a refusal does not stop the sending. Built on the default of Q-20.",
     "dev.taxi.driver.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION": "The library androidx.core declares it for this app alone, so that no other app can send messages to its receivers. Nobody is asked for it."
   }
 }

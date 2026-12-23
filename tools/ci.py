@@ -33,7 +33,7 @@ SOLUTION = "Taxi.slnx"
 # culture of the machine shows here and not on the server.
 CULTURES = ("ar-SA", "en-US")
 APPS = ("apps/rider", "apps/driver")
-PACKAGES = ("packages/core", "packages/ui", "packages/maps")
+PACKAGES = ("packages/core", "packages/ui", "packages/maps", "packages/driver_location")
 
 ENVIRONMENT = {
     "DOTNET_CLI_TELEMETRY_OPTOUT": "1",

@@ -16,7 +16,7 @@ namespace Taxi.IntegrationTests.Realtime;
 /// address that holds it and the data of an event are in no line of the log. No table has a token or
 /// the data of a message that was sent at once (PLAN-08 section 3.11).
 /// </summary>
-public sealed class ChannelLeakTests(RealtimeServer server) : IClassFixture<RealtimeServer>
+public sealed class ChannelLeakTests(RealtimeServerWithoutDelivery server) : IClassFixture<RealtimeServerWithoutDelivery>
 {
     private readonly List<KeyValuePair<string, string>> _secrets = [];
 

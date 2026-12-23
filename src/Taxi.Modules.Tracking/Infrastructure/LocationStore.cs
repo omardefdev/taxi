@@ -1,0 +1,48 @@
+using Microsoft.EntityFrameworkCore;
+using Taxi.Modules.Tracking.Application;
+using Taxi.Modules.Tracking.Domain;
+
+namespace Taxi.Modules.Tracking.Infrastructure;
+
+/// <summary>Keeps the points in <c>tracking.location_pings</c>.</summary>
+internal sealed class LocationStore(TrackingDbContext context) : ILocationStore
+{
+    /// <summary>
+    /// One statement, so a batch is stored whole or not at all, and the key of the table decides what
+    /// is known. The points go in the order of their key: two batches with the same points then wait
+    /// for each other and never block each other.
+    /// </summary>
+    public Task<int> AddAsync(IReadOnlyCollection<LocationPing> pings, CancellationToken cancellationToken)
+    {
+        var drivers = pings.Select(ping => ping.DriverId).ToArray();
+        var measured = pings.Select(ping => ping.MeasuredAt.ToUniversalTime()).ToArray();
+        var latitudes = pings.Select(ping => ping.Place.Lat).ToArray();
+        var longitudes = pings.Select(ping => ping.Place.Lng).ToArray();
+        var accuracies = pings.Select(ping => ping.AccuracyMetres).ToArray();
+        var speeds = pings.Select(ping => ping.SpeedMetresPerSecond).ToArray();
+        var directions = pings.Select(ping => ping.DirectionDegrees).ToArray();
+        var mocks = pings.Select(ping => ping.IsMock).ToArray();
+        var sent = pings.Select(ping => ping.SentAt.ToUniversalTime()).ToArray();
+        var received = pings.Select(ping => ping.ReceivedAt.ToUniversalTime()).ToArray();
+        return context.Database.ExecuteSqlAsync(
+            $"""
+            INSERT INTO tracking.location_pings
+                (driver_id, measured_at, place, accuracy_metres, speed_metres_per_second, direction_degrees, is_mock, sent_at, received_at)
+            SELECT driver_id, measured_at, ST_SetSRID(ST_MakePoint(longitude, latitude), 4326)::geography,
+                accuracy, speed, direction, is_mock, sent_at, received_at
+            FROM unnest({drivers}, {measured}, {latitudes}, {longitudes}, {accuracies}, {speeds}, {directions}, {mocks}, {sent}, {received})
+                AS point (driver_id, measured_at, latitude, longitude, accuracy, speed, direction, is_mock, sent_at, received_at)
+            ORDER BY driver_id, measured_at
+            ON CONFLICT (driver_id, measured_at) DO NOTHING
+            """,
+            cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<Arrival>> ArrivalsAsync(
+        Guid driverId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken) =>
+        await context.LocationPings
+            .Where(ping => ping.DriverId == driverId && ping.MeasuredAt >= from && ping.MeasuredAt < to)
+            .OrderBy(ping => ping.MeasuredAt)
+            .Select(ping => new Arrival(ping.MeasuredAt, ping.ReceivedAt, ping.IsMock))
+            .ToListAsync(cancellationToken);
+}

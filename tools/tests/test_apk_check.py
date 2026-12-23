@@ -35,9 +35,9 @@ class ApkCheckTest(unittest.TestCase):
         self.assertIn(old, BADGING)
         return apk_check.check_badging(BADGING.replace(old, new, 1), ALLOWED, NAMES, "it")
 
-    def manifest(self, old="", new=""):
+    def manifest(self, old="", new="", services=()):
         self.assertIn(old, MANIFEST)
-        return apk_check.check_manifest(MANIFEST.replace(old, new, 1), ALLOWED, "it")
+        return apk_check.check_manifest(MANIFEST.replace(old, new, 1), ALLOWED, list(services), "it")
 
     def test_a_right_app_passes(self):
         self.assertEqual(self.badging(), [])
@@ -87,6 +87,24 @@ class ApkCheckTest(unittest.TestCase):
     def test_a_release_that_can_be_debugged_fails(self):
         self.assertEqual(
             len(self.manifest("<application ", '<application android:debuggable="true" ')), 1)
+
+    def test_another_foreground_service_fails(self):
+        end = 'usesCleartextTraffic="false"/>'
+        plain, location, camera = (
+            '<service android:name="s"{}/>'.format(kind)
+            for kind in ("", ' android:foregroundServiceType="location"',
+                         ' android:foregroundServiceType="location|camera"'))
+
+        def found(entries, services):
+            return len(self.manifest(
+                end, 'usesCleartextTraffic="false">{}</application>'.format(entries), services))
+
+        self.assertEqual(found(plain, []), 0)
+        self.assertEqual(found(plain + location, ["location"]), 0)
+        self.assertEqual(found(location, []), 1)
+        self.assertEqual(found(plain, ["location"]), 1)
+        self.assertEqual(found(camera, ["location"]), 1)
+        self.assertEqual(found(location + location, ["location"]), 1)
 
 
 if __name__ == "__main__":

@@ -32,6 +32,7 @@ Run them in the root folder.
 | Create the account of a driver. Refused in `Production` | `dotnet run --project src/Taxi.Host -- add-driver 0944123456 "Samer Haddad"` |
 | Create the account of a staff member, and print the setup link once | `dotnet run --project src/Taxi.Host -- add-staff sara SystemAdmin "Sara Haddad"` |
 | Send the event of a test to a rider or a driver whose app is open. Refused in `Production` | `dotnet run --no-build --project src/Taxi.Host -- send-test-event driver 0944123456 "a note"`, beside the running server |
+| See which points of a driver arrived in a span of time: number, share of the expected ones, gaps, delay. No coordinate. Refused in `Production` | `dotnet run --no-build --project src/Taxi.Host -- location-report 0944123456 last 10`, or two times in place of `last 10`: `2026-12-23T18:00:00Z 2026-12-23T18:10:00Z`. A last number is the expected interval in seconds |
 | A new migration of a module | `python tools/db.py add <Module> <Name>` |
 | Write or check `db/<schema>.sql` | `python tools/db.py script`, `check` |
 | Write or check `api/openapi.v1.json` and `api/realtime.v1.json` | `python tools/api.py write`, `check` |
@@ -49,7 +50,8 @@ Run them in the root folder.
 | Write or check the class of the texts of the apps | `python tools/texts.py write`, `check` |
 | Check the rules APP-1 to APP-5 | `python tools/app_rules.py` |
 | A picture of every screen, in both languages | `python tools/pictures.py`, with larger texts `python tools/pictures.py 130`. Then look into `build/pictures` |
-| Try the code of the apps against a real server, with the realtime channel while the server stops and starts | `python tools/live_trial.py`. Docker must run |
+| Try the code of the apps against a real server: the sign-in, the realtime channel and the sending of the location, while the server stops and starts | `python tools/live_trial.py`, or one half with `apps` or `sending`. Docker must run |
+| Try the sending of the location on an emulator or on a phone with a cable, for half an hour | `python tools/device_trial.py`. See section 6 |
 
 `tools/ci.py` prints every command before it runs, so a failed step can be repeated alone.
 
@@ -70,6 +72,7 @@ Run them in the root folder.
 | `apps/rider`, `apps/driver` | The two apps, Android only for now |
 | `packages/core` | `taxi_core`: the client of the interface, the realtime channel, the session, the settings, the errors, the log of the phone. No screen |
 | `packages/ui` | `taxi_ui`: the theme, the components, the texts of both apps, the screens that both share, the start and the navigation |
+| `packages/driver_location` | `taxi_driver_location`: records the location of the driver, keeps the points on the phone and sends them, also while the app is hidden. Only the driver app names it. No screen |
 | `packages/maps` | `taxi_maps`: waits for PLAN-12 |
 | `apps/permissions.json` | Every permission of each app, with its reason |
 | `db/` | `bootstrap.sql` prepares an empty database. `<schema>.sql` is what the migrations of a module do, for the review |
@@ -80,7 +83,7 @@ Run them in the root folder.
 | `tools/db.py`, `tools/api.py` | The files of `db/` and `api/` |
 | `tools/client.py`, `tools/texts.py` | The files that a tool writes for the apps: the client, the types of the events, the class of the texts |
 | `tools/app_rules.py`, `tools/apk_check.py` | The rules of the apps, and the check of the built apps |
-| `tools/pictures.py`, `tools/live_trial.py` | Two trials that no stage runs |
+| `tools/pictures.py`, `tools/live_trial.py`, `tools/device_trial.py` | Three trials that no stage runs |
 | `.github/` | The CI jobs, and how CI installs Flutter |
 | `docs/`, `reports/` | Specification, plans, decisions and reports. See the [documentation map](../README.md) |
 
@@ -156,7 +159,7 @@ They are tests, so a change that breaks a module border fails the job `server`. 
 
 | Rule | Says | Exception |
 | --- | --- | --- |
-| APP-1 | A member names only the packages of its line in `MEMBERS`. Only `taxi_core` names a package of the network or of the storage, an app never names the other app, and nobody imports `testing.dart` or the inside of another member. Nothing loads a picture or a font from another site | None |
+| APP-1 | A member names only the packages of its line in `MEMBERS`. Only `taxi_core` names a package of the network or of the storage. Only `taxi_driver_location` names the package of the location and the package of its queue, and only the driver app names `taxi_driver_location`. An app never names the other app, and nobody imports `testing.dart` or the inside of another member. Nothing loads a picture or a font from another site | None |
 | APP-2 | No side has a fixed name, so every screen turns with its language: `start` and `end`, never `left` and `right` | None |
 | APP-3 | No text for a person stands in the code. Both ARB files have the same keys and the same placeholders | The credit line of the map in `taxi_maps`, which its licence fixes |
 | APP-4 | A colour, a text style and a font size stand only in `packages/ui/lib/src/theme/` | None |
@@ -201,6 +204,25 @@ The address of the server is the build value `TAXI_SERVER_URL`. Only a debug bui
 - In the third case everybody in the network reaches the server, and also `/dev/sms` with the codes. Use a network that you trust, and prefer the cable.
 - `adb` is in the folder `platform-tools` of the Android SDK. The phone needs the developer options with USB debugging. The oldest Android is 8.0.
 - `python tools/live_trial.py serve` starts a server with an empty database of its own and a known driver, for the emulator. Everything is gone after Ctrl+C.
+
+### The sending of the location on a device
+
+`python tools/device_trial.py` tries it with one emulator, or with one phone on a cable. It starts a server of its own, installs the debug build of the driver app, signs the driver of the trial in and answers the questions of Android. Then it hides the app, switches the screen off, waits, and prints what `location-report` says.
+
+| Part | What happens | Minutes |
+| --- | --- | --- |
+| `asks` | The words, the two questions, the notification. Every run begins with it | 1 |
+| `trip` | In a trip, with the app hidden and the screen off | 10 |
+| `offline` | The same without a network. All points of these minutes arrive afterwards | 3 |
+| `path` | Outside a trip, while the vehicle moves | 5 |
+| `manager` | In a trip, with the location manager of Android, which the app takes on a phone without Google Play services. On a phone that has them, the manager can still take the places from them | 5 |
+
+- Name the parts that you want: `python tools/device_trial.py trip offline`. `--quick` waits one minute for each: it tries the tool, and its numbers do not count.
+- **Emulator:** start one first. The tool feeds it with made-up places.
+- **Phone:** connect it with a cable, allow USB debugging, and stay near it, because it can ask you to unlock it. It measures by itself, so nothing is fed. Take the computer along and drive for `path`: a phone that stands still sends only one point in 30 seconds there. The connection goes through the cable, so a road without the computer waits for the test environment of PLAN-13.
+- The tool removes the app at the end and changes nothing else on a phone. Its pictures are in `build/device_trial`.
+
+By hand: start the server and the driver app as above, sign in, switch "إرسال الموقع" on, hide the app, and run `location-report` for the number of the driver.
 
 ### The first sign-in to the panel
 
@@ -292,7 +314,7 @@ The tests compare the codes with the table, and refuse a code without Arabic or 
 
 1. Add the row to its table in [06-settings.md](../spec/06-settings.md), and the allowed values to the section "Limits".
 2. Declare it once with `Setting.Number`, `Setting.Flag` or another form, and pass it to `services.AddSettings(…)` in the entry type of the module that uses it.
-3. Name the app that receives it. Without a name no app does, which is right for a secret or an internal limit.
+3. Name the app that receives it. Without a name no app does, which is right for a secret or an internal limit. Where one setting may never be above another one, pass their `SettingOrder` too.
 4. Read it with `ISettings.GetAsync(…)` each time something begins. Do not keep the value.
 5. A feature flag stands in `src/Taxi.Shared/Settings/FeatureFlags.cs`. The endpoints of the feature get `.RequireFeature(…)`, and the server refuses them while the flag is off.
 
@@ -411,6 +433,29 @@ Never read `core.events` for a state that a screen shows. An event alone may be 
 2. Add it to `Settings` in `packages/core/lib/src/settings/settings.dart`, with its key, its default from [06-settings.md](../spec/06-settings.md) and its form, and to the list `all`. A test compares the default with the file. A flag goes into `FeatureFlags` below it.
 3. Read it where it is needed: `ref.watch(settingsProvider).of(Settings.<name>)`, or `.isOn(FeatureFlags.<name>)`. Do not keep the value.
 
+### The sending of the location
+
+`LocationSending` in `packages/driver_location` does all of it: the request to the phone, the points, the queue, the batches and the end with the session. The driver app makes one at its start, `locationSendingProvider` in `apps/driver/lib/location/location_providers.dart`, and it works whatever screen is shown. `location_part.dart` beside it is the example of a screen.
+
+1. **Start it** with `switchSendingOn(ref)`. It asks for the location, then for the notification, and then calls `switchOn()`. Say before in the app's own words what happens with the location: `texts.locationSendingText`. Call it while the app is in front, because Android refuses the start of the service to a hidden app.
+2. **Stop it** with `switchOff()`. What waits is tried once more. A sign-out and every other end of the session stop it by themselves and empty the queue.
+3. **Set its mode** with `setMode(SendingMode.inTrip)` or `outsideTrip`. The request to the phone goes on, also in the background.
+4. **Show it** with `ref.watch(sendingStatusProvider)`: whether the driver wants it, its state, the reason of a block, the mode and the numbers. `openSettings()` opens the page of the phone that lifts the block. The sending then begins by itself when the driver comes back.
+5. Never show, log or store a coordinate. A point leaves the queue only for the server.
+6. Test it with `PlayedDriverApp` in `apps/driver/test/`: its `source` plays the phone, and its `store` is the queue.
+
+The program of the app and the sending end together. When the driver removes the app from the recent apps, or Android ends it, nothing is sent until the driver opens the app again. Then it begins by itself.
+
+### What a project for iOS needs
+
+Nobody has built the apps for iOS (D-053, `Q-14`). The code of the member already asks iOS for updates in the background, without a pause by the system, with the mark that the location is in use, and for the movement of a vehicle. The project then needs, in `apps/driver/ios/Runner/Info.plist`:
+
+- `UIBackgroundModes` with `location`;
+- `NSLocationWhenInUseUsageDescription`, the text of the first question, in both languages;
+- `NSLocationAlwaysAndWhenInUseUsageDescription`, the text of the second one, if the app asks for the location all the time. PLAN-27 decides that.
+
+The question about notifications and the back button of `MainActivity.kt` have no part there.
+
 ### A permission of an app
 
 1. R-08 allows location, phone and storage. Another one needs a decision of the owner first.
@@ -453,8 +498,12 @@ How to read a failure: open the failed job and go to the last line that begins w
 | `texts.py: … does not follow from the ARB files` | Run `python tools/texts.py write` and commit the result |
 | `APP-1 …` to `APP-5 …` | A rule of the apps, see section 5. The line names the file and the place |
 | `APP-3 …: the text … is missing` | One of the two ARB files lacks the key |
-| `In the log of the phone`, `In the plain store as …` | A test found a phone number, a code, a name, a token or the data of an event there. Never write one down |
+| `In the log of the phone`, `In the plain store as …` | A test found a phone number, a code, a name, a token, a coordinate or the data of an event there. Never write one down |
 | `apk_check.py: … the permission … is not in apps/permissions.json` | The app or a package asks for a new permission. See "A permission of an app" in section 7 |
+| `apk_check.py: … the types of the foreground services are …` | The driver app has one, of the type `location`, and the rider app has none. A package brought another one, or its service is gone |
+| `APP-3 packages/driver_location/…` for a statement of SQL | It belongs into `lib/src/queue.sql` of the member, under a name of its own |
+| `Android refuses the service while the app is hidden` in a test | The code asks the phone for the location while the app is hidden. Wait until it is in front |
+| `The search sees what is there` or `Expected: empty` in `queue_file_test.dart` | A point is still in the file of the queue after the sign-out |
 | `the values inside the app are the defaults of the specification` | A setting differs between `settings.dart` and `06-settings.md` |
 | `Unable to satisfy … pubspec.yaml using … pubspec.lock` | A dependency changed without the lock file. Run `flutter pub get` and commit `pubspec.lock` |
 | `leaks found` in `secrets` | A secret is in a commit. **Do not push again.** Make the secret invalid first, then tell the owner: a new commit does not remove it from the history |

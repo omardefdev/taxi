@@ -823,6 +823,103 @@
         ]
       }
     },
+    "/api/v1/driver/locations": {
+      "post": {
+        "tags": [
+          "driver"
+        ],
+        "summary": "Takes the locations that the phone of the driver measured. A point with a time that is known already is not stored again, so the same batch may be sent twice.",
+        "operationId": "SendLocations",
+        "parameters": [
+          {
+            "name": "Accept-Language",
+            "in": "header",
+            "description": "The language of the texts for people. Another value means ar.",
+            "schema": {
+              "enum": [
+                "ar",
+                "en"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-App",
+            "in": "header",
+            "description": "The app that asks.",
+            "required": true,
+            "schema": {
+              "enum": [
+                "rider",
+                "driver"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-App-Version",
+            "in": "header",
+            "description": "The version of the app, for example 1.2.0.",
+            "required": true,
+            "schema": {
+              "pattern": "^(0|[1-9][0-9]{0,5})\\.(0|[1-9][0-9]{0,5})\\.(0|[1-9][0-9]{0,5})$",
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-App-Platform",
+            "in": "header",
+            "description": "Where the app runs.",
+            "required": true,
+            "schema": {
+              "enum": [
+                "android",
+                "ios",
+                "web"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LocationBatchBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LocationsReceived"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Every answer that is not a success. The app decides by the code.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [ ]
+          }
+        ]
+      }
+    },
     "/api/v1/public/app-config": {
       "get": {
         "tags": [
@@ -1010,12 +1107,112 @@
           }
         }
       },
+      "GeoPoint": {
+        "required": [
+          "lat",
+          "lng"
+        ],
+        "type": "object",
+        "properties": {
+          "lat": {
+            "maximum": 90,
+            "minimum": -90,
+            "type": "number",
+            "format": "double"
+          },
+          "lng": {
+            "maximum": 180,
+            "minimum": -180,
+            "type": "number",
+            "format": "double"
+          }
+        },
+        "description": "A place in WGS84, in degrees with six decimals."
+      },
       "Language": {
         "enum": [
           "ar",
           "en"
         ],
         "type": "string"
+      },
+      "LocationBatchBody": {
+        "required": [
+          "sentAt",
+          "points"
+        ],
+        "type": "object",
+        "properties": {
+          "sentAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "points": {
+            "maxItems": 500,
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LocationPointBody"
+            }
+          }
+        }
+      },
+      "LocationPointBody": {
+        "required": [
+          "measuredAt",
+          "place",
+          "isMock"
+        ],
+        "type": "object",
+        "properties": {
+          "measuredAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "place": {
+            "$ref": "#/components/schemas/GeoPoint"
+          },
+          "accuracyMetres": {
+            "maximum": 2147483647,
+            "minimum": 0,
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "speedMetresPerSecond": {
+            "minimum": 0,
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "directionDegrees": {
+            "maximum": 360,
+            "minimum": 0,
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "isMock": {
+            "type": "boolean"
+          }
+        }
+      },
+      "LocationsReceived": {
+        "required": [
+          "newPoints",
+          "knownPoints"
+        ],
+        "type": "object",
+        "properties": {
+          "newPoints": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "knownPoints": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
       },
       "ProblemDocument": {
         "required": [

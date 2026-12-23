@@ -21,6 +21,7 @@ internal sealed record SettingChange(string Key, string Scope, string Value, lon
 /// </summary>
 internal sealed class SettingService(
     SettingCatalog catalog,
+    IEnumerable<SettingOrder> orders,
     ISettingStore store,
     ISettingCache cache,
     IRequestContext request,
@@ -30,9 +31,6 @@ internal sealed class SettingService(
 {
     public const string Changed = "admin.setting.changed";
 
-    private static readonly AppVersion LowestVersion = new(0, 0, 0);
-    private static readonly AppVersion HighestVersion = new(999_999, 999_999, 999_999);
-
     public async Task ChangeAsync(SettingChange change, CancellationToken cancellationToken)
     {
         var actor = request.Actor;
@@ -41,7 +39,7 @@ internal sealed class SettingService(
         await store.ChangeAsync(
             all =>
             {
-                CheckAgainstOtherVersion(change, all);
+                CheckAgainstOtherSetting(change, all);
                 return Apply(actor, setting, change, all);
             },
             cancellationToken);
@@ -84,26 +82,18 @@ internal sealed class SettingService(
         return stored;
     }
 
-    /// <summary>BR-7: the minimum version of an app is never above its newest released one.</summary>
-    private static void CheckAgainstOtherVersion(SettingChange change, IReadOnlyList<StoredSetting> all)
+    /// <summary>Some settings have an order, for example BR-7: the minimum version of an app is never above its newest one.</summary>
+    private void CheckAgainstOtherSetting(SettingChange change, IReadOnlyList<StoredSetting> all)
     {
-        foreach (var app in Enum.GetValues<AppKind>())
+        foreach (var order in orders)
         {
-            var minimum = AppSettings.MinimumVersionOf(app);
-            var latest = AppSettings.LatestVersionOf(app);
-            if (change.Key == minimum.Key && Current(latest) is var newest && minimum.Read(change.Value) > newest)
+            if (order.Check(change.Key, change.Value, Current) is { } error)
             {
-                throw Validation.Failure("value", FieldError.OutOfRange(LowestVersion, newest));
-            }
-
-            if (change.Key == latest.Key && Current(minimum) is var oldest && latest.Read(change.Value) < oldest)
-            {
-                throw Validation.Failure("value", FieldError.OutOfRange(oldest, HighestVersion));
+                throw Validation.Failure("value", error);
             }
         }
 
-        AppVersion Current(Setting<AppVersion> setting) =>
-            Find(all, setting.Key, change.Scope) is { } stored ? setting.Read(stored.Value) : setting.Default;
+        string Current(Setting setting) => Find(all, setting.Key, change.Scope)?.Value ?? setting.DefaultText;
     }
 
     private static StoredSetting? Find(IReadOnlyList<StoredSetting> all, string key, string scope) =>

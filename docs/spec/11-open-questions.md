@@ -1,6 +1,6 @@
 # Open questions
 
-Every point that BUILD-PLAN leaves open and that somebody has to decide. Q-65 to Q-67 come from the reading of the regulation in PLAN-02, and Q-68 and Q-69 from the writing of its licensing file. Q-70 and Q-71 come from the first build of the apps in PLAN-03, Q-72 from the events of PLAN-04, Q-73 to Q-75 from the sign-in of PLAN-05, Q-76 to Q-81 from the staff accounts of PLAN-06, Q-82 to Q-84 from the apps of PLAN-07, and Q-85 and Q-86 from the realtime channel of PLAN-08. Each one has a proposed default, and the specs are written with it. If the answer differs, the setting or the spec changes before the named plan starts.
+Every point that BUILD-PLAN leaves open and that somebody has to decide. Q-65 to Q-67 come from the reading of the regulation in PLAN-02, and Q-68 and Q-69 from the writing of its licensing file. Q-70 and Q-71 come from the first build of the apps in PLAN-03, Q-72 from the events of PLAN-04, Q-73 to Q-75 from the sign-in of PLAN-05, Q-76 to Q-81 from the staff accounts of PLAN-06, Q-82 to Q-84 from the apps of PLAN-07, Q-85 and Q-86 from the realtime channel of PLAN-08, and Q-87 to Q-89 from the location of the driver in PLAN-09. Each one has a proposed default, and the specs are written with it. If the answer differs, the setting or the spec changes before the named plan starts.
 
 - **Owner:** `Company` decides about business, `Team` about technology, `Authority` about the licensing rules.
 - **Needed before:** the plan that cannot be finished without the answer.
@@ -8,18 +8,18 @@ Every point that BUILD-PLAN leaves open and that somebody has to decide. Q-65 to
 
 ## 1. Overview
 
-86 questions: 42 for the company, 34 for the team, 10 for the authority. Two are closed: Q-26 and Q-40.
+89 questions: 42 for the company, 37 for the team, 10 for the authority. Two are closed: Q-26 and Q-40.
 
 | Owner | Questions |
 | --- | --- |
 | Company | Q-02, Q-03, Q-04, Q-05, Q-06, Q-07, Q-08, Q-09, Q-11, Q-12, Q-14, Q-16, Q-22, Q-23, Q-24, Q-27, Q-29, Q-30, Q-31, Q-32, Q-33, Q-36, Q-37, Q-41, Q-42, Q-43, Q-44, Q-45, Q-46, Q-47, Q-48, Q-49, Q-50, Q-52, Q-53, Q-54, Q-55, Q-56, Q-57, Q-61, Q-62, Q-64 |
-| Team | Q-01, Q-10, Q-13, Q-15, Q-25, Q-26, Q-28, Q-34, Q-35, Q-38, Q-39, Q-40, Q-51, Q-58, Q-59, Q-60, Q-63, Q-68, Q-70, Q-71, Q-72, Q-73, Q-74, Q-75, Q-76, Q-77, Q-78, Q-79, Q-80, Q-81, Q-83, Q-84, Q-85, Q-86 |
+| Team | Q-01, Q-10, Q-13, Q-15, Q-25, Q-26, Q-28, Q-34, Q-35, Q-38, Q-39, Q-40, Q-51, Q-58, Q-59, Q-60, Q-63, Q-68, Q-70, Q-71, Q-72, Q-73, Q-74, Q-75, Q-76, Q-77, Q-78, Q-79, Q-80, Q-81, Q-83, Q-84, Q-85, Q-86, Q-87, Q-88, Q-89 |
 | Authority | Q-17, Q-18, Q-19, Q-20, Q-21, Q-65, Q-66, Q-67, Q-69, Q-82 |
 
 | Needed for | Questions |
 | --- | --- |
 | Foundation (PLAN-01 to PLAN-13) | Q-01, Q-14, Q-15, Q-26, Q-34, Q-35, Q-39, Q-40, Q-43, Q-45, Q-73, Q-74, Q-83, Q-86 |
-| Release 1 (PLAN-14 to PLAN-45) | Q-02, Q-03, Q-04, Q-05, Q-06, Q-08, Q-09, Q-10, Q-12, Q-16, Q-17, Q-18, Q-19, Q-20, Q-21, Q-22, Q-23, Q-25, Q-27, Q-28, Q-29, Q-30, Q-31, Q-32, Q-33, Q-36, Q-37, Q-38, Q-41, Q-42, Q-44, Q-59, Q-62, Q-63, Q-64, Q-65, Q-66, Q-67, Q-68, Q-69, Q-70, Q-71, Q-72, Q-75, Q-76, Q-77, Q-78, Q-79, Q-80, Q-81, Q-82, Q-84, Q-85 |
+| Release 1 (PLAN-14 to PLAN-45) | Q-02, Q-03, Q-04, Q-05, Q-06, Q-08, Q-09, Q-10, Q-12, Q-16, Q-17, Q-18, Q-19, Q-20, Q-21, Q-22, Q-23, Q-25, Q-27, Q-28, Q-29, Q-30, Q-31, Q-32, Q-33, Q-36, Q-37, Q-38, Q-41, Q-42, Q-44, Q-59, Q-62, Q-63, Q-64, Q-65, Q-66, Q-67, Q-68, Q-69, Q-70, Q-71, Q-72, Q-75, Q-76, Q-77, Q-78, Q-79, Q-80, Q-81, Q-82, Q-84, Q-85, Q-87, Q-88, Q-89 |
 | Release 2 (PLAN-46 to PLAN-59) | Q-07, Q-24, Q-46, Q-47, Q-48, Q-49 |
 | Release 3 (PLAN-60 to PLAN-74) | Q-11, Q-13, Q-50, Q-51, Q-52, Q-53, Q-54, Q-55, Q-56, Q-57, Q-58, Q-60, Q-61 |
 
@@ -1182,7 +1182,7 @@ Every point that BUILD-PLAN leaves open and that somebody has to decide. Q-65 to
 
 **Question:** Does the limit of R-08, location, phone and storage, also count a permission that Android gives without asking, like the access to the network?
 
-**Why it matters:** No app can reach the server without the permission of the network, and Android asks nobody for it. The built apps also hold one permission that a library declares for the app itself. The authority may compare the list of the installed app with the three words of the rule.
+**Why it matters:** No app can reach the server without the permission of the network, and Android asks nobody for it. The built apps also hold one permission that a library declares for the app itself. The driver app holds three more that nobody is asked for: the service that sends the location while the app is hidden, the type of this service, and the processor that stays awake for it. The authority may compare the list of the installed app with the three words of the rule.
 
 **Proposed default:** No. The rule means what a person is asked for. The technical file names every permission of both apps with its reason, from `apps/permissions.json`.
 
@@ -1245,5 +1245,47 @@ Every point that BUILD-PLAN leaves open and that somebody has to decide. Q-65 to
 **Owner:** Team
 
 **Needed before:** PLAN-13
+
+**Status:** Open
+
+### Q-87 — Location all the time, battery saving and a start with the phone
+
+**Question:** Does the driver app also ask for the location all the time and for the exemption from the battery saving, and does the sending begin by itself when the phone starts?
+
+**Why it matters:** With the permission for the time in which the app is used, Android lets the sending begin only while the app is in front. It then goes on in the background. But after a restart of the phone, and after Android or the driver ended the app, nothing is sent until the driver opens it. Each of the two permissions costs the driver one more question with a page of the settings, and the store looks closely at the first one.
+
+**Proposed default:** None of the three. The driver opens the app to go online, and the sending begins there. PLAN-27 asks for the exemption from the battery saving only on the phone models where the field trial shows gaps.
+
+**Owner:** Team
+
+**Needed before:** PLAN-27
+
+**Status:** Open
+
+### Q-88 — App removed from the recent apps
+
+**Question:** What happens when a driver who is online removes the app from the list of recent apps?
+
+**Why it matters:** The program of the app ends, and the service and the sending with it. The trial of PLAN-09 showed that nothing is sent until the driver opens the app again, and that the sending then begins by itself. A driver who clears the list by habit would disappear from the dispatch without knowing it, also in the middle of a trip. A service with a program of its own would live on, and would need a session, a channel and a sign-in of its own.
+
+**Proposed default:** The one program stays. The app says before the first shift that it must stay open. The server sees the missing location after `cfg.tracking.presence_ttl_s`, gives no offer to this driver, and tells the driver by a notification of FCM once PLAN-19 brings it.
+
+**Owner:** Team
+
+**Needed before:** PLAN-27
+
+**Status:** Open
+
+### Q-89 — A phone whose clock is wrong
+
+**Question:** What does the system do with the locations of a phone whose clock is wrong?
+
+**Why it matters:** The time of a point comes from the phone. A clock that is wrong by an hour makes a new location look old, or puts it into the future, and the presence, the map and the distance of a trip all read this time. Drivers change the clock by hand, and a phone without a network does not correct it.
+
+**Proposed default:** A batch carries the time at which the phone sent it. PLAN-17 compares that with the time of its arrival, moves the points of the batch by the difference when it is above 30 seconds, and keeps both times. The app tells the driver to correct the clock when the difference is above 5 minutes.
+
+**Owner:** Team
+
+**Needed before:** PLAN-17
 
 **Status:** Open

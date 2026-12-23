@@ -6,6 +6,8 @@ namespace Taxi.Shared.Settings;
 public static class AppSettings
 {
     private static readonly AppVersion First = new(1, 0, 0);
+    private static readonly AppVersion LowestVersion = new(0, 0, 0);
+    private static readonly AppVersion HighestVersion = new(999_999, 999_999, 999_999);
 
     private static readonly Setting<AppVersion> MinVersionRider = Setting.VersionPerPlatform("cfg.app.min_version_rider", First);
     private static readonly Setting<AppVersion> MinVersionDriver = Setting.VersionPerPlatform("cfg.app.min_version_driver", First);
@@ -34,11 +36,15 @@ public static class AppSettings
         ConfigRefreshMinutes, PollIntervalSeconds, SupportPhone,
     ];
 
+    /// <summary>C-12 BR-7: the minimum version of an app is never above its newest released one.</summary>
+    public static IReadOnlyList<SettingOrder> Orders { get; } =
+    [
+        SettingOrder.Of(MinVersionRider, LatestVersionRider, LowestVersion, HighestVersion),
+        SettingOrder.Of(MinVersionDriver, LatestVersionDriver, LowestVersion, HighestVersion),
+    ];
+
     /// <summary>The oldest version of an app that the server accepts.</summary>
     public static Setting<AppVersion> MinimumVersionOf(AppKind app) => Of(app, MinVersionRider, MinVersionDriver);
-
-    /// <summary>The newest version of an app that was released. The minimum is never above it.</summary>
-    public static Setting<AppVersion> LatestVersionOf(AppKind app) => Of(app, LatestVersionRider, LatestVersionDriver);
 
     /// <summary>Where a person finds the newest version of an app.</summary>
     public static Setting<string> DownloadUrlOf(AppKind app) => Of(app, DownloadUrlRider, DownloadUrlDriver);

@@ -29,6 +29,11 @@ final class Account {
   final DeviceIdentifier _device;
   final LanguageChoice _language;
   Future<void>? _sending;
+  Future<void>? _signingOut;
+
+  /// Runs before the person is signed out, while the tokens are still there. It never fails, and it
+  /// ends after a few seconds at most. The sending of the location sends its last batch there.
+  Future<void> Function()? beforeSignOut;
 
   /// Asks for a verification code by SMS.
   Future<CodeSent> requestCode(PhoneNumber phone) =>
@@ -77,7 +82,12 @@ final class Account {
   Future<void> sendLanguage() =>
       _sending ??= _sendChoices().whenComplete(() => _sending = null);
 
-  Future<void> signOut() async {
+  /// A second tap waits for the first one.
+  Future<void> signOut() =>
+      _signingOut ??= _signOut().whenComplete(() => _signingOut = null);
+
+  Future<void> _signOut() async {
+    await beforeSignOut?.call();
     await _language.forgetNotSent();
     await _session.signOut();
   }
