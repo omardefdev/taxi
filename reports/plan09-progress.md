@@ -18,7 +18,9 @@
 | P-9 | Done, with the commit of P-6 to P-8 |
 | P-10, P-11 | Done, in one commit, because the driver app uses the Android part through its home |
 | P-12 | Done |
-| P-13 | In work |
+| P-13 | Done |
+| P-14 | Done |
+| P-15 | Done |
 
 ## P-0 Preflight (AC-09-a)
 
@@ -105,3 +107,80 @@ What the package and Android do:
 - The member: a whole session with the real file of the queue. The latitude is in the file while the points wait, and no byte of it after the sign-out.
 - Seen to fail once: a coordinate planted in the log and in a store, inside the test itself; the member writes the latitude with `print` (2 tests of the app and 47 of the member fail); the queue is not emptied (1 and 10).
 - The first version of the member's own search missed a `print`. It now collects those lines as well.
+
+## P-13 The live trial without a phone (AC-09-r)
+
+`python tools/live_trial.py` starts a server in `Development` with an empty database of its own, and runs the real code of the apps against it. It has two halves, `apps` from PLAN-07 and PLAN-08 and `sending` from this plan. Both passed, in 110 s.
+
+```
+the phone: signed in, and the sending is on, in a trip
+the phone: 12 points are sent, 66 ms later
+the phone: the server stopped, and 36 points wait in the queue
+the phone: 48 points are sent, 326 ms later
+the phone: points    48
+the phone: expected  48, one in 5.0 s
+the phone: share     100.0 percent
+the phone: mock      0
+the phone: delay     971.1 s at least, 1086.1 s for half, 1190.4 s for 95 percent, 1200.3 s at most
+the phone: gaps      0, longer than 7.5 s
+the phone: the sending ended 2905 ms after the sign-in on the second phone
+the phone: its queue is empty, and nothing is recorded any more
+the second phone: 6 points are sent, 47 ms later
+the second phone: the server has the 54 points of both phones, each once
+the second phone: signed out, and its queue is empty
+the phone: 35 lines of the log and the log of the server, without a token and without a coordinate
+```
+
+The played source gives the points of four minutes at once, with times that lie 20 minutes back. So the delay says nothing here.
+
+## P-13 The trial on the emulator (AC-09-s)
+
+`python tools/device_trial.py`, on the emulator `Medium_Phone` with Android 17, fed with made-up places that move 10 metres in a second. The app is the debug build, and the server runs on this computer. The delay is the time from the measurement to the arrival.
+
+| Part | What happened | Points of the expected ones | Share | Gaps | Delay for half, at most |
+| --- | --- | --- | --- | --- | --- |
+| `asks` | The words, both questions and the notification were seen in pictures. A tap on the notification opened the app | | | | |
+| `trip` | 10 minutes in a trip, hidden, the screen off | 119 of 120 | 99.2 percent | 0 | 0.4 s, 1.0 s |
+| `offline` | 3 minutes without a network. All were there 22 s after it came back | 35 of 36 | 97.2 percent | 0 | 116.7 s, 203.1 s |
+| `path` | 5 minutes outside a trip, moving, hidden | 20 of 20 | 100.0 percent | 0 | 0.4 s, 0.4 s |
+| `manager` | 5 minutes in a trip with the location manager of Android, hidden | 60 of 61 | 98.4 percent | 0 | 0.4 s, 1.6 s |
+
+- After every part the tool compared the app with the server: 126, 171, 194 and 66 points recorded, sent and stored, and none waiting. No coordinate of the path was in the log of the app.
+- In the parts 1 to 4 the app asked Google Play services, and in part 5 the location manager itself, as `dumpsys location` shows. The location manager of this emulator takes the places from Google Play services. The tool now checks who asks.
+
+## P-13 The facts of the device (AC-09-t)
+
+A script outside the repository drove the same emulator with the functions of the tool. Each count is what `location-report` said of the span.
+
+| Fact | What was seen | For |
+| --- | --- | --- |
+| A forced deep sleep, with the network, 60 s | 13 points of 12 expected, after 0.4 s for half and 0.8 s at most. The network works too, because a foreground service runs. The sleep was forced, and a real night was not tried | PLAN-44 |
+| The location switched off for 20 s and on again, hidden, with Google Play services | Nothing arrives while it is off, and the service stays. After it is on, 6 of 6 points, still hidden | None |
+| The same with the location manager | Nothing arrives after it is on again, while the app is hidden. When the app comes to the front, it asks anew by itself, and 6 of 6 points arrive, then hidden again too | PLAN-27, PLAN-44 |
+| The location switched off while the app is in front | The app says so, and begins by itself when the location is on | PLAN-27 |
+| The app removed from the recent apps | The program, the service and the sending end, and nothing arrives for 30 s. When the app is opened, it begins by itself: 8 of 8 points | PLAN-27, `Q-88` |
+| A restart of the phone | The app does not run. When it is opened, it begins by itself: 8 of 8 points | PLAN-27, `Q-87` |
+| The precise location taken away in the settings | Android ends the program. When the app is opened, it names the reason, and it begins by itself when the precise location is back | PLAN-27 |
+| Google Play services switched off, the plain app, hidden, 60 s | The app takes the location manager, and Android's own provider gives the places: 13 points of 12 expected | PLAN-44 |
+| An Android older than 12 | Not tried: the only emulator has Android 17, and no system image may be installed | PLAN-44 |
+| A real phone | Not tried: none was connected | PLAN-44 |
+
+The emulator was stopped at 22:46. It ran read-only, so nothing of the trials stays in it.
+
+## P-14 Documents
+
+- The guide: the member, the command, the trial on a device, how a screen uses the sending, what iOS needs, APP-1, the failures.
+- The conventions (sections 7 and 15), five words of the glossary, `cfg.tracking.queue_max_h` in F-07. The settings file came with P-3.
+- 17 decisions, D-149 to D-165, and one sentence for D-148. Three questions, Q-87 to Q-89, and the facts of Q-82.
+- The checker: 24 of 24.
+
+## P-15 Pipeline and request
+
+- The stages ran while the trial used the emulator, with a low priority, and `server` in a fresh clone outside the repository, because the trial's server runs from the build folder here.
+- **The clone showed an old defect.** `tools/db.py check` starts several `dotnet ef` at one moment, and on a fresh checkout each copies the same files into the folder of the host. It has been so since PLAN-04, and CI was lucky with the timing. One module now goes ahead of the others. On a folder without these files the old version failed in 2 of 2 tries, and the new one in none of 3.
+
+- **The first whole run failed in one test of PLAN-08**, `ChannelLeakTests`: a connection was not closed within 10 seconds after a sign-out. The test connects to a server of its own, while the first server of its class delivers the events of the same database, and an event reaches only the connections of the server that handles it (D-141). The first server fails once before its tables exist and then pauses for 5 seconds, so a quick computer never saw it. Without that pause the old test failed in 3 of 3 runs. Now the first server delivers nothing there, and the same provocation passes in 3 of 3.
+- A first idea for the repair, to stop the dispatcher, was wrong: .NET then stops the whole server. It was tried and taken back.
+
+- `python tools/ci.py all`, whole, in the fresh clone at `3578e47`: `spec` 1 s, `server` 191 s with 806 tests under each culture, `apps` 80 s. `python tools/ci.py apk` here: 43 s. Before this plan it was 137, 58 and 131 s for `server`, `apps` and `apk`. These runs shared the computer with the trial.
+- The request is <https://github.com/omardefdev/taxi/pull/11>. Its first run is green: `spec` 7 s, `secrets` 7 s, `apps` 221 s, `server` 621 s: <https://github.com/omardefdev/taxi/actions/runs/51417739708>.
