@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.DependencyInjection;
+using Taxi.IntegrationTests.Events;
 using Taxi.IntegrationTests.Identity;
 using Taxi.IntegrationTests.Staff;
 using Taxi.IntegrationTests.Support;
@@ -31,17 +32,31 @@ internal sealed record ForgottenNews : IRealtimeEvent
 /// The two servers of the tests of the channel, one with accounts of the apps and one with staff. Each
 /// has a database of its own, and a clock that also moves the check of the sessions.
 /// </summary>
-public sealed class RealtimeServer(PostgresServer postgres) : IAsyncLifetime
+public class RealtimeServer : IAsyncLifetime
 {
-    internal IdentityServer Apps { get; } = new(postgres) { Always = AddEvents, Clock = { MovesPeriods = true } };
+    public RealtimeServer(PostgresServer postgres)
+        : this(postgres, firstOfApps: null)
+    {
+    }
 
-    internal StaffServer Staff { get; } = new(postgres, AddEvents) { Clock = { MovesPeriods = true } };
+    /// <param name="postgres">The database server of the run.</param>
+    /// <param name="firstOfApps">What only the first server of the apps gets.</param>
+    private protected RealtimeServer(PostgresServer postgres, Action<IWebHostBuilder>? firstOfApps)
+    {
+        Apps = new(postgres) { Always = AddEvents, First = firstOfApps, Clock = { MovesPeriods = true } };
+        Staff = new(postgres, AddEvents) { Clock = { MovesPeriods = true } };
+    }
+
+    internal IdentityServer Apps { get; }
+
+    internal StaffServer Staff { get; }
 
     public async ValueTask InitializeAsync() =>
         await Task.WhenAll(Apps.InitializeAsync().AsTask(), Staff.InitializeAsync().AsTask());
 
     public async ValueTask DisposeAsync()
     {
+        GC.SuppressFinalize(this);
         await Apps.DisposeAsync();
         await Staff.DisposeAsync();
     }
@@ -58,3 +73,10 @@ public sealed class RealtimeServer(PostgresServer postgres) : IAsyncLifetime
     private static void AddEvents(IWebHostBuilder builder) => builder.ConfigureServices(services =>
         services.AddRealtimeEvent<ProbeNews>().AddRealtimeEvent<ProbeSecret>());
 }
+
+/// <summary>
+/// The same for a test that connects to a server of its own. An event reaches only the connections of
+/// the server that handles it (D-141), so the first server of the apps leaves every event to that one.
+/// </summary>
+public sealed class RealtimeServerWithoutDelivery(PostgresServer postgres) : RealtimeServer(
+    postgres, builder => builder.ConfigureServices(services => services.Configure(EventHost.NoDelivery)));
