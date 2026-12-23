@@ -13,7 +13,8 @@
         <path d="@Model.Picture.Path" fill="#000000" />
     </svg>
 </div>
-<p>@Panel[PanelText.AppType] <span class="code">@Model.Secret</span></p>
+<p>@Panel[PanelText.AppType]</p>
+<p class="key"><span class="code">@Model.Secret</span></p>
 <p>@Panel[PanelText.AppProve]</p>
 <form method="post">
     @Html.AntiForgeryToken()

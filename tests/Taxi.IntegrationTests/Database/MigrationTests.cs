@@ -65,7 +65,9 @@ public class MigrationTests(PostgresServer server)
     [InlineData("Production")]
     public async Task Outside_development_the_server_knows_no_password_and_does_not_start(string environment)
     {
-        var (exitCode, _, errors) = await HostProcess.RunAsync("--environment", environment);
+        var (exitCode, _, errors) = await HostProcess.RunAsync(
+            "--environment", environment,
+            "--Identity:SigningKeys:Current=" + TaxiHost.NewKey(), "--Identity:PanelKeys:Current=" + TaxiHost.NewKey());
 
         Assert.NotEqual(0, exitCode);
         Assert.Contains("ConnectionStrings:Taxi is missing", errors, StringComparison.Ordinal);
