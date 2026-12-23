@@ -3,6 +3,8 @@
 library;
 
 export 'package:taxi_core/src/network/api_base.dart';
+export 'package:taxi_core/src/session/device_identifier.dart';
+export 'package:taxi_core/src/session/session.dart';
 export 'package:taxi_core/src/store/stores.dart';
 export 'package:taxi_core/src/testing/lines_of_log.dart';
 export 'package:taxi_core/src/testing/memory_stores.dart';
