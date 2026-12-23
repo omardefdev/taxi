@@ -58,3 +58,6 @@ signing.properties
 *.pem
 *.key
 *.snk
+
+# The outputs of the maps: sources, builds, styles, pictures. See tools/maps.py
+/maps/out/

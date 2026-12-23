@@ -1,0 +1,53 @@
+# The containers of the maps. tools/maps.py runs them, and nobody needs to type their options.
+# The database of a developer is in compose.dev.yaml. Neither file needs the other.
+name: taxi-maps
+
+services:
+  # The map service of a developer.
+  service:
+    # Martin 2.1.0
+    image: ghcr.io/maplibre/martin:2.1.0@sha256:9c65d7f9cff64805d9cc0a1e7d36ce37e5ed525949d1c9a1ea19f8dcbc7d1493
+    # The web page of Martin is for development: it shows the styles as maps.
+    command: ["--config", "/maps/martin.yaml", "--webui", "enable-for-all"]
+    environment:
+      MARTIN_HEALTH_URL: http://127.0.0.1:3200/health
+    ports:
+      # Only this computer can connect.
+      - "127.0.0.1:3200:3200"
+    volumes:
+      - ./martin.yaml:/maps/martin.yaml:ro
+      - ${TAXI_MAPS_OUT:-./out}/tiles:/maps/tiles:ro
+      - ${TAXI_MAPS_OUT:-./out}/styles:/maps/styles:ro
+      # The two font files of the apps. They are not copied.
+      - ../packages/ui/fonts:/maps/fonts:ro
+    read_only: true
+    cap_drop: [ALL]
+
+  # The same service with a renderer, for as long as it draws the pictures.
+  pictures:
+    profiles: [tool]
+    # Martin 2.1.0 with the renderer of MapLibre
+    image: ghcr.io/maplibre/martin:2.1.0-full@sha256:c10e14dee70550248544e5624d53d1c56b539fd909ee9eea0301cdcbaa2f3d36
+    command: ["--config", "/maps/martin.yaml"]
+    environment:
+      MARTIN_HEALTH_URL: http://127.0.0.1:3200/health
+      MAPS_DRAW: "true"
+    ports:
+      - "127.0.0.1:3201:3200"
+    volumes:
+      - ./martin.yaml:/maps/martin.yaml:ro
+      - ${TAXI_MAPS_OUT:-./out}/tiles:/maps/tiles:ro
+      - ${TAXI_MAPS_OUT:-./out}/work/styles:/maps/styles:ro
+      - ../packages/ui/fonts:/maps/fonts:ro
+
+  # The build of the tiles. It works without a network, on the sources that the tool fetched.
+  build:
+    profiles: [tool]
+    # Planetiler 0.11.2
+    image: ghcr.io/onthegomap/planetiler:0.11.2@sha256:8700aa6806247a3272fca820f99559ff3ec8b313bb54192edad9565c9880b3cc
+    network_mode: none
+    environment:
+      # Enough for a country of this size: with 1 GB the build of Syria took the same time.
+      JAVA_TOOL_OPTIONS: -Xmx2g
+    volumes:
+      - ${TAXI_MAPS_OUT:-./out}:/out
