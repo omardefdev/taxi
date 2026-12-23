@@ -1,0 +1,111 @@
+"""Tests of tools/client.py: what it makes of a description, and what it refuses."""
+
+import copy
+import json
+import sys
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+import client  # noqa: E402
+
+DESCRIPTION = {
+    "paths": {
+        "/api/v1/trips/{id}": {
+            "get": {
+                "operationId": "GetTrip",
+                "summary": "One trip.",
+                "security": [{"session": []}],
+                "parameters": [
+                    {"name": "X-App", "in": "header", "required": True, "schema": {"type": "string"}},
+                    {"name": "id", "in": "path", "required": True, "schema": {"type": "string", "format": "uuid"}},
+                    {"name": "since", "in": "query", "schema": {"type": "string", "format": "date-time"}},
+                ],
+                "responses": {
+                    "200": {"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Trip"}}}},
+                    "default": {"content": {"application/problem+json": {}}},
+                },
+            }
+        }
+    },
+    "components": {
+        "schemas": {
+            "TripState": {"type": "string", "enum": ["InProgress", "in"]},
+            "Trip": {
+                "type": "object",
+                "required": ["state", "note", "stops"],
+                "properties": {
+                    "state": {"$ref": "#/components/schemas/TripState"},
+                    "note": {"type": "string", "nullable": True},
+                    "stops": {"type": "array", "items": {"$ref": "#/components/schemas/TripState"}},
+                    "endedAt": {"type": "string", "format": "date-time"},
+                    "marks": {"type": "object", "nullable": True,
+                              "additionalProperties": {"type": "array", "items": {"type": "integer"}}},
+                },
+            },
+        }
+    },
+}
+
+
+class ClientTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        # Once for all tests, because the formatter needs a second to start.
+        cls.words = " ".join(client.formatted(client.make(DESCRIPTION)).decode("utf-8").split())
+
+    def assertHas(self, *lines):
+        for line in lines:
+            self.assertIn(line, self.words)
+
+    def test_an_operation_becomes_a_method_with_its_parameters(self):
+        self.assertHas(
+            "static const getTrip = ApiOperation( 'GetTrip', 'GET', '/api/v1/trips/{id}', needsSession: true, );",
+            "/// One trip.",
+            "Future<Trip> getTrip({required String id, DateTime? since}) => _sender.send(",
+            "path: {'id': id}, query: {'since': ?since?.toUtc().toIso8601String()},")
+
+    def test_a_property_is_required_nullable_or_optional(self):
+        self.assertHas(
+            "required this.note,",
+            "this.endedAt,",
+            "state: object.required('state', TripState.fromJson),",
+            "note: object.nullable('note', readText),",
+            "stops: object.required('stops', readList(TripState.fromJson)),",
+            "endedAt: object.optional('endedAt', readTime),",
+            "marks: object.optional('marks', readMap(readList(readInteger))),")
+
+    def test_an_enumeration_has_an_unknown_value_and_no_word_of_dart(self):
+        self.assertHas("inProgress('InProgress'), inValue('in'),", "unknown('');")
+
+    def test_a_form_that_the_tool_does_not_know_ends_it(self):
+        def file_answer(description):
+            answers = description["paths"]["/api/v1/trips/{id}"]["get"]["responses"]
+            answers["200"]["content"] = {"application/pdf": {}}
+
+        def new_header(description):
+            description["paths"]["/api/v1/trips/{id}"]["get"]["parameters"][0]["name"] = "X-New"
+
+        def choice(description):
+            description["components"]["schemas"]["Trip"]["properties"]["state"] = {"oneOf": []}
+
+        def nameless(description):
+            del description["paths"]["/api/v1/trips/{id}"]["get"]["operationId"]
+
+        for change in (file_answer, new_header, choice, nameless):
+            with self.subTest(change.__name__), self.assertRaises(client.Unknown):
+                description = copy.deepcopy(DESCRIPTION)
+                change(description)
+                client.make(description)
+
+    def test_the_same_description_gives_the_same_bytes(self):
+        description = json.loads(client.DESCRIPTION.read_text(encoding="utf-8"))
+        turned = {**description, "paths": dict(reversed(list(description["paths"].items())))}
+        first, second = client.formatted(client.make(description)), client.formatted(client.make(turned))
+        self.assertEqual(first, second)
+        self.assertNotIn(b"\r", first)
+
+
+if __name__ == "__main__":
+    unittest.main()

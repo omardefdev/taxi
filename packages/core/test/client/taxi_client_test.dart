@@ -1,0 +1,156 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:taxi_core/taxi_core.dart';
+
+const _tokens = SessionTokens(
+  accessToken: 'a',
+  accessTokenEndsInSeconds: 900,
+  refreshToken: 'r',
+  refreshTokenEndsInSeconds: 2592000,
+);
+
+void main() {
+  test('every operation of the description has its method', () async {
+    final sent = <String, String>{};
+    final client = TaxiClient(_Notes(sent));
+    final calls = <Future<Object?> Function()>[
+      () => client.changeDriverProfile(
+        const ChangeDriverProfileBody(language: Language.en),
+      ),
+      () => client.changeRiderProfile(const ChangeRiderProfileBody(name: 'x')),
+      client.getAppConfig,
+      client.getDriverProfile,
+      client.getRiderProfile,
+      () => client.refreshTokens(
+        const RefreshTokensBody(refreshToken: 'r', deviceId: 'd'),
+      ),
+      () => client.registerRider(const RegisterRiderBody(name: 'x')),
+      () => client.requestCode(const RequestCodeBody(phone: 'x')),
+      client.signOut,
+      () => client.verifyCode(
+        const VerifyCodeBody(phone: 'x', code: 'x', deviceId: 'd'),
+      ),
+    ];
+    for (final call in calls) {
+      await expectLater(call(), throwsA(isA<_Noted>()));
+    }
+
+    expect(sent, _described());
+    expect({
+      for (final operation in Operations.all)
+        operation.id: '${operation.method} ${operation.path}',
+    }, _described());
+  });
+
+  test('an unknown value of an enumeration reads as unknown', () {
+    final answer = SignedIn.fromJson({
+      'tokens': _tokens.toJson(),
+      'accountState': 'Dreaming',
+    });
+
+    expect(answer.accountState, AccountState.unknown);
+    expect(answer.accountState.toJson, throwsStateError);
+  });
+
+  test('an unknown property is ignored', () {
+    final answer = DriverProfile.fromJson({
+      'name': 'سامر',
+      'language': 'ar',
+      'stars': 5,
+    });
+
+    expect(answer.toJson(), {'name': 'سامر', 'language': 'ar'});
+  });
+
+  test('a missing required property fails, and names its place only', () {
+    final json = {
+      'tokens': _tokens.toJson()..remove('refreshToken'),
+      'accountState': 'Active',
+    };
+
+    expect(
+      () => SignedIn.fromJson(json),
+      throwsA(
+        isA<JsonMismatch>().having(
+          (error) => '$error',
+          'text',
+          'JsonMismatch at SignedIn.tokens.refreshToken',
+        ),
+      ),
+    );
+  });
+
+  test('a value of another type fails', () {
+    for (final json in <Object?>[
+      null,
+      <Object?>[],
+      {'codeEndsInSeconds': '120', 'newCodeInSeconds': 0},
+    ]) {
+      expect(() => CodeSent.fromJson(json), throwsA(isA<JsonMismatch>()));
+    }
+  });
+
+  test('a required property may be null when the description says so', () {
+    final json = {
+      'name': null,
+      'language': 'en',
+      'accountState': 'Registering',
+    };
+
+    expect(RiderProfile.fromJson(json).name, isNull);
+    expect(
+      () => RiderProfile.fromJson(json..remove('name')),
+      throwsA(isA<JsonMismatch>()),
+    );
+  });
+
+  test('a body leaves out what stays as it is', () {
+    expect(const ChangeRiderProfileBody(language: Language.en).toJson(), {
+      'language': 'en',
+    });
+  });
+
+  test('no type writes a token or a code into a text', () {
+    const body = VerifyCodeBody(phone: 'p7', code: 'c7', deviceId: 'd7');
+
+    expect('$_tokens $body', isNot(matches(RegExp('p7|c7|d7|accessToken'))));
+  });
+}
+
+/// The operations of `api/openapi.v1.json` with their method and path.
+Map<String, String> _described() {
+  final description = jsonDecode(
+    File('../../api/openapi.v1.json').readAsStringSync(),
+  ) as Map<String, Object?>;
+  return {
+    for (final MapEntry(key: path, value: item)
+        in (description['paths']! as Map<String, Object?>).entries)
+      for (final MapEntry(key: method, value: operation)
+          in (item! as Map<String, Object?>).entries)
+        (operation! as Map<String, Object?>)['operationId']! as String:
+            '${method.toUpperCase()} $path',
+  };
+}
+
+final class _Noted implements Exception {}
+
+/// Writes down which operation a method sends, and answers nothing.
+final class _Notes implements ApiSender {
+  _Notes(this.sent);
+
+  final Map<String, String> sent;
+
+  @override
+  Future<T> send<T>(
+    ApiOperation operation,
+    T Function(Object? json) read, {
+    Map<String, Object>? path,
+    Map<String, Object?>? query,
+    Object? body,
+  }) async {
+    sent[operation.id] = '${operation.method} ${operation.path}';
+    throw _Noted();
+  }
+}
