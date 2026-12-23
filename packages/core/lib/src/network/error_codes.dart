@@ -1,0 +1,27 @@
+/// The codes of the server by which the apps decide (conventions, section 5). A test compares them
+/// with that table. A code that is not here is shown with its text and its trace.
+abstract final class ErrorCodes {
+  static const sessionExpired = 'identity.session_expired';
+  static const consentRequired = 'identity.consent_required';
+  static const accountBlocked = 'identity.account_blocked';
+  static const driverNotRegistered = 'identity.driver_not_registered';
+  static const codeExpired = 'identity.code_expired';
+  static const codeWrong = 'identity.code_wrong';
+  static const validationFailed = 'common.validation_failed';
+  static const appUpdateRequired = 'common.app_update_required';
+  static const rateLimited = 'common.rate_limited';
+  static const temporarilyUnavailable = 'common.temporarily_unavailable';
+
+  static const all = [
+    sessionExpired,
+    consentRequired,
+    accountBlocked,
+    driverNotRegistered,
+    codeExpired,
+    codeWrong,
+    validationFailed,
+    appUpdateRequired,
+    rateLimited,
+    temporarilyUnavailable,
+  ];
+}

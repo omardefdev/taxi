@@ -1,0 +1,10 @@
+/// What the tests of every member share: a server that the test plays, and stores in the memory.
+/// No app imports this library (APP-1).
+library;
+
+export 'package:taxi_core/src/network/api_base.dart';
+export 'package:taxi_core/src/store/stores.dart';
+export 'package:taxi_core/src/testing/lines_of_log.dart';
+export 'package:taxi_core/src/testing/memory_stores.dart';
+export 'package:taxi_core/src/testing/played_server.dart';
+export 'package:taxi_core/src/testing/played_texts.dart';

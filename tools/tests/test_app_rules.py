@@ -82,6 +82,15 @@ class RuleTests(unittest.TestCase):
                           "final a = Image.network(address);\n", "final a = NetworkImage(address);\n")
         self.assertHolds("packages/core/lib/a.dart", "import 'dart:io';\n")
 
+    def test_APP_5_one_place_writes_to_the_log(self):
+        self.assertBroken("APP-5", "packages/core/lib/a.dart", "void a() => print(1);\n",
+                          "void a() => debugPrint(b);\n", "final a = LogInterceptor();\n",
+                          "import 'dart:developer';\n", "void a() => FlutterError.presentError(b);\n")
+        self.assertBroken("APP-5", "apps/rider/lib/a.dart", "final a = GoRouter(debugLogDiagnostics: true);\n")
+        self.assertBroken("APP-5", "apps/rider/android/app/src/main/kotlin/A.kt", "fun a() { Log.d(TAG, b) }\n")
+        self.assertHolds("packages/core/lib/a.dart", "// print(1)\nfinal a = 'print';\nvoid blueprint() {}\n")
+        self.assertHolds("packages/core/lib/src/log/app_log.dart", "void a() => debugPrint(b);\n")
+
 
 if __name__ == "__main__":
     unittest.main()

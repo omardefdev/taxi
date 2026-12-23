@@ -1,1 +1,1 @@
-export 'package:taxi_ui/src/app_language.dart';
+export 'package:taxi_ui/src/language/text_direction.dart';
