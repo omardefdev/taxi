@@ -110,6 +110,10 @@ The identifier is the name to use in code. The Arabic term is the one to use on 
 | `Place` | Place | المكان | An entry of the company's own places table |
 | `PlacesTable` | Places table | جدول الأماكن الخاص | Addresses that the company adds when the map search does not know them |
 | `LiveMap` | Live map | الخريطة الحية | The map of online drivers in the admin panel |
+| `MapTiles` | Map tiles | بلاطات الخريطة | The map data, cut into small pieces for each zoom, as the map service gives them |
+| `MapStyle` | Map style | نمط الخريطة | How a map draws the tiles: colours, lines and names. One for each language |
+| `CreditLine` | Credit line | سطر النسبة | The line on every map that names the sources of its data |
+| `MapBuild` | Map build | بناء الخريطة | One file with the tiles of the whole map, made from the map data of one day |
 | `LocationTrack` | Location track | المسار المضغوط | Compressed locations of one driver in one hour |
 
 ## Money terms

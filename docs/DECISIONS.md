@@ -231,7 +231,30 @@ Nobody except the owner changes a status to `Approved`. A decision that is repla
 | D-164 | Command `location-report` | `location-report <phone number> <from> <to> [<seconds>]`, or `last <minutes>` in place of the two times. It prints the number of points, the expected number, the share, the marked ones, the delay and the gaps longer than one and a half intervals. Refused in `Production` | Trials and gate G0 need one measure. It shows no coordinate, so its output can stand in a report | Proposed (PLAN-09) |
 | D-165 | Trials of the sending | `tools/live_trial.py sending` runs the code of the member against a real server with a played phone. `tools/device_trial.py` drives a real app through `adb` in five parts and compares its numbers with the server. No stage runs them | The first needs seconds and no device. The second waits for real minutes, and only a device shows what Android does. A person can run it with a phone on a cable | Proposed (PLAN-09) |
 
-## 13. Pending decisions
+## 13. Decisions taken in PLAN-10
+
+| ID | Subject | Decision | Reason | Status |
+| --- | --- | --- | --- | --- |
+| D-166 | Area of the map | The map covers what the extract of Syria covers. `maps/area.json` names the extract, and can name a rectangle that cuts the build | The governorate is not in the repository, a trip may end anywhere on the covered map, and the whole country is a file of 118 MB. `Q-90` asks whether it stays | Proposed (PLAN-10) |
+| D-167 | Credit line | `© OpenMapTiles © OpenStreetMap contributors` on every map. The tiles carry the same line, and `tools/maps.py check` compares it with `taxi_maps` | The schema of the tiles asks for the first name, and the map data for the second. It replaces the line that named OpenStreetMap alone | Proposed (PLAN-10) |
+| D-168 | Tools of the maps | Planetiler 0.11.2 (Apache-2.0) builds and Martin 2.1.0 (Apache-2.0) serves, as images that `maps/compose.yaml` pins by their digest. The larger image of Martin with a renderer only draws the pictures | Both are maintained and free. The small image has no shell and no renderer, so a server gets nothing that it does not need | Proposed (PLAN-10) |
+| D-169 | Folder of the maps | `maps/` holds the sources. Every output is in `maps/out/`, which git ignores, or in the folder that `TAXI_MAPS_OUT` names | `flutter clean` empties `build/`, and a download of 1 GB must not go with it. One folder is the same on Windows and on Linux | Proposed (PLAN-10) |
+| D-170 | Commands of the maps | `tools/maps.py` with `fetch`, `build`, `use`, `list`, `start`, `stop`, `ask`, `pictures`, `trial`, `inspect`, `layers` and `check`. It prints every command of a container before it runs | One command for each step, and nobody types the options of another tool | Proposed (PLAN-10) |
+| D-171 | Download of the sources | The tool fetches whole files itself and compares each with the MD5 of its host. Planetiler works without a network on these files. A file that a person put there is taken when its MD5 is right | Planetiler keeps a file of which it fetched a part with the size of the whole one. A build without a network proves which sources went into it | Proposed (PLAN-10) |
+| D-172 | Options and name of a build | Zoom 0 to 14, Arabic and English names, no transliteration, no names of Wikidata, at most 2 GB for Java. The name is `syria-<day of the map data>`, which Planetiler writes into the file. A second build of one day gets `-2` | The day of the data tells more than the day of the build. With 1 GB the build took as long as with 4 GB | Proposed (PLAN-10) |
+| D-173 | Record of a build | A JSON file beside the tiles: the tools with their digests, the address, the size, the MD5 and the licence of every source, the options, the time, the size, the SHA-256, the tiles of each zoom, the tile with the most roads, the shares of the names, and the letters that the font lacks | A person reads it, and the tool reads it too: `ask` and `trial` take their tile from it | Proposed (PLAN-10) |
+| D-174 | Exchange of a build | One MBTiles file for each build. `use <build>` writes both styles again, each in one move, and is the exchange and the way back. A new build removes every build but the live one. A container moves and removes the files | A client reads the style first, so it never mixes two builds, and an open map goes on. Docker on Windows does not tell the service of a change that Windows makes | Proposed (PLAN-10) |
+| D-175 | Source of the styles | `maps/style.json` has the form of a style of MapLibre, with names such as `$water` and `$name` for what is used more than once. The tool writes `taxi-ar` and `taxi-en` from it, with whole addresses. They differ in one expression: `name:ar` or `name:en`, else `name` | One source cannot drift apart. PLAN-10 takes it that a client needs whole addresses, and PLAN-12 confirms it on a phone | Proposed (PLAN-10) |
+| D-176 | Look of the map | A style of our own with areas, lines and text, and without a sprite: light ground, water near the blue-grey of the theme (D-120), roads in warm colours by their class, names of roads and places on top of everything | A driver reads roads first, and a route in the colour of the theme stands out from warm roads | Proposed (PLAN-10) |
+| D-177 | What the style leaves out | A border that only another country claims, the colour of military areas, and the names of airports without a flight code | The extract holds the line at the Golan as a claim of Israel (`Q-93`). A rider travels to an airport with flights. The class of the data does not tell which one that is: Deir ez-Zor counts as military there | Proposed (PLAN-10) |
+| D-178 | Font of the map | The two files of the apps (D-119), read from their place. The service publishes them as `IBM Plex Sans Arabic Regular` and `IBM Plex Sans Arabic SemiBold`, and makes the glyphs | One look in the app and on the map, no second copy, and no glyph file to build | Proposed (PLAN-10) |
+| D-179 | Letters of the map | The tool takes the forms of an Arabic letter from the data of Unicode in Python, reads the table `cmap` of both fonts, and asks for 298 letters, forms and signs. For a build it joins each name as a renderer does and reports what the font lacks | A letter can be in a font while one of its forms is not. The check needs no package | Proposed (PLAN-10) |
+| D-180 | Compose file of the maps | `maps/compose.yaml`, apart from the database, on port 3200 for this computer alone. The web page of Martin is on there, and off in `maps/martin.yaml` | The server of a developer starts as before. The page shows the map without a tool, and a server that takes the configuration does not have it | Proposed (PLAN-10) |
+| D-181 | Pictures of the map | `pictures` draws 13 views in both styles with the renderer of MapLibre: the country, Damascus from zoom 9 to 18, Latakia, the Euphrates, the governorates and the airport. A warning of the service fails the command. A person looks at them | The checks cannot see a name that lost its place to another one. It joins Arabic as the apps will | Proposed (PLAN-10) |
+| D-182 | Measure of the exchange | `trial <build>` goes to another build and back within 15 seconds, while four clients read style, description, tile and glyphs again and again, and two open maps go on with one build each. One failed request fails it | It is what a phone does, and a person can repeat it before the first exchange on a server | Proposed (PLAN-10) |
+| D-183 | Checks of the maps in the pipeline | The stage `apps` runs `tools/maps.py check` and the tests of the tool. The checks ask the style what it draws for a feature at a zoom, and do not compare the form of its layers. `maps/layers.json` lists the layers and fields of a build | They need no container and no download. A style can be changed freely, as long as everything of PLAN-10 can still be read | Proposed (PLAN-10) |
+
+## 14. Pending decisions
 
 One row per plan that needs an answer. The questions are in [spec/11-open-questions.md](spec/11-open-questions.md).
 
@@ -242,6 +265,7 @@ One row per plan that needs an answer. The questions are in [spec/11-open-questi
 | PLAN-07 | Q-14, Q-15, Q-43 | Company, Team | Pending |
 | PLAN-09 | Q-45 | Company | Pending |
 | PLAN-11 | Q-01 | Team | Pending |
+| PLAN-12 | Q-93 | Team | Pending |
 | PLAN-13 | Q-73, Q-74, Q-83, Q-86 | Team | Pending |
 | PLAN-14 | Q-12, Q-29, Q-37 | Company | Pending |
 | PLAN-15 | Q-05, Q-06 | Company | Pending |
@@ -255,7 +279,7 @@ One row per plan that needs an answer. The questions are in [spec/11-open-questi
 | PLAN-23 | Q-10 | Team | Pending |
 | PLAN-25 | Q-36 | Company | Pending |
 | PLAN-27 | Q-87, Q-88 | Team | Pending |
-| PLAN-29 | Q-64 | Company | Pending |
+| PLAN-29 | Q-64, Q-92 | Company, Team | Pending |
 | PLAN-30 | Q-30 | Company | Pending |
 | PLAN-31 | Q-76 | Team | Pending |
 | PLAN-33 | Q-62 | Company | Pending |
@@ -266,8 +290,8 @@ One row per plan that needs an answer. The questions are in [spec/11-open-questi
 | PLAN-39 | Q-44 | Company | Pending |
 | PLAN-40 | Q-21, Q-38 | Team, Authority | Pending |
 | PLAN-41 | Q-63, Q-67, Q-78, Q-80, Q-84 | Team, Authority | Pending |
-| PLAN-42 | Q-17, Q-19, Q-23, Q-68, Q-72, Q-75, Q-79 | Company, Team, Authority | Pending |
-| PLAN-44 | Q-16, Q-70, Q-71 | Company, Team | Pending |
+| PLAN-42 | Q-17, Q-19, Q-23, Q-68, Q-72, Q-75, Q-79, Q-90 | Company, Team, Authority | Pending |
+| PLAN-44 | Q-16, Q-70, Q-71, Q-91 | Company, Team | Pending |
 | PLAN-45 | Q-65, Q-66, Q-82 | Authority | Pending |
 | PLAN-47 | Q-46 | Company | Pending |
 | PLAN-49 | Q-24 | Company | Pending |
