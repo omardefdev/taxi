@@ -22,6 +22,7 @@
 | P-9 | Done |
 | P-10 | Done |
 | P-11 | Done |
+| P-12 | Done |
 
 ## P-0 Preflight (AC-07-a)
 
@@ -82,6 +83,36 @@ Read on pub.dev on 2026-12-23. The table is in the final report. What was looked
 
 - `testLeaks` goes through every screen in every state and through a whole session of each app: 18 tests in the rider app, 16 in the driver app. It collects `debugPrint` and `print`. It searches the log and both stores for the number in both forms and with Arabic digits, the code, the name, the device identifier and every token.
 - Every other test of an app searches at its end too.
+
+## P-12 Trials (AC-07-p, AC-07-q)
+
+`python tools/live_trial.py` passed in 45 s, with a database, keys and a port of its own:
+
+```text
+rider: a code was sent. It ends in 120 s, and a new one may follow in 0 s
+rider: a wrong code: identity.code_wrong, "الرمز غير صحيح", 4 attempts left
+rider: the right code opened a session, and the registration is open
+rider: the registration is done, and the profile has the name
+rider: the account has the chosen language
+rider: an old access token was refreshed without a word to the person
+rider: signed out, and the server takes neither of the last tokens
+rider: 19 lines of the log, and no secret in them
+driver: a code was sent. It ends in 120 s, and a new one may follow in 0 s
+driver: the code opened a session, and the profile has the name
+driver: an old access token was refreshed without a word to the person
+driver: signed out, and the server takes neither of the last tokens
+driver: 14 lines of the log, and no secret in them
+driver: an unknown number: identity.driver_not_registered, "الرقم غير مسجّل"
+driver: 1 lines of the log, and no secret in them
+```
+
+The device. `flutter devices` showed no phone and no running emulator. The owner had made the emulator `Medium_Phone` before, so I started it without a window and with `-read-only`: nothing was created, nothing was installed on the computer, and the emulator is as it was. It has Android 17 with pages of 16 KB. The debug builds of both apps ran on it against `python tools/live_trial.py serve`:
+
+- Rider: first screen in Arabic on an English phone, sign-in, wrong code, ended code, registration, continued after the app was closed in the middle of it, home, home after a restart, English, airplane mode and back, sign-out.
+- Driver: unknown number, sign-in, home, sign-out.
+- Android holds the network permission and no backup flag for both. No crash.
+- The apps wrote no number, no code, no name and no token into the log of the phone, and none is readable in their files. The number and the code are in that log only where `adbd` repeats the commands with which I typed them.
+- No defect was found. Nobody has tried a real phone, an older Android or a release build.
 
 ## Checks that were seen to fail
 
