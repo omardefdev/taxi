@@ -39,12 +39,53 @@ abstract final class Settings {
   /// The number behind the help button. Empty hides the button (C-12 BR-9).
   static const supportPhone = Setting('cfg.app.support_phone', '', _phone);
 
+  /// The seconds between two points of a driver in a trip. The server sends this one and the next
+  /// four only to the driver app.
+  static const inTripSeconds = Setting(
+    'cfg.tracking.interval_in_trip_s',
+    5,
+    _inTripSeconds,
+  );
+
+  /// The same outside a trip, while the vehicle moves.
+  static const idleMovingSeconds = Setting(
+    'cfg.tracking.interval_idle_min_s',
+    15,
+    _idleMovingSeconds,
+  );
+
+  /// The same outside a trip, while the vehicle stands.
+  static const idleStandingSeconds = Setting(
+    'cfg.tracking.interval_idle_max_s',
+    30,
+    _idleStandingSeconds,
+  );
+
+  /// How many points one request brings at most.
+  static const batchPoints = Setting(
+    'cfg.tracking.batch_max_points',
+    100,
+    _batchPoints,
+  );
+
+  /// The hours for which the phone keeps a point that it could not send.
+  static const queueHours = Setting(
+    'cfg.tracking.queue_max_h',
+    24,
+    _queueHours,
+  );
+
   static const List<Setting<Object>> all = [
     phonePrefix,
     codeLength,
     refreshMinutes,
     pollSeconds,
     supportPhone,
+    inTripSeconds,
+    idleMovingSeconds,
+    idleStandingSeconds,
+    batchPoints,
+    queueHours,
   ];
 
   // The forms and the limits are those of docs/spec/06-settings.md, section "Limits".
@@ -59,6 +100,17 @@ abstract final class Settings {
 
   static String? _phone(String text) =>
       RegExp(r'^(\+[1-9][0-9]{6,14})?$').hasMatch(text) ? text : null;
+
+  static int? _inTripSeconds(String text) => _whole(text, from: 2, to: 15);
+
+  static int? _idleMovingSeconds(String text) => _whole(text, from: 5, to: 60);
+
+  static int? _idleStandingSeconds(String text) =>
+      _whole(text, from: 10, to: 120);
+
+  static int? _batchPoints(String text) => _whole(text, from: 10, to: 500);
+
+  static int? _queueHours(String text) => _whole(text, from: 1, to: 72);
 
   static int? _whole(String text, {required int from, required int to}) =>
       switch (int.tryParse(text)) {

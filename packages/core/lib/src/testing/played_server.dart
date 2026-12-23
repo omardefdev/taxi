@@ -19,6 +19,9 @@ final class PlayedServer implements HttpClientAdapter {
   static const rightCode = '482915';
   static const traceId = '4bf92f3577b34da6a3ce929d0e0e4736';
 
+  /// How many points one batch may have, whatever the setting says.
+  static const mostPoints = 500;
+
   /// Whether the phone reaches the server.
   bool isOnline = true;
 
@@ -46,6 +49,9 @@ final class PlayedServer implements HttpClientAdapter {
   int codeEndsInSeconds = 120;
   int newCodeInSeconds = 0;
   int attemptsLeft = 5;
+
+  /// The points of the driver by the times of their measurement, in the order in which they came.
+  final Map<DateTime, LocationPointBody> points = {};
 
   /// What came, in its order.
   final List<PlayedRequest> requests = [];
@@ -163,6 +169,7 @@ final class PlayedServer implements HttpClientAdapter {
       Operations.getDriverProfile => _profile(request),
       Operations.changeRiderProfile ||
       Operations.changeDriverProfile => _changeLanguage(request),
+      Operations.sendLocations => _takeLocations(request),
       _ => throw StateError('${request.operation} is not played'),
     };
   }
@@ -254,6 +261,25 @@ final class PlayedServer implements HttpClientAdapter {
     language =
         ChangeDriverProfileBody.fromJson(request.body).language ?? language;
     return _profile(request);
+  }
+
+  /// Keeps each point once, as the first receiver does (PLAN-09 section 3.4).
+  PlayedAnswer _takeLocations(PlayedRequest request) {
+    final batch = LocationBatchBody.fromJson(request.body);
+    if (batch.points.isEmpty || batch.points.length > mostPoints) {
+      return request.refuse(ErrorCodes.validationFailed);
+    }
+    final before = points.length;
+    for (final point in batch.points) {
+      points.putIfAbsent(point.measuredAt, () => point);
+    }
+    final added = points.length - before;
+    return PlayedAnswer.json(
+      LocationsReceived(
+        newPoints: added,
+        knownPoints: batch.points.length - added,
+      ),
+    );
   }
 
   PlayedAnswer _profile(PlayedRequest request) => PlayedAnswer.json(

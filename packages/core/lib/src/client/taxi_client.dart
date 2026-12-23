@@ -54,6 +54,12 @@ abstract final class Operations {
     '/api/v1/auth/otp/request',
     needsSession: false,
   );
+  static const sendLocations = ApiOperation(
+    'SendLocations',
+    'POST',
+    '/api/v1/driver/locations',
+    needsSession: true,
+  );
   static const signOut = ApiOperation(
     'SignOut',
     'POST',
@@ -75,6 +81,7 @@ abstract final class Operations {
     refreshTokens,
     registerRider,
     requestCode,
+    sendLocations,
     signOut,
     verifyCode,
   ];
@@ -133,6 +140,14 @@ final class TaxiClient {
     CodeSent.fromJson,
     body: body.toJson(),
   );
+
+  /// Takes the locations that the phone of the driver measured. A point with a time that is known already is not stored again, so the same batch may be sent twice.
+  Future<LocationsReceived> sendLocations(LocationBatchBody body) =>
+      _sender.send(
+        Operations.sendLocations,
+        LocationsReceived.fromJson,
+        body: body.toJson(),
+      );
 
   /// Ends this session. The other devices stay signed in.
   Future<void> signOut() => _sender.send(Operations.signOut, readNothing);
@@ -291,6 +306,24 @@ final class DriverProfile {
   };
 }
 
+/// A place in WGS84, in degrees with six decimals.
+final class GeoPoint {
+  const GeoPoint({required this.lat, required this.lng});
+
+  factory GeoPoint.fromJson(Object? json, [String place = 'GeoPoint']) {
+    final object = JsonObject(json, place);
+    return GeoPoint(
+      lat: object.required('lat', readNumber),
+      lng: object.required('lng', readNumber),
+    );
+  }
+
+  final double lat;
+  final double lng;
+
+  Map<String, Object?> toJson() => {'lat': lat, 'lng': lng};
+}
+
 enum Language {
   ar('ar'),
   en('en'),
@@ -313,6 +346,94 @@ enum Language {
   String toJson() => this == unknown
       ? throw StateError('An unknown Language is never sent.')
       : value;
+}
+
+final class LocationBatchBody {
+  const LocationBatchBody({required this.sentAt, required this.points});
+
+  factory LocationBatchBody.fromJson(
+    Object? json, [
+    String place = 'LocationBatchBody',
+  ]) {
+    final object = JsonObject(json, place);
+    return LocationBatchBody(
+      sentAt: object.required('sentAt', readTime),
+      points: object.required('points', readList(LocationPointBody.fromJson)),
+    );
+  }
+
+  final DateTime sentAt;
+  final List<LocationPointBody> points;
+
+  Map<String, Object?> toJson() => {
+    'sentAt': sentAt.toUtc().toIso8601String(),
+    'points': [for (final value in points) value.toJson()],
+  };
+}
+
+final class LocationPointBody {
+  const LocationPointBody({
+    required this.measuredAt,
+    required this.place,
+    this.accuracyMetres,
+    this.speedMetresPerSecond,
+    this.directionDegrees,
+    required this.isMock,
+  });
+
+  factory LocationPointBody.fromJson(
+    Object? json, [
+    String place = 'LocationPointBody',
+  ]) {
+    final object = JsonObject(json, place);
+    return LocationPointBody(
+      measuredAt: object.required('measuredAt', readTime),
+      place: object.required('place', GeoPoint.fromJson),
+      accuracyMetres: object.optional('accuracyMetres', readInteger),
+      speedMetresPerSecond: object.optional('speedMetresPerSecond', readNumber),
+      directionDegrees: object.optional('directionDegrees', readNumber),
+      isMock: object.required('isMock', readFlag),
+    );
+  }
+
+  final DateTime measuredAt;
+  final GeoPoint place;
+  final int? accuracyMetres;
+  final double? speedMetresPerSecond;
+  final double? directionDegrees;
+  final bool isMock;
+
+  Map<String, Object?> toJson() => {
+    'measuredAt': measuredAt.toUtc().toIso8601String(),
+    'place': place.toJson(),
+    'accuracyMetres': ?accuracyMetres,
+    'speedMetresPerSecond': ?speedMetresPerSecond,
+    'directionDegrees': ?directionDegrees,
+    'isMock': isMock,
+  };
+}
+
+final class LocationsReceived {
+  const LocationsReceived({required this.newPoints, required this.knownPoints});
+
+  factory LocationsReceived.fromJson(
+    Object? json, [
+    String place = 'LocationsReceived',
+  ]) {
+    final object = JsonObject(json, place);
+    return LocationsReceived(
+      newPoints: object.required('newPoints', readInteger),
+      knownPoints: object.required('knownPoints', readInteger),
+    );
+  }
+
+  final int newPoints;
+  final int knownPoints;
+
+  Map<String, Object?> toJson() => {
+    'newPoints': newPoints,
+    'knownPoints': knownPoints,
+  };
 }
 
 final class ProblemDocument {

@@ -28,6 +28,9 @@ void main() {
       ),
       () => client.registerRider(const RegisterRiderBody(name: 'x')),
       () => client.requestCode(const RequestCodeBody(phone: 'x')),
+      () => client.sendLocations(
+        LocationBatchBody(sentAt: DateTime.utc(2027), points: const []),
+      ),
       client.signOut,
       () => client.verifyCode(
         const VerifyCodeBody(phone: 'x', code: 'x', deviceId: 'd'),

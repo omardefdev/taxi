@@ -42,6 +42,16 @@ DESCRIPTION = {
                     "endedAt": {"type": "string", "format": "date-time"},
                     "marks": {"type": "object", "nullable": True,
                               "additionalProperties": {"type": "array", "items": {"type": "integer"}}},
+                    "from": {"$ref": "#/components/schemas/GeoPoint"},
+                },
+            },
+            "GeoPoint": {
+                "type": "object",
+                "required": ["lat", "lng"],
+                "description": "A place in WGS84.",
+                "properties": {
+                    "lat": {"type": "number", "format": "double", "minimum": -90, "maximum": 90},
+                    "lng": {"type": "number", "format": "double", "minimum": -180, "maximum": 180},
                 },
             },
         }
@@ -99,6 +109,15 @@ class ClientTests(unittest.TestCase):
             "stops: object.required('stops', readList(TripState.fromJson)),",
             "endedAt: object.optional('endedAt', readTime),",
             "marks: object.optional('marks', readMap(readList(readInteger))),")
+
+    def test_a_place_becomes_a_type_with_two_numbers(self):
+        self.assertHas(
+            "/// A place in WGS84. final class GeoPoint { const GeoPoint({required this.lat, required this.lng});",
+            "lat: object.required('lat', readNumber), lng: object.required('lng', readNumber),",
+            "final double lat; final double lng;",
+            "Map<String, Object?> toJson() => {'lat': lat, 'lng': lng};",
+            "from: object.optional('from', GeoPoint.fromJson),",
+            "'from': ?from?.toJson(),")
 
     def test_an_enumeration_has_an_unknown_value_and_no_word_of_dart(self):
         self.assertHas("inProgress('InProgress'), inValue('in'),", "unknown('');")
