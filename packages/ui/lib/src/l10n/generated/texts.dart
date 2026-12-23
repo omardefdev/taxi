@@ -400,6 +400,102 @@ abstract class Texts {
   /// **'تأتي الخريطة والرحلات في إصدار لاحق.'**
   String get homeText;
 
+  /// Names the switch, and it is the title of the permanent notification
+  ///
+  /// In ar, this message translates to:
+  /// **'إرسال الموقع'**
+  String get locationSending;
+
+  /// Stands there before Android asks for the location permission
+  ///
+  /// In ar, this message translates to:
+  /// **'ما دام إرسال الموقع يعمل، يُرسَل موقعك إلى الشركة، حتى والتطبيق في الخلفية والشاشة مطفأة. ويظهر عندها إشعار دائم.'**
+  String get locationSendingText;
+
+  /// The sending is on. Also the text of the permanent notification
+  ///
+  /// In ar, this message translates to:
+  /// **'يُرسَل موقعك إلى الشركة'**
+  String get locationIsSent;
+
+  /// The sending is off
+  ///
+  /// In ar, this message translates to:
+  /// **'لا يُرسَل موقعك'**
+  String get locationIsNotSent;
+
+  /// The sending cannot run
+  ///
+  /// In ar, this message translates to:
+  /// **'إذن الموقع غير ممنوح'**
+  String get locationPermissionMissing;
+
+  /// No description provided for @locationPermissionMissingText.
+  ///
+  /// In ar, this message translates to:
+  /// **'اسمح للتطبيق باستخدام الموقع الدقيق من إعدادات الهاتف.'**
+  String get locationPermissionMissingText;
+
+  /// The sending cannot run with the approximate location alone
+  ///
+  /// In ar, this message translates to:
+  /// **'يلزم الموقع الدقيق'**
+  String get preciseLocationMissing;
+
+  /// No description provided for @preciseLocationMissingText.
+  ///
+  /// In ar, this message translates to:
+  /// **'التطبيق مسموح له بالموقع التقريبي فقط. فعّل الموقع الدقيق من إعدادات الهاتف.'**
+  String get preciseLocationMissingText;
+
+  /// The sending cannot run
+  ///
+  /// In ar, this message translates to:
+  /// **'الموقع مطفأ في الهاتف'**
+  String get locationSwitchedOff;
+
+  /// No description provided for @locationSwitchedOffText.
+  ///
+  /// In ar, this message translates to:
+  /// **'شغّل الموقع من إعدادات الهاتف، فيبدأ الإرسال من جديد.'**
+  String get locationSwitchedOffText;
+
+  /// Button below the reason of a sending that cannot run
+  ///
+  /// In ar, this message translates to:
+  /// **'فتح إعدادات الهاتف'**
+  String get openPhoneSettings;
+
+  /// Mode of the sending
+  ///
+  /// In ar, this message translates to:
+  /// **'خارج الرحلة'**
+  String get outsideTrip;
+
+  /// Mode of the sending
+  ///
+  /// In ar, this message translates to:
+  /// **'في رحلة'**
+  String get inTrip;
+
+  /// No description provided for @pointsRecorded.
+  ///
+  /// In ar, this message translates to:
+  /// **'النقاط المسجّلة: {count}'**
+  String pointsRecorded(int count);
+
+  /// No description provided for @pointsSent.
+  ///
+  /// In ar, this message translates to:
+  /// **'النقاط المرسلة: {count}'**
+  String pointsSent(int count);
+
+  /// They wait on the phone for the server
+  ///
+  /// In ar, this message translates to:
+  /// **'النقاط المنتظرة: {count}'**
+  String pointsWaiting(int count);
+
   /// Title of a build that cannot start
   ///
   /// In ar, this message translates to:

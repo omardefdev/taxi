@@ -1,4 +1,5 @@
 import 'package:flutter/widgets.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:taxi_core/taxi_core.dart';
 import 'package:taxi_core/testing.dart';
@@ -15,8 +16,8 @@ import 'package:taxi_ui/src/testing/checks.dart';
 /// core. Only the server, the stores and the other apps of the phone are played.
 ///
 /// At the end of each test it searches the log and the stores for the phone number, the code, the
-/// name and the tokens.
-final class PlayedApp {
+/// name and the tokens. An app with more of its own to play extends it.
+base class PlayedApp {
   PlayedApp(this.tester, this.parts) : phone = PlayedPhone(parts.app) {
     addTearDown(() {
       _log.stop();
@@ -50,6 +51,9 @@ final class PlayedApp {
     ?server.name,
   ];
 
+  /// What takes the place of the real parts of the phone.
+  List<Override> get overrides => [linksProvider.overrideWithValue(links)];
+
   /// As an Arabic keyboard writes it.
   static String inArabicIndicDigits(String digits) => String.fromCharCodes([
     for (final digit in digits.codeUnits) digit - 0x30 + 0x660,
@@ -65,11 +69,7 @@ final class PlayedApp {
     await stop();
     _core = await phone.start();
     await tester.pumpWidget(
-      TaxiApp(
-        core: core,
-        parts: parts,
-        overrides: [linksProvider.overrideWithValue(links)],
-      ),
+      TaxiApp(core: core, parts: parts, overrides: overrides),
     );
     await tester.pumpAndSettle();
   }
@@ -78,16 +78,25 @@ final class PlayedApp {
 
   /// The app goes to the background and comes back.
   Future<void> leaveAndComeBack() async {
-    for (final state in [
-      AppLifecycleState.inactive,
-      AppLifecycleState.hidden,
-      AppLifecycleState.paused,
-      AppLifecycleState.hidden,
-      AppLifecycleState.inactive,
-      AppLifecycleState.resumed,
-    ]) {
-      tester.binding.handleAppLifecycleStateChanged(state);
-    }
+    await leave();
+    await comeBack();
+  }
+
+  /// The person sees another app now.
+  Future<void> leave() => _live(const [
+    AppLifecycleState.inactive,
+    AppLifecycleState.hidden,
+    AppLifecycleState.paused,
+  ]);
+
+  Future<void> comeBack() => _live(const [
+    AppLifecycleState.hidden,
+    AppLifecycleState.inactive,
+    AppLifecycleState.resumed,
+  ]);
+
+  Future<void> _live(List<AppLifecycleState> states) async {
+    states.forEach(tester.binding.handleAppLifecycleStateChanged);
     await tester.pumpAndSettle();
   }
 
@@ -121,6 +130,9 @@ final class PlayedApp {
     await sendCode();
   }
 }
+
+/// Makes the app of one test.
+typedef PlayedAppOf = PlayedApp Function(WidgetTester tester);
 
 /// The dialer and the browser of the played phone.
 final class PlayedLinks implements Links {

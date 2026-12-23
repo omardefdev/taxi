@@ -1,13 +1,14 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:taxi_core/taxi_core.dart';
-import 'package:taxi_driver/driver_app.dart';
 import 'package:taxi_ui/taxi_ui.dart';
 import 'package:taxi_ui/testing.dart';
 
+import 'played_driver_app.dart';
+
 void main() {
   for (final language in AppLanguage.values) {
-    for (final screen in playedScreens(driverApp.app)) {
+    for (final screen in driverScreens) {
       final name = '${screen.name} in ${language.name}';
 
       testWidgets('$name is whole at 130 percent on a small phone', (
@@ -19,7 +20,7 @@ void main() {
         tester.platformDispatcher.textScaleFactorTestValue = 1.3;
         addTearDown(tester.view.reset);
         addTearDown(tester.platformDispatcher.clearAllTestValues);
-        final app = PlayedApp(tester, driverApp);
+        final app = PlayedDriverApp(tester);
         preparePhone(app, language);
         await screen.open(app);
 

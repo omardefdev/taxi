@@ -1,7 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:taxi_core/taxi_core.dart';
 import 'package:taxi_core/testing.dart';
-import 'package:taxi_ui/src/start/app_parts.dart';
 import 'package:taxi_ui/src/testing/checks.dart';
 import 'package:taxi_ui/src/testing/played_app.dart';
 import 'package:taxi_ui/src/testing/played_screens.dart';
@@ -9,12 +8,12 @@ import 'package:taxi_ui/src/testing/played_screens.dart';
 /// Goes through an app, writes down everything that reaches the log, and searches it and the stores
 /// for the phone number, the code, the name, the tokens and the data of events (PLAN-07 section 3.12,
 /// PLAN-08 section 3.11). `PlayedApp` searches at the end of each test.
-void testLeaks(AppParts parts) {
-  for (final PlayedScreen(:name, :open) in playedScreens(parts.app)) {
+void testLeaks(PlayedAppOf played, List<PlayedScreen> screens) {
+  for (final PlayedScreen(:name, :open) in screens) {
     testWidgets('$name leaves nothing in the log and in the stores', (
       tester,
     ) async {
-      final app = PlayedApp(tester, parts);
+      final app = played(tester);
       preparePhone(app, AppLanguage.arabic);
       await app.recorded(() => open(app));
 
@@ -26,7 +25,7 @@ void testLeaks(AppParts parts) {
   testWidgets('a session leaves nothing from its first to its last request', (
     tester,
   ) async {
-    final app = PlayedApp(tester, parts);
+    final app = played(tester);
     preparePhone(app, AppLanguage.arabic);
     app.server.name = 'ليلى حداد';
     await app.recorded(() async {
@@ -59,7 +58,7 @@ void testLeaks(AppParts parts) {
   });
 
   testWidgets('a session with the channel leaves nothing', (tester) async {
-    final app = PlayedApp(tester, parts);
+    final app = played(tester);
     preparePhone(app, AppLanguage.arabic);
     app.server.name = 'ليلى حداد';
     final channel = app.phone.channel;
@@ -105,7 +104,7 @@ void testLeaks(AppParts parts) {
 
   // The search itself, with one planted leak at a time.
   testWidgets('the search finds every leak', (tester) async {
-    final app = PlayedApp(tester, parts);
+    final app = played(tester);
     preparePhone(app, AppLanguage.arabic);
     app.server.name = 'ليلى حداد';
     await app.start();

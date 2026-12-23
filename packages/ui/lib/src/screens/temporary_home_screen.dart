@@ -11,7 +11,10 @@ import 'package:taxi_ui/src/state/providers.dart';
 
 /// The home of both apps until PLAN-23 and PLAN-27 bring the real ones.
 class TemporaryHomeScreen extends ConsumerWidget {
-  const TemporaryHomeScreen({super.key});
+  const TemporaryHomeScreen({this.parts = const [], super.key});
+
+  /// What one app shows here of its own.
+  final List<Widget> parts;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -37,6 +40,7 @@ class TemporaryHomeScreen extends ConsumerWidget {
           onTryAgain: () => ref.invalidate(profileProvider),
           builder: (context, _) => Text(texts.homeText),
         ),
+        ...parts,
         const HelpButton(),
         OutlinedButton.icon(
           icon: const TurningIcon(Icons.logout),

@@ -185,6 +185,64 @@ class TextsAr extends Texts {
   String get homeText => 'تأتي الخريطة والرحلات في إصدار لاحق.';
 
   @override
+  String get locationSending => 'إرسال الموقع';
+
+  @override
+  String get locationSendingText =>
+      'ما دام إرسال الموقع يعمل، يُرسَل موقعك إلى الشركة، حتى والتطبيق في الخلفية والشاشة مطفأة. ويظهر عندها إشعار دائم.';
+
+  @override
+  String get locationIsSent => 'يُرسَل موقعك إلى الشركة';
+
+  @override
+  String get locationIsNotSent => 'لا يُرسَل موقعك';
+
+  @override
+  String get locationPermissionMissing => 'إذن الموقع غير ممنوح';
+
+  @override
+  String get locationPermissionMissingText =>
+      'اسمح للتطبيق باستخدام الموقع الدقيق من إعدادات الهاتف.';
+
+  @override
+  String get preciseLocationMissing => 'يلزم الموقع الدقيق';
+
+  @override
+  String get preciseLocationMissingText =>
+      'التطبيق مسموح له بالموقع التقريبي فقط. فعّل الموقع الدقيق من إعدادات الهاتف.';
+
+  @override
+  String get locationSwitchedOff => 'الموقع مطفأ في الهاتف';
+
+  @override
+  String get locationSwitchedOffText =>
+      'شغّل الموقع من إعدادات الهاتف، فيبدأ الإرسال من جديد.';
+
+  @override
+  String get openPhoneSettings => 'فتح إعدادات الهاتف';
+
+  @override
+  String get outsideTrip => 'خارج الرحلة';
+
+  @override
+  String get inTrip => 'في رحلة';
+
+  @override
+  String pointsRecorded(int count) {
+    return 'النقاط المسجّلة: $count';
+  }
+
+  @override
+  String pointsSent(int count) {
+    return 'النقاط المرسلة: $count';
+  }
+
+  @override
+  String pointsWaiting(int count) {
+    return 'النقاط المنتظرة: $count';
+  }
+
+  @override
   String get notSetUp => 'التطبيق غير مُعدّ';
 
   @override

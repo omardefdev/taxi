@@ -1,9 +1,9 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:taxi_core/taxi_core.dart';
-import 'package:taxi_driver/driver_app.dart';
 import 'package:taxi_ui/taxi_ui.dart';
-import 'package:taxi_ui/testing.dart';
+
+import 'played_driver_app.dart';
 
 void main() {
   testWidgets('a new phone in French opens the sign-in in Arabic', (
@@ -11,7 +11,7 @@ void main() {
   ) async {
     tester.platformDispatcher.localesTestValue = const [Locale('fr', 'FR')];
     addTearDown(tester.platformDispatcher.clearAllTestValues);
-    final app = PlayedApp(tester, driverApp);
+    final app = PlayedDriverApp(tester);
     await app.start();
 
     expect(find.byType(PhoneField), findsOneWidget);
@@ -24,7 +24,7 @@ void main() {
   });
 
   testWidgets('a known driver reaches the home, and signs out', (tester) async {
-    final app = PlayedApp(tester, driverApp)..server.name = 'سامر الخطيب';
+    final app = PlayedDriverApp(tester)..server.name = 'سامر الخطيب';
     await app.start();
     await app.signIn();
 
@@ -43,7 +43,7 @@ void main() {
   testWidgets('an unknown number shows whom to ask, and no registration', (
     tester,
   ) async {
-    final app = PlayedApp(tester, driverApp);
+    final app = PlayedDriverApp(tester);
     app.server
       ..isDriverKnown = false
       ..settings['cfg.app.support_phone'] = '+963112345678';
@@ -64,7 +64,7 @@ void main() {
   });
 
   testWidgets('a driver never comes to a registration', (tester) async {
-    final app = PlayedApp(tester, driverApp)..server.name = 'سامر الخطيب';
+    final app = PlayedDriverApp(tester)..server.name = 'سامر الخطيب';
     await app.start();
     await app.signIn();
     app.server.instead[Operations.getDriverProfile] = (request) =>
@@ -79,7 +79,7 @@ void main() {
   testWidgets(
     'the language of the account and the one of the app are the same',
     (tester) async {
-      final app = PlayedApp(tester, driverApp)
+      final app = PlayedDriverApp(tester)
         ..server.name = 'Samer Khatib'
         ..server.language = Language.en;
       await app.start();

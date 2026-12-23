@@ -207,6 +207,74 @@
   "@homeText": {
     "description": "The temporary home"
   },
+  "locationSending": "إرسال الموقع",
+  "@locationSending": {
+    "description": "Names the switch, and it is the title of the permanent notification"
+  },
+  "locationSendingText": "ما دام إرسال الموقع يعمل، يُرسَل موقعك إلى الشركة، حتى والتطبيق في الخلفية والشاشة مطفأة. ويظهر عندها إشعار دائم.",
+  "@locationSendingText": {
+    "description": "Stands there before Android asks for the location permission"
+  },
+  "locationIsSent": "يُرسَل موقعك إلى الشركة",
+  "@locationIsSent": {
+    "description": "The sending is on. Also the text of the permanent notification"
+  },
+  "locationIsNotSent": "لا يُرسَل موقعك",
+  "@locationIsNotSent": {
+    "description": "The sending is off"
+  },
+  "locationPermissionMissing": "إذن الموقع غير ممنوح",
+  "@locationPermissionMissing": {
+    "description": "The sending cannot run"
+  },
+  "locationPermissionMissingText": "اسمح للتطبيق باستخدام الموقع الدقيق من إعدادات الهاتف.",
+  "preciseLocationMissing": "يلزم الموقع الدقيق",
+  "@preciseLocationMissing": {
+    "description": "The sending cannot run with the approximate location alone"
+  },
+  "preciseLocationMissingText": "التطبيق مسموح له بالموقع التقريبي فقط. فعّل الموقع الدقيق من إعدادات الهاتف.",
+  "locationSwitchedOff": "الموقع مطفأ في الهاتف",
+  "@locationSwitchedOff": {
+    "description": "The sending cannot run"
+  },
+  "locationSwitchedOffText": "شغّل الموقع من إعدادات الهاتف، فيبدأ الإرسال من جديد.",
+  "openPhoneSettings": "فتح إعدادات الهاتف",
+  "@openPhoneSettings": {
+    "description": "Button below the reason of a sending that cannot run"
+  },
+  "outsideTrip": "خارج الرحلة",
+  "@outsideTrip": {
+    "description": "Mode of the sending"
+  },
+  "inTrip": "في رحلة",
+  "@inTrip": {
+    "description": "Mode of the sending"
+  },
+  "pointsRecorded": "النقاط المسجّلة: {count}",
+  "@pointsRecorded": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "pointsSent": "النقاط المرسلة: {count}",
+  "@pointsSent": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "pointsWaiting": "النقاط المنتظرة: {count}",
+  "@pointsWaiting": {
+    "description": "They wait on the phone for the server",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "notSetUp": "التطبيق غير مُعدّ",
   "@notSetUp": {
     "description": "Title of a build that cannot start"

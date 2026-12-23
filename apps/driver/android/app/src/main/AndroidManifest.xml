@@ -1,6 +1,14 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <!-- Every permission is in apps/permissions.json with its reason. The stage apk compares. -->
     <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- The sending of the location, also while the app is hidden (PLAN-09 section 3.9). The package
+         of the location brings the service with its type, and no permission. -->
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION"/>
+    <uses-permission android:name="android.permission.WAKE_LOCK"/>
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
     <!-- No backup and no copy to a new phone: a session belongs to one phone. And nothing without
          TLS: only src/debug allows it. -->
     <application

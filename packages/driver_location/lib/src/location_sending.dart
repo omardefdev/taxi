@@ -100,15 +100,21 @@ final class LocationSending {
 
   ValueListenable<SendingStatus> get status => _status;
 
-  /// Lets the phone ask for the location when a permission is missing. A screen says before in its
-  /// own words what happens with it.
-  Future<void> askPermission() async {
-    if (await _source.check()
-        case LocationBlock.permissionMissing || LocationBlock.onlyApproximate) {
-      await _source.askPermission();
-      await _follow();
+  /// Lets the phone ask for the location when a permission is missing, and returns whether the app
+  /// has it then. A screen says before in its own words what happens with the location.
+  Future<bool> askPermission() async {
+    if (await _hasPermission) {
+      return true;
     }
+    await _source.askPermission();
+    await _follow();
+    return _hasPermission;
   }
+
+  Future<bool> get _hasPermission async => switch (await _source.check()) {
+    LocationBlock.permissionMissing || LocationBlock.onlyApproximate => false,
+    LocationBlock.switchedOff || null => true,
+  };
 
   /// From now on the sending should be on. It begins at once when nothing stands in the way, and
   /// otherwise as soon as it can.

@@ -13,7 +13,11 @@
 | P-0 | Done |
 | P-1 | Done |
 | P-2 | Done |
-| P-3 | In work |
+| P-3 to P-5 | Done |
+| P-6 to P-8 | Done, in one commit, because the recording, the queue, the sending and the states depend on each other |
+| P-9 | Done, with the commit of P-6 to P-8 |
+| P-10, P-11 | Done, in one commit, because the driver app uses the Android part through its home |
+| P-12 | In work |
 
 ## P-0 Preflight (AC-09-a)
 
@@ -62,3 +66,33 @@ What the package and Android do:
 | A mock location | `isMocked` was true for a test provider, and false for the places that the emulator is fed with |
 | The notification | Title, text, name of the channel and icon come from Dart, and the icon by its name in the resources. They are fixed for the life of a stream. A tap brings the app to the front. Without its permission the notification is missing and the service runs |
 | Google Play services or the location manager | The package takes Google Play services when they are there. `forceLocationManager` takes the location manager of Android |
+
+## P-3, P-4 The server and the client
+
+- `POST /api/v1/driver/locations`, the table `tracking.location_pings` with the key of driver and time, five settings, and `Taxi.Host location-report`. The tests of the module passed, 42 of 42.
+- Seen to fail once: the leak search with the values of the parameters switched on in the log, and the order of two settings when it was removed.
+- The description of the interface gave times no type. The generated client needs one, so every time now says `string` beside its format.
+- The stages `server` and `apps` passed after the step.
+
+## P-5 The member
+
+- APP-1 was seen to fail in its three ways: the rider app names the member, the core names the package of the location, `taxi_ui` names the package of the queue.
+
+## P-6 to P-9 The sending
+
+- The tests of the member play the phone, the clock and the server. None waits for real.
+- The statements of the queue stand in the file `queue.sql` of the member. APP-3 may not change, and it takes a statement in Dart for a text of a person.
+- Two errors of the first version, found by the tests: a quick off and on let the last try of the "off" stop the new sending, and a switch-on right after a queue that could not be emptied was lost.
+- The pause before the app asks again for a silent request is counted in paces (2, then up to 12). A fixed time was as long as the pace, and raced with the first location.
+- The channel stays open while the app is hidden and the sending is on, and closes as before otherwise (AC-09-n).
+
+## P-10 Android
+
+- The stage `apk` passed in 107 s. The permissions of the driver app are the eight of PLAN-09 section 3.9. The package brought none.
+- `tools/apk_check.py` now compares the types of the foreground services. On the built apps it was seen to fail with a list without `WAKE_LOCK`, with the service of the driver app without its type, and with a foreground service in the rider app.
+- The APK holds no library of the package that the tests use for SQLite.
+
+## P-11 The part of the home
+
+- 83 tests of the driver app, each screen in both languages at 130 percent on 360 by 640. The new parts are the switch off, on, and the three blocks.
+- The words stand above the first question. Android asks about the location first and about the notification after it, and not at all when the location was refused.

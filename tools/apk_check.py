@@ -12,6 +12,8 @@ that Gradle wrote beside it:
   the name            the one that the app shows by itself, in Arabic and in English
   backup and copy     off
   the release         no connection without TLS, and no debugging
+  the services        the driver app has one foreground service, of the type location. The rider app
+                      has none (PLAN-09)
 
 Standard library only, Python 3.8 or later, Windows and Linux.
 """
@@ -32,6 +34,8 @@ PERMISSIONS = ("uses-permission", "uses-permission-sdk-23")
 # The key of the name in the ARB files.
 NAMES = {"rider": "appOfRider", "driver": "appOfDriver"}
 OFF = {"allowBackup": "false", "fullBackupContent": "false"}
+# The type of each foreground service. Since version 14 Android starts none without a type.
+SERVICES = {"rider": [], "driver": ["location"]}
 
 
 def compare_permissions(found, allowed, where):
@@ -61,8 +65,8 @@ def check_badging(text, allowed, names, where):
     return problems
 
 
-def check_manifest(text, allowed, where):
-    """Checks the merged manifest of the release."""
+def check_manifest(text, allowed, services, where):
+    """Checks the merged manifest of the release. `services` has the types of the services."""
     manifest = ElementTree.fromstring(text)
     found = [entry.get(ANDROID + "name") for name in PERMISSIONS for entry in manifest.iter(name)]
     problems = compare_permissions(found, allowed, where)
@@ -83,6 +87,11 @@ def check_manifest(text, allowed, where):
                         .format(where))
     if application.get(ANDROID + "debuggable") == "true":
         problems.append("{}: the release can be debugged".format(where))
+    types = [entry.get(ANDROID + "foregroundServiceType") for entry in application.iter("service")]
+    types = [kind for kind in types if kind is not None]
+    if types != services:
+        problems.append("{}: the types of the foreground services are {}, not {}"
+                        .format(where, types, services))
     return problems
 
 
@@ -134,10 +143,10 @@ def main():
                                   "the debug APK of apps/" + app)
         manifest = built(app, "intermediates/merged_manifests/release/*/AndroidManifest.xml")
         problems += check_manifest(manifest.read_text(encoding="utf-8"), allowed[app],
-                                   "the release of apps/" + app)
+                                   SERVICES[app], "the release of apps/" + app)
     if problems:
         sys.exit("\n".join(["apk_check.py:"] + problems))
-    print("apk_check.py: permissions, minSdk, names, backup and TLS of both apps are right")
+    print("apk_check.py: permissions, minSdk, names, backup, TLS and services of both apps are right")
 
 
 if __name__ == "__main__":
