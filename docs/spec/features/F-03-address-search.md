@@ -45,7 +45,7 @@
 - **BR-4** (F-03.1) [proposed] — The search starts at `cfg.maps.search_min_chars` characters and returns at most `cfg.maps.search_results` results, nearest first among equal matches.
 - **BR-5** (F-03.1) [proposed] — Results are limited to the governorate and the margin around it that the map covers.
 - **BR-6** (F-03.1) — The apps call the server for search. The search service itself is not reachable from the internet.
-- **BR-7** (F-03.1) — Every map shows the text "© OpenStreetMap contributors".
+- **BR-7** (F-03.1) — Every map shows the text "© OpenMapTiles © OpenStreetMap contributors".
 - **BR-8** (F-03.2) [proposed] — The types are Home (المنزل), Work (العمل) and Other (أخرى). A rider has at most one Home and one Work.
 - **BR-9** (F-03.2) — A saved address has a type, a point and a description.
 - **BR-10** (F-03.2) [proposed] — A rider has at most `cfg.maps.saved_addresses_max` saved addresses.

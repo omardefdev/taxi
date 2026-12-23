@@ -1,6 +1,6 @@
 # Developer guide
 
-How to build, test and change the system. The rules come from [PLAN-03](../plans/PLAN-03-repository-solution-ci.md), [PLAN-04](../plans/PLAN-04-server-base.md), [PLAN-05](../plans/PLAN-05-identity-code-sessions.md) and, for the apps, [PLAN-07](../plans/PLAN-07-flutter-base.md), and what the system does is in the [specification](../spec/00-overview.md).
+How to build, test and change the system. The rules come from [PLAN-03](../plans/PLAN-03-repository-solution-ci.md), [PLAN-04](../plans/PLAN-04-server-base.md), [PLAN-05](../plans/PLAN-05-identity-code-sessions.md), for the apps [PLAN-07](../plans/PLAN-07-flutter-base.md) and for the maps [PLAN-10](../plans/PLAN-10-map-tiles-style.md), and what the system does is in the [specification](../spec/00-overview.md).
 
 ## 1. What to install
 
@@ -8,7 +8,7 @@ How to build, test and change the system. The rules come from [PLAN-03](../plans
 | --- | --- | --- |
 | .NET SDK | 10.0, at least 10.0.405. SDK 11 may be installed beside it and is not used | [global.json](../../global.json) |
 | Flutter, with its Dart | Exactly the version in the file. `flutter pub get` refuses another one | `environment` in the root [pubspec.yaml](../../pubspec.yaml), and nowhere else |
-| Docker, running | Any version with Compose | The image of the database, with its digest: [compose.dev.yaml](../../compose.dev.yaml) |
+| Docker, running | Any version with Compose | The images, with their digests: [compose.dev.yaml](../../compose.dev.yaml) for the database, [maps/compose.yaml](../../maps/compose.yaml) for the maps |
 | Python | 3.8 or later, standard library only | [tools/ci.py](../../tools/ci.py) |
 | Java, only for an APK | 17 or later. The one of Android Studio is enough. CI uses 21 | [ci.yml](../../.github/workflows/ci.yml) |
 | Android SDK, only for an APK | The platform and the NDK that Flutter asks for. Gradle downloads what is missing | the Flutter version |
@@ -51,6 +51,8 @@ Run them in the root folder.
 | Check the rules APP-1 to APP-5 | `python tools/app_rules.py` |
 | A picture of every screen, in both languages | `python tools/pictures.py`, with larger texts `python tools/pictures.py 130`. Then look into `build/pictures` |
 | Try the code of the apps against a real server: the sign-in, the realtime channel and the sending of the location, while the server stops and starts | `python tools/live_trial.py`, or one half with `apps` or `sending`. Docker must run |
+| Build the map, look at it, exchange it | `python tools/maps.py`, which prints its commands. See section 10 |
+| Check the letters, the styles and the credit of the maps, and that no output of them is in git | `python tools/maps.py check` |
 | Try the sending of the location on an emulator or on a phone with a cable, for half an hour | `python tools/device_trial.py`. See section 6 |
 
 `tools/ci.py` prints every command before it runs, so a failed step can be repeated alone.
@@ -73,7 +75,8 @@ Run them in the root folder.
 | `packages/core` | `taxi_core`: the client of the interface, the realtime channel, the session, the settings, the errors, the log of the phone. No screen |
 | `packages/ui` | `taxi_ui`: the theme, the components, the texts of both apps, the screens that both share, the start and the navigation |
 | `packages/driver_location` | `taxi_driver_location`: records the location of the driver, keeps the points on the phone and sends them, also while the app is hidden. Only the driver app names it. No screen |
-| `packages/maps` | `taxi_maps`: waits for PLAN-12 |
+| `packages/maps` | `taxi_maps`: the credit line. The rest waits for PLAN-12 |
+| `maps/` | The sources of the maps: the area, the list of the downloads, the source of the styles, the layers that a build has, the configuration of the service and its compose file. `maps/out/` holds what the tool makes, and git ignores it |
 | `apps/permissions.json` | Every permission of each app, with its reason |
 | `db/` | `bootstrap.sql` prepares an empty database. `<schema>.sql` is what the migrations of a module do, for the review |
 | `api/openapi.v1.json` | The description of `/api/v1`, as the server gives it |
@@ -83,6 +86,7 @@ Run them in the root folder.
 | `tools/db.py`, `tools/api.py` | The files of `db/` and `api/` |
 | `tools/client.py`, `tools/texts.py` | The files that a tool writes for the apps: the client, the types of the events, the class of the texts |
 | `tools/app_rules.py`, `tools/apk_check.py` | The rules of the apps, and the check of the built apps |
+| `tools/maps.py` | The maps. `map_sources.py`, `map_tiles.py`, `map_fonts.py` and `map_style.py` are its parts |
 | `tools/pictures.py`, `tools/live_trial.py`, `tools/device_trial.py` | Three trials that no stage runs |
 | `.github/` | The CI jobs, and how CI installs Flutter |
 | `docs/`, `reports/` | Specification, plans, decisions and reports. See the [documentation map](../README.md) |
@@ -504,6 +508,14 @@ How to read a failure: open the failed job and go to the last line that begins w
 | `APP-3 packages/driver_location/…` for a statement of SQL | It belongs into `lib/src/queue.sql` of the member, under a name of its own |
 | `Android refuses the service while the app is hidden` in a test | The code asks the phone for the location while the app is hidden. Wait until it is in front |
 | `The search sees what is there` or `Expected: empty` in `queue_file_test.dart` | A point is still in the file of the queue after the sign-out |
+| `maps.py: … has no glyph for …` | A font file changed, or the list of the needed letters did. The map would show a gap in a name |
+| `maps.py: … nothing shows … at zoom …` | A change of `maps/style.json` hid something that PLAN-10 section 3.6 asks for |
+| `maps.py: … shows … in place of …` | The text of a layer is not `$name`. No other field of the tiles is a name for a person |
+| `maps.py: … reads the layer …` or `… reads the field …` | The tiles do not have it. `maps/layers.json` lists what they have |
+| `maps.py: … the checks do not know the operator …` | Add it to `evaluate` in `tools/map_style.py`, with a test |
+| `maps.py: … names an address outside the service` | A style leads a client to nobody else (N-15) |
+| `maps.py: … is tracked, but …` | An output of the maps was added to git. Take it out with `git rm --cached <file>` before the commit |
+| `maps.py: … has another credit than the tiles` | The line in `taxi_maps` and the one of the tiles must be the same |
 | `the values inside the app are the defaults of the specification` | A setting differs between `settings.dart` and `06-settings.md` |
 | `Unable to satisfy … pubspec.yaml using … pubspec.lock` | A dependency changed without the lock file. Run `flutter pub get` and commit `pubspec.lock` |
 | `leaks found` in `secrets` | A secret is in a commit. **Do not push again.** Make the secret invalid first, then tell the owner: a new commit does not remove it from the history |
@@ -517,3 +529,79 @@ How to read a failure: open the failed job and go to the last line that begins w
 5. The run on `main` must be green too, with the job `apk`.
 
 Nobody pushes to `main` directly, and nobody rewrites history that was pushed. Secrets, key stores and signing files never enter the repository. `.gitignore` covers their usual names, and the job `secrets` looks for the rest.
+
+## 10. The maps
+
+The map is our own: tiles from public map data, two styles, and one service that gives both together with the letters. `python tools/maps.py` does every step and prints each command of Docker before it runs. You need Python, Docker, 6 GB of free disk, and for the first build a network that carries 1 GB. No route and no search is here. PLAN-11 brings them.
+
+| Word | Meaning |
+| --- | --- |
+| Build | One file with the tiles of the whole country, `maps/out/tiles/syria-<day of the map data>.mbtiles`. Beside it is its record, with the same name and `.json` |
+| Live build | The one that the two styles name. A client gets this one |
+| Style | `taxi-ar` shows the Arabic names, `taxi-en` the English ones. Both show the name of the map data where theirs is missing |
+
+### The first build
+
+1. `python tools/maps.py fetch` downloads the map data of Syria and the other sources, 1 GB once. It compares each file with the MD5 of its host. If it stops, run it again: it goes on where it was.
+2. `python tools/maps.py build` makes the tiles, checks them and writes the record. It takes less than a minute on a computer with 32 processors.
+3. `python tools/maps.py use syria-<day>` writes both styles for this build. The line before tells you the name.
+4. `python tools/maps.py start` starts the service on `http://localhost:3200`. Only this computer reaches it.
+5. `python tools/maps.py ask` asks the service for everything that a client needs, and stops at the first thing that is wrong.
+
+When the network does not carry a file, the message names its address and its place. Download it elsewhere, put it there together with a file `<name>.md5` that holds its MD5, and run `fetch` again.
+
+### Look at the map
+
+- **In a browser:** open `http://localhost:3200/?tab=styles&style=taxi-ar#map=13/33.5138/36.2765`. The numbers are the zoom, the latitude and the longitude. After some seconds the map is in the middle. `taxi-en` in the address shows the other style.
+- **As pictures:** `python tools/maps.py pictures` draws 13 views in both styles into `maps/out/pictures/<build>/`. A warning of the service fails the command. What a name lost to its neighbour only your eyes find, so look at each picture after a change of the style.
+- **On an emulator or a phone with a cable:** `adb reverse tcp:3200 tcp:3200` lets the phone reach the service at the same address. PLAN-12 is the first to use it.
+
+### Change the style
+
+`maps/style.json` is the one source. It has the form of a style of MapLibre. A text that begins with `$` stands for an entry in `values`, and `$name` for the name in the language of the style. After a change run `python tools/maps.py check`, then `use <build>` with the same build, and reload the page. A new style with a name of its own needs `stop` and `start`.
+
+### The build of every month, the exchange and the way back
+
+1. `python tools/maps.py fetch newest`, then `python tools/maps.py build`. `newest` renews the map data. To renew another source, delete its file and its `.md5` file first. The new build stands beside the live one, and clients notice nothing. **The build before the live one is removed now.** So at most two are there.
+2. Look at it: `python tools/maps.py pictures <new build>`.
+3. `python tools/maps.py use <new build>` is the exchange. The next client that reads a style gets the new tiles, and an open map goes on with its own. No restart.
+4. The way back is `python tools/maps.py use <old build>`. `python tools/maps.py list` shows both names.
+
+`python tools/maps.py trial <other build>` goes there and back within 15 seconds, while clients ask without a pause, and counts the requests that fail.
+
+A build that fails a check stays in `maps/out/work/build.mbtiles` and does not reach the service. When it says that a layer or a field is new or gone, read what changed. If the change is wanted, `python tools/maps.py layers` writes `maps/layers.json` again. Commit it and build again.
+
+### What a server of the maps needs
+
+Measured with the extract of 2026-12-22. PLAN-13 and PLAN-42 decide about the server.
+
+| What | Measured |
+| --- | --- |
+| Memory of the service | 45 MB at rest, 85 MB at 1,100 requests in a second |
+| Memory of a build | At most 2.7 GB for the container. With 1 GB for Java in place of 2 GB it was 1.9 GB, and as fast |
+| Time of a build | 37 seconds, and 5 for the checks, with 32 processors |
+| Disk | 1 GB for the sources, 118 MB for each build, 0.9 GB for the two images that a server needs |
+
+- The service needs the folders `tiles` and `styles`, `maps/martin.yaml` and the two font files, and only reads them. `TAXI_MAPS_OUT` moves the outputs to another folder.
+- Give the public address once: `python tools/maps.py use <build> https://<name>/<path>`. Later exchanges keep it.
+- On Windows only a container may move a file into `tiles` or remove it, or the service does not see it. The tool does that. Do not do it by hand while the service runs.
+
+### Sources, licences and credits
+
+`maps/sources.json` has the page of each source. This is no legal advice.
+
+| What | From | Licence | Asks for |
+| --- | --- | --- | --- |
+| Map data of Syria | OpenStreetMap, as Geofabrik cuts it | ODbL 1.0 | `© OpenStreetMap contributors` on every map |
+| Areas of the sea | OpenStreetMap, as osmdata.openstreetmap.de prepares them | ODbL 1.0 | The same line |
+| Middle lines of lakes | OpenStreetMap, through osm-lakelines | ODbL 1.0, and MIT for the tool | The same line |
+| The world at the smallest scales | Natural Earth | Public domain | Nothing |
+| Schema of the tiles | OpenMapTiles | CC-BY 4.0, and BSD for its code | `© OpenMapTiles` on every map |
+| Planetiler, Martin | Their container images | Apache-2.0 | Nothing on the map |
+| Font | IBM Plex Sans Arabic, in `packages/ui/fonts` | OFL 1.1 | Its licence, which the apps carry |
+
+### Remove what the maps left on a computer
+
+1. `python tools/maps.py stop`
+2. Delete the folder `maps/out`. The next build then downloads 1 GB again. Each `fetch newest` leaves an older `syria-<yymmdd>.osm.pbf` of 85 MB in `maps/out/sources`, which you can delete alone, together with its `.md5` file.
+3. `docker image rm` with the three images that `docker image ls` shows for `planetiler` and `martin`.

@@ -11,7 +11,7 @@ An inventory of what designers have to design. It names purpose and content. It 
   - **error**: the server refused or failed
   - **offline**: no connection
   - other words name a state of this screen only
-- Every map shows "© OpenStreetMap contributors".
+- Every map shows "© OpenMapTiles © OpenStreetMap contributors".
 - A screen of a later release is hidden while its flag is off (C-12).
 - The Arabic names marked with ★ are the screens and areas that BUILD-PLAN names for release 1.
 

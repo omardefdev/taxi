@@ -1,6 +1,6 @@
 # Open questions
 
-Every point that BUILD-PLAN leaves open and that somebody has to decide. Q-65 to Q-67 come from the reading of the regulation in PLAN-02, and Q-68 and Q-69 from the writing of its licensing file. Q-70 and Q-71 come from the first build of the apps in PLAN-03, Q-72 from the events of PLAN-04, Q-73 to Q-75 from the sign-in of PLAN-05, Q-76 to Q-81 from the staff accounts of PLAN-06, Q-82 to Q-84 from the apps of PLAN-07, Q-85 and Q-86 from the realtime channel of PLAN-08, and Q-87 to Q-89 from the location of the driver in PLAN-09. Each one has a proposed default, and the specs are written with it. If the answer differs, the setting or the spec changes before the named plan starts.
+Every point that BUILD-PLAN leaves open and that somebody has to decide. Q-65 to Q-67 come from the reading of the regulation in PLAN-02, and Q-68 and Q-69 from the writing of its licensing file. Q-70 and Q-71 come from the first build of the apps in PLAN-03, Q-72 from the events of PLAN-04, Q-73 to Q-75 from the sign-in of PLAN-05, Q-76 to Q-81 from the staff accounts of PLAN-06, Q-82 to Q-84 from the apps of PLAN-07, Q-85 and Q-86 from the realtime channel of PLAN-08, Q-87 to Q-89 from the location of the driver in PLAN-09, and Q-90 to Q-93 from the maps of PLAN-10. Each one has a proposed default, and the specs are written with it. If the answer differs, the setting or the spec changes before the named plan starts.
 
 - **Owner:** `Company` decides about business, `Team` about technology, `Authority` about the licensing rules.
 - **Needed before:** the plan that cannot be finished without the answer.
@@ -8,18 +8,18 @@ Every point that BUILD-PLAN leaves open and that somebody has to decide. Q-65 to
 
 ## 1. Overview
 
-89 questions: 42 for the company, 37 for the team, 10 for the authority. Two are closed: Q-26 and Q-40.
+93 questions: 42 for the company, 41 for the team, 10 for the authority. Two are closed: Q-26 and Q-40.
 
 | Owner | Questions |
 | --- | --- |
 | Company | Q-02, Q-03, Q-04, Q-05, Q-06, Q-07, Q-08, Q-09, Q-11, Q-12, Q-14, Q-16, Q-22, Q-23, Q-24, Q-27, Q-29, Q-30, Q-31, Q-32, Q-33, Q-36, Q-37, Q-41, Q-42, Q-43, Q-44, Q-45, Q-46, Q-47, Q-48, Q-49, Q-50, Q-52, Q-53, Q-54, Q-55, Q-56, Q-57, Q-61, Q-62, Q-64 |
-| Team | Q-01, Q-10, Q-13, Q-15, Q-25, Q-26, Q-28, Q-34, Q-35, Q-38, Q-39, Q-40, Q-51, Q-58, Q-59, Q-60, Q-63, Q-68, Q-70, Q-71, Q-72, Q-73, Q-74, Q-75, Q-76, Q-77, Q-78, Q-79, Q-80, Q-81, Q-83, Q-84, Q-85, Q-86, Q-87, Q-88, Q-89 |
+| Team | Q-01, Q-10, Q-13, Q-15, Q-25, Q-26, Q-28, Q-34, Q-35, Q-38, Q-39, Q-40, Q-51, Q-58, Q-59, Q-60, Q-63, Q-68, Q-70, Q-71, Q-72, Q-73, Q-74, Q-75, Q-76, Q-77, Q-78, Q-79, Q-80, Q-81, Q-83, Q-84, Q-85, Q-86, Q-87, Q-88, Q-89, Q-90, Q-91, Q-92, Q-93 |
 | Authority | Q-17, Q-18, Q-19, Q-20, Q-21, Q-65, Q-66, Q-67, Q-69, Q-82 |
 
 | Needed for | Questions |
 | --- | --- |
-| Foundation (PLAN-01 to PLAN-13) | Q-01, Q-14, Q-15, Q-26, Q-34, Q-35, Q-39, Q-40, Q-43, Q-45, Q-73, Q-74, Q-83, Q-86 |
-| Release 1 (PLAN-14 to PLAN-45) | Q-02, Q-03, Q-04, Q-05, Q-06, Q-08, Q-09, Q-10, Q-12, Q-16, Q-17, Q-18, Q-19, Q-20, Q-21, Q-22, Q-23, Q-25, Q-27, Q-28, Q-29, Q-30, Q-31, Q-32, Q-33, Q-36, Q-37, Q-38, Q-41, Q-42, Q-44, Q-59, Q-62, Q-63, Q-64, Q-65, Q-66, Q-67, Q-68, Q-69, Q-70, Q-71, Q-72, Q-75, Q-76, Q-77, Q-78, Q-79, Q-80, Q-81, Q-82, Q-84, Q-85, Q-87, Q-88, Q-89 |
+| Foundation (PLAN-01 to PLAN-13) | Q-01, Q-14, Q-15, Q-26, Q-34, Q-35, Q-39, Q-40, Q-43, Q-45, Q-73, Q-74, Q-83, Q-86, Q-93 |
+| Release 1 (PLAN-14 to PLAN-45) | Q-02, Q-03, Q-04, Q-05, Q-06, Q-08, Q-09, Q-10, Q-12, Q-16, Q-17, Q-18, Q-19, Q-20, Q-21, Q-22, Q-23, Q-25, Q-27, Q-28, Q-29, Q-30, Q-31, Q-32, Q-33, Q-36, Q-37, Q-38, Q-41, Q-42, Q-44, Q-59, Q-62, Q-63, Q-64, Q-65, Q-66, Q-67, Q-68, Q-69, Q-70, Q-71, Q-72, Q-75, Q-76, Q-77, Q-78, Q-79, Q-80, Q-81, Q-82, Q-84, Q-85, Q-87, Q-88, Q-89, Q-90, Q-91, Q-92 |
 | Release 2 (PLAN-46 to PLAN-59) | Q-07, Q-24, Q-46, Q-47, Q-48, Q-49 |
 | Release 3 (PLAN-60 to PLAN-74) | Q-11, Q-13, Q-50, Q-51, Q-52, Q-53, Q-54, Q-55, Q-56, Q-57, Q-58, Q-60, Q-61 |
 
@@ -1287,5 +1287,61 @@ Every point that BUILD-PLAN leaves open and that somebody has to decide. Q-65 to
 **Owner:** Team
 
 **Needed before:** PLAN-17
+
+**Status:** Open
+
+### Q-90 — The whole country or the governorate
+
+**Question:** Does the map keep the whole country, or is it cut at the governorate once the company names it?
+
+**Why it matters:** The governorate is not in the repository, and a trip may end anywhere on the covered map (the default of `Q-29`). The whole country costs little: a build takes less than a minute and is a file of 118 MB. A map that is cut is smaller, and ends at a straight edge in front of a driver who leaves the governorate.
+
+**Proposed default:** The whole country. A cut is one line in `maps/area.json` and a new build.
+
+**Owner:** Team
+
+**Needed before:** PLAN-42
+
+**Status:** Open
+
+### Q-91 — A second font for the map
+
+**Question:** Does the map need a second font for the letters that the font of the apps lacks?
+
+**Why it matters:** A letter without a glyph is left out of a name. The first build has 45,439 names that a style can show. They use 88 letters that the font lacks: Latin letters with signs, such as ş, ā and ğ in at most 58 names each, and Hebrew, Cyrillic, Syriac and Chinese letters in at most 11 names each. Every letter of the Arabic alphabet, both kinds of digits and the English letters are there. A second font adds a file, a licence and names in scripts that no rider asked for.
+
+**Proposed default:** No second font. The report of each build lists the letters with their numbers, and the field trial shows whether a rider or a driver misses one.
+
+**Owner:** Team
+
+**Needed before:** PLAN-44
+
+**Status:** Open
+
+### Q-92 — Icons on the map
+
+**Question:** Does the map need icons, such as the arrows of one-way streets?
+
+**Why it matters:** The style draws areas, lines and text. An arrow tells a driver at once which street may be entered. The instructions of the route already avoid a wrong street, and the voice names the turn. Icons need a sprite of our own, and more of them make the map less calm.
+
+**Proposed default:** No icons in the first release, except what the apps draw above the map. PLAN-29 decides about the arrows when a driver follows a route.
+
+**Owner:** Team
+
+**Needed before:** PLAN-29
+
+**Status:** Open
+
+### Q-93 — The border and the Golan
+
+**Question:** Which border of the country may the map show, and what does it show of the Golan?
+
+**Why it matters:** The map data know two views of the border at the Golan. The extract of Syria holds only the line that Israel claims, with this remark, and neither the western line nor the roads and places of the Golan. A company with a Syrian licence should not show the line of another state as the border of the country, and the authority may ask for a certain picture. The company has to confirm the answer.
+
+**Proposed default:** The style leaves out a border that only another country claims, so the map draws no line there. The Golan stays an area without content until the company decides. Another extract could fill it.
+
+**Owner:** Team
+
+**Needed before:** PLAN-12
 
 **Status:** Open

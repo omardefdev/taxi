@@ -1,0 +1,18 @@
+{
+  "aerodrome_label": ["class", "ele", "ele_ft", "iata", "icao", "name", "name:ar", "name:en", "name:latin", "name:nonlatin", "name_de", "name_en", "name_int"],
+  "aeroway": ["class", "ref"],
+  "boundary": ["adm0_l", "adm0_r", "admin_level", "claimed_by", "disputed", "disputed_name", "maritime"],
+  "building": ["colour", "hide_3d", "render_height", "render_min_height"],
+  "housenumber": ["housenumber"],
+  "landcover": ["class", "subclass"],
+  "landuse": ["class"],
+  "mountain_peak": ["class", "ele", "ele_ft", "name", "name:ar", "name:en", "name:latin", "name:nonlatin", "name_de", "name_en", "name_int", "rank"],
+  "park": ["class", "name", "name:ar", "name:en", "name:latin", "name:nonlatin", "name_de", "name_en", "name_int", "rank"],
+  "place": ["capital", "class", "iso_a2", "name", "name:ar", "name:en", "name:latin", "name:nonlatin", "name_de", "name_en", "name_int", "rank"],
+  "poi": ["class", "indoor", "layer", "level", "name", "name:ar", "name:en", "name:latin", "name:nonlatin", "name_de", "name_en", "name_int", "rank", "subclass"],
+  "transportation": ["access", "bicycle", "brunnel", "class", "expressway", "foot", "horse", "indoor", "layer", "level", "mtb_scale", "official", "oneway", "ramp", "service", "subclass", "surface"],
+  "transportation_name": ["class", "layer", "level", "name", "name:ar", "name:en", "name:latin", "name:nonlatin", "name_de", "name_en", "name_int", "network", "ref", "ref_length", "route_1_name", "route_1_network", "route_1_ref", "route_2_name", "route_2_network", "route_2_ref", "subclass"],
+  "water": ["class", "id", "intermittent"],
+  "water_name": ["class", "intermittent", "name", "name:ar", "name:en", "name:latin", "name:nonlatin", "name_de", "name_en", "name_int"],
+  "waterway": ["brunnel", "class", "intermittent", "name", "name:ar", "name:en", "name:latin", "name:nonlatin", "name_de", "name_en", "name_int"]
+}

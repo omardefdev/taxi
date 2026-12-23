@@ -1,0 +1,12 @@
+# The map service: the builds, the two styles and the glyphs, and nothing else.
+# On a developer's computer maps/compose.yaml starts it.
+listen_addresses: 0.0.0.0:3200
+# A mistake in this file or in a style stops the start.
+on_invalid: abort
+web_ui: disable
+mbtiles:
+  paths: /maps/tiles
+styles:
+  paths: /maps/styles
+fonts:
+  paths: /maps/fonts

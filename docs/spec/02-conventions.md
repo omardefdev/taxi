@@ -234,3 +234,10 @@ The checker reads these three forms. Areas, modules, resources, names and events
 - `[proposed]` Every text for a person is in the ARB files, with the same keys in both languages. A number shows Western digits. A phone number, a code and a trace number are written from left to right inside an Arabic text.
 - `[proposed]` A failure that the app does not know shows the trace number, so that the support can find it.
 - `[proposed]` Every permission of an app is in `apps/permissions.json` with its reason. A build with another one fails.
+
+## 16. The map service
+
+- `[proposed]` A client knows one address of the map: the style of its language, `<map service>/style/taxi-ar` or `<map service>/style/taxi-en`. The address of the service is a value of the environment. On a developer's computer it is `http://localhost:3200`.
+- `[proposed]` The style names everything else as a whole address: the description of the tiles at `<map service>/<build>`, and the glyphs at `<map service>/font/<font>/<range>`. The description names the tiles, `<map service>/<build>/{z}/{x}/{y}`, and carries the credit line. A client builds none of these addresses itself and stores none of them, because each exchange of the build changes them.
+- `[proposed]` The two styles differ in the names that they show, and in nothing else. A name that is missing in the language of the style is shown as the map data have it.
+- `[proposed]` The map is public data. The service asks for no sign-in, and a request to it carries no token and nothing about a person.

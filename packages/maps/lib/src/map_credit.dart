@@ -1,3 +1,4 @@
-/// The credit line of the map data. N-15 asks for it on every map, and the
-/// license of OpenStreetMap fixes its words.
-const String mapCredit = '© OpenStreetMap contributors';
+/// The credit line of every map (N-15). The licences of the map data and of the
+/// schema of the tiles fix its words. The tiles carry the same line, and
+/// `tools/maps.py check` compares both.
+const String mapCredit = '© OpenMapTiles © OpenStreetMap contributors';
