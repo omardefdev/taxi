@@ -1,0 +1,10 @@
+{
+  "rider": {
+    "android.permission.INTERNET": "The app speaks to the server of the company. Nobody is asked for it.",
+    "dev.taxi.rider.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION": "The library androidx.core declares it for this app alone, so that no other app can send messages to its receivers. Nobody is asked for it."
+  },
+  "driver": {
+    "android.permission.INTERNET": "The app speaks to the server of the company. Nobody is asked for it.",
+    "dev.taxi.driver.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION": "The library androidx.core declares it for this app alone, so that no other app can send messages to its receivers. Nobody is asked for it."
+  }
+}
