@@ -22,6 +22,16 @@ void main() {
     expect(log.lines, ['taxi: VerifyCode 422 12 ms not readable']);
   });
 
+  test('the tests collect a line of print too', () async {
+    await log.during(() async {
+      await Future<void>.delayed(Duration.zero);
+      // ignore: avoid_print, a package may do it
+      print('+963944123456');
+    });
+
+    expect(log.lines, ['+963944123456']);
+  });
+
   test('an unexpected failure is written without its message', () {
     AppLog.failure(
       const FormatException('Invalid number', '+963944123456'),

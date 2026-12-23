@@ -4,6 +4,7 @@ library;
 
 export 'package:taxi_ui/src/state/sign_in_flow.dart';
 export 'package:taxi_ui/src/testing/checks.dart';
+export 'package:taxi_ui/src/testing/leaks.dart';
 export 'package:taxi_ui/src/testing/pictures.dart';
 export 'package:taxi_ui/src/testing/played_app.dart';
 export 'package:taxi_ui/src/testing/played_screens.dart';

@@ -20,6 +20,8 @@
 | P-7 | Done |
 | P-8 | Done |
 | P-9 | Done |
+| P-10 | Done |
+| P-11 | Done |
 
 ## P-0 Preflight (AC-07-a)
 
@@ -68,6 +70,19 @@ Read on pub.dev on 2026-12-23. The table is in the final report. What was looked
   5. "The session has ended" and "The code has ended" were one long title each. Now a title and a sentence.
   6. The name of the app and the language did not stand in line with the content.
 
+## P-10 Android (AC-07-o)
+
+- `tools/apk_check.py` reads the debug APK with `aapt2` of the Android SDK, and the merged manifest of the release that Gradle writes in the same build. A whole release build is not needed for that. It compares the permissions with `apps/permissions.json`, and checks `minSdk`, the names in both languages, the backup, TLS and debugging.
+- The names must equal the ones that the app shows by itself, so a new name after `Q-43` cannot be changed in one place only.
+- Both apps hold two permissions: the network, and one that `androidx.core` declares for the app itself. Nobody is asked for either.
+- `android:usesCleartextTraffic` alone does not bind Dart, which has its own network code. `ServerAddress` refuses an address without TLS in every build that is not a debug build, with tests.
+- `python tools/ci.py apk` passed in 144 s, and in 134 s in the scratch copy. The very first build of the rider app with the new packages took 467 s.
+
+## P-11 Search for leaks (AC-07-n)
+
+- `testLeaks` goes through every screen in every state and through a whole session of each app: 18 tests in the rider app, 16 in the driver app. It collects `debugPrint` and `print`. It searches the log and both stores for the number in both forms and with Arabic digits, the code, the name, the device identifier and every token.
+- Every other test of an app searches at its end too.
+
 ## Checks that were seen to fail
 
 Each in a scratch copy outside the repository, with one violation at a time.
@@ -86,3 +101,6 @@ Each in a scratch copy outside the repository, with one violation at a time.
 | APP-3, AC-07-i | `signOut` removed from `texts_en.arb` | Failed: `texts_en.arb: the text signOut is missing` |
 | APP-4 | A `TextStyle` in the first screen | Failed: `TextStyle belongs into packages/ui/lib/src/theme/` |
 | Class of the texts | Another word in `texts_ar.arb` without `texts.py write` | Failed, and named the command |
+| Permissions, AC-07-o | `ACCESS_FINE_LOCATION` in the manifest of the driver app | Stage `apk` failed, and named the permission for the APK and for the release |
+| Leaks, AC-07-n | The refresh token is printed when the session opens | 7 of 18 tests of the rider app failed: `In the log of the phone` |
+| Leaks, AC-07-n | The access token goes to the plain store | 6 of 16 tests of the driver app failed: `In the plain store` |

@@ -43,10 +43,20 @@ final class PlayedApp {
 
   /// Whatever is in none of them.
   List<String> get secrets => [
-    number.substring(1),
-    PlayedServer.rightCode,
+    for (final digits in [number.substring(1), PlayedServer.rightCode]) ...[
+      digits,
+      inArabicIndicDigits(digits),
+    ],
     ?server.name,
   ];
+
+  /// As an Arabic keyboard writes it.
+  static String inArabicIndicDigits(String digits) => String.fromCharCodes([
+    for (final digit in digits.codeUnits) digit - 0x30 + 0x660,
+  ]);
+
+  /// Runs a part of a test and collects everything that it writes to the log, `print` too.
+  Future<void> recorded(Future<void> Function() body) => _log.during(body);
 
   Texts get texts => lookupTexts(Locale(core.language.value.code));
 
