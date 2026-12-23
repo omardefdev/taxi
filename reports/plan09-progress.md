@@ -17,7 +17,8 @@
 | P-6 to P-8 | Done, in one commit, because the recording, the queue, the sending and the states depend on each other |
 | P-9 | Done, with the commit of P-6 to P-8 |
 | P-10, P-11 | Done, in one commit, because the driver app uses the Android part through its home |
-| P-12 | In work |
+| P-12 | Done |
+| P-13 | In work |
 
 ## P-0 Preflight (AC-09-a)
 
@@ -96,3 +97,11 @@ What the package and Android do:
 
 - 83 tests of the driver app, each screen in both languages at 130 percent on 360 by 640. The new parts are the switch off, on, and the three blocks.
 - The words stand above the first question. Android asks about the location first and about the notification after it, and not at all when the location was refused.
+- One release was built once: it keeps the icon of the notification and has the same eight permissions.
+
+## P-12 The search for leaks
+
+- The driver app: a whole session with the sending, a loss of the network, the app hidden and a sign-out. No coordinate is in the log or in a store, and the queue is empty. Every other played screen of the app is searched for the coordinates too.
+- The member: a whole session with the real file of the queue. The latitude is in the file while the points wait, and no byte of it after the sign-out.
+- Seen to fail once: a coordinate planted in the log and in a store, inside the test itself; the member writes the latitude with `print` (2 tests of the app and 47 of the member fail); the queue is not emptied (1 and 10).
+- The first version of the member's own search missed a `print`. It now collects those lines as well.

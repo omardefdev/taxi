@@ -14,7 +14,7 @@ final start = DateTime.utc(2027, 1, 10, 9);
 void inOwnTime(void Function(FakeAsync time) test) {
   final log = LinesOfLog();
   try {
-    fakeAsync(test, initialTime: start);
+    log.during(() => fakeAsync(test, initialTime: start));
   } finally {
     log.stop();
   }

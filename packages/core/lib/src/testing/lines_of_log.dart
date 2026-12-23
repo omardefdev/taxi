@@ -14,7 +14,7 @@ final class LinesOfLog {
   void stop() => debugPrint = _before;
 
   /// Runs [body] and also collects what it writes with `print`, as a package may do.
-  Future<void> during(Future<void> Function() body) => runZoned(
+  T during<T>(T Function() body) => runZoned(
     body,
     zoneSpecification: ZoneSpecification(
       print: (_, _, _, line) => lines.add(line),

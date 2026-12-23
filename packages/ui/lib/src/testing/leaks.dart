@@ -121,8 +121,8 @@ void testLeaks(PlayedAppOf played, List<PlayedScreen> screens) {
       PlayedApp.number,
       PlayedApp.numberInFull,
       PlayedApp.inArabicIndicDigits(PlayedApp.number),
-      PlayedServer.rightCode,
-      'ليلى حداد',
+      // The code, the name, and what one app has of its own.
+      ...app.secrets,
       ...phone.server.allTokens,
       phone.secure.values[SecretKey.deviceId]!,
       'news of a trip',
@@ -131,6 +131,7 @@ void testLeaks(PlayedAppOf played, List<PlayedScreen> screens) {
     }
     for (final leak in [
       PlayedApp.numberInFull,
+      ...app.secrets,
       ...phone.server.allTokens,
       'news of a trip',
     ]) {
