@@ -29,13 +29,13 @@ internal sealed record ForgottenNews : IRealtimeEvent
 
 /// <summary>
 /// The two servers of the tests of the channel, one with accounts of the apps and one with staff. Each
-/// has a database of its own, and a clock that also moves the timers.
+/// has a database of its own, and a clock that also moves the check of the sessions.
 /// </summary>
 public sealed class RealtimeServer(PostgresServer postgres) : IAsyncLifetime
 {
-    internal IdentityServer Apps { get; } = new(postgres) { Always = AddEvents, Clock = { MovesTimers = true } };
+    internal IdentityServer Apps { get; } = new(postgres) { Always = AddEvents, Clock = { MovesPeriods = true } };
 
-    internal StaffServer Staff { get; } = new(postgres, AddEvents) { Clock = { MovesTimers = true } };
+    internal StaffServer Staff { get; } = new(postgres, AddEvents) { Clock = { MovesPeriods = true } };
 
     public async ValueTask InitializeAsync() =>
         await Task.WhenAll(Apps.InitializeAsync().AsTask(), Staff.InitializeAsync().AsTask());

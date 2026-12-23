@@ -2,7 +2,8 @@ namespace Taxi.IntegrationTests.Support;
 
 /// <summary>
 /// A clock that only the test moves. A pause of a background worker still takes real time, so the
-/// server works as usual while its time stands still. A test of such a pause sets <see cref="MovesTimers"/>.
+/// server works as usual while its time stands still. A test of something that a worker does again and
+/// again sets <see cref="MovesPeriods"/>.
 /// </summary>
 public sealed class TestClock : TimeProvider
 {
@@ -12,12 +13,12 @@ public sealed class TestClock : TimeProvider
     // With parts of a second, and none smaller than the microseconds that the database keeps.
     private long _ticks = new DateTimeOffset(2027, 3, 1, 20, 59, 30, TimeSpan.Zero).UtcTicks + 6_543_210;
 
-    /// <summary>Whether a timer waits for the test as well. Set it before the server starts.</summary>
-    public bool MovesTimers { get; set; }
+    /// <summary>Whether a timer with a period waits for the test as well. Set it before the server starts.</summary>
+    public bool MovesPeriods { get; set; }
 
     public override DateTimeOffset GetUtcNow() => new(Interlocked.Read(ref _ticks), TimeSpan.Zero);
 
-    /// <summary>Moves the time, and calls every timer that is due then, once.</summary>
+    /// <summary>Moves the time, and calls every timer of the test that is due then, once.</summary>
     public void Advance(TimeSpan time)
     {
         var now = Interlocked.Add(ref _ticks, time.Ticks);
@@ -32,7 +33,7 @@ public sealed class TestClock : TimeProvider
 
     public override ITimer CreateTimer(TimerCallback callback, object? state, TimeSpan dueTime, TimeSpan period)
     {
-        if (!MovesTimers)
+        if (!MovesPeriods || period <= TimeSpan.Zero)
         {
             return base.CreateTimer(callback, state, dueTime, period);
         }
@@ -63,7 +64,7 @@ public sealed class TestClock : TimeProvider
 
         public void Call()
         {
-            Interlocked.Exchange(ref _due, After(_period > TimeSpan.Zero ? _period : Timeout.InfiniteTimeSpan));
+            Interlocked.Exchange(ref _due, After(_period));
             callback();
         }
 
