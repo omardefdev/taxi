@@ -1,6 +1,6 @@
+using System.Security.Claims;
 using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Authentication;
-using System.Security.Claims;
 using Taxi.Host.Requests;
 using Taxi.Shared.Errors;
 using Taxi.Shared.Panel;
