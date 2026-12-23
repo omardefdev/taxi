@@ -165,7 +165,8 @@ def of_class(*names, **more):
 ROWS = [
     ("the sea and the lakes", 5, LAST_ZOOM, "water", AREA, of_class("ocean", "lake")),
     ("the large rivers", 5, LAST_ZOOM, "waterway", LINE, of_class("river")),
-    ("the border of the country", 5, LAST_ZOOM, "boundary", LINE, [{"admin_level": 2, "maritime": 0}]),
+    ("the border of the country", 5, LAST_ZOOM, "boundary", LINE,
+     [{"admin_level": 2, "maritime": 0, "disputed": 0}, {"admin_level": 2, "disputed": 1, "claimed_by": "SY;IL;JO"}]),
     ("the name of the country", 5, 6, "place", POINT, of_class("country", **NAMED)),
     ("cities", 6, 13, "place", POINT, of_class("city", **NAMED)),
     ("the borders of the governorates", 7, LAST_ZOOM, "boundary", LINE, [{"admin_level": 4, "maritime": 0}]),
@@ -176,7 +177,7 @@ ROWS = [
     ("secondary roads", 11, LAST_ZOOM, "transportation", LINE, of_class("secondary")),
     ("the area of an airport", 11, LAST_ZOOM, "aeroway", AREA, of_class("aerodrome")),
     ("runways", 11, LAST_ZOOM, "aeroway", LINE, of_class("runway")),
-    ("the name of an airport", 11, LAST_ZOOM, "aerodrome_label", POINT, of_class("international", "other", "military", **NAMED)),
+    ("the name of an airport", 11, LAST_ZOOM, "aerodrome_label", POINT, of_class("international", "other", "military", iata="DAM", **NAMED)),
     ("tertiary roads", 12, LAST_ZOOM, "transportation", LINE, of_class("tertiary")),
     ("villages", 12, LAST_ZOOM, "place", POINT, of_class("village", **NAMED)),
     ("parks and green areas", 12, LAST_ZOOM, "landcover", AREA, of_class("grass", "wood")),
