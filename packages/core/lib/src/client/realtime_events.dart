@@ -1,0 +1,86 @@
+// Written by tools/client.py from api/realtime.v1.json. Never change it by hand:
+//   python tools/client.py write
+
+import 'package:taxi_core/src/network/json_reader.dart';
+
+/// What the server and the apps agree on about the realtime channel.
+abstract final class Realtime {
+  static const riderHub = '/hubs/rider';
+  static const driverHub = '/hubs/driver';
+
+  /// The one method that the server calls.
+  static const clientMethod = 'ReceiveEvent';
+
+  /// How often each side sends a sign of life when it has nothing else to say.
+  static const signOfLife = Duration(seconds: 5);
+
+  /// After this silence a side takes the connection for dead.
+  static const deadAfter = Duration(seconds: 15);
+
+  /// Every event that an app knows, by its name and its version, and how its data is read.
+  static const events = <(String, int), JsonReader<Object>>{
+    ('ChannelTested', 1): ChannelTested.fromJson,
+  };
+}
+
+final class ChannelTested {
+  const ChannelTested({required this.note});
+
+  factory ChannelTested.fromJson(
+    Object? json, [
+    String place = 'ChannelTested',
+  ]) {
+    final object = JsonObject(json, place);
+    return ChannelTested(note: object.required('note', readText));
+  }
+
+  final String note;
+
+  Map<String, Object?> toJson() => {'note': note};
+}
+
+final class RealtimeEnvelope {
+  const RealtimeEnvelope({
+    required this.eventId,
+    required this.type,
+    required this.version,
+    required this.occurredAt,
+    required this.tripId,
+    required this.sequence,
+    required this.data,
+  });
+
+  factory RealtimeEnvelope.fromJson(
+    Object? json, [
+    String place = 'RealtimeEnvelope',
+  ]) {
+    final object = JsonObject(json, place);
+    return RealtimeEnvelope(
+      eventId: object.required('eventId', readText),
+      type: object.required('type', readText),
+      version: object.required('version', readInteger),
+      occurredAt: object.required('occurredAt', readTime),
+      tripId: object.nullable('tripId', readText),
+      sequence: object.required('sequence', readInteger),
+      data: object.required('data', readAnything),
+    );
+  }
+
+  final String eventId;
+  final String type;
+  final int version;
+  final DateTime occurredAt;
+  final String? tripId;
+  final int sequence;
+  final Object data;
+
+  Map<String, Object?> toJson() => {
+    'eventId': eventId,
+    'type': type,
+    'version': version,
+    'occurredAt': occurredAt.toUtc().toIso8601String(),
+    'tripId': tripId,
+    'sequence': sequence,
+    'data': data,
+  };
+}

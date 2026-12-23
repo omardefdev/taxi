@@ -17,6 +17,8 @@
 | P-4 | Done |
 | P-5 | Done |
 | P-6 | Done |
+| P-7 | Done |
+| P-8 | Done |
 
 ## P-0 Preflight (AC-08-a)
 
@@ -57,3 +59,37 @@
 - **Seen to fail (AC-08-h).** In a copy outside the repository, `ChannelTested` got the version 2: `api/realtime.v1.json is not what the server describes. Run: python tools/api.py write. Then read the change.`
 - `Taxi.Host send-test-event rider|driver <phone number> [<note>]` finds the account by its number, stores the message, and ends. The running server sends it. It ran as a process of its own beside a server of the tests, and `Production` refuses it.
 - `cfg.app.poll_interval_s`: the existing tests compare the default and the limits with `docs/spec/06-settings.md`, and the answer of `app-config` for both apps.
+
+## P-7 Client of the apps
+
+**The package, read on pub.dev on 2026-12-23.** `signalr_netcore` 1.4.4, released on 2025-09-05, licence MIT, no verified publisher, for Android, iOS, Windows, Linux and macOS. It is Dart only: no plugin, so nothing goes into the manifest. It brings nine packages that the apps did not have: `message_pack_dart`, `pool`, `shelf`, `sse`, `sse_channel`, `tuple`, `web_socket`, `web_socket_channel` and itself. The pinned Flutter takes it.
+
+**Tried against the server of this computer before anything was built on it.**
+
+| Question | Found |
+| --- | --- |
+| Token | In the header `Authorization`. In a browser the package would put it into the address, and the server does not read it there |
+| Refusal | `401` for a wrong token, `404` at the hub of the other app. The status comes through, the code of the problem document does not |
+| Event | `ChannelTested` came 0.2 s to 1 s after the command had stored it |
+| Silence of 20 s | The connection stays open, so the signs of life of both sides work |
+| Server killed | Noticed at once. While it is away an attempt fails after 2 s on Windows |
+| Server back | A new connection opens at the first attempt |
+| Sign-out | The server closes, and the client notices |
+| Errors that nobody catches | None |
+
+**From its code.**
+
+- Without a list of pauses it connects again by itself, four times. It gets an empty list, and a test fails without that.
+- It has no limit of time for an attempt, so the channel gives up after 10 s.
+- Its error of a refusal holds the address, and its logger writes addresses and messages. It gets no logger, and no error of it leaves the one file that names it.
+- An error in the receiver of a message closes the connection. Events therefore leave through a stream.
+
+**Seen to fail (AC-08-h).** In a copy, `api/realtime.v1.json` got the version 2 for `ChannelTested`: `client.py: packages/core/lib/src/client/realtime_events.dart is not what api/realtime.v1.json describes. Run python tools/client.py write, read the change and commit it.`
+
+**Mistakes planted in a copy, one at a time.** Each of these made a test fail: the package reconnects by itself, an event is trusted before the reading, an old event or an old reading is taken, no reading while the channel is lost, no memory of events, a renewal that is never repeated, no limit of an attempt, a message before the state, a channel in the background, a channel with a required update. Two of them showed a gap. A second refusal after a renewal had no test, and it got one. A renewal without an answer could leave the channel waiting for the session although the network was back. That was a mistake in the code, and it is corrected and tested.
+
+## P-8 Live value
+
+- `TaxiCore.live` makes a `LiveValue` from three functions: how it is read, which version an answer has, and what an event means for it. The screen closes it.
+- The interval counts from the start of a reading, so that a slow answer does not make a change late.
+- The played server has no trip yet. In the tests the name of the profile plays one, with its version and its state.

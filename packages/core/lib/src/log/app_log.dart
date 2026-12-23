@@ -14,6 +14,21 @@ enum AppEvent {
   signedOut,
   accountBlocked,
   updateRequired,
+  channelConnected,
+  channelLost,
+  channelRefused,
+}
+
+/// What became of an event of the realtime channel.
+enum EventFate {
+  taken,
+
+  /// It has come before.
+  repeated,
+
+  /// This version of the app does not know it, or knows only an older form of it.
+  unknown,
+  notReadable,
 }
 
 /// The one place that writes to the log of the phone (APP-5), in every build.
@@ -23,6 +38,7 @@ enum AppEvent {
 abstract final class AppLog {
   static final _code = RegExp(r'^[a-z_]{1,40}\.[a-z_]{1,60}$');
   static final _trace = RegExp(r'^[0-9a-f]{32}$');
+  static final _type = RegExp(r'^[A-Za-z]{1,60}$');
   static final _place = RegExp(r'^[A-Za-z_.\[\]]{1,120}$');
 
   /// One line for one request that was sent.
@@ -48,6 +64,15 @@ abstract final class AppLog {
   );
 
   static void event(AppEvent event) => _write(event.name);
+
+  /// One line for one event of the channel: its type, and never its data.
+  static void realtime(String? type, EventFate fate) => _write(
+    [
+      'event',
+      if (type != null && _type.hasMatch(type)) type,
+      fate.name,
+    ].join(' '),
+  );
 
   /// A failure that nobody expected: its type and where it happened. Its message stays out, because
   /// it may repeat what a person typed or what the server sent.

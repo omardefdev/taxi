@@ -1,14 +1,17 @@
 #!/usr/bin/env python3
-"""The Dart client of the interface, made from api/openapi.v1.json.
+"""The Dart side of the interface, made from the two descriptions in api/.
 
 Usage, from any folder:
 
-  python tools/client.py write   writes packages/core/lib/src/client/taxi_client.dart
-  python tools/client.py check   fails when that file is not what the description says
+  python tools/client.py write   writes the two files under packages/core/lib/src/client/
+  python tools/client.py check   fails when one of them is not what its description says
 
-The client has one method per operation, one type per schema, and nothing that a person wrote. What
-the description cannot say is in packages/core/lib/src/network/. A form of the description that this
-tool does not know ends it with a message, and never with a client that lacks something.
+  api/openapi.v1.json     taxi_client.dart       one method per operation, one type per schema
+  api/realtime.v1.json    realtime_events.dart   the hubs, the envelope, one type per event
+
+Nothing in the two files was written by a person. What the descriptions cannot say is in
+packages/core/lib/src/network/ and in packages/core/lib/src/realtime/. A form of a description that
+this tool does not know ends it with a message, and never with a file that lacks something.
 
 The stage apps of tools/ci.py runs the check. Needs Dart, for its formatter. Standard library only,
 Python 3.8 or later, Windows and Linux.
@@ -24,7 +27,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 DESCRIPTION = ROOT / "api" / "openapi.v1.json"
+REALTIME = ROOT / "api" / "realtime.v1.json"
 CLIENT = ROOT / "packages" / "core" / "lib" / "src" / "client" / "taxi_client.dart"
+EVENTS = CLIENT.with_name("realtime_events.dart")
 
 HEAD = """\
 // Written by tools/client.py from api/openapi.v1.json. Never change it by hand:
@@ -33,6 +38,14 @@ HEAD = """\
 import 'package:taxi_core/src/network/api_operation.dart';
 import 'package:taxi_core/src/network/json_reader.dart';
 """
+HEAD_OF_EVENTS = """\
+// Written by tools/client.py from api/realtime.v1.json. Never change it by hand:
+//   python tools/client.py write
+
+import 'package:taxi_core/src/network/json_reader.dart';
+"""
+# The hubs that an app connects to. The events of the panel alone are not for the apps.
+HUBS_OF_THE_APPS = ("rider", "driver")
 
 # The base sends these with every request (packages/core/lib/src/network/api_base.dart).
 HEADERS_OF_THE_BASE = {"Accept-Language", "X-App", "X-App-Version", "X-App-Platform"}
@@ -51,21 +64,27 @@ class Unknown(Exception):
 def main():
     if sys.argv[1:] not in (["write"], ["check"]):
         sys.exit(__doc__)
+    description, realtime = (json.loads(path.read_text(encoding="utf-8")) for path in (DESCRIPTION, REALTIME))
     try:
-        client = make(json.loads(DESCRIPTION.read_text(encoding="utf-8")))
+        sources = {CLIENT: (DESCRIPTION, make(description)),
+                   EVENTS: (REALTIME, make_events(realtime, schemas_of(description)))}
     except Unknown as unknown:
         sys.exit("client.py: {}. Teach it to tools/client.py, with a test.".format(unknown))
-    written = formatted(client)
-    name = CLIENT.relative_to(ROOT).as_posix()
-    if sys.argv[1] == "write":
-        CLIENT.parent.mkdir(parents=True, exist_ok=True)
-        CLIENT.write_bytes(written)
-        print("client.py: wrote {}".format(name))
-    elif not CLIENT.exists() or CLIENT.read_bytes() != written:
-        sys.exit("client.py: {} is not what api/openapi.v1.json describes. Run "
-                 "`python tools/client.py write`, read the change and commit it.".format(name))
-    else:
-        print("client.py: {} is current".format(name))
+    old = []
+    for path, (origin, source) in sources.items():
+        written = formatted(source)
+        name = path.relative_to(ROOT).as_posix()
+        if sys.argv[1] == "write":
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(written)
+            print("client.py: wrote {}".format(name))
+        elif not path.exists() or path.read_bytes() != written:
+            old.append("{} is not what {} describes".format(name, origin.relative_to(ROOT).as_posix()))
+        else:
+            print("client.py: {} is current".format(name))
+    if old:
+        sys.exit("client.py: {}. Run `python tools/client.py write`, read the change and commit it."
+                 .format(" and ".join(old)))
 
 
 def formatted(source):
@@ -86,11 +105,15 @@ def formatted(source):
 
 def make(description):
     """The source of the client, before the formatter."""
-    schemas = description.get("components", {}).get("schemas", {})
+    schemas = schemas_of(description)
     operations = sorted(read_operations(description), key=lambda operation: operation["id"])
     parts = [HEAD, operations_of(operations), client_of(operations)]
     parts += [type_of(name, schemas[name]) for name in sorted(schemas)]
     return "\n".join(parts)
+
+
+def schemas_of(description):
+    return description.get("components", {}).get("schemas", {})
 
 
 def read_operations(description):
@@ -196,6 +219,54 @@ def method_of(operation):
         given="".join(", " + entry for entry in given))
 
 
+# --- The events --------------------------------------------------------------------------------------
+
+def make_events(description, schemas_of_the_client):
+    """The source of what the apps know about the realtime channel, before the formatter."""
+    schemas = schemas_of(description)
+    events = [event for event in description["events"] if set(HUBS_OF_THE_APPS) & set(event["hubs"])]
+    wanted = used_by([description["envelope"], *(event["data"] for event in events)], schemas)
+    both = sorted(wanted & set(schemas_of_the_client))
+    if both:
+        raise Unknown("both descriptions have the schema {}".format(", ".join(both)))
+    return "\n".join([HEAD_OF_EVENTS, channel_of(description, events), *(type_of(name, schemas[name]) for name in sorted(wanted))])
+
+
+def channel_of(description, events):
+    lines = ["/// What the server and the apps agree on about the realtime channel.",
+             "abstract final class Realtime {"]
+    lines += ["static const {}Hub = {};".format(hub, text(description["hubs"][hub])) for hub in HUBS_OF_THE_APPS]
+    lines += [
+        "", "/// The one method that the server calls.",
+        "static const clientMethod = {};".format(text(description["clientMethod"])),
+        "", "/// How often each side sends a sign of life when it has nothing else to say.",
+        "static const signOfLife = Duration(seconds: {});".format(description["signOfLifeSeconds"]),
+        "", "/// After this silence a side takes the connection for dead.",
+        "static const deadAfter = Duration(seconds: {});".format(description["deadAfterSeconds"]),
+        "", "/// Every event that an app knows, by its name and its version, and how its data is read.",
+        "static const events = <(String, int), JsonReader<Object>>{"]
+    lines += ["({}, {}): {},".format(text(event["type"]), event["version"], reader(event["data"])) for event in events]
+    return "\n".join(lines + ["};", "}", ""])
+
+
+def used_by(schemas, known):
+    """The names of all schemas that these ones speak of, directly or not."""
+    found, open_ones = set(), list(schemas)
+    while open_ones:
+        schema = open_ones.pop()
+        if isinstance(schema, list):
+            open_ones += schema
+        elif isinstance(schema, dict):
+            name = schema.get("$ref", "").rsplit("/", 1)[-1] if isinstance(schema.get("$ref"), str) else ""
+            if name and name not in found:
+                found.add(name)
+                open_ones.append(known[name])
+            open_ones += [value for key, value in schema.items() if key != "$ref"]
+    return found
+
+
+# --- One type ----------------------------------------------------------------------------------------
+
 def type_of(name, schema):
     if "enum" in schema:
         return enumeration_of(name, schema)
@@ -271,6 +342,8 @@ def kind(schema):
         return kind(schema["allOf"][0])
     if "$ref" in schema:
         return "ref", schema["$ref"].rsplit("/", 1)[-1]
+    if not schema:
+        return "simple", ("Object", "readAnything")
     form = schema.get("type"), schema.get("format")
     if "enum" not in schema and form in SIMPLE:
         return "simple", SIMPLE[form]

@@ -48,6 +48,30 @@ DESCRIPTION = {
     },
 }
 
+REALTIME = {
+    "hubs": {"rider": "/hubs/rider", "driver": "/hubs/driver", "admin": "/admin/hub"},
+    "clientMethod": "Receive",
+    "signOfLifeSeconds": 5,
+    "deadAfterSeconds": 15,
+    "envelope": {"$ref": "#/components/schemas/Envelope"},
+    "events": [
+        {"type": "PanelOnly", "version": 1, "hubs": ["admin"], "data": {"$ref": "#/components/schemas/PanelOnly"}},
+        {"type": "TripEnded", "version": 2, "hubs": ["driver"], "data": {"$ref": "#/components/schemas/TripEnded"}},
+    ],
+    "components": {
+        "schemas": {
+            "Envelope": {"type": "object", "required": ["data"], "properties": {"data": {}}},
+            "PanelOnly": {"type": "object", "required": [], "properties": {"note": {"type": "string"}}},
+            "TripEnded": {
+                "type": "object",
+                "required": ["state"],
+                "properties": {"state": {"allOf": [{"$ref": "#/components/schemas/TripState"}], "nullable": True}},
+            },
+            "TripState": {"type": "string", "enum": ["Ended"]},
+        }
+    },
+}
+
 
 class ClientTests(unittest.TestCase):
     @classmethod
@@ -98,6 +122,24 @@ class ClientTests(unittest.TestCase):
                 description = copy.deepcopy(DESCRIPTION)
                 change(description)
                 client.make(description)
+
+    def test_an_event_of_the_apps_becomes_a_type_and_an_event_of_the_panel_does_not(self):
+        words = " ".join(client.formatted(client.make_events(REALTIME, {})).decode("utf-8").split())
+        for line in (
+                "static const riderHub = '/hubs/rider';",
+                "static const clientMethod = 'Receive';",
+                "static const deadAfter = Duration(seconds: 15);",
+                "('TripEnded', 2): TripEnded.fromJson,",
+                "final Object data;",
+                "data: object.required('data', readAnything)",
+                "final class TripEnded {",
+                "enum TripState {"):
+            self.assertIn(line, words)
+        self.assertNotIn("PanelOnly", words)
+
+    def test_a_schema_of_both_descriptions_ends_it(self):
+        with self.assertRaises(client.Unknown):
+            client.make_events(REALTIME, DESCRIPTION["components"]["schemas"])
 
     def test_the_same_description_gives_the_same_bytes(self):
         description = json.loads(client.DESCRIPTION.read_text(encoding="utf-8"))

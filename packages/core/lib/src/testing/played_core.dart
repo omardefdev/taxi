@@ -3,15 +3,17 @@ import 'package:taxi_core/src/app_version.dart';
 import 'package:taxi_core/src/server_address.dart';
 import 'package:taxi_core/src/taxi_core.dart';
 import 'package:taxi_core/src/testing/memory_stores.dart';
+import 'package:taxi_core/src/testing/played_channel.dart';
 import 'package:taxi_core/src/testing/played_server.dart';
 
-/// One phone of a test: its stores stay while the app starts again and again, and its server is
-/// played.
+/// One phone of a test: its stores stay while the app starts again and again, and its server and the
+/// realtime channel are played.
 final class PlayedPhone {
   PlayedPhone(this.app);
 
   final AppKind app;
   final PlayedServer server = PlayedServer();
+  late final PlayedChannel channel = PlayedChannel(server);
   final MemorySecureStore secure = MemorySecureStore();
   final MemoryPlainStore plain = MemoryPlainStore();
 
@@ -27,6 +29,7 @@ final class PlayedPhone {
       secure: secure,
       plain: plain,
       adapter: server,
+      connector: channel,
     );
     await core.load();
     return core;

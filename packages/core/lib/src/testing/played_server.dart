@@ -63,6 +63,10 @@ final class PlayedServer implements HttpClientAdapter {
   /// The tokens that work now.
   PlayedTokens? get tokens => _tokens;
 
+  /// Whether a request with this access token has a session.
+  bool takes(String? access) =>
+      _tokens != null && !_isAccessExpired && access == _tokens!.access;
+
   /// Every token that this server has given.
   final List<String> allTokens = [];
 
@@ -133,9 +137,7 @@ final class PlayedServer implements HttpClientAdapter {
 
   PlayedAnswer _answer(PlayedRequest request) {
     if (request.operation.needsSession) {
-      if (_tokens == null ||
-          _isAccessExpired ||
-          request.bearer != _tokens!.access) {
+      if (!takes(request.bearer)) {
         return request.refuse(ErrorCodes.sessionExpired);
       }
       if (isBlocked) {
