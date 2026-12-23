@@ -22,7 +22,8 @@
 | P-9 | Done |
 | P-10 | Done |
 | P-11 | Done |
-| P-12 | Request open, checks awaited |
+| P-12 | Done |
+| P-13 | Report written. The merge follows |
 
 ## P-0 Preflight (AC-10-a)
 
@@ -149,3 +150,6 @@ So the outputs live in one folder of the computer, on Windows as on Linux, and a
 
 - `server`, `apps` and `apk` ran partly at the same time. All passed.
 - The request holds 34 text files. The largest new one is `tools/maps.py`. The only font files in git are the two of the apps, and no tile, extract, source, written style, map picture or glyph file is there.
+- The 18 violations of P-6 were repeated against the state that was pushed. All failed again, and the good copy passed.
+- On Linux the tool runs the containers as the person who calls it. Tried here with the container of the build and the user 1000: 41 s, no error, and the same 58,958 tiles as the live build, compared by a hash over all of them.
+- Request <https://github.com/omardefdev/taxi/pull/12>, first run <https://github.com/omardefdev/taxi/actions/runs/51443867839>: `spec` 0:06, `server` 8:23, `apps` 2:57, `secrets` 0:06, all green.
