@@ -24,6 +24,7 @@
 | P-11 | Done |
 | P-12 | Done |
 | P-13 | Done |
+| P-14 | The pipeline passed on this computer. The checks of the request are on its page |
 
 ## P-0 Preflight (AC-07-a)
 
@@ -124,6 +125,19 @@ The device. `flutter devices` showed no phone and no running emulator. The owner
 - The text key `offline` is `noConnection` now, because the glossary has `Offline` as a state of the driver. The words on the screen are the same. After it the tests of all four members passed again (core 87, ui 51, rider 59, driver 49), and the analysis found nothing.
 - That `--urls` on the command line wins over the address of the settings was tried with the real server, because the guide says so for a phone in the same network. The way over the network itself was not tried with a phone.
 - `python tools/spec_check.py`: 24 of 24.
+
+## P-14 Pipeline on this computer (AC-07-t)
+
+The stages of `python tools/ci.py all`, with `server` beside the other two, and then `apk`. All ended with exit code 0.
+
+| Stage | Time | Before this plan |
+| --- | --- | --- |
+| `spec` | 1 s, 24 of 24 | 0 s |
+| `server` | 134 s, 677 tests under each culture | 109 s, the same tests |
+| `apps` | 48 s beside `server`, 54 s alone | 17 s in PLAN-06 |
+| `apk` | 117 s, both apps and their check | Without a check |
+
+The longer time of `apps` comes from its tests: 246 in the four members with screens or a core, where there were 5, and 25 of the tools.
 
 ## Checks that were seen to fail
 
