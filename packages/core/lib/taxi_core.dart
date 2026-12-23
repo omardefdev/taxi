@@ -12,4 +12,6 @@ export 'package:taxi_core/src/network/error_codes.dart';
 export 'package:taxi_core/src/network/json_reader.dart' show JsonMismatch;
 export 'package:taxi_core/src/server_address.dart';
 export 'package:taxi_core/src/session/session_state.dart';
+export 'package:taxi_core/src/settings/app_settings.dart';
 export 'package:taxi_core/src/settings/settings.dart';
+export 'package:taxi_core/src/taxi_core.dart';
