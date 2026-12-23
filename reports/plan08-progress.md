@@ -23,6 +23,7 @@
 | P-10 | Done |
 | P-11 | Done |
 | P-12 | Done |
+| P-13 | Done |
 
 ## P-0 Preflight (AC-08-a)
 
@@ -89,6 +90,8 @@
 - An error in the receiver of a message closes the connection. Events therefore leave through a stream.
 
 **Seen to fail (AC-08-h).** In a copy, `api/realtime.v1.json` got the version 2 for `ChannelTested`: `client.py: packages/core/lib/src/client/realtime_events.dart is not what api/realtime.v1.json describes. Run python tools/client.py write, read the change and commit it.`
+
+**A server that goes silent without closing.** Tried in a copy, because it needs real seconds: the client ended the connection after 15.0 s.
 
 **Mistakes planted in a copy, one at a time.** Each of these made a test fail: the package reconnects by itself, an event is trusted before the reading, an old event or an old reading is taken, no reading while the channel is lost, no memory of events, a renewal that is never repeated, no limit of an attempt, a message before the state, a channel in the background, a channel with a required update. Two of them showed a gap. A second refusal after a renewal had no test, and it got one. A renewal without an answer could leave the channel waiting for the session although the network was back. That was a mistake in the code, and it is corrected and tested.
 
@@ -166,3 +169,14 @@ live_trial.py: passed in 68 s
 - Conventions section 2 as this plan builds it, with the AdminHub at `/admin/hub`. Three words in the glossary. In `06-settings.md` only the limit of `cfg.app.poll_interval_s` is new.
 - D-133 to D-148, all `Proposed (PLAN-08)`. Q-85 (Redis, before PLAN-17) and Q-86 (new connections from one address, before PLAN-13). The token does not travel in an address, so there is no question about that. `Q-58` already asks about the web.
 - The files in `db/` and `api/` are what the server gives: the stage `server` compares them. `python tools/spec_check.py`: 24 of 24 (AC-08-r).
+
+## P-13 Pipeline and request
+
+| Stage on this computer | Before this plan | Now |
+| --- | --- | --- |
+| `spec` | 0 s | 1 s |
+| `server` | 134 s, 677 tests under each culture | 137 s, 763 tests under each culture |
+| `apps` | 54 s, 247 tests in five members | 58 s, 309 tests in five members |
+| `apk` | | 131 s, no new permission |
+
+The three stages of `all` ran at the same time, because they share nothing.
