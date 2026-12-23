@@ -131,6 +131,74 @@ void main() {
     });
   });
 
+  // The sending of the location is such a work (PLAN-09 section 3.11).
+  group('while something works in the background', () {
+    test('it stays open when the app is hidden, and closes with the work', () {
+      inOwnTime((time) {
+        final core = open(time)
+          ..worksInBackground = true
+          ..goToBack();
+        time.elapse(const Duration(hours: 1));
+        expect(core.channel.value, ChannelState.connected);
+        expect(phone.channel.attempts, hasLength(1));
+
+        core.worksInBackground = false;
+        expect(core.channel.value, ChannelState.closed);
+        expect(phone.channel.openConnections, 0);
+
+        core
+          ..worksInBackground = true
+          ..comeToFront()
+          ..worksInBackground = false;
+        time.elapse(Duration.zero);
+        expect(core.channel.value, ChannelState.connected);
+        core.close();
+      });
+    });
+
+    test('it comes back there after a loss, with the same pauses', () {
+      inOwnTime((time) {
+        final core = open(time)
+          ..worksInBackground = true
+          ..goToBack();
+        phone.hasNetwork = false;
+        time.elapse(const Duration(minutes: 10));
+        expect(core.channel.value, ChannelState.lost);
+        final attempts = phone.channel.attempts;
+        expect(attempts.length, greaterThan(20));
+        expect(
+          attempts.last.at.difference(attempts[attempts.length - 2].at),
+          lessThanOrEqualTo(const Duration(seconds: 30)),
+        );
+
+        phone.hasNetwork = true;
+        time.elapse(const Duration(seconds: 30));
+        expect(core.channel.value, ChannelState.connected);
+        core.close();
+      });
+    });
+
+    test('it closes all the same without a session or with a due update', () {
+      inOwnTime((time) {
+        final core = open(time)
+          ..worksInBackground = true
+          ..goToBack();
+        phone.server.minimumVersion = '2.0.0';
+        time.elapse(const Duration(hours: 1));
+        expect(core.channel.value, ChannelState.closed);
+
+        phone.server.minimumVersion = '1.0.0';
+        time.elapse(const Duration(hours: 1));
+        expect(core.channel.value, ChannelState.connected);
+
+        time.wait<void>(core.account.signOut());
+        expect(core.channel.value, ChannelState.closed);
+        expect(phone.channel.openConnections, 0);
+        core.close();
+      });
+    });
+  });
+
   group('after a loss', () {
     test('it tries again with pauses that grow up to 30 seconds', () {
       inOwnTime((time) {

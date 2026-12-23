@@ -121,8 +121,8 @@ final class Session implements AccessTokens {
   void close() => _state.dispose();
 
   Future<String?> _renew(SessionTokens old) async {
-    // A service in the background may have refreshed the same session. Its old refresh token must
-    // not be used again, because that ends the session (D-082).
+    // The store is asked first, because an old refresh token that is used again ends the session
+    // (D-082).
     var tokens = await _readTokens();
     if (tokens == null || tokens.accessToken == old.accessToken) {
       try {

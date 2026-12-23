@@ -182,7 +182,7 @@ final class LiveValue<T extends Object> {
   }
 
   /// The next reading, counted from the start of the last one. There is none while events are enough,
-  /// and none while the app is in the background.
+  /// and none while the channel is closed.
   void _planNext() {
     _next?.cancel();
     if (_isTrusted || _isReading || _channel.value == ChannelState.closed) {

@@ -27,8 +27,8 @@ import 'package:taxi_core/src/settings/settings_reader.dart';
 import 'package:taxi_core/src/store/phone_stores.dart';
 import 'package:taxi_core/src/store/stores.dart';
 
-/// Everything below the screens of one app, joined once. A service in the background opens one of its
-/// own over the same stores.
+/// Everything below the screens of one app, joined once. What works while the app is hidden uses the
+/// same one (PLAN-09 section 3.2).
 final class TaxiCore {
   TaxiCore({
     required this.app,
@@ -110,7 +110,8 @@ final class TaxiCore {
   late final SettingsReader _settings;
   late final LanguageChoice _language;
   late final RealtimeChannel _channel;
-  bool _isInFront = false;
+  final _isInFront = ValueNotifier(false);
+  bool _worksInBackground = false;
   final _isWelcomed = ValueNotifier(false);
 
   /// Whether somebody is signed in.
@@ -129,6 +130,17 @@ final class TaxiCore {
   /// listen here.
   Stream<RealtimeEvent> get events => _channel.events;
 
+  /// Whether the person sees the app.
+  ValueListenable<bool> get isInFront => _isInFront;
+
+  /// Whether something works on while the app is hidden, as the sending of the location does. The
+  /// realtime channel then stays open there, and comes back after a loss (PLAN-09 section 3.11).
+  // ignore: avoid_setters_without_getters, nobody asks for it
+  set worksInBackground(bool value) {
+    _worksInBackground = value;
+    _openOrCloseChannel();
+  }
+
   /// Whether the first screen of the rider app was passed on this phone.
   ValueListenable<bool> get isWelcomed => _isWelcomed;
 
@@ -146,7 +158,7 @@ final class TaxiCore {
 
   /// The app is in front of the person: at its start, and each time it comes back.
   void comeToFront() {
-    _isInFront = true;
+    _isInFront.value = true;
     _openOrCloseChannel();
     if (channel.value == ChannelState.lost) {
       _channel.open();
@@ -157,7 +169,7 @@ final class TaxiCore {
 
   /// The person sees another app, or none.
   void goToBack() {
-    _isInFront = false;
+    _isInFront.value = false;
     _openOrCloseChannel();
   }
 
@@ -194,14 +206,18 @@ final class TaxiCore {
     _session.close();
     _language.close();
     _isWelcomed.dispose();
+    _isInFront.dispose();
     _base.close();
   }
 
-  /// The channel is open while the app is in front, the account is active, and no update is required.
+  /// The channel is open while the app is in front or works in the background, the account is active,
+  /// and no update is required.
   void _openOrCloseChannel() {
     final isWanted = switch (session.value) {
       OpenSession(:final isRegistering) =>
-        _isInFront && !isRegistering && !settings.value.isUpdateNeeded,
+        (_isInFront.value || _worksInBackground) &&
+            !isRegistering &&
+            !settings.value.isUpdateNeeded,
       _ => false,
     };
     if (!isWanted) {

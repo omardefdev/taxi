@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:math';
 
 import 'package:clock/clock.dart';
 import 'package:flutter/foundation.dart';
@@ -7,6 +6,7 @@ import 'package:taxi_core/src/client/realtime_events.dart';
 import 'package:taxi_core/src/log/app_log.dart';
 import 'package:taxi_core/src/network/api_base.dart';
 import 'package:taxi_core/src/network/api_failure.dart';
+import 'package:taxi_core/src/network/growing_pauses.dart';
 import 'package:taxi_core/src/network/json_reader.dart';
 import 'package:taxi_core/src/realtime/channel_connector.dart';
 import 'package:taxi_core/src/realtime/channel_state.dart';
@@ -20,19 +20,7 @@ final class RealtimeChannel {
     required this._connector,
     required this._tokens,
     required this._askServer,
-    Random? random,
-  }) : _random = random ?? Random();
-
-  /// The pauses between the attempts. Each one is shortened by up to a half, so that the phones do
-  /// not all come back in the same second after the server was away.
-  static const pauses = [
-    Duration(seconds: 1),
-    Duration(seconds: 2),
-    Duration(seconds: 4),
-    Duration(seconds: 8),
-    Duration(seconds: 16),
-    Duration(seconds: 30),
-  ];
+  });
 
   /// An attempt that takes longer has failed.
   static const connectLimit = ApiBase.connectLimit;
@@ -47,7 +35,6 @@ final class RealtimeChannel {
   /// Any request that needs the session. The base and the session learn from its answer what the
   /// refusal of a connection does not say.
   final Future<void> Function() _askServer;
-  final Random _random;
 
   final _state = ValueNotifier(ChannelState.closed);
   final _events = StreamController<RealtimeEvent>.broadcast();
@@ -85,7 +72,7 @@ final class RealtimeChannel {
 
   /// Connects again and again until the channel is closed.
   Future<void> _stayConnected(_Opening opening) async {
-    var failures = 0;
+    final pauses = GrowingPauses();
     var isRenewed = false;
     while (!opening.isOver) {
       final token = _tokens.accessToken;
@@ -101,7 +88,7 @@ final class RealtimeChannel {
         // One that heard a sign of life was a good one. The pauses grow for a server that takes a phone
         // and lets it go at once, and not for one that was away before.
         if (life.elapsed >= Realtime.signOfLife) {
-          failures = 0;
+          pauses.reset();
         }
       } on ChannelRefused catch (refusal) {
         if (refusal.status == 401 && !isRenewed) {
@@ -127,7 +114,7 @@ final class RealtimeChannel {
         isRenewed = false;
       }
       _lose(opening);
-      await opening.wait(_pauseAfter(failures++));
+      await opening.wait(pauses.next());
     }
   }
 
@@ -194,9 +181,6 @@ final class RealtimeChannel {
     }
     return true;
   }
-
-  Duration _pauseAfter(int failures) =>
-      pauses[min(failures, pauses.length - 1)] * (1 - _random.nextDouble() / 2);
 
   void _take(Object? message) {
     final RealtimeEnvelope envelope;

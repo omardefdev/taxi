@@ -338,6 +338,31 @@ void main() {
       });
     });
 
+    test('waits for the last work of the session, and only once', () {
+      inOwnTime((time) {
+        final core = signIn(time);
+        var calls = 0;
+        core.account.beforeSignOut = () async {
+          calls++;
+          await Future<void>.delayed(const Duration(seconds: 3));
+          // The work can still ask the server.
+          await core.client.getRiderProfile();
+        };
+
+        final end = core.account.signOut();
+        core.account.signOut().ignore();
+        time.elapse(const Duration(seconds: 2));
+        expect(core.session.value, isA<OpenSession>());
+
+        time.wait<void>(end, time: const Duration(seconds: 1));
+        expect(calls, 1);
+        expect(core.session.value, isA<SignedOut>());
+        expect(phone.server.of(Operations.getRiderProfile), isNotEmpty);
+        expect(phone.server.of(Operations.signOut), hasLength(1));
+        core.close();
+      });
+    });
+
     test('keeps the device identifier', () {
       inOwnTime((time) {
         final core = signIn(time);
