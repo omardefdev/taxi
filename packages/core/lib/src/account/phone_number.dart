@@ -17,6 +17,13 @@ final class PhoneNumber {
         : null;
   }
 
+  /// A number of this beginning in the local form, for a sentence that explains it.
+  static String example(String prefix) =>
+      '0${prefix.substring(_country.length)}12345678'.substring(
+        0,
+        _nationalDigits + 1,
+      );
+
   static const _country = '+963';
   static const _nationalDigits = 9;
   static final _form = RegExp(r'^\+963[0-9]{9}$');

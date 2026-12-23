@@ -17,6 +17,8 @@
 | P-4 | Done |
 | P-5 | Done |
 | P-6 | Done |
+| P-7 | Done |
+| P-8 | Done |
 
 ## P-0 Preflight (AC-07-a)
 
@@ -46,6 +48,14 @@ Read on pub.dev on 2026-12-23. The table is in the final report. What was looked
 - The refresh first reads the store again: a service in the background (PLAN-09) may have refreshed the same session, and an old refresh token ends the session (D-082).
 - The words of the played refusals are compared with the C# sources of the server.
 
+## P-7 and P-8 Theme, texts, components, screens
+
+- The font is IBM Plex Sans Arabic 1.005, regular and semi-bold, from `github.com/IBM/plex` at `73100777`, with its licence OFL-1.1. The hashes of the files equal those of the repository. The licence is in the list of licences of both apps.
+- `flutter gen-l10n` writes the class of the texts. `tools/texts.py` runs it and compares, like `tools/client.py`.
+- The code is shown as filled cells. The text field above them is not painted, because Flutter shows the last typed character of a hidden text for a moment.
+- The tests found one defect of my own: after the registration the home greeted without the name, because it showed the profile that was read before. Repaired.
+- Every screen in every state is tested in both languages at 130 percent on 360 by 640: no text is cut, and the size, the name and the contrast of what is touched follow the guidelines of Android.
+
 ## Checks that were seen to fail
 
 Each in a scratch copy outside the repository, with one violation at a time.
@@ -59,3 +69,8 @@ Each in a scratch copy outside the repository, with one violation at a time.
 | Settings, AC-07-h | Another default of `cfg.app.config_refresh_min` in `06-settings.md` | Failed: `the values inside the app are the defaults of the specification` |
 | Codes of the errors | `identity.code_wrong` renamed in the table of the conventions | Failed: `every code of the apps is in the table of the conventions` |
 | Words of the played server | Another title in `IdentityErrors.cs` | Failed: `the played server says the words of the real one` |
+| APP-2 | `EdgeInsets.only(left: …)` in the notice | Failed, and named the file and the line |
+| APP-3 | «متابعة» as a literal in the first screen | Failed, and named the text |
+| APP-3, AC-07-i | `signOut` removed from `texts_en.arb` | Failed: `texts_en.arb: the text signOut is missing` |
+| APP-4 | A `TextStyle` in the first screen | Failed: `TextStyle belongs into packages/ui/lib/src/theme/` |
+| Class of the texts | Another word in `texts_ar.arb` without `texts.py write` | Failed, and named the command |

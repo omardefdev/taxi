@@ -1,6 +1,4 @@
-import 'package:flutter/widgets.dart';
 import 'package:taxi_rider/rider_app.dart';
+import 'package:taxi_ui/taxi_ui.dart';
 
-void main() {
-  runApp(const RiderApp());
-}
+Future<void> main() => startApp(riderApp);

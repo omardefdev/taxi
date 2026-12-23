@@ -1,27 +1,12 @@
-import 'package:flutter/widgets.dart';
 import 'package:taxi_core/taxi_core.dart';
+import 'package:taxi_rider/screens/registration_screen.dart';
+import 'package:taxi_rider/screens/welcome_screen.dart';
 import 'package:taxi_ui/taxi_ui.dart';
 
-/// The root widget of the app of the rider. PLAN-07 gives it the theme, the
-/// languages and the navigation.
-class RiderApp extends StatelessWidget {
-  const RiderApp({super.key});
-
-  static const AppKind kind = AppKind.rider;
-
-  @override
-  Widget build(BuildContext context) {
-    return Directionality(
-      textDirection: AppLanguage.values.first.textDirection,
-      child: ColoredBox(
-        color: const Color(0xFFFFFFFF),
-        child: Center(
-          child: Text(
-            kind.headerValue,
-            style: const TextStyle(color: Color(0xFF000000), fontSize: 24),
-          ),
-        ),
-      ),
-    );
-  }
-}
+/// The app of the rider. PLAN-23 replaces its home.
+final riderApp = AppParts(
+  app: AppKind.rider,
+  welcome: (_) => const WelcomeScreen(),
+  registration: (_) => const RegistrationScreen(),
+  home: (_) => const TemporaryHomeScreen(),
+);
