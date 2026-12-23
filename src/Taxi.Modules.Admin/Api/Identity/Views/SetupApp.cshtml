@@ -1,0 +1,24 @@
+@model SetupAppView
+@{
+    Panel.Title = Panel[PanelText.App];
+}
+@if (Model.IsWrong)
+{
+    <p class="wrong" role="alert">@Panel[PanelText.AppCodeWrong]</p>
+}
+<p>@Panel[PanelText.AppScan]</p>
+<div class="picture">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 @Model.Picture.Size @Model.Picture.Size" role="img" aria-label="@Panel[PanelText.App]" shape-rendering="crispEdges">
+        <rect width="100%" height="100%" fill="#ffffff" />
+        <path d="@Model.Picture.Path" fill="#000000" />
+    </svg>
+</div>
+<p>@Panel[PanelText.AppType]</p>
+<p class="key"><span class="code">@Model.Secret</span></p>
+<p>@Panel[PanelText.AppProve]</p>
+<form method="post">
+    @Html.AntiForgeryToken()
+    <label for="appCode">@Panel[PanelText.AppCode]</label>
+    <input id="appCode" name="appCode" type="password" inputmode="numeric" dir="ltr" maxlength="16" required autofocus autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
+    <button>@Panel[PanelText.Continue]</button>
+</form>

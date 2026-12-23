@@ -7,57 +7,68 @@ using Taxi.Modules.Identity.Application.Secrets;
 namespace Taxi.Modules.Identity.Infrastructure;
 
 /// <summary>
-/// Reads the signing keys from the configuration: base64 of at least 32 random bytes. No message
-/// repeats a value, because it could be most of a key.
+/// The keys that the server gets from its configuration, each base64 of at least 32 random bytes. A
+/// use has a key that is in force, <c>Current</c>, and for the time of a change the one before it,
+/// <c>Previous</c>. No message repeats a value, because it could be most of a key.
 /// </summary>
-internal static class SigningKeys
+internal static class ConfiguredKeys
 {
-    /// <summary>The key that signs.</summary>
-    public const string Current = "Identity:SigningKeys:Current";
+    /// <summary>Signs the tokens of the apps.</summary>
+    public const string Signing = "Identity:SigningKeys";
 
-    /// <summary>A key that is still accepted after a change. Usually empty.</summary>
-    public const string Previous = "Identity:SigningKeys:Previous";
+    /// <summary>Encrypts the key ring of the panel.</summary>
+    public const string Panel = "Identity:PanelKeys";
 
-    public static IdentityKeys Read(IConfiguration configuration, IHostEnvironment environment, string developmentFile)
+    /// <summary>A shorter key is refused.</summary>
+    public const int Bytes = 32;
+
+    /// <summary>The key in force, and after it the one before, when there is one.</summary>
+    /// <param name="configuration">The configuration.</param>
+    /// <param name="environment">In <c>Development</c> a missing key comes from a file of the user.</param>
+    /// <param name="use"><see cref="Signing"/> or <see cref="Panel"/>.</param>
+    /// <param name="developmentFile">That file.</param>
+    public static IReadOnlyList<byte[]> Read(
+        IConfiguration configuration, IHostEnvironment environment, string use, string developmentFile)
     {
-        var current = Find(configuration, Current);
+        var current = Find(configuration, use + ":Current");
         if (current is null)
         {
             current = environment.IsDevelopment()
                 ? DevelopmentKey.ReadOrCreate(developmentFile)
-                : throw new InvalidOperationException($"The setting {Current} is missing. See docs/dev/README.md.");
+                : throw new InvalidOperationException($"The setting {use}:Current is missing. See docs/dev/README.md.");
         }
 
-        return Find(configuration, Previous) is { } previous
-            ? new([new(current), new(previous)])
-            : new([new(current)]);
+        return Find(configuration, use + ":Previous") is { } previous ? [current, previous] : [current];
     }
 
     private static byte[]? Find(IConfiguration configuration, string name) =>
         configuration[name] is { Length: > 0 } text
             ? Decode(text) ?? throw new InvalidOperationException(
-                $"The setting {name} is no base64 of at least {KeySet.Bytes} bytes. See docs/dev/README.md.")
+                $"The setting {name} is no base64 of at least {Bytes} bytes. See docs/dev/README.md.")
             : null;
 
     internal static byte[]? Decode(string text)
     {
         var bytes = new byte[text.Length];
-        return Convert.TryFromBase64String(text.Trim(), bytes, out var written) && written >= KeySet.Bytes
+        return Convert.TryFromBase64String(text.Trim(), bytes, out var written) && written >= Bytes
             ? bytes[..written]
             : null;
     }
 }
 
 /// <summary>
-/// The key of a developer, in a file of the user outside the repository. The first start creates it,
+/// A key of a developer, in a file of the user outside the repository. The first start creates it,
 /// and it stays, so that a session survives a restart of the server.
 /// </summary>
 internal static class DevelopmentKey
 {
-    public static string DefaultFile { get; } = Path.Combine(
+    private static readonly string Folder = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData, Environment.SpecialFolderOption.DoNotVerify),
-        "taxi-development",
-        "signing-key");
+        "taxi-development");
+
+    public static string SigningFile { get; } = Path.Combine(Folder, "signing-key");
+
+    public static string PanelFile { get; } = Path.Combine(Folder, "panel-key");
 
     public static byte[] ReadOrCreate(string file)
     {
@@ -85,8 +96,8 @@ internal static class DevelopmentKey
             oneAtATime.ReleaseMutex();
         }
 
-        return SigningKeys.Decode(File.ReadAllText(file))
-            ?? throw new InvalidOperationException($"{file} holds no signing key. Delete it, and the next start creates a new one.");
+        return ConfiguredKeys.Decode(File.ReadAllText(file))
+            ?? throw new InvalidOperationException($"{file} holds no key. Delete it, and the next start creates a new one.");
     }
 
     /// <summary>The file appears complete or not at all.</summary>
@@ -103,7 +114,7 @@ internal static class DevelopmentKey
 
         using (var writer = new StreamWriter(draft, options))
         {
-            writer.Write(Convert.ToBase64String(RandomNumberGenerator.GetBytes(KeySet.Bytes)));
+            writer.Write(Convert.ToBase64String(RandomNumberGenerator.GetBytes(ConfiguredKeys.Bytes)));
         }
 
         File.Move(draft, file);
@@ -111,11 +122,12 @@ internal static class DevelopmentKey
 }
 
 /// <summary>Reads the keys when the server starts, so that a server without a key does not start at all.</summary>
-internal sealed class SigningKeyCheck(IServiceProvider services) : IHostedService
+internal sealed class ConfiguredKeyCheck(IServiceProvider services) : IHostedService
 {
     public Task StartAsync(CancellationToken cancellationToken)
     {
         services.GetRequiredService<IdentityKeys>();
+        services.GetRequiredService<PanelKeyCipher>();
         return Task.CompletedTask;
     }
 

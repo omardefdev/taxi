@@ -1,3 +1,5 @@
+using System.Globalization;
+using System.Text;
 using Taxi.Modules.Identity.Domain;
 using Taxi.Shared.Errors;
 using Taxi.Shared.Primitives;
@@ -10,6 +12,9 @@ internal static class TypedInput
     // The numbers are Syrian (F-01 BR-1). The setting only says which of them may sign in.
     private const string Country = "+963";
     private const int NationalDigits = 9;
+
+    private const int ShortestRoleName = 2;
+    private const int LongestRoleName = 60;
 
     /// <summary>A number that may sign in, in the form <c>+963944123456</c> or in the local form <c>0944123456</c>.</summary>
     public static PhoneNumber? Phone(string? text, string prefix, Validation validation)
@@ -54,6 +59,38 @@ internal static class TypedInput
         }
 
         return name;
+    }
+
+    /// <summary>The user name of a new staff account.</summary>
+    public static StaffUserName? UserName(string? text, Validation validation)
+    {
+        var name = StaffUserName.Read(text);
+        if (name is null)
+        {
+            validation.Add("userName", string.IsNullOrWhiteSpace(text) ? FieldError.Required : FieldError.Malformed);
+        }
+
+        return name;
+    }
+
+    /// <summary>The name of a role in one language: 2 to 60 characters, and nothing invisible.</summary>
+    public static string? RoleName(string? text, string field, Validation validation)
+    {
+        var name = string.Join(' ', (text ?? "").Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
+        if (name.Length is < ShortestRoleName or > LongestRoleName)
+        {
+            validation.Add(field, name.Length == 0 ? FieldError.Required : FieldError.OutOfRange(ShortestRoleName, LongestRoleName));
+            return null;
+        }
+
+        if (name.EnumerateRunes().All(sign => Rune.IsLetterOrDigit(sign) || Rune.IsPunctuation(sign) || sign.Value == ' '
+            || Rune.GetUnicodeCategory(sign) == UnicodeCategory.NonSpacingMark))
+        {
+            return name;
+        }
+
+        validation.Add(field, FieldError.Malformed);
+        return null;
     }
 
     /// <summary>The digits of a code. A text that can be no code costs no attempt.</summary>

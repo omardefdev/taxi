@@ -1,0 +1,21 @@
+@model SignInView
+@{
+    Panel.Title = Panel[PanelText.SignInTitle];
+    Panel.ReturnTo = PanelRoutes.SignIn;
+}
+@if (Model.Notice is { } notice)
+{
+    <p class="notice" role="status">@Panel[notice]</p>
+}
+@if (Model.IsRefused)
+{
+    <p class="wrong" role="alert">@Panel[PanelText.SignInRefused]</p>
+}
+<form method="post" action="@PanelRoutes.SignIn">
+    @Html.AntiForgeryToken()
+    <label for="userName">@Panel[PanelText.UserName]</label>
+    <input id="userName" name="userName" type="text" dir="ltr" maxlength="32" required autofocus autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
+    <label for="password">@Panel[PanelText.Password]</label>
+    <input id="password" name="password" type="password" dir="ltr" maxlength="128" required autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
+    <button>@Panel[PanelText.Continue]</button>
+</form>

@@ -20,6 +20,10 @@ internal sealed class JsonLineFormatter(TimeProvider clock) : ConsoleFormatter(F
     // entry stops here, at the only way out, because a setting of the log can overrule a filter.
     private const string AddressCategory = "Microsoft.AspNetCore.Hosting.Diagnostics";
 
+    // Below Information, the framework writes addresses, cookies and the values of a form. The address
+    // of a setup link is a secret, and so are a password and a code.
+    private const string FrameworkCategories = "Microsoft.AspNetCore.";
+
     private const string Template = "{OriginalFormat}";
 
     // Arabic stays readable. Line breaks and quotes are still escaped.
@@ -30,7 +34,7 @@ internal sealed class JsonLineFormatter(TimeProvider clock) : ConsoleFormatter(F
         IExternalScopeProvider? scopeProvider,
         TextWriter textWriter)
     {
-        if (logEntry.Category == AddressCategory && logEntry.LogLevel < LogLevel.Warning)
+        if (IsAboutContent(logEntry.Category, logEntry.LogLevel))
         {
             return;
         }
@@ -60,6 +64,11 @@ internal sealed class JsonLineFormatter(TimeProvider clock) : ConsoleFormatter(F
         textWriter.Write(Encoding.UTF8.GetString(line.GetBuffer(), 0, (int)line.Length));
         textWriter.Write('\n');
     }
+
+    private static bool IsAboutContent(string category, LogLevel level) =>
+        category == AddressCategory
+            ? level < LogLevel.Warning
+            : level < LogLevel.Information && category.StartsWith(FrameworkCategories, StringComparison.Ordinal);
 
     /// <summary>The named values of the message, so that a search does not have to read the text.</summary>
     private static void WriteData<TState>(Utf8JsonWriter json, TState state)

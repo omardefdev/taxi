@@ -1,0 +1,17 @@
+@model SignInView
+@{
+    Panel.Title = Panel[PanelText.SecondStepTitle];
+    Panel.ReturnTo = PanelRoutes.SignIn;
+}
+@if (Model.IsRefused)
+{
+    <p class="wrong" role="alert">@Panel[PanelText.SignInRefused]</p>
+}
+<p>@Panel[PanelText.SecondStepHint]</p>
+<form method="post" action="@PanelRoutes.SignIn">
+    @Html.AntiForgeryToken()
+    <label for="code">@Panel[PanelText.SecondStepCode]</label>
+    <input id="code" name="code" type="password" dir="ltr" maxlength="32" required autofocus autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
+    <button>@Panel[PanelText.SignIn]</button>
+</form>
+<p><a href="@(PanelRoutes.SignIn)?start=over">@Panel[PanelText.StartOver]</a></p>

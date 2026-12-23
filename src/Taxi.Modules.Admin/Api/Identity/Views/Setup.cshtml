@@ -1,0 +1,36 @@
+@model SetupView
+@{
+    Panel.Title = Panel[PanelText.SetupTitle];
+    var setsPassword = Model.Setup.LacksPassword;
+}
+@if (Model.Problem is { } problem)
+{
+    <p class="wrong" role="alert">@Panel[problem]</p>
+}
+<p>@Panel[PanelText.UserName]: <bdi class="code">@Model.Setup.UserName</bdi></p>
+<form method="post">
+    @Html.AntiForgeryToken()
+    <p>@Panel[setsPassword ? PanelText.SetupChoosePassword : PanelText.SetupProvePassword]</p>
+    <label for="password">@Panel[PanelText.Password]</label>
+    <input id="password" name="password" type="password" dir="ltr" maxlength="128" required autofocus autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
+    @if (Model.Errors.TryGetValue("password", out var passwordError))
+    {
+        <p class="field-error" role="alert">@passwordError.In(Panel.Language)</p>
+    }
+    @if (setsPassword)
+    {
+        <label for="passwordAgain">@Panel[PanelText.PasswordAgain]</label>
+        <input id="passwordAgain" name="passwordAgain" type="password" dir="ltr" maxlength="128" required autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
+        @if (Model.Errors.TryGetValue("passwordAgain", out var againError))
+        {
+            <p class="field-error" role="alert">@againError.In(Panel.Language)</p>
+        }
+    }
+    @if (!Model.Setup.LacksSecondStep)
+    {
+        <p>@Panel[PanelText.SetupProveSecondStep]</p>
+        <label for="code">@Panel[PanelText.SecondStepCode]</label>
+        <input id="code" name="code" type="password" dir="ltr" maxlength="32" required autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
+    }
+    <button>@Panel[PanelText.Continue]</button>
+</form>

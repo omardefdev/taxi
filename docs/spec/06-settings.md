@@ -245,3 +245,6 @@ A flag hides a feature in the apps and refuses its requests. `[proposed]` Every 
 | 5 to 1440 | `cfg.auth.otp_send_window_min` |
 | 5 to 60 | `cfg.auth.access_token_min` |
 | 1 to 90 | `cfg.auth.refresh_token_days` |
+| 3 to 10 | `cfg.auth.staff_lockout_attempts` |
+| 5 to 1440 | `cfg.auth.staff_lockout_min` |
+| 5 to 120 | `cfg.auth.staff_idle_min` |

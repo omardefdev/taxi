@@ -1,16 +1,21 @@
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
 using Taxi.Modules.Identity.Api;
 using Taxi.Modules.Identity.Application;
 using Taxi.Modules.Identity.Application.Secrets;
+using Taxi.Modules.Identity.Application.Staff;
+using Taxi.Modules.Identity.Domain;
 using Taxi.Modules.Identity.Infrastructure;
 using Taxi.Persistence;
 using Taxi.Shared;
 using Taxi.Shared.Identity;
 using Taxi.Shared.Requests;
 using Taxi.Shared.Settings;
+using Taxi.Shared.Staff;
 
 namespace Taxi.Modules.Identity;
 
@@ -26,9 +31,12 @@ public sealed class IdentityModule : IModule
         services.AddModuleDbContext<IdentityDbContext>(Name);
         services.AddSettings(AuthSettings.All);
 
-        services.AddSingleton(provider => SigningKeys.Read(
-            provider.GetRequiredService<IConfiguration>(), provider.GetRequiredService<IHostEnvironment>(), DevelopmentKey.DefaultFile));
-        services.AddHostedService<SigningKeyCheck>();
+        services.AddSingleton(provider => new IdentityKeys(
+            [.. ReadKeys(provider, ConfiguredKeys.Signing, DevelopmentKey.SigningFile).Select(key => new KeySet(key))]));
+        services.AddSingleton(provider => new PanelKeyCipher(ReadKeys(provider, ConfiguredKeys.Panel, DevelopmentKey.PanelFile)));
+        // The check comes first, so that a missing key stops the start before anything uses it.
+        services.AddHostedService<ConfiguredKeyCheck>();
+        services.AddPanelKeys();
         services.AddSingleton<CodeHashes>();
         services.AddSingleton<AccessTokens>();
 
@@ -44,6 +52,29 @@ public sealed class IdentityModule : IModule
         services.AddScoped<Drivers>();
         services.AddScoped<IDriverAccounts>(provider => provider.GetRequiredService<Drivers>());
         services.AddScoped<ICallerCheck, CallerCheck>();
+        AddStaff(services);
+    }
+
+    private static IReadOnlyList<byte[]> ReadKeys(IServiceProvider provider, string use, string developmentFile) => ConfiguredKeys.Read(
+        provider.GetRequiredService<IConfiguration>(), provider.GetRequiredService<IHostEnvironment>(), use, developmentFile);
+
+    private static void AddStaff(IServiceCollection services)
+    {
+        services.AddScoped<IStaffStore, StaffStore>();
+        services.AddScoped<IStaffAccounts, StaffAccounts>();
+        services.AddScoped<IStaffRoles, StaffRoles>();
+        services.AddScoped<IStaffSignIn, StaffSignIn>();
+        services.AddScoped<IStaffSetup, StaffSetups>();
+        services.AddScoped<IStaffSessions, StaffSessions>();
+        services.AddScoped<StaffChecks>();
+        services.AddSingleton<DecoyPassword>();
+
+        services.AddIdentityCore<StaffCredentials>(options => PasswordRules.Apply(options.Password))
+            .AddUserStore<StaffCredentialStore>()
+            .AddPasswordValidator<CommonPasswords>()
+            .AddTokenProvider<AuthenticatorTokenProvider<StaffCredentials>>(TokenOptions.DefaultAuthenticatorProvider);
+        // The user name belongs to the account, which has its own rules.
+        services.RemoveAll<IUserValidator<StaffCredentials>>();
     }
 
     /// <inheritdoc />

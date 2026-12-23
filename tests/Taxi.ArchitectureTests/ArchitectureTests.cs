@@ -12,6 +12,7 @@ namespace Taxi.ArchitectureTests;
 
 /// <summary>
 /// The rules ARCH-1 to ARCH-10 of PLAN-03 section 3.4 and PLAN-04 section 3.1. The name of a test begins with its rule.
+/// ARCH-11 and ARCH-12 ask the running server, so they are in <c>PanelRuleTests</c> of the integration tests.
 /// The developer guide, docs/dev/README.md, says what each rule means for a new type.
 /// </summary>
 public class ArchitectureTests

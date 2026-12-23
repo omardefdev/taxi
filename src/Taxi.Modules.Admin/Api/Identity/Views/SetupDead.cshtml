@@ -1,0 +1,6 @@
+@{
+    Panel.Title = Panel[PanelText.SetupLink];
+    Panel.ReturnTo = PanelRoutes.SignIn;
+}
+<p class="wrong" role="alert">@Panel[PanelText.SetupLinkDead]</p>
+<p><a href="@PanelRoutes.SignIn">@Panel[PanelText.GoToSignIn]</a></p>

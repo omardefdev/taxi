@@ -1,4 +1,7 @@
 using System.Security.Cryptography;
+using System.Xml.Linq;
+using Microsoft.AspNetCore.DataProtection.KeyManagement;
+using Microsoft.AspNetCore.DataProtection.Repositories;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
@@ -18,20 +21,41 @@ public class TaxiHost(string connection, Action<IWebHostBuilder>? configure = nu
     public const string NoDatabase = "Host=127.0.0.1;Port=1;Database=none;Username=none;Timeout=2";
 
     /// <summary>The signing key of this run. A constant would be a key in the repository.</summary>
-    public static string SigningKey { get; } = NewSigningKey();
+    public static string SigningKey { get; } = NewKey();
 
-    public static string NewSigningKey() => Convert.ToBase64String(RandomNumberGenerator.GetBytes(32));
+    /// <summary>The key of this run that encrypts the keys of the panel.</summary>
+    public static string PanelKey { get; } = NewKey();
+
+    public static string NewKey() => Convert.ToBase64String(RandomNumberGenerator.GetBytes(32));
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment("Testing");
         builder.UseSetting("ConnectionStrings:Taxi", connection);
         builder.UseSetting("Identity:SigningKeys:Current", SigningKey);
+        builder.UseSetting("Identity:PanelKeys:Current", PanelKey);
         builder.ConfigureLogging(logging => logging.ClearProviders());
+        if (connection == NoDatabase)
+        {
+            // The framework reads the keys of the panel at the start, and would wait for the database.
+            builder.ConfigureServices(services => services.PostConfigure<KeyManagementOptions>(
+                options => options.XmlRepository = new KeysInMemory()));
+        }
+
         configure?.Invoke(builder);
     }
 
     /// <summary>Applies the migrations, as the command <c>migrate</c> does.</summary>
     public Task MigrateAsync() =>
         Services.GetRequiredService<DatabaseMigrator>().MigrateAsync(TestContext.Current.CancellationToken);
+}
+
+/// <summary>Stands for the table of the keys in a host without a database.</summary>
+internal sealed class KeysInMemory : IXmlRepository
+{
+    private readonly List<XElement> _entries = [];
+
+    public IReadOnlyCollection<XElement> GetAllElements() => [.. _entries];
+
+    public void StoreElement(XElement element, string friendlyName) => _entries.Add(element);
 }

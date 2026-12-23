@@ -1,6 +1,6 @@
 # Open questions
 
-Every point that BUILD-PLAN leaves open and that somebody has to decide. Q-65 to Q-67 come from the reading of the regulation in PLAN-02, and Q-68 and Q-69 from the writing of its licensing file. Q-70 and Q-71 come from the first build of the apps in PLAN-03, Q-72 from the events of PLAN-04, and Q-73 to Q-75 from the sign-in of PLAN-05. Each one has a proposed default, and the specs are written with it. If the answer differs, the setting or the spec changes before the named plan starts.
+Every point that BUILD-PLAN leaves open and that somebody has to decide. Q-65 to Q-67 come from the reading of the regulation in PLAN-02, and Q-68 and Q-69 from the writing of its licensing file. Q-70 and Q-71 come from the first build of the apps in PLAN-03, Q-72 from the events of PLAN-04, Q-73 to Q-75 from the sign-in of PLAN-05, and Q-76 to Q-81 from the staff accounts of PLAN-06. Each one has a proposed default, and the specs are written with it. If the answer differs, the setting or the spec changes before the named plan starts.
 
 - **Owner:** `Company` decides about business, `Team` about technology, `Authority` about the licensing rules.
 - **Needed before:** the plan that cannot be finished without the answer.
@@ -8,18 +8,18 @@ Every point that BUILD-PLAN leaves open and that somebody has to decide. Q-65 to
 
 ## 1. Overview
 
-75 questions: 42 for the company, 24 for the team, 9 for the authority. Two are closed: Q-26 and Q-40.
+81 questions: 42 for the company, 30 for the team, 9 for the authority. Two are closed: Q-26 and Q-40.
 
 | Owner | Questions |
 | --- | --- |
 | Company | Q-02, Q-03, Q-04, Q-05, Q-06, Q-07, Q-08, Q-09, Q-11, Q-12, Q-14, Q-16, Q-22, Q-23, Q-24, Q-27, Q-29, Q-30, Q-31, Q-32, Q-33, Q-36, Q-37, Q-41, Q-42, Q-43, Q-44, Q-45, Q-46, Q-47, Q-48, Q-49, Q-50, Q-52, Q-53, Q-54, Q-55, Q-56, Q-57, Q-61, Q-62, Q-64 |
-| Team | Q-01, Q-10, Q-13, Q-15, Q-25, Q-26, Q-28, Q-34, Q-35, Q-38, Q-39, Q-40, Q-51, Q-58, Q-59, Q-60, Q-63, Q-68, Q-70, Q-71, Q-72, Q-73, Q-74, Q-75 |
+| Team | Q-01, Q-10, Q-13, Q-15, Q-25, Q-26, Q-28, Q-34, Q-35, Q-38, Q-39, Q-40, Q-51, Q-58, Q-59, Q-60, Q-63, Q-68, Q-70, Q-71, Q-72, Q-73, Q-74, Q-75, Q-76, Q-77, Q-78, Q-79, Q-80, Q-81 |
 | Authority | Q-17, Q-18, Q-19, Q-20, Q-21, Q-65, Q-66, Q-67, Q-69 |
 
 | Needed for | Questions |
 | --- | --- |
 | Foundation (PLAN-01 to PLAN-13) | Q-01, Q-14, Q-15, Q-26, Q-34, Q-35, Q-39, Q-40, Q-43, Q-45, Q-73, Q-74 |
-| Release 1 (PLAN-14 to PLAN-45) | Q-02, Q-03, Q-04, Q-05, Q-06, Q-08, Q-09, Q-10, Q-12, Q-16, Q-17, Q-18, Q-19, Q-20, Q-21, Q-22, Q-23, Q-25, Q-27, Q-28, Q-29, Q-30, Q-31, Q-32, Q-33, Q-36, Q-37, Q-38, Q-41, Q-42, Q-44, Q-59, Q-62, Q-63, Q-64, Q-65, Q-66, Q-67, Q-68, Q-69, Q-70, Q-71, Q-72, Q-75 |
+| Release 1 (PLAN-14 to PLAN-45) | Q-02, Q-03, Q-04, Q-05, Q-06, Q-08, Q-09, Q-10, Q-12, Q-16, Q-17, Q-18, Q-19, Q-20, Q-21, Q-22, Q-23, Q-25, Q-27, Q-28, Q-29, Q-30, Q-31, Q-32, Q-33, Q-36, Q-37, Q-38, Q-41, Q-42, Q-44, Q-59, Q-62, Q-63, Q-64, Q-65, Q-66, Q-67, Q-68, Q-69, Q-70, Q-71, Q-72, Q-75, Q-76, Q-77, Q-78, Q-79, Q-80, Q-81 |
 | Release 2 (PLAN-46 to PLAN-59) | Q-07, Q-24, Q-46, Q-47, Q-48, Q-49 |
 | Release 3 (PLAN-60 to PLAN-74) | Q-11, Q-13, Q-50, Q-51, Q-52, Q-53, Q-54, Q-55, Q-56, Q-57, Q-58, Q-60, Q-61 |
 
@@ -1091,5 +1091,89 @@ Every point that BUILD-PLAN leaves open and that somebody has to decide. Q-65 to
 **Owner:** Team
 
 **Needed before:** PLAN-42
+
+**Status:** Open
+
+### Q-76 — Longest session of staff
+
+**Question:** How long may a session of the panel last, however active it is?
+
+**Why it matters:** Today a session ends after 30 minutes without a request, and every request keeps it open. The live map of PLAN-25 asks the server all the time, so a session on a forgotten screen would never end.
+
+**Proposed default:** A session ends 12 hours after its sign-in, which covers one shift. Requests that a page sends by itself do not count as activity. PLAN-31 builds both with the final layout.
+
+**Owner:** Team
+
+**Needed before:** PLAN-31
+
+**Status:** Open
+
+### Q-77 — Own password and new recovery codes
+
+**Question:** Can a staff member change the own password and make new recovery codes on a page, without another person?
+
+**Why it matters:** Now only somebody with `perm.identity.staff.manage` can reset them, and then a new setup link is needed. Whoever suspects that somebody knows the password waits for a colleague. Whoever has used most of the ten codes gets no new ones without a reset of the whole second step.
+
+**Proposed default:** Yes, both. PLAN-34 adds a page for the own account that every staff member can open. It asks for the password and for a code of the authenticator app again, ends the other sessions, and is written into the audit log.
+
+**Owner:** Team
+
+**Needed before:** PLAN-34
+
+**Status:** Open
+
+### Q-78 — Database role for the migrations
+
+**Question:** Do the migrations get a database role of their own, apart from the role of the running server?
+
+**Why it matters:** The database refuses to change or delete an entry of the audit log, with a trigger. The server owns its tables, because it also runs the migrations, so whoever takes over the server could remove the trigger first.
+
+**Proposed default:** Two roles. One owns the tables and is used only by `Taxi.Host migrate`. The running server has a role that reads and writes rows, and only adds rows to the audit log. PLAN-41 separates them, and PLAN-42 keeps the password of the first one outside the running server.
+
+**Owner:** Team
+
+**Needed before:** PLAN-41
+
+**Status:** Open
+
+### Q-79 — Key of the panel in production
+
+**Question:** Who creates the key that protects the keys of the panel in production, where is it kept, and who has a copy?
+
+**Why it matters:** This key of the configuration encrypts the keys that are in the database, and those protect the cookies and the secrets of the second step. Whoever has the database and this key can read the secrets. When it is lost, nobody of the staff can sign in, and every second step has to be set up again. The signing key of `Q-75` is different: its loss costs no data.
+
+**Proposed default:** The same person and the same store for secrets as in `Q-75`, and one more copy offline, never beside the copies of the database. It is changed once a year, and at once when somebody who knew it leaves, with the three steps of the developer guide.
+
+**Owner:** Team
+
+**Needed before:** PLAN-42
+
+**Status:** Open
+
+### Q-80 — A code of the second step used twice
+
+**Question:** Is a code of the authenticator app refused when it was used once already?
+
+**Why it matters:** The library of ASP.NET Core accepts the code of the present 30 seconds and of the two steps before and after, and keeps no record of the codes that were used. Whoever sees a code and also knows the password can use both again within about a minute. RFC 6238 says that a code is accepted once.
+
+**Proposed default:** Yes. PLAN-41 stores the time step of the last accepted code with the credentials, and refuses that step and every older one.
+
+**Owner:** Team
+
+**Needed before:** PLAN-41
+
+**Status:** Open
+
+### Q-81 — Who makes a system administrator
+
+**Question:** May somebody who manages staff but is no system administrator give the role `SystemAdmin`, or reset the sign-in of a system administrator?
+
+**Why it matters:** Among the five initial roles only `SystemAdmin` has `perm.identity.staff.manage`, so the case does not exist yet. A company can give the permission to another role later. Its holder could then give full control to a second account.
+
+**Proposed default:** No. Only a system administrator does either. PLAN-34 adds the refusal together with the pages for staff and roles. Until then the permission stays with `SystemAdmin`, and the audit log names who gave a role.
+
+**Owner:** Team
+
+**Needed before:** PLAN-34
 
 **Status:** Open

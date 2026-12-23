@@ -31,7 +31,7 @@ public sealed class PostgresServer : IAsyncLifetime
         .WithResourceMapping(new FileInfo(Path.Combine(Repository.Root, "db", "bootstrap.sql")), new FileInfo(Bootstrap))
         // The data lives as long as the run, so nothing waits for a disk.
         .WithTmpfsMount("/var/lib/postgresql")
-        .WithCommand("-c", "fsync=off", "-c", "full_page_writes=off", "-c", "synchronous_commit=off", "-c", "max_connections=400")
+        .WithCommand("-c", "fsync=off", "-c", "full_page_writes=off", "-c", "synchronous_commit=off", "-c", "max_connections=600")
         .Build();
 
     // Two copies of one template at the same moment disturb each other. So do two runs of the script,
@@ -101,6 +101,10 @@ public sealed class PostgresServer : IAsyncLifetime
             Database = database,
             Username = role,
             MaxPoolSize = 30,
+            // One class per core runs at a time, and each has its servers. A pool keeps its idle connections
+            // for five minutes by default, so together they would need more than the database has.
+            ConnectionIdleLifetime = 2,
+            ConnectionPruningInterval = 1,
         }.ConnectionString;
 
     private async Task RunAsAdministratorAsync(string sql)

@@ -64,7 +64,7 @@ public sealed class CallerTests(IdentityServer server) : IClassFixture<IdentityS
     [Fact]
     public async Task A_server_with_another_signing_key_refuses_the_token()
     {
-        await using var other = server.Start(builder => builder.UseSetting("Identity:SigningKeys:Current", TaxiHost.NewSigningKey()));
+        await using var other = server.Start(builder => builder.UseSetting("Identity:SigningKeys:Current", TaxiHost.NewKey()));
         var rider = await server.Rider().EnterAsync();
 
         rider.Host = other;

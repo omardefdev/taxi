@@ -1,0 +1,12 @@
+@{
+    Panel.Title = Panel[PanelText.HomeTitle];
+}
+<dl>
+    <dt>@Panel[PanelText.StaffMember]</dt>
+    <dd><bdi>@Panel.Staff!.Name</bdi> (<bdi>@Panel.Staff.UserName</bdi>)</dd>
+    <dt>@Panel[PanelText.Roles]</dt>
+    @foreach (var role in Panel.Staff.Roles)
+    {
+        <dd><bdi>@role.In(Panel.Language)</bdi></dd>
+    }
+</dl>

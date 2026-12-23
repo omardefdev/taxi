@@ -1,6 +1,8 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Taxi.Shared;
+using Taxi.Shared.Audit;
 using Taxi.Shared.Events;
 
 namespace Taxi.Persistence.Events;
@@ -33,27 +35,55 @@ public static class EventSubscriptions
         where TContext : ModuleDbContext
         where TEvent : IDomainEvent
         where THandler : class, IHandles<TEvent> =>
-        services.Add<TEvent, THandler>(async (scope, stored, cancellationToken) =>
+        services.Add<TEvent, THandler>(Once<TContext, THandler>((handler, stored, cancellationToken) =>
+            handler.HandleAsync(stored.ToEnvelope<TEvent>(), cancellationToken)));
+
+    /// <summary>
+    /// The one receiver of the audit records, which every module stores under a name of its own. Each
+    /// record is written once, together with its note in the inbox.
+    /// </summary>
+    public static IServiceCollection AddAuditReceiver<TContext, TReceiver>(this IServiceCollection services)
+        where TContext : ModuleDbContext
+        where TReceiver : class, IAuditReceiver
+    {
+        foreach (var module in ModuleNames.All)
+        {
+            services.Add<TReceiver>(AuditLog.EventOf(ModuleSchema.Of(module)), Once<TContext, TReceiver>((receiver, stored, cancellationToken) =>
+                receiver.ReceiveAsync(stored.Id, stored.OccurredAt, stored.Read<AuditRecorded>(), cancellationToken)));
+        }
+
+        return services;
+    }
+
+    private static IServiceCollection Add<TEvent, THandler>(
+        this IServiceCollection services, Func<IServiceProvider, OutboxEvent, CancellationToken, Task> handle)
+        where TEvent : IDomainEvent
+        where THandler : class, IHandles<TEvent> => services.Add<THandler>(TEvent.EventName, handle);
+
+    private static IServiceCollection Add<THandler>(
+        this IServiceCollection services, string eventName, Func<IServiceProvider, OutboxEvent, CancellationToken, Task> handle)
+        where THandler : class
+    {
+        _ = EventName.Parse(eventName);
+        services.TryAddScoped<THandler>();
+        return services.AddSingleton(new EventSubscription(eventName, NameOf<THandler>(), handle));
+    }
+
+    /// <summary>The writes of a handler and the note in the inbox, in one transaction.</summary>
+    private static Func<IServiceProvider, OutboxEvent, CancellationToken, Task> Once<TContext, THandler>(
+        Func<THandler, OutboxEvent, CancellationToken, Task> handle)
+        where TContext : ModuleDbContext
+        where THandler : class => async (scope, stored, cancellationToken) =>
         {
             var context = scope.GetRequiredService<TContext>();
             await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
             if (await IsNewAsync(context, stored.Id, NameOf<THandler>(), scope.GetRequiredService<TimeProvider>(), cancellationToken))
             {
-                await scope.GetRequiredService<THandler>().HandleAsync(stored.ToEnvelope<TEvent>(), cancellationToken);
+                await handle(scope.GetRequiredService<THandler>(), stored, cancellationToken);
                 await context.SaveChangesAsync(cancellationToken);
                 await transaction.CommitAsync(cancellationToken);
             }
-        });
-
-    private static IServiceCollection Add<TEvent, THandler>(
-        this IServiceCollection services, Func<IServiceProvider, OutboxEvent, CancellationToken, Task> handle)
-        where TEvent : IDomainEvent
-        where THandler : class, IHandles<TEvent>
-    {
-        _ = EventName.Parse(TEvent.EventName);
-        services.TryAddScoped<THandler>();
-        return services.AddSingleton(new EventSubscription(TEvent.EventName, NameOf<THandler>(), handle));
-    }
+        };
 
     /// <summary>
     /// Writes the note. While another instance holds the same note in an open transaction, this

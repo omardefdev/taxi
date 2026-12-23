@@ -1,0 +1,129 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms</value>
+  </resheader>
+  <data name="PanelName" xml:space="preserve">
+    <value>لوحة الإدارة</value>
+  </data>
+  <data name="LanguageOfPage" xml:space="preserve">
+    <value>لغة الصفحة</value>
+  </data>
+  <data name="SignInTitle" xml:space="preserve">
+    <value>دخول الموظفين</value>
+  </data>
+  <data name="UserName" xml:space="preserve">
+    <value>اسم المستخدم</value>
+  </data>
+  <data name="Password" xml:space="preserve">
+    <value>كلمة المرور</value>
+  </data>
+  <data name="Continue" xml:space="preserve">
+    <value>متابعة</value>
+  </data>
+  <data name="SignInRefused" xml:space="preserve">
+    <value>بيانات الدخول غير صحيحة. المحاولات الخاطئة المتكررة تقفل الحساب لبعض الوقت.</value>
+  </data>
+  <data name="SessionEnded" xml:space="preserve">
+    <value>انتهت جلستك. ادخل من جديد.</value>
+  </data>
+  <data name="StepExpired" xml:space="preserve">
+    <value>انتهت مهلة هذه الخطوة. ابدأ الدخول من جديد.</value>
+  </data>
+  <data name="SecondStepTitle" xml:space="preserve">
+    <value>التحقق بخطوتين</value>
+  </data>
+  <data name="SecondStepHint" xml:space="preserve">
+    <value>اكتب رمز تطبيق المصادقة. إذا لم يكن التطبيق معك فاكتب أحد رموز الاسترداد.</value>
+  </data>
+  <data name="SecondStepCode" xml:space="preserve">
+    <value>رمز تطبيق المصادقة أو رمز استرداد</value>
+  </data>
+  <data name="SignIn" xml:space="preserve">
+    <value>دخول</value>
+  </data>
+  <data name="StartOver" xml:space="preserve">
+    <value>البدء من جديد</value>
+  </data>
+  <data name="SetupTitle" xml:space="preserve">
+    <value>إعداد الدخول</value>
+  </data>
+  <data name="SetupChoosePassword" xml:space="preserve">
+    <value>اختر كلمة مرور من 12 إلى 128 محرفاً، لا يستخدمها كثيرون.</value>
+  </data>
+  <data name="SetupProvePassword" xml:space="preserve">
+    <value>اكتب كلمة مرورك الحالية لتأكيد هويتك.</value>
+  </data>
+  <data name="SetupProveSecondStep" xml:space="preserve">
+    <value>اكتب رمزاً من التحقق بخطوتين لتأكيد هويتك.</value>
+  </data>
+  <data name="PasswordAgain" xml:space="preserve">
+    <value>كلمة المرور مرة ثانية</value>
+  </data>
+  <data name="SetupLinkDead" xml:space="preserve">
+    <value>رابط الإعداد هذا لا يعمل، أو لم يعد يعمل. اطلب رابطاً جديداً ممن يدير حسابات الموظفين.</value>
+  </data>
+  <data name="SetupLink" xml:space="preserve">
+    <value>رابط الإعداد</value>
+  </data>
+  <data name="App" xml:space="preserve">
+    <value>تطبيق المصادقة</value>
+  </data>
+  <data name="AppScan" xml:space="preserve">
+    <value>امسح هذه الصورة بتطبيق المصادقة على هاتفك.</value>
+  </data>
+  <data name="AppType" xml:space="preserve">
+    <value>أو اكتب هذا المفتاح في التطبيق:</value>
+  </data>
+  <data name="AppProve" xml:space="preserve">
+    <value>ثم اكتب الرمز الذي يظهره التطبيق.</value>
+  </data>
+  <data name="AppCode" xml:space="preserve">
+    <value>رمز تطبيق المصادقة</value>
+  </data>
+  <data name="AppCodeWrong" xml:space="preserve">
+    <value>الرمز غير صحيح. تأكد أن ساعة الهاتف مضبوطة، ثم اكتب الرمز الظاهر الآن.</value>
+  </data>
+  <data name="RecoveryCodes" xml:space="preserve">
+    <value>رموز الاسترداد</value>
+  </data>
+  <data name="RecoveryCodesHint" xml:space="preserve">
+    <value>اكتب هذه الرموز على ورقة واحفظها في مكان آمن. كل رمز يعمل مرة واحدة عندما لا يكون التطبيق معك.</value>
+  </data>
+  <data name="RecoveryCodesOnce" xml:space="preserve">
+    <value>تظهر الرموز الآن فقط. مغادرة الصفحة أو تغيير اللغة يخفيها نهائياً.</value>
+  </data>
+  <data name="SetupDone" xml:space="preserve">
+    <value>اكتمل الإعداد، ويمكنك الدخول الآن.</value>
+  </data>
+  <data name="GoToSignIn" xml:space="preserve">
+    <value>الذهاب إلى صفحة الدخول</value>
+  </data>
+  <data name="HomeTitle" xml:space="preserve">
+    <value>الرئيسية</value>
+  </data>
+  <data name="StaffMember" xml:space="preserve">
+    <value>الموظف</value>
+  </data>
+  <data name="Roles" xml:space="preserve">
+    <value>الأدوار</value>
+  </data>
+  <data name="SignOut" xml:space="preserve">
+    <value>الخروج</value>
+  </data>
+  <data name="BackToHome" xml:space="preserve">
+    <value>العودة إلى الصفحة الرئيسية</value>
+  </data>
+  <data name="TraceNumber" xml:space="preserve">
+    <value>رقم التتبع</value>
+  </data>
+</root>

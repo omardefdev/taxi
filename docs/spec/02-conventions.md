@@ -100,11 +100,13 @@ These rules hold for every interface of the system. What BUILD-PLAN decides is m
 | --- | --- | --- |
 | 400 | `common.validation_failed` | A field is missing or malformed |
 | 400 | `common.idempotency_key_required` | A protected request has no key |
+| 400 | `common.form_expired` | A form of the panel came without the token against forged requests, or with an old one |
 | 401 | `identity.session_expired` | The access token is missing, wrong or expired, or its session has ended. A refresh token is refused with the same code |
 | 403 | `identity.consent_required` | The registration is not finished, or the current terms are not accepted |
 | 403 | `common.app_update_required` | The app is below the minimum version |
 | 403 | `identity.account_blocked` | The account is blocked or suspended |
 | 403 | `identity.driver_not_registered` | No driver account has this number. Only staff create one |
+| 403 | `identity.own_account` | A staff member would change the own roles, or end the own access |
 | 403 | `common.feature_disabled` | The feature flag is off |
 | 403 | `common.permission_denied` | The caller may see the record, but the role or the party may not do this |
 | 404 | `common.not_found` | Nothing here, or not for this caller |
@@ -121,6 +123,13 @@ These rules hold for every interface of the system. What BUILD-PLAN decides is m
 | 409 | `catalog.preference_unavailable` | The ride preference is switched off or not offered here |
 | 409 | `identity.code_expired` | The verification code has ended, was replaced, or has no attempt left. The app offers a new one |
 | 409 | `identity.driver_exists` | A driver account with this number exists already |
+| 409 | `identity.staff_exists` | A staff account with this user name exists already |
+| 409 | `identity.role_exists` | A role with this name exists already |
+| 409 | `identity.role_in_use` | Staff hold the role, so it cannot be deleted |
+| 409 | `identity.role_fixed` | `SystemAdmin` cannot be changed or deleted |
+| 409 | `identity.role_read_only` | `Auditor` would receive a permission that changes something |
+| 409 | `identity.last_administrator` | No other administrator could sign in afterwards |
+| 409 | `identity.setup_not_needed` | The staff account has a password and a second step, so there is nothing to set up |
 | 409 | `identity.open_trip_exists` | The account has an open trip and cannot be deleted |
 | 409 | `payments.tip_closed` | The time for a tip has ended |
 | 409 | `common.version_conflict` | The record changed since it was read |
@@ -191,3 +200,13 @@ The checker reads these three forms. Areas, modules, resources, names and events
 - `[proposed]` A phone number shows its first five characters and its last two: `+9639*****12`. A name shows only its first letter.
 - `[proposed]` Verification codes, trip codes, tokens, passwords, card data, message texts and coordinates are never written to a log.
 - `[proposed]` Every request has a `traceId` that connects the error, the log lines and the audit record.
+
+## 14. Pages of the panel
+
+- `[proposed]` Every page is in the module `Admin`. The module that owns the data does the work behind an interface of `Taxi.Shared`.
+- `[decided]` Every page and every action has its permission, and the server checks it at every request. `[proposed]` The service that does the work checks it again. The few pages that need no permission are in one list in the code, and a page that names nothing stays closed.
+- `[proposed]` A `GET` changes nothing and shows no secret. Everything that changes something is a form with a token against forged requests, and nothing switches that check off. After a change the browser is sent to another page with 303.
+- `[proposed]` Every text is in both languages, in one file per language. Arabic runs from right to left, English from left to right, and the switch is on every page. The account of the staff member keeps the choice.
+- `[proposed]` A page loads nothing from another site. The headers of the answer forbid it, forbid a script inside the page, forbid that another site shows the page in a frame, and keep the page out of every cache.
+- `[decided]` A password and a code are typed into hidden fields without automatic completion and without keyboard memory, and no button shows them. `[proposed]` The same holds for a recovery code.
+- `[proposed]` A failure has a page of the panel with the texts of its code and the trace number, in place of the JSON of the interface.

@@ -1,8 +1,10 @@
 using Taxi.Modules.Admin.Domain;
+using Taxi.Shared.Audit;
 using Taxi.Shared.Errors;
 using Taxi.Shared.Events;
 using Taxi.Shared.Requests;
 using Taxi.Shared.Settings;
+using Taxi.Shared.Staff;
 
 namespace Taxi.Modules.Admin.Application;
 
@@ -13,21 +15,34 @@ namespace Taxi.Modules.Admin.Application;
 /// <param name="RowVersion">The version of the value that the person saw. 0 when it was the default.</param>
 internal sealed record SettingChange(string Key, string Scope, string Value, long RowVersion);
 
-/// <summary>Changes a setting (C-12). The caller has checked <c>perm.admin.setting.manage</c>.</summary>
+/// <summary>
+/// Changes a setting (C-12) for the staff member who sends the request, or for the system. A staff
+/// member needs <c>perm.admin.setting.manage</c>.
+/// </summary>
 internal sealed class SettingService(
-    SettingCatalog catalog, ISettingStore store, ISettingCache cache, IEventPublisher events, TimeProvider clock)
+    SettingCatalog catalog,
+    ISettingStore store,
+    ISettingCache cache,
+    IRequestContext request,
+    IEventPublisher events,
+    IAuditLog audit,
+    TimeProvider clock)
 {
+    public const string Changed = "admin.setting.changed";
+
     private static readonly AppVersion LowestVersion = new(0, 0, 0);
     private static readonly AppVersion HighestVersion = new(999_999, 999_999, 999_999);
 
     public async Task ChangeAsync(SettingChange change, CancellationToken cancellationToken)
     {
+        var actor = request.Actor;
+        actor.Require(Permissions.Admin.SettingManage);
         var setting = Validate(change);
         await store.ChangeAsync(
             all =>
             {
                 CheckAgainstOtherVersion(change, all);
-                return Apply(setting, change, all);
+                return Apply(actor, setting, change, all);
             },
             cancellationToken);
         await cache.RefreshAsync(cancellationToken);
@@ -51,7 +66,7 @@ internal sealed class SettingService(
         return setting;
     }
 
-    private StoredSetting Apply(Setting setting, SettingChange change, IReadOnlyList<StoredSetting> all)
+    private StoredSetting Apply(Actor actor, Setting setting, SettingChange change, IReadOnlyList<StoredSetting> all)
     {
         var stored = Find(all, change.Key, change.Scope);
         if ((stored?.RowVersion ?? 0) != change.RowVersion)
@@ -63,8 +78,9 @@ internal sealed class SettingService(
         stored ??= new() { Id = Guid.CreateVersion7(clock.GetUtcNow()), Key = change.Key, Scope = change.Scope, Value = before };
         stored.Value = change.Value;
         stored.UpdatedAt = clock.GetUtcNow();
-        events.PublishChange(
-            new SettingChanged(change.Key, change.Scope, before, change.Value), $"{change.Key} {change.Scope}", stored);
+        var record = $"{change.Key} {change.Scope}";
+        events.PublishChange(new SettingChanged(change.Key, change.Scope, before, change.Value), record, stored);
+        audit.Record(actor, new(Changed, "setting", record, AuditChange.Of("value", before, change.Value)));
         return stored;
     }
 

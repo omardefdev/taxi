@@ -30,6 +30,7 @@ Run them in the root folder.
 | Start the server | `dotnet run --project src/Taxi.Host`, then open `http://localhost:5135/health/ready` |
 | Apply the migrations and end | `dotnet run --project src/Taxi.Host -- migrate` |
 | Create the account of a driver. Refused in `Production` | `dotnet run --project src/Taxi.Host -- add-driver 0944123456 "Samer Haddad"` |
+| Create the account of a staff member, and print the setup link once | `dotnet run --project src/Taxi.Host -- add-staff sara SystemAdmin "Sara Haddad"` |
 | A new migration of a module | `python tools/db.py add <Module> <Name>` |
 | Write or check `db/<schema>.sql` | `python tools/db.py script`, `check` |
 | Write or check `api/openapi.v1.json` | `python tools/api.py write`, `check` |
@@ -51,10 +52,11 @@ Run them in the root folder.
 | Path | What it holds |
 | --- | --- |
 | `Taxi.slnx` | The solution: every project of `src/` and `tests/` |
-| `src/Taxi.Host` | The web application. It lists the modules, starts them, and does once what holds for every request: context, caller, errors, logs, the description of the interface, health |
+| `src/Taxi.Host` | The web application. It lists the modules, starts them, and does once what holds for every request: context, caller, errors, logs, the check of the panel, the description of the interface, health |
 | `src/Taxi.Shared` | What modules may know of each other: contracts, events, errors, settings, primitives, `IModule` and the names of the modules |
 | `src/Taxi.Persistence` | What the `Infrastructure` of every module uses to store data: conventions, migrations, outbox, inbox and dispatcher |
 | `src/Taxi.Modules.<Name>` | One module. There are nine |
+| `src/Taxi.Modules.Admin/Api/` | The pages of the panel. `Panel/` has the layout, the texts and what all pages share, and each other folder has the pages for the work of one module |
 | `tests/Taxi.UnitTests` | Logic without a host |
 | `tests/Taxi.IntegrationTests` | Tests that start the host in memory, with a real database in a container |
 | `tests/Taxi.ArchitectureTests` | The rules of section 5 |
@@ -110,7 +112,7 @@ Where a new type goes, with the trip as the example:
 
 ## 5. Architecture rules
 
-They are tests, so a change that breaks a module border fails the job `server`. The name of a test begins with its rule: `ARCH_4_…`.
+They are tests, so a change that breaks a module border fails the job `server`. The name of a test begins with its rule: `ARCH_4_…`. ARCH-1 to ARCH-10 are in `tests/Taxi.ArchitectureTests`. ARCH-11 and ARCH-12 are in `tests/Taxi.IntegrationTests/Panel/PanelRuleTests.cs`, because they ask the running server for its pages.
 
 | Rule | Says | How it is tested |
 | --- | --- | --- |
@@ -124,10 +126,13 @@ They are tests, so a change that breaks a module border fails the job `server`. 
 | ARCH-8 | In a module, only `Infrastructure` and the entry type use EF Core, Npgsql or `Taxi.Persistence` | The types of the built assembly |
 | ARCH-9 | A module has at most one database context, and every table of it is in the schema of the module | The assemblies, and the models of the contexts |
 | ARCH-10 | No source project reads the clock of the computer. The time comes from `TimeProvider` | The code inside the methods. The one line that names the clock is in `Program.cs` |
+| ARCH-11 | Every page and every action of the panel names a permission that exists, or is in one of the two lists of `PanelRules` | The endpoints of the server |
+| ARCH-12 | Every page and every action of the panel names its HTTP method, and nothing switches the check of the token off for a `POST` | The same, and a request without the token to every action |
 
 - The tests find the module projects on the disk. A new one is checked without a change of the tests.
 - `tests/Taxi.ArchitectureTests/Sample` breaks the rules about types on purpose. `TypeRulesTests` expects each violation there, so the rules cannot go silent.
 - When a rule fails, the message names both types: `Taxi.Modules.Trips.Domain.Trip uses Taxi.Modules.Trips.Infrastructure.Store`. Move the type or put an interface between them. Do not change the rule: it changes only through a decision in the [register](../DECISIONS.md).
+
 
 ## 6. The first start, and the database
 
@@ -142,18 +147,33 @@ To begin again with an empty database: `docker compose -f compose.dev.yaml down 
 - An entity that people edit implements `IRowVersioned`. A stale save becomes `common.version_conflict` by itself.
 - The server and the migrations run as the role `taxi_app`, which is not a superuser. Only `db/bootstrap.sql` needs an administrator. It reads the password of the role from the environment variable `TAXI_DB_APP_PASSWORD`.
 - Only in the environment `Development` the server migrates by itself. Elsewhere `Taxi.Host migrate` runs before the new version starts.
-- The server needs two settings from outside, and does not start without them: `ConnectionStrings:Taxi`, and outside `Development` the signing key of the next section.
+- The server needs settings from outside, and does not start without them: `ConnectionStrings:Taxi`, and outside `Development` the signing key and the key of the panel, both below.
 - **Credentials in the repository** are those of the local database, in `compose.dev.yaml` and `src/Taxi.Host/appsettings.Development.json`. They open nothing else. No other password enters the repository.
 
-### The first sign-in
+### The first sign-in of an app
 
-There is no screen yet, so these are requests. Every one needs the three headers of the app: `X-App: rider` or `driver`, `X-App-Platform: android`, `X-App-Version: 1.0.0`.
+The apps have no screen for it yet, so these are requests. Every one needs the three headers of the app: `X-App: rider` or `driver`, `X-App-Platform: android`, `X-App-Version: 1.0.0`.
 
 1. For the driver app, create the driver first with `add-driver`. A rider needs nothing.
 2. `POST http://localhost:5135/api/v1/auth/otp/request` with `{"phone":"0944123456"}`.
 3. Read the code at `http://localhost:5135/dev/sms`. Nothing is sent. The page exists only in `Development`.
 4. `POST /api/v1/auth/otp/verify` with `{"phone":"0944123456","code":"…","deviceId":"<any UUID>"}`. The answer has the access token and the refresh token.
 5. Send the access token in the header `Authorization: Bearer …`, for example with `GET /api/v1/driver/profile`. A new rider first sends `POST /api/v1/rider/registration` with a name.
+
+### The first sign-in to the panel
+
+You need an authenticator app on your phone, such as Google Authenticator or Microsoft Authenticator.
+
+1. Start the database, then create an administrator. The command also applies the migrations in `Development`:
+   `dotnet run --project src/Taxi.Host -- add-staff sara SystemAdmin "Sara Haddad"`. It prints a link, once.
+2. Start the server with `dotnet run --project src/Taxi.Host` and open the link. Choose a password of 12 characters or more, scan the picture with the app, and type its code. **Keep the recovery codes:** they are shown once.
+3. Open `http://localhost:5135/admin` and sign in with the user name, the password and the code of the app.
+
+- Use the name `localhost`. The cookies travel only over TLS, and a browser makes an exception for this name. With the address of the computer in the network the sign-in begins again and again.
+- The code depends on the time. When a right code is refused, compare the clocks of the phone and the computer.
+- Another role: `OperationsSupervisor`, `Accountant`, `CustomerService` or `Auditor`. Several with commas and no space.
+- The command works in every environment. Outside `Development` it prints only the path of the link, which goes behind the address of the panel. It is also the way back when no administrator can sign in any more.
+- The link was lost or is over: until PLAN-34 there is no page that makes a new one. Create another account with another user name.
 
 ### The signing key
 
@@ -163,6 +183,19 @@ One key signs the access tokens and protects the stored codes. Whoever has it ca
 - Elsewhere it is the setting `Identity:SigningKeys:Current`, as an environment variable `Identity__SigningKeys__Current`: base64 of at least 32 random bytes, from `openssl rand -base64 32`. It never enters a file of the repository, a log or a message.
 - **To change it:** set `Identity:SigningKeys:Previous` to the old key and `Current` to a new one, on every server, and start them again. After one hour remove `Previous`. No session ends. With several servers, first give all of them the new key as `Previous`, so that each one accepts what another one has signed already.
 - **When it was stolen:** set a new `Current` and no `Previous`. The apps refresh their sessions by themselves, and the open codes end.
+
+### The keys of the panel
+
+The framework makes the keys that protect the cookies and the forms of the panel, and the secrets of the second step of staff with their recovery codes. They are in `identity.panel_keys`, so every server has them and a restart loses nothing. In the table they are encrypted with one more key, which only the configuration has: a copy of the database alone opens nothing.
+
+- In `Development` the first start creates that key beside the signing key, in the file `panel-key` of the same folder. **It belongs to the database:** without it the server refuses the rows of `identity.panel_keys`. Delete the file only together with the database.
+- Elsewhere it is the setting `Identity:PanelKeys:Current`, as an environment variable `Identity__PanelKeys__Current`: base64 of at least 32 random bytes, from `openssl rand -base64 32`. Keep a copy where the copies of the database are not. When it is lost, every staff member needs a new second step.
+- **To change it:**
+  1. With several servers, first give every one of them the new key as `Identity:PanelKeys:Previous`, and start them again.
+  2. Set `Current` to the new key and `Previous` to the old one, on every server, and start them again. At its start a server writes the entries of the table again with the new key.
+  3. Remove `Previous` on every server and start them again. Nobody has to sign in again, and no second step is lost.
+- When step 3 came too early, the panel answers with an error, and the log says that no key opens the entries. Set `Previous` again. Nothing is lost.
+- The signing key above has nothing to do with staff. Its change ends nothing in the panel.
 
 ## 7. How to add something
 
@@ -212,6 +245,34 @@ The tests compare the codes with the table, and refuse a code without Arabic or 
 
 The rules are in `src/Taxi.Shared/Api/CallerRules.cs`. To end every session of an account, use `Sessions.EndAllAsync` of the module Identity in the transaction that blocks the account.
 
+### A page of the panel
+
+`Api/Panel/CommonPages.cs` in the module `Admin` is the shortest example.
+
+1. The module that owns the data does the work in a service, behind an interface in `src/Taxi.Shared/`. The service gets the `Actor`, and its first line is `actor.Require(Permissions.….…)`.
+2. The controller derives from `PanelPages`. It stands in `src/Taxi.Modules.Admin/Api/<Module>/`, with `[Area("<Module>")]`, and its views in the folder `Views` beside it.
+3. Every action names its method with the whole address, `[HttpGet("/admin/…")]`, and its permission, `[NeedsPermission(Permissions.….…)]`. The same permission as in the service. Without a permission the page stays closed and ARCH-11 fails.
+4. A change is a form with `method="post"` and `@Html.AntiForgeryToken()`. Read the fields with `Field("…")`, not as arguments of the action, because the framework writes those into its log. End with `SeeOther(…)`.
+5. A view sets `Panel.Title` and takes its words from `Panel[PanelText.…]`. A new word goes into the enum `PanelText` and into both files, `PanelTexts.ar.resx` and `PanelTexts.en.resx`. No word stands in a view.
+6. Let an `AppException` pass, except for wrong fields that the form shows again with 400. The host makes the page of the failure. A missing permission leads to the page `/admin/access-denied` and into the audit log by itself.
+7. A sensitive field has `type="password"`, `autocomplete="off"`, `autocapitalize="off"`, `autocorrect="off"` and `spellcheck="false"`.
+
+Test it with `PanelServer` and `Browser` in `tests/Taxi.IntegrationTests/Panel/`. `SignInAsync("Accountant")` gives somebody with this role and an open session.
+
+### A permission
+
+1. Add the row to [04-roles-permissions.md](../spec/04-roles-permissions.md), and the constant to `src/Taxi.Shared/Staff/Permissions.cs`. A test compares the two.
+2. `SystemAdmin` has it at once. The other roles of a running system belong to the company: only a migration that the owner agreed to gives it to them.
+
+### An audit entry
+
+1. The first event of a module needs `modelBuilder.MapEvents()`, as above, because the entry travels in the outbox of the module.
+2. Before the save of the change, in the same scope: `audit.Record(actor, new AuditRecord("<module>.<entity>.<past verb>", "<kind of record>", id, …))` with `IAuditLog`.
+3. Give every changed field with its value before and after: `AuditChange.Of`, `OfList` for several values, `OfPhone` for a phone number, and `Hidden` for a password, a key, a token or a code. Write nothing when nothing changed.
+4. The staff member is the actor. For a command or a job it is `Actor.System`.
+
+An entry is never changed or deleted, and the database refuses it. A wrong one is corrected with another entry.
+
 ### An SMS
 
 1. Add the row to [07-notifications.md](../spec/07-notifications.md), the kind to `SmsKinds` in `src/Taxi.Shared/Messaging/`, and both texts to `SmsTexts` in the module Messaging. A test compares them.
@@ -228,7 +289,7 @@ The rules are in `src/Taxi.Shared/Api/CallerRules.cs`. To end every session of a
 
 A log line never holds a phone number or a name. `Masking` in `src/Taxi.Shared/Privacy/` gives the one form that is allowed. It never holds a code, a token or a key in any form. A type that has one is a class and no record, because a record writes its values into every text that names it.
 
-A test that depends on time moves `TestClock`. `IdentityServer` in `tests/Taxi.IntegrationTests/Identity/` starts a server with a clock of its own, and gives signed-in riders and drivers.
+A test that depends on time moves `TestClock`. `IdentityServer` in `tests/Taxi.IntegrationTests/Identity/` starts a server with a clock of its own, and gives signed-in riders and drivers. `StaffServer` in `Staff/` does the same for staff.
 
 ## 8. CI
 
@@ -250,6 +311,8 @@ How to read a failure: open the failed job and go to the last line that begins w
 | `error CA…` or `error IDE…` in the build | A rule of the code. The number leads to its page in the documentation of .NET |
 | `Docker is either not running or misconfigured` | The tests of the server start a database. Start Docker |
 | `The setting Identity:SigningKeys:Current is missing` at the start | The server runs outside `Development` without a signing key. See section 6 |
+| `The setting Identity:PanelKeys:Current is missing` at the start | The same for the key of the panel |
+| `Identity:PanelKeys has no key that opens the entries of identity.panel_keys` | The key of the panel is not the one with which this database was written. See section 6. In `Development`, bring the file `panel-key` back, or begin again with an empty database |
 | `db.py: db/ differs from the migrations` | Run `python tools/db.py script`, read the change and commit it |
 | `Changes have been made to the model` | An entity changed without a migration. Run `python tools/db.py add <Module> <Name>` |
 | `api/openapi.v1.json is not what the server describes` | The interface changed. Run `python tools/api.py write`, read the change and commit it |

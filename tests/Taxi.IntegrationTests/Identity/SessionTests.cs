@@ -286,7 +286,7 @@ public sealed class SessionTests(IdentityServer server) : IClassFixture<Identity
     [Fact]
     public async Task A_second_key_keeps_the_sessions_while_the_key_is_changed()
     {
-        var newKey = TaxiHost.NewSigningKey();
+        var newKey = TaxiHost.NewKey();
         var rider = await server.Rider().EnterAsync();
         var waiting = server.Rider();
         var code = await waiting.NewCodeAsync();

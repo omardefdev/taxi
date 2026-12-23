@@ -1,4 +1,5 @@
 using Taxi.Host.Errors;
+using Taxi.Host.Panel;
 using Taxi.Shared.Json;
 using Taxi.Shared.Requests;
 
@@ -12,6 +13,7 @@ internal static class RequestServices
         services.AddScoped<RequestContext>();
         services.AddScoped<IRequestContext>(provider => provider.GetRequiredService<RequestContext>());
         services.AddSingleton<ProblemWriter>();
+        services.AddSingleton<PanelErrorWriter>();
         services.ConfigureHttpJsonOptions(options => JsonRules.Apply(options.SerializerOptions));
 
         // A body that cannot be read becomes an exception in every environment, and ErrorMiddleware answers it.

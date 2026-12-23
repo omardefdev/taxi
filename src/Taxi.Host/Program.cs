@@ -2,14 +2,16 @@ using Taxi.Host;
 using Taxi.Host.Errors;
 using Taxi.Host.Logs;
 using Taxi.Host.OpenApi;
+using Taxi.Host.Panel;
 using Taxi.Host.Requests;
 using Taxi.Persistence;
 
 // Another first word than a command would start the server by mistake.
 var command = args is [var first, ..] && !first.StartsWith('-') ? first : null;
-if (command is not (null or HostCommands.Migrate or HostCommands.AddDriver))
+if (command is not (null or HostCommands.Migrate or HostCommands.AddDriver or HostCommands.AddStaff))
 {
-    await Console.Error.WriteLineAsync($"Unknown command. There are: {HostCommands.Migrate}, {HostCommands.AddDriver}");
+    await Console.Error.WriteLineAsync(
+        $"Unknown command. There are: {HostCommands.Migrate}, {HostCommands.AddDriver}, {HostCommands.AddStaff}");
     return 2;
 }
 
@@ -39,10 +41,17 @@ if (command == HostCommands.AddDriver)
     return await app.AddDriverAsync(args);
 }
 
+if (command == HostCommands.AddStaff)
+{
+    return await app.AddStaffAsync(args);
+}
+
 // From the outside to the inside. Routing has already run, so every step knows the endpoint.
 app.UseMiddleware<RequestContextMiddleware>();
 app.UseMiddleware<RequestLogMiddleware>();
+app.UseMiddleware<PanelHeadersMiddleware>();
 app.UseMiddleware<ErrorMiddleware>();
+app.UseMiddleware<PanelAccessMiddleware>();
 app.UseMiddleware<AppPathMiddleware>();
 app.UseMiddleware<CallerMiddleware>();
 app.UseMiddleware<FeatureMiddleware>();

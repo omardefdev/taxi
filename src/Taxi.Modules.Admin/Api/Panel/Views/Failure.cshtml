@@ -1,0 +1,10 @@
+@model PanelFailure
+@{
+    Panel.Title = Model.Title.In(Panel.Language);
+}
+<p>@Model.Detail.In(Panel.Language)</p>
+@if (Model.TraceId is { } trace)
+{
+    <p>@Panel[PanelText.TraceNumber]: <span class="code">@trace</span></p>
+}
+<p><a href="@PanelRoutes.Home">@Panel[PanelText.BackToHome]</a></p>

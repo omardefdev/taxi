@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="@Panel.LanguageCode" dir="@Panel.Direction">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>@Panel.Title · @Panel[PanelText.PanelName]</title>
+    <link rel="stylesheet" href="@PanelRoutes.Style">
+</head>
+<body>
+    <header>
+        <a href="@PanelRoutes.Home">@Panel[PanelText.PanelName]</a>
+        <div class="tools">
+            <form method="post" action="@PanelRoutes.Language" aria-label="@Panel[PanelText.LanguageOfPage]">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="returnTo" value="@Panel.ReturnTo">
+                <button name="language" value="@Panel.OtherLanguageCode" lang="@Panel.OtherLanguageCode">@Panel.OtherLanguageName</button>
+            </form>
+            @if (Panel.Staff is not null)
+            {
+                <form method="post" action="@PanelRoutes.SignOut">
+                    @Html.AntiForgeryToken()
+                    <button>@Panel[PanelText.SignOut]</button>
+                </form>
+            }
+        </div>
+    </header>
+    <main>
+        <h1>@Panel.Title</h1>
+        @RenderBody()
+    </main>
+</body>
+</html>

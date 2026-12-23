@@ -24,7 +24,7 @@ public class MigrationTests(PostgresServer server)
 
         Assert.NotEmpty(first);
         Assert.Equal(first, await TestDatabase.QueryAsync<string>(connection, History));
-        Assert.Equal(["admin", "identity"], await TestDatabase.QueryAsync<string>(connection, Schemas));
+        Assert.Equal(["admin", "identity", "support"], await TestDatabase.QueryAsync<string>(connection, Schemas));
     }
 
     [Fact]
@@ -40,7 +40,7 @@ public class MigrationTests(PostgresServer server)
     }
 
     [Theory]
-    [InlineData("Development", 2)]
+    [InlineData("Development", 3)]
     [InlineData("Staging", 0)]
     [InlineData("Production", 0)]
     public async Task The_web_process_migrates_by_itself_only_in_development(string environment, int schemas)
@@ -65,7 +65,9 @@ public class MigrationTests(PostgresServer server)
     [InlineData("Production")]
     public async Task Outside_development_the_server_knows_no_password_and_does_not_start(string environment)
     {
-        var (exitCode, _, errors) = await HostProcess.RunAsync("--environment", environment);
+        var (exitCode, _, errors) = await HostProcess.RunAsync(
+            "--environment", environment,
+            "--Identity:SigningKeys:Current=" + TaxiHost.NewKey(), "--Identity:PanelKeys:Current=" + TaxiHost.NewKey());
 
         Assert.NotEqual(0, exitCode);
         Assert.Contains("ConnectionStrings:Taxi is missing", errors, StringComparison.Ordinal);

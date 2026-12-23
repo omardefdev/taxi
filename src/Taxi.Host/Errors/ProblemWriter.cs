@@ -6,8 +6,15 @@ using Taxi.Shared.Errors;
 
 namespace Taxi.Host.Errors;
 
+/// <summary>Writes the answer to a failure, in the form that its reader understands.</summary>
+internal interface IErrorWriter
+{
+    /// <summary>The answer has not started, and it is empty.</summary>
+    Task WriteAsync(HttpContext context, AppException failure);
+}
+
 /// <summary>The one place that writes a problem document.</summary>
-internal sealed class ProblemWriter(IOptions<JsonOptions> json)
+internal sealed class ProblemWriter(IOptions<JsonOptions> json) : IErrorWriter
 {
     public Task WriteAsync(HttpContext context, ErrorCode error) => WriteAsync(context, Describe(context, error));
 
