@@ -24,6 +24,7 @@
 | P-11 | Done |
 | P-12 | Done |
 | P-13 | Done |
+| P-14 | Report written. The merge follows |
 
 ## P-0 Preflight (AC-08-a)
 
@@ -180,3 +181,5 @@ live_trial.py: passed in 68 s
 | `apk` | | 131 s, no new permission |
 
 The three stages of `all` ran at the same time, because they share nothing.
+
+Request: <https://github.com/omardefdev/taxi/pull/9>. Its first run was green in `spec` (7 s), `server` (620 s), `apps` (235 s) and `secrets` (7 s): <https://github.com/omardefdev/taxi/actions/runs/51335982497>.
