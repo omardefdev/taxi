@@ -1,5 +1,4 @@
 import 'dart:convert';
-import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:taxi_core/src/client/realtime_events.dart' show Realtime;
@@ -14,7 +13,7 @@ import 'package:taxi_core/testing.dart';
 /// It prints what happened, without a phone number, a code or a token, and it fails at the first step
 /// that is not as expected.
 void main() {
-  const url = String.fromEnvironment(ServerAddress.buildValue);
+  const url = LiveServer.url;
   const driverPhone = String.fromEnvironment('DRIVER_PHONE');
   const driverName = String.fromEnvironment('DRIVER_NAME');
 
@@ -89,7 +88,7 @@ void main() {
     const driverTyped = '0955000505';
     final ofRider = _phone(riderTyped);
     final ofDriver = _phone(driverTyped);
-    await _control(['add-driver', driverTyped, driverName]);
+    await LiveServer.ask(['add-driver', driverTyped, driverName]);
 
     // Both connect
     final riderCore = await rider.start();
@@ -101,7 +100,7 @@ void main() {
     final driverCore = await driver.start();
     final sinceCode = Stopwatch()..start();
     final sent = await driverCore.account.requestCode(ofDriver);
-    final driverCode = await driver.readCode(ofDriver);
+    final driverCode = await LiveServer.codeFor(ofDriver);
     await driverCore.account.verifyCode(ofDriver, driverCode);
     driverCore.comeToFront();
     await rider.waitFor(riderCore, ChannelState.connected);
@@ -141,17 +140,17 @@ void main() {
       sequenceOf: (_) => 1,
       change: (_, _) => const Unrelated(),
     );
-    await _until(() => live.current.value.value != null);
+    await until(() => live.current.value.value != null);
     expect(readings, 1);
-    await _control(['stop']);
+    await LiveServer.ask(['stop']);
     await rider.waitFor(riderCore, ChannelState.lost);
     await driver.waitFor(driverCore, ChannelState.lost);
-    await _until(() => live.current.value.failure is NoAnswer);
+    await until(() => live.current.value.failure is NoAnswer);
     rider.say('a live value reads through REST, and says that nobody answers');
-    await _control(['start']);
+    await LiveServer.ask(['start']);
     await rider.waitFor(riderCore, ChannelState.connected);
     await driver.waitFor(driverCore, ChannelState.connected);
-    await _until(() => live.current.value.failure == null);
+    await until(() => live.current.value.failure == null);
     final afterwards = readings;
     rider.say('the live value is current again');
     await rider.receive(riderNotes, ['rider', riderTyped, 'third note']);
@@ -199,45 +198,12 @@ void main() {
     for (final trial in [rider, driver, second]) {
       trial.expectNothingInTheLog(secrets);
     }
-    await _control([
+    await LiveServer.ask([
       'search',
       ...[' note', ...rider.tokens, ...driver.tokens, ...second.tokens],
     ]);
     rider.say('no token and no note in the log of the server');
   }, timeout: const Timeout(Duration(minutes: 4)));
-}
-
-/// Asks the tool that started this file for what only it can do: `stop` and `start` the server, run
-/// a command of the server, or `search` its log for texts that may not be there.
-Future<void> _control(List<String> words) async {
-  final client = HttpClient();
-  try {
-    final request = await client.postUrl(
-      Uri.parse(const String.fromEnvironment('TRIAL_CONTROL')),
-    );
-    final body = utf8.encode(jsonEncode(words));
-    request
-      ..contentLength = body.length
-      ..add(body);
-    final answer = await request.close();
-    await answer.drain<void>();
-    expect(answer.statusCode, 204, reason: 'The tool failed at ${words[0]}');
-  } finally {
-    client.close();
-  }
-}
-
-Future<void> _until(
-  bool Function() isTrue, [
-  Duration limit = const Duration(seconds: 40),
-]) async {
-  final time = Stopwatch()..start();
-  while (!isTrue()) {
-    if (time.elapsed > limit) {
-      fail('It did not happen within ${limit.inSeconds} seconds');
-    }
-    await Future<void>.delayed(const Duration(milliseconds: 20));
-  }
 }
 
 /// The notes of the events of a test, from now on.
@@ -290,7 +256,7 @@ final class _Trial {
       'a code was sent. It ends in ${sent.codeEndsInSeconds} s, and a new one '
       'may follow in ${sent.newCodeInSeconds} s',
     );
-    return readCode(phone);
+    return LiveServer.codeFor(phone);
   }
 
   String get accessToken => _stored.accessToken;
@@ -301,15 +267,15 @@ final class _Trial {
     Duration limit = const Duration(seconds: 40),
   }) async {
     final time = Stopwatch()..start();
-    await _until(() => core.channel.value == state, limit);
+    await until(() => core.channel.value == state, limit);
     say('the channel is ${state.name}, after ${time.elapsedMilliseconds} ms');
   }
 
   /// Runs the command that sends the event of a test, and waits for its note.
   Future<void> receive(List<String> notes, List<String> words) async {
-    await _control(['send-test-event', ...words]);
+    await LiveServer.ask(['send-test-event', ...words]);
     final time = Stopwatch()..start();
-    await _until(() => notes.contains(words.last));
+    await until(() => notes.contains(words.last));
     say(
       'the event ChannelTested came ${time.elapsedMilliseconds} ms after '
       'the command had ended',
@@ -384,24 +350,6 @@ final class _Trial {
   void _noteTokens() {
     if (_secure.values.containsKey(SecretKey.tokens)) {
       tokens.addAll([_stored.accessToken, _stored.refreshToken]);
-    }
-  }
-
-  /// The newest code of a number, from the page of the server in `Development`.
-  Future<String> readCode(PhoneNumber phone) async {
-    final client = HttpClient();
-    try {
-      final request = await client.getUrl(Uri.parse('$_url/dev/sms'));
-      final page = await utf8.decodeStream(await request.close());
-      for (final row in page.split('<tr>')) {
-        final code = RegExp(r'\b\d{6}\b').firstMatch(row.split('<td').last);
-        if (row.contains(phone.e164) && code != null) {
-          return code[0]!;
-        }
-      }
-      return fail('The page of the messages has no code');
-    } finally {
-      client.close();
     }
   }
 }

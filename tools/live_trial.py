@@ -3,11 +3,15 @@
 
 Usage, from any folder:
 
-  python tools/live_trial.py         signs in a new rider and a driver through packages/core, tries a
-                                     wrong code and an unknown driver (AC-07-p), and tries the
-                                     realtime channel while the server stops and starts (AC-08-o)
-  python tools/live_trial.py serve   only starts the server at http://localhost:5135, for an app on
-                                     an emulator, until Ctrl+C
+  python tools/live_trial.py           both trials below, one after the other
+  python tools/live_trial.py apps      signs in a new rider and a driver through packages/core, tries a
+                                       wrong code and an unknown driver (AC-07-p), and tries the
+                                       realtime channel while the server stops and starts (AC-08-o)
+  python tools/live_trial.py sending   sends the location of a driver through packages/driver_location,
+                                       with a played phone and a real queue, while the server stops
+                                       and starts and the driver changes the phone (AC-09-r)
+  python tools/live_trial.py serve     only starts the server at http://localhost:5135, for an app on
+                                       an emulator, until Ctrl+C
 
 The server runs in Development with a database of its own in a container and with keys of its own.
 Everything is gone at the end, and the database and the keys of the developer are not touched. The
@@ -17,6 +21,7 @@ Needs Docker, .NET and Flutter. Standard library only, Python 3.8 or later, Wind
 """
 
 import base64
+import contextlib
 import http.server
 import json
 import os
@@ -38,6 +43,8 @@ LOG = ROOT / "build" / "live_trial" / "server.log"
 DRIVER_PHONE = "0955000303"
 DRIVER_NAME = "سامر حداد"
 PORT_OF_SERVE = 5135
+# The folder whose file tool/live_trial.dart is the trial.
+TRIALS = {"apps": "packages/core", "sending": "packages/driver_location"}
 
 
 def program(name):
@@ -102,6 +109,13 @@ class Server:
         """Runs a command of the host beside the server."""
         subprocess.run([*self._command, *command], check=True, **self._options)
 
+    def report(self, *words):
+        """What `location-report` prints."""
+        shown = subprocess.run([*self._command, "location-report", *words], check=True,
+                               **{**self._options, "stdout": subprocess.PIPE}).stdout.decode("utf-8")
+        # The log of the host may stand before it.
+        return shown[shown.index("Measured from"):].replace("\r\n", "\n")
+
     def start(self):
         self._process = subprocess.Popen(self._command, **self._options)
         wait_until(lambda: self._process.poll() is not None or is_healthy(self.url), "the server")
@@ -131,15 +145,18 @@ def control(server):
         def do_POST(self):
             words = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
             try:
-                {
+                text = {
                     "start": server.start,
                     "stop": server.stop,
                     "search": lambda: search_log(words[1:]),
+                    "location-report": lambda: server.report(*words[1:]),
                 }.get(words[0], lambda: server.run(*words))()
-                self.send_response(204)
+                self.send_response(200)
+                self.end_headers()
+                self.wfile.write((text or "").encode("utf-8"))
             except (subprocess.CalledProcessError, SystemExit):
                 self.send_response(500)
-            self.end_headers()
+                self.end_headers()
 
         def log_message(self, *_):
             """The output belongs to the trial."""
@@ -149,11 +166,12 @@ def control(server):
     return "http://127.0.0.1:{}".format(listener.server_port)
 
 
-def trial(is_serving):
+@contextlib.contextmanager
+def server_on(port):
+    """A server with its database, and a driver who can sign in. Everything is gone at the end."""
     started = time.monotonic()
-    port = PORT_OF_SERVE if is_serving else free_port()
     url = "http://127.0.0.1:{}".format(port)
-    if is_serving and is_healthy(url):
+    if is_healthy(url):
         sys.exit("live_trial.py: a server runs at {} already".format(url))
     name = "taxi-live-trial-{}".format(port)
     password = secrets.token_urlsafe(24)
@@ -178,18 +196,7 @@ def trial(is_serving):
             server.start()
             print("live_trial.py: the server is ready after {:.0f} s".format(
                 time.monotonic() - started), flush=True)
-            if is_serving:
-                print("  the emulator of Android reaches it without a build value\n"
-                      "  codes:  http://localhost:{}/dev/sms\n"
-                      "  driver: {}".format(port, DRIVER_PHONE), flush=True)
-                server.wait()
-            else:
-                run("flutter", "test", "--no-pub", "--reporter=expanded", "tool/live_trial.dart",
-                    "--dart-define=TAXI_SERVER_URL=" + url,
-                    "--dart-define=TRIAL_CONTROL=" + control(server),
-                    "--dart-define=DRIVER_PHONE=" + DRIVER_PHONE,
-                    "--dart-define=DRIVER_NAME=" + DRIVER_NAME, cwd=str(ROOT / "packages" / "core"))
-                print("live_trial.py: passed in {:.0f} s".format(time.monotonic() - started))
+            yield server
     except KeyboardInterrupt:
         print("live_trial.py: stopped")
     except subprocess.CalledProcessError as failure:
@@ -202,10 +209,34 @@ def trial(is_serving):
                        stderr=subprocess.DEVNULL)
 
 
+def serve():
+    with server_on(PORT_OF_SERVE) as server:
+        print("  the emulator of Android reaches it without a build value\n"
+              "  codes:  http://localhost:{}/dev/sms\n"
+              "  driver: {}".format(PORT_OF_SERVE, DRIVER_PHONE), flush=True)
+        server.wait()
+
+
+def try_code(names):
+    started = time.monotonic()
+    with server_on(free_port()) as server:
+        address = control(server)
+        for name in names:
+            run("flutter", "test", "--no-pub", "--reporter=expanded", "tool/live_trial.dart",
+                "--dart-define=TAXI_SERVER_URL=" + server.url,
+                "--dart-define=TRIAL_CONTROL=" + address,
+                "--dart-define=DRIVER_PHONE=" + DRIVER_PHONE,
+                "--dart-define=DRIVER_NAME=" + DRIVER_NAME, cwd=str(ROOT / TRIALS[name]))
+        print("live_trial.py: passed in {:.0f} s".format(time.monotonic() - started))
+
+
 def main(arguments):
-    if arguments not in ([], ["serve"]):
+    if arguments == ["serve"]:
+        serve()
+    elif not arguments or (len(arguments) == 1 and arguments[0] in TRIALS):
+        try_code(arguments or list(TRIALS))
+    else:
         sys.exit(__doc__)
-    trial(is_serving=arguments == ["serve"])
 
 
 if __name__ == "__main__":
