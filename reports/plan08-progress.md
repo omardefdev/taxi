@@ -163,7 +163,7 @@ live_trial.py: passed in 68 s
 
 **What the trial showed.** In its first full run the first phone of the driver needed 15.4 s to learn that its session had ended. The server had closed the connection 16 ms after the second sign-in. The delay was in the app: its pauses had grown while the server was away, and only a connection of 30 s made them short again. Now a connection that heard one sign of life, 5 s, does that. The test `after the server was away, the next loss does not wait long` failed with the old rule. In the run above it takes 1.0 s, and the trial fails above 5 s.
 
-**A device.** `flutter devices` shows Windows, Chrome and Edge only. The emulator that the owner made does not run, and nothing was created or installed. So nobody has seen the channel on a phone yet.
+**A device.** `flutter devices` shows Windows, Chrome and Edge only. The emulator that the owner made does not run, and nothing was created or installed. So nobody had seen the channel on a phone at this point. The trial after the merge is at the end of this file.
 
 ## P-12 Guide, specification, decisions, questions
 
@@ -183,3 +183,21 @@ live_trial.py: passed in 68 s
 The three stages of `all` ran at the same time, because they share nothing.
 
 Request: <https://github.com/omardefdev/taxi/pull/9>. Its first run was green in `spec` (7 s), `server` (620 s), `apps` (235 s) and `secrets` (7 s): <https://github.com/omardefdev/taxi/actions/runs/51335982497>.
+
+## After the merge: the emulator (AC-08-p)
+
+On 2026-12-23 at 18:16 the owner asked for the emulator `Medium_Phone`, Android 17. It was started without a window and with `-read-only`, so nothing of the trial stays in it. The debug builds were those of P-13, against the server of `tools/live_trial.py serve`, which a script outside the repository killed and started.
+
+| Step | Rider | Driver |
+| --- | --- | --- |
+| Sign-in, then `channelConnected` | Yes | Yes |
+| `send-test-event`, then `event ChannelTested taken` | Yes | Yes |
+| Server killed, then `channelLost` | 18:18:51 | 18:20:48.1 |
+| The notice | Not in the picture about 2 s later, seen after it | 18:20:53.2, 5.1 s after the loss |
+| Server started, then `channelConnected` | Yes, by itself | 18:21:04.69, by itself |
+| The notice goes | Yes | 18:21:04.74 |
+| A second `ChannelTested` | Yes | Yes |
+
+- Rider only: English, airplane mode for 11 s and back, and to the background and back. The notice came and went, and its direction was right in both languages.
+- No crash. No number, note, name or token was in a line of the apps, and none in the log of the server. The number of the driver is once in the log of the phone, where `adbd` repeats the command that typed it.
+- Not tried: a real phone, an older Android, a release build, and a network that goes silent without a word.

@@ -6,7 +6,7 @@
 2. A module sends through one interface, either with its change through the outbox or at once. A secret can only take the second way.
 3. Both apps have the client with its reconnection, the live value with the fallback through REST, and a notice when the channel is lost.
 4. The live trial ran the code of the apps against a real server that was killed and started again. It showed one slow reconnection, which is repaired and tested.
-5. **Nobody has seen the channel on a phone yet.** No phone and no running emulator was connected.
+5. The notice was seen on an emulator with Android 17, in both apps, after the merge. Nobody has tried the channel on a real phone yet.
 
 ## 2. What exists
 
@@ -44,7 +44,7 @@
 | AC-08-m | Pass | `connection_test.dart`, `home-channel-lost` in `screens_test.dart` of both apps, the pictures |
 | AC-08-n | Pass | Section 9. `tools/app_rules.py` |
 | AC-08-o | Pass | Section 8. The output is in the progress log, P-11 |
-| AC-08-p | No device | **Nobody has seen the channel on a phone yet.** `flutter devices` showed Windows, Chrome and Edge |
+| AC-08-p | Pass, on an emulator | Section 8. No real phone was connected |
 | AC-08-q | Pass | Section 5. The stage `apk` found the permissions unchanged |
 | AC-08-r | Pass | Checker 24 of 24, job `spec` |
 | AC-08-s | Pass | Section 4. The job `secrets` reads the history |
@@ -110,7 +110,7 @@ Conflict between the inputs: the conventions had `/hubs/admin`, marked as decide
 
 **What it showed.** In its first full run the first phone needed 15.4 s for that. Its pauses had grown while the server was away, and only a connection of 30 s made them short again. Now one sign of life, 5 s, is enough. A test failed with the old rule and passes with the new one.
 
-**A device.** None was connected. The emulator that the owner made before did not run, and nothing was created or installed.
+**Emulator, Android 17**, the one that the owner had made before, started read-only on the word of the owner, after the merge. Both apps connect after the sign-in and take `ChannelTested`. The server is killed: the notice comes 5.1 s after the loss. The server starts: the app connects by itself, and the notice goes at once. In the rider app also English, airplane mode and back, and the way to the background and back. No crash and no defect. The number, the note and the tokens were in no line of the apps or of the server.
 
 **Pictures.** The home with and without the notice, in both languages, was looked at. Nothing was cut.
 
