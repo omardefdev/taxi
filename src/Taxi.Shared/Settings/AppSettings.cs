@@ -18,13 +18,20 @@ public static class AppSettings
     public static Setting<int> ConfigRefreshMinutes { get; } =
         Setting.Number("cfg.app.config_refresh_min", 60, from: 5, to: 1440, SettingReceivers.BothApps);
 
+    /// <summary>
+    /// How often an app reads a state again while the realtime channel is lost. The upper limit keeps
+    /// N-08: a change is visible within 10 seconds, whatever a person enters.
+    /// </summary>
+    public static Setting<int> PollIntervalSeconds { get; } =
+        Setting.Number("cfg.app.poll_interval_s", 5, from: 2, to: 10, SettingReceivers.BothApps);
+
     /// <summary>The number behind the help button. Empty hides the button.</summary>
     public static Setting<string> SupportPhone { get; } = Setting.Phone("cfg.app.support_phone", SettingReceivers.BothApps);
 
     public static IReadOnlyList<Setting> All { get; } =
     [
         MinVersionRider, MinVersionDriver, LatestVersionRider, LatestVersionDriver, DownloadUrlRider, DownloadUrlDriver,
-        ConfigRefreshMinutes, SupportPhone,
+        ConfigRefreshMinutes, PollIntervalSeconds, SupportPhone,
     ];
 
     /// <summary>The oldest version of an app that the server accepts.</summary>

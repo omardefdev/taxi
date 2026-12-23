@@ -233,6 +233,7 @@ A flag hides a feature in the apps and refuses its requests. `[proposed]` Every 
 | Allowed values | Setting |
 | --- | --- |
 | 5 to 1440 | `cfg.app.config_refresh_min` |
+| 2 to 10 | `cfg.app.poll_interval_s` |
 | Three numbers with dots. Not above the newest released version | `cfg.app.min_version_rider`, `cfg.app.min_version_driver` |
 | Three numbers with dots. Not below the minimum version | `cfg.app.latest_version_rider`, `cfg.app.latest_version_driver` |
 | Empty, or an address that begins with `https://` | `cfg.app.download_url_rider`, `cfg.app.download_url_driver` |

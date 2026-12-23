@@ -73,4 +73,18 @@ public class TypeRulesTests
 
         Assert.Equal(expected, readings);
     }
+
+    [Fact]
+    public void A_type_of_SignalR_is_found()
+    {
+        string[] expected =
+        [
+            "Microsoft.AspNetCore.Builder.HubEndpointConventionBuilder",
+            "Microsoft.AspNetCore.Builder.HubEndpointRouteBuilderExtensions",
+            "Microsoft.AspNetCore.SignalR.Hub",
+            "Microsoft.AspNetCore.SignalR.IHubContext`1",
+        ];
+
+        Assert.Equal(expected, SignalRRules.TypesIn(typeof(SampleModule).Assembly.Location));
+    }
 }
