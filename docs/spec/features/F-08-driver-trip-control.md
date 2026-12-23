@@ -44,7 +44,7 @@
 
 - **BR-1** (F-08.1) — The route is a line on the company's own map. [proposed] The app also shows the remaining distance, the remaining time and the next turn as text.
 - **BR-2** (F-08.1) [proposed] — A new route is requested when the driver is more than 100 metres from the line, at most once every 10 seconds.
-- **BR-3** (F-08.1) — The map shows the text "© OpenStreetMap contributors".
+- **BR-3** (F-08.1) — The map shows the text "© OpenMapTiles © OpenStreetMap contributors".
 - **BR-4** (F-08.2) — The buttons follow the state. Only the next allowed action is offered: arrive, confirm the code, end.
 - **BR-5** (F-08.2) — «وصلت» works within `cfg.trip.arrival_radius_m` of the pickup point.
 - **BR-6** (F-08.2) — The driver may cancel in `Accepted` and `Arrived` only, with one of the listed reasons.

@@ -7,7 +7,8 @@ Usage, from any folder:  python tools/ci.py <stage>
   server    restore in locked mode, build, format check, check of the database scripts, tests
             under two cultures. The tests start PostgreSQL in a container, so Docker must run
   apps      packages in locked mode, format check, check of the generated client and texts, the
-            rules of the apps, analysis, tests of apps, packages and tools
+            rules of the apps, the fonts and the styles of the maps, analysis, tests of apps,
+            packages and tools
   apk       a debug APK of each app, and the check of its permissions, its oldest Android, its
             name, its backup, and of TLS in a release
   all       spec, server and apps
@@ -113,6 +114,7 @@ def apps():
                  (".", (sys.executable, "tools/client.py", "check")),
                  (".", (sys.executable, "tools/texts.py", "check")),
                  (".", (sys.executable, "tools/app_rules.py")),
+                 (".", (sys.executable, "tools/maps.py", "check")),
                  (".", (sys.executable, "-m", "unittest", "discover", "--start-directory", "tools/tests")),
                  (".", ("flutter", "analyze", "--no-pub")))
     run_together(*((folder, ("flutter", "test", "--no-pub")) for folder in APPS + PACKAGES))
