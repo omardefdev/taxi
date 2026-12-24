@@ -6,6 +6,7 @@ import android.os.Build
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
+import org.maplibre.android.log.Logger
 
 /** The Android side of `lib/location/driver_phone.dart`. */
 class MainActivity : FlutterActivity() {
@@ -13,6 +14,8 @@ class MainActivity : FlutterActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        // The map library writes the tiles that it could not load, and a tile is a place.
+        Logger.setVerbosity(Logger.NONE)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "dev.taxi.driver/phone")
             .setMethodCallHandler { call, result ->
                 when (call.method) {

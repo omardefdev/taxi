@@ -219,13 +219,16 @@ The checker reads these three forms. Areas, modules, resources, names and events
 - `[decided]` Every page and every action has its permission, and the server checks it at every request. `[proposed]` The service that does the work checks it again. The few pages that need no permission are in one list in the code, and a page that names nothing stays closed.
 - `[proposed]` A `GET` changes nothing and shows no secret. Everything that changes something is a form with a token against forged requests, and nothing switches that check off. After a change the browser is sent to another page with 303.
 - `[proposed]` Every text is in both languages, in one file per language. Arabic runs from right to left, English from left to right, and the switch is on every page. The account of the staff member keeps the choice.
-- `[proposed]` A page loads nothing from another site. The headers of the answer forbid it, forbid a script inside the page, forbid that another site shows the page in a frame, and keep the page out of every cache.
+- `[proposed]` A page loads nothing from another site, except the map of section 16. The headers of the answer forbid it, forbid a script inside the page, forbid that another site shows the page in a frame, and keep the page out of every cache.
+- `[proposed]` The panel has two content policies. A page without a map loads a style of this server and nothing else, no script either. A page with a map carries a mark in the code, and may besides that run scripts of this server, ask the map service, and show pictures that the library makes itself. An error page and a redirect always have the first one.
+- `[proposed]` A script of the panel is a file of this server. No page holds the text of a script or of a style, or a handler of an event. Its values stand in attributes of the page. The library of the map stands unchanged in the repository, with its version, its hashes and its licence. The address of such a file has its version or its hash, so a browser may keep it.
+- `[proposed]` A page that needs a script says so by itself when the script does not run, and its fields and forms still work.
 - `[decided]` A password and a code are typed into hidden fields without automatic completion and without keyboard memory, and no button shows them. `[proposed]` The same holds for a recovery code.
 - `[proposed]` A failure has a page of the panel with the texts of its code and the trace number, in place of the JSON of the interface.
 
 ## 15. The two apps
 
-- `[proposed]` The apps speak to this server and to nothing else: no analytics, no crash service, no font and no picture from another site. The server's address comes from the build. Only a debug build may speak without TLS, and a release build without a right address does not start.
+- `[proposed]` The apps speak to this server, to the map service of section 16 for the map, and to nothing else: no analytics, no crash service, no font and no picture from another site. The server's address comes from the build. Only a debug build may speak without TLS, and a release build without a right address does not start.
 - `[proposed]` A `GET` without an answer is repeated at most twice, after 0.5 and 1.5 seconds. No other method is repeated by itself, except a location batch. The time limits are 10 seconds for the connection, 15 for sending and 20 for the answer.
 - `[proposed]` `identity.session_expired` leads to one refresh and one repetition of the request, without a word to the person. Requests that fail at one moment share the refresh. The new tokens are stored before they are used. A refused refresh ends the session.
 - `[proposed]` A request that was limited is not sent again before the time of `Retry-After`.
@@ -234,14 +237,18 @@ The checker reads these three forms. Areas, modules, resources, names and events
 - `[proposed]` The account holds the language. A choice before the sign-in goes to the account after it. Without a choice the app takes the language of the account. The language of the phone is never asked, and Arabic is the first one.
 - `[proposed]` Tokens and the device identifier are in the secure store of the phone only. The verification code, the phone number and the name are never stored there or elsewhere on the phone. None of them reaches the log of the phone in any build, and no coordinate does. A coordinate of the driver is on the phone in the queue and nowhere else. The apps are closed to the backup and to the copy to a new phone.
 - `[proposed]` Every text for a person is in the ARB files, with the same keys in both languages. A number shows Western digits. A phone number, a code and a trace number are written from left to right inside an Arabic text.
+- `[proposed]` The map asks for no location and shows none by itself. A screen that knows a position gives it to the map. The map library writes nothing into the log of the phone, because it would name the tiles that it could not load, and a tile is a place.
 - `[proposed]` A failure that the app does not know shows the trace number, so that the support can find it.
 - `[proposed]` Every permission of an app is in `apps/permissions.json` with its reason. A build with another one fails.
 
 ## 16. The map service
 
 - `[proposed]` A client knows one address of the map: the style of its language, `<map service>/style/taxi-ar` or `<map service>/style/taxi-en`. The address of the service is a value of the environment. On a developer's computer it is `http://localhost:3200`.
+- `[proposed]` The server has the address of the map service and the first view of a map in its configuration, and does not start without them. The apps get both in `map` of `GET /public/app-config`: `address`, `firstPlace` and `firstZoom`. The panel takes the same two values. They are values of the environment and no settings of the staff.
+- `[proposed]` An app takes the address only when it is whole, and only a debug build takes one without TLS. Without an address the app says that the map cannot be shown, and everything else works.
 - `[proposed]` The style names everything else as a whole address: the description of the tiles at `<map service>/<build>`, and the glyphs at `<map service>/font/<font>/<range>`. The description names the tiles, `<map service>/<build>/{z}/{x}/{y}`, and carries the credit line. A client builds none of these addresses itself and stores none of them, because each exchange of the build changes them.
 - `[proposed]` The two styles differ in the names that they show, and in nothing else. A name that is missing in the language of the style is shown as the map data have it.
+- `[proposed]` The layers of a style that write a name stand last, and their names begin with `name-`. What a client draws itself, such as the line of a route, goes below the first of them. A client names no other layer of the style.
 - `[proposed]` The map is public data. The service asks for no sign-in, and a request to it carries no token and nothing about a person.
 
 ## 17. Places and routes

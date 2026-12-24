@@ -1,0 +1,34 @@
+@model PanelMap
+@inject ClientMap Client
+@{
+    var place = Model.Place ?? Client.FirstPlace;
+    var zoom = Model.Zoom ?? Client.FirstZoom;
+    var markers = Model.Markers.Select(marker => new
+    {
+        kind = marker.Kind.ToString().ToLowerInvariant(),
+        lat = marker.Place.Lat,
+        lng = marker.Place.Lng,
+        text = marker.Text,
+    });
+}
+<link rel="stylesheet" href="@PanelFiles.LibraryStyle">
+<div class="map"
+     data-library="@PanelFiles.Library"
+     data-map-style="@Client.StyleIn(Panel.Language)"
+     data-lat="@place.Lat.ToString(CultureInfo.InvariantCulture)"
+     data-lng="@place.Lng.ToString(CultureInfo.InvariantCulture)"
+     data-zoom="@zoom.ToString(CultureInfo.InvariantCulture)"
+     data-smallest-zoom="@ClientMap.SmallestZoom.ToString(CultureInfo.InvariantCulture)"
+     data-largest-zoom="@ClientMap.LargestZoom.ToString(CultureInfo.InvariantCulture)"
+     data-markers="@JsonSerializer.Serialize(markers)"
+     data-line="@Model.Line"
+     data-pick-lat="@Model.Pick?.LatitudeField"
+     data-pick-lng="@Model.Pick?.LongitudeField"
+     data-text-map="@Panel[PanelText.Map]"
+     data-text-zoom-in="@Panel[PanelText.MapZoomIn]"
+     data-text-zoom-out="@Panel[PanelText.MapZoomOut]"
+     data-text-picked="@Panel[PanelText.MapPickedPlace]">
+    <p class="wrong">@Panel[PanelText.MapNotShown]</p>
+    <div class="map-area"></div>
+</div>
+<script type="module" src="@PanelFiles.Script"></script>

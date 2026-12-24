@@ -15,6 +15,8 @@ REGULAR, SEMIBOLD = "IBM Plex Sans Arabic Regular", "IBM Plex Sans Arabic SemiBo
 # The style and the field of the name in its language. Without it the name of the map data is shown.
 STYLES = {"taxi-ar": "name:ar", "taxi-en": "name:en"}
 LAST_ZOOM = 19
+# The beginning of every layer that writes a name (PLAN-12 section 3.5).
+NAMES = "name-"
 SMALLEST_TEXT, SMALLEST_LINE = 10, 0.5
 
 
@@ -238,6 +240,21 @@ def fields_of(item):
             yield from fields_of(part)
 
 
+def order_problems(style):
+    """A line of a client goes below the first name. A client finds that layer by its beginning."""
+    first = None
+    for layer in style["layers"]:
+        name, writes = layer["id"], layer["type"] == "symbol"
+        if writes and not name.startswith(NAMES):
+            yield "`{}` writes a name, and does not begin with `{}`".format(name, NAMES)
+        if not writes and name.startswith(NAMES):
+            yield "`{}` begins with `{}`, and writes no name".format(name, NAMES)
+        if writes:
+            first = first or name
+        elif first:
+            yield "`{}` stands above `{}`, which writes a name".format(name, first)
+
+
 def addresses(item):
     if isinstance(item, str):
         yield from re.findall(r"[a-zA-Z][a-zA-Z0-9+.-]*://[^\s\"'<>]*|^//[^\s\"'<>]+", item)
@@ -292,7 +309,7 @@ def problems(source, schema, address="http://localhost:3200", build="build"):
     for name in STYLES:
         try:
             style = written[name] = write(source, name, address, build)
-            for check in (form_problems(style, address), schema_problems(style, schema),
+            for check in (form_problems(style, address), order_problems(style), schema_problems(style, schema),
                           name_problems(name, style), row_problems(style)):
                 yield from ("{}: {}".format(name, found) for found in check)
         except Unknown as unknown:

@@ -84,6 +84,7 @@ The identifier is the name to use in code. The Arabic term is the one to use on 
 | `LocationPermission` | Location permission | إذن الموقع | The permission of the phone without which the location sending cannot begin |
 | `PreciseLocation` | Precise location | الموقع الدقيق | The form of the location permission that the driver app needs. The approximate one is not enough |
 | `LocationSwitchedOff` | The location is switched off on the phone | الموقع مطفأ في الهاتف | The switch of the whole phone is off, so no app gets a location |
+| `MapNotShown` | The map cannot be shown | تعذّر عرض الخريطة | What an app or a page says in the place of a map that does not arrive. The rest of the screen works |
 
 ## Trip terms
 
@@ -107,6 +108,8 @@ The identifier is the name to use in code. The Arabic term is the one to use on 
 | `Zone` | Zone | المنطقة | A polygon on the map that fare rules and the service area use |
 | `SavedAddress` | Saved address | العنوان المحفوظ | A point the rider keeps with a type and a description |
 | `Pin` | Pin | الدبوس | The marker that sets a point on the map by hand |
+| `Map` | The map | الخريطة | The part, the screen and the page that show the map |
+| `MapMarker` | Marker | العلامة | A sign on the map that shows where something is: the start, the end, a vehicle or a place |
 | `Place` | Place | المكان | An entry of the company's own places table |
 | `PlacesTable` | Places table | جدول الأماكن الخاص | Addresses that the company adds when the map search does not know them |
 | `LiveMap` | Live map | الخريطة الحية | The map of online drivers in the admin panel |

@@ -90,6 +90,8 @@ The load profile of N-01 is used for N-02 to N-06.
 ## 8. Notes
 
 - N-05 and N-06 are the limits at which BUILD-PLAN thinks again about Rust. They are not needed for the launch if N-01 to N-04 are met.
+- N-15 has two lists since PLAN-12. For both apps, `tools/map_trial.py` counts what they ask of the map service, and Android counts every byte of the app: none went anywhere but to the server and the map service. For the panel, `tools/browser_trial.py` lists every request of the two pages with a map. The credit is on every map of both, and a test holds it for the apps. Open are the public pages: the first one with a map (F-29) repeats the list of the panel. A real phone and iOS have no list yet: the first one was made with an emulator.
+- N-38 has a first number since PLAN-12, from an emulator and not from a phone: the map was shown 2.7 seconds after the tap in the rider app, and 2.5 in the driver app.
 - N-36 needs the answers to `Q-14`, `Q-15` and `Q-16`. The hosting for N-16 to N-25 needs `Q-17` and `Q-23`.
 - N-19 gives no lifetime for a backup. `Q-68` asks for it.
 - The legal duties behind N-22, N-23, N-27 and N-30 are in [10-compliance.md](10-compliance.md).

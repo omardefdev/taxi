@@ -9,6 +9,7 @@ import 'package:taxi_core/src/network/api_failure.dart';
 import 'package:taxi_core/src/network/error_codes.dart';
 import 'package:taxi_core/src/network/json_reader.dart';
 import 'package:taxi_core/src/settings/app_settings.dart';
+import 'package:taxi_core/src/settings/map_settings.dart';
 import 'package:taxi_core/src/settings/settings.dart';
 import 'package:taxi_core/src/store/stores.dart';
 
@@ -96,6 +97,10 @@ final class SettingsReader {
       if (text != null && setting.read(text) == null) {
         AppLog.event(AppEvent.settingNotReadable);
       }
+    }
+    if (config.map != null &&
+        MapSettings.read(config.map, isDebug: kDebugMode) == null) {
+      AppLog.event(AppEvent.mapRefused);
     }
   }
 }

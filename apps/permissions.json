@@ -1,10 +1,12 @@
 {
   "rider": {
-    "android.permission.INTERNET": "The app speaks to the server of the company. Nobody is asked for it.",
+    "android.permission.INTERNET": "The app speaks to the server of the company and to its map service. Nobody is asked for it.",
+    "android.permission.ACCESS_NETWORK_STATE": "The map library looks whether the phone has a network, and stops the app without this permission. Nobody is asked for it.",
     "dev.taxi.rider.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION": "The library androidx.core declares it for this app alone, so that no other app can send messages to its receivers. Nobody is asked for it."
   },
   "driver": {
-    "android.permission.INTERNET": "The app speaks to the server of the company. Nobody is asked for it.",
+    "android.permission.INTERNET": "The app speaks to the server of the company and to its map service. Nobody is asked for it.",
+    "android.permission.ACCESS_NETWORK_STATE": "The map library looks whether the phone has a network, and stops the app without this permission. Nobody is asked for it.",
     "android.permission.ACCESS_FINE_LOCATION": "The location of the vehicle while the driver has switched the sending on. The driver is asked, for the time in which the app is used, after the app has said what happens with the location.",
     "android.permission.ACCESS_COARSE_LOCATION": "Android asks for it together with the precise location, in the same question.",
     "android.permission.FOREGROUND_SERVICE": "The service that keeps the sending alive while the app is hidden. Nobody is asked for it.",

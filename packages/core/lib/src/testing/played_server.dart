@@ -19,6 +19,10 @@ final class PlayedServer implements HttpClientAdapter {
   static const rightCode = '482915';
   static const traceId = '4bf92f3577b34da6a3ce929d0e0e4736';
 
+  /// The first way of a route from the university of Damascus, as OSRM wrote it. The tests of the
+  /// server read the same text. © OpenStreetMap contributors.
+  static const sampleLine = 'uxi|~@qaqedAhO@lA`@';
+
   /// How many points one batch may have, whatever the setting says.
   static const mostPoints = 500;
 
@@ -34,6 +38,21 @@ final class PlayedServer implements HttpClientAdapter {
   final Map<String, bool> flags = {
     for (final flag in FeatureFlags.all) flag.key: flag.fallback,
   };
+
+  /// The map of the settings. Null is a server from before there was one. Its first place is on the
+  /// phone, so no secret of a test has these numbers.
+  AppMap? map = const AppMap(
+    address: 'https://map.taxi.test',
+    firstPlace: GeoPoint(lat: 33.5, lng: 36.3),
+    firstZoom: 11,
+  );
+
+  /// The route between any two places. Null when no road connects them.
+  RouteFound? route = const RouteFound(
+    distanceMetres: 4385,
+    durationSeconds: 540,
+    line: sampleLine,
+  );
   String minimumVersion = '1.0.0';
   String? downloadUrl;
 
@@ -158,6 +177,7 @@ final class PlayedServer implements HttpClientAdapter {
           downloadUrl: downloadUrl,
           settings: settings,
           flags: flags,
+          map: map,
         ),
       ),
       Operations.requestCode => _requestCode(request),
@@ -170,6 +190,10 @@ final class PlayedServer implements HttpClientAdapter {
       Operations.changeRiderProfile ||
       Operations.changeDriverProfile => _changeLanguage(request),
       Operations.sendLocations => _takeLocations(request),
+      Operations.findRoute => switch (route) {
+        final route? => PlayedAnswer.json(route),
+        null => request.refuse(ErrorCodes.routeNotFound),
+      },
       _ => throw StateError('${request.operation} is not played'),
     };
   }

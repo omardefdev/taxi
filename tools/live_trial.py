@@ -115,10 +115,14 @@ class Server:
         """Runs a command of the host beside the server."""
         subprocess.run([*self._command, *command], check=True, **self._options)
 
+    def read(self, *command):
+        """What a command of the host prints. It goes nowhere else, so it may hold a secret."""
+        return subprocess.run([*self._command, *command], check=True,
+                              **{**self._options, "stdout": subprocess.PIPE}).stdout.decode("utf-8")
+
     def report(self, *words):
         """What `location-report` prints."""
-        shown = subprocess.run([*self._command, "location-report", *words], check=True,
-                               **{**self._options, "stdout": subprocess.PIPE}).stdout.decode("utf-8")
+        shown = self.read("location-report", *words)
         # The log of the host may stand before it.
         return shown[shown.index("Measured from"):].replace("\r\n", "\n")
 

@@ -5,10 +5,11 @@ import 'package:taxi_driver/driver_app.dart';
 import 'package:taxi_driver/location/driver_phone.dart';
 import 'package:taxi_driver/location/location_providers.dart';
 import 'package:taxi_driver_location/testing.dart';
+import 'package:taxi_maps/testing.dart';
 import 'package:taxi_ui/testing.dart';
 
 /// The app of the driver on a phone that the test plays, with its location and its queue.
-final class PlayedDriverApp extends PlayedApp implements DriverPhone {
+final class PlayedDriverApp extends PlayedMapApp implements DriverPhone {
   PlayedDriverApp(WidgetTester tester) : super(tester, driverApp);
 
   final PlayedLocationSource source = PlayedLocationSource();
@@ -76,6 +77,7 @@ final List<PlayedScreen> driverScreens = [
         ..answer = block;
       await app.send();
     }),
+  ...playedMapScreens,
 ];
 
 String _nameOf(LocationBlock block) => switch (block) {

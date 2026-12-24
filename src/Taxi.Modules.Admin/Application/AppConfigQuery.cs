@@ -1,4 +1,6 @@
 using System.Text.Json.Serialization;
+using Taxi.Shared.Maps;
+using Taxi.Shared.Primitives;
 using Taxi.Shared.Requests;
 using Taxi.Shared.Settings;
 
@@ -22,10 +24,33 @@ internal sealed record AppConfig
 
     /// <summary>The feature flags by their key. The app ignores a flag that it does not know.</summary>
     public required IReadOnlyDictionary<string, bool> Flags { get; init; }
+
+    /// <summary>
+    /// Where the map is and how it opens, the same for both apps. The server always sends it. Only a copy
+    /// that a phone kept from before has none, and then the app shows no map until the next answer.
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public AppMap? Map { get; init; }
+}
+
+/// <summary>What an app needs to show the map.</summary>
+internal sealed record AppMap
+{
+    /// <summary>
+    /// The address of the map service, without a slash at its end. The style of a language is
+    /// <c>&lt;address&gt;/style/taxi-ar</c> or <c>&lt;address&gt;/style/taxi-en</c>.
+    /// </summary>
+    public required string Address { get; init; }
+
+    /// <summary>The place in the middle of the first view.</summary>
+    public required GeoPoint FirstPlace { get; init; }
+
+    /// <summary>The zoom of the first view.</summary>
+    public required double FirstZoom { get; init; }
 }
 
 /// <summary>Collects the settings of one app. Only a declaration with this receiver is sent (BR-2).</summary>
-internal sealed class AppConfigQuery(SettingCatalog catalog, ISettings settings, ISettingCache cache)
+internal sealed class AppConfigQuery(SettingCatalog catalog, ISettings settings, ISettingCache cache, ClientMap map)
 {
     public async Task<AppConfig> GetAsync(AppClient app, CancellationToken cancellationToken)
     {
@@ -53,6 +78,7 @@ internal sealed class AppConfigQuery(SettingCatalog catalog, ISettings settings,
             DownloadUrl = update.DownloadUrl,
             Settings = values,
             Flags = flags,
+            Map = new() { Address = map.Address, FirstPlace = map.FirstPlace, FirstZoom = map.FirstZoom },
         };
     }
 }

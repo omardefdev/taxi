@@ -46,6 +46,12 @@ flutter {
     source = "../.."
 }
 
+dependencies {
+    // MainActivity switches the log of the map library off. The package maplibre_gl brings the library
+    // itself, in this version.
+    compileOnly("org.maplibre.gl:android-sdk-opengl:13.7.1")
+}
+
 // The stage apk (tools/ci.py) checks the manifest of the release beside the one of the debug build.
 if (project.hasProperty("releaseManifest")) {
     tasks.matching { it.name == "assembleDebug" }.configureEach {

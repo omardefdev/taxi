@@ -1,7 +1,10 @@
 """Tests of tools/apk_check.py, with one violation at a time."""
 
+import io
+import struct
 import sys
 import unittest
+import zipfile
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
@@ -105,6 +108,49 @@ class ApkCheckTest(unittest.TestCase):
         self.assertEqual(found(plain, ["location"]), 1)
         self.assertEqual(found(camera, ["location"]), 1)
         self.assertEqual(found(location + location, ["location"]), 1)
+
+    def test_a_part_of_google_play_services_fails(self):
+        def found(names, manifest=b"dev.taxi.rider"):
+            data = io.BytesIO()
+            with zipfile.ZipFile(data, "w") as archive:
+                archive.writestr("AndroidManifest.xml", manifest)
+                for number, name in enumerate(names):
+                    archive.writestr("classes{}.dex".format(number + 1 if number else ""), dex(name))
+            with zipfile.ZipFile(data) as archive:
+                return list(apk_check.check_play_services(archive, "it"))
+
+        self.assertEqual(found(["dev.taxi.rider.MainActivity", "com.google.android.gmsx.A"]), [])
+        # Also in the second file, and behind a name of more than 127 letters.
+        long = "com.google.android.gms.location." + "a" * 200
+        self.assertEqual(found(["dev.taxi.A", long]),
+                         ["it: 1 classes of Google Play services, for example " + long])
+        for form in ("utf-8", "utf-16-le"):
+            self.assertEqual(found(["dev.taxi.A"], "com.google.android.gms.version".encode(form)),
+                             ["it: the manifest names com.google.android.gms"])
+        self.assertEqual(len(found([])), 1)
+
+
+def dex(name):
+    """A dex file with one class, and with one type before it that it only names."""
+    texts = ["Lcom/google/android/gms/Named;", "L{};".format(name.replace(".", "/"))]
+    data = bytearray(0x70)
+    places = []
+    for text in texts:
+        places.append(len(data))
+        length = len(text)
+        while length > 127:
+            data.append(length & 127 | 128)
+            length >>= 7
+        data += bytes([length]) + text.encode() + b"\0"
+    strings = len(data)
+    data += struct.pack("<2I", *places)
+    types = len(data)
+    data += struct.pack("<2I", 0, 1)
+    definitions = len(data)
+    data += struct.pack("<8I", 1, 0, 0, 0, 0, 0, 0, 0)
+    for place, value in ((0x3C, strings), (0x44, types), (0x60, 1), (0x64, definitions)):
+        struct.pack_into("<I", data, place, value)
+    return bytes(data)
 
 
 if __name__ == "__main__":

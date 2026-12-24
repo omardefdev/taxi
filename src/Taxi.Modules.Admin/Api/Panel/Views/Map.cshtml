@@ -1,0 +1,7 @@
+@model PanelMap
+@{
+    Panel.Title = Panel[PanelText.Map];
+}
+@{
+    await Html.RenderPartialAsync("_Map", Model);
+}

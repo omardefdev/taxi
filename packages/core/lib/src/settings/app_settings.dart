@@ -1,5 +1,7 @@
+import 'package:flutter/foundation.dart';
 import 'package:taxi_core/src/app_version.dart';
 import 'package:taxi_core/src/client/taxi_client.dart';
+import 'package:taxi_core/src/settings/map_settings.dart';
 import 'package:taxi_core/src/settings/settings.dart';
 
 /// The settings, the flags and the minimum version that hold now. This is the one place where the
@@ -47,6 +49,10 @@ final class AppSettings {
         _ => null,
       };
 
+  /// Where the map is and how it opens. Null before the first answer, with a copy that the phone kept
+  /// from before there was a map, and when the address is refused: then no map is available.
+  MapSettings? get map => MapSettings.read(_config?.map, isDebug: kDebugMode);
+
   /// The same settings after the server refused this version.
   AppSettings refusedBy(ProblemDocument problem) {
     final minimum = AppVersion.tryParse(problem.minimumVersion ?? '');
@@ -58,6 +64,7 @@ final class AppSettings {
         downloadUrl: problem.downloadUrl ?? _config?.downloadUrl,
         settings: _config?.settings ?? const {},
         flags: _config?.flags ?? const {},
+        map: _config?.map,
       ),
       refused: minimum == null || !(_own < minimum),
     );

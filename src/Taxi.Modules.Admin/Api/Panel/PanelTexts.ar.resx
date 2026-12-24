@@ -126,4 +126,28 @@
   <data name="TraceNumber" xml:space="preserve">
     <value>رقم التتبع</value>
   </data>
+  <data name="Map" xml:space="preserve">
+    <value>الخريطة</value>
+  </data>
+  <data name="MapNotShown" xml:space="preserve">
+    <value>تعذّر عرض الخريطة. حمّل الصفحة من جديد، أو استخدم متصفحاً أحدث يسمح بالبرامج النصية.</value>
+  </data>
+  <data name="MapZoomIn" xml:space="preserve">
+    <value>تكبير</value>
+  </data>
+  <data name="MapZoomOut" xml:space="preserve">
+    <value>تصغير</value>
+  </data>
+  <data name="MapPickedPlace" xml:space="preserve">
+    <value>المكان المختار</value>
+  </data>
+  <data name="MapTrial" xml:space="preserve">
+    <value>تجربة الخريطة</value>
+  </data>
+  <data name="Latitude" xml:space="preserve">
+    <value>خط العرض</value>
+  </data>
+  <data name="Longitude" xml:space="preserve">
+    <value>خط الطول</value>
+  </data>
 </root>

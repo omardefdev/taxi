@@ -87,6 +87,24 @@ class RuleTests(unittest.TestCase):
         for other in ("packages/core", "packages/ui", "packages/maps"):
             self.assertBroken("APP-1", other + "/pubspec.yaml", member)
 
+    def test_APP_1_the_map_belongs_to_one_member_and_to_both_apps(self):
+        for app in app_rules.APPS:
+            self.assertHolds(app + "/pubspec.yaml", "dependencies:\n  taxi_maps:\n    path: x\n")
+        for other in ("packages/core", "packages/ui", "packages/driver_location"):
+            self.assertBroken("APP-1", other + "/pubspec.yaml", "dependencies:\n  taxi_maps:\n    path: x\n")
+        library = "dependencies:\n  maplibre_gl: 1.0.0\n"
+        self.assertHolds("packages/maps/pubspec.yaml", library)
+        for other in ("packages/core", "packages/ui", "packages/driver_location", *app_rules.APPS):
+            self.assertBroken("APP-1", other + "/pubspec.yaml", library)
+
+    def test_APP_1_one_file_imports_the_library_of_the_map(self):
+        imports = ("import 'package:maplibre_gl/maplibre_gl.dart';\n",
+                   "export 'package:maplibre_gl_platform_interface/maplibre_gl_platform_interface.dart';\n")
+        self.assertHolds(app_rules.MAP_LIBRARY, *imports)
+        self.assertBroken("APP-1", "packages/maps/lib/src/taxi_map.dart", *imports)
+        self.assertBroken("APP-1", "packages/maps/lib/testing.dart", *imports)
+        self.assertBroken("APP-1", "apps/rider/lib/a.dart", *imports)
+
     def test_APP_1_the_helpers_for_tests_stay_out_of_the_apps(self):
         self.assertBroken("APP-1", "apps/driver/lib/a.dart", "import 'package:taxi_core/testing.dart';\n",
                           "import 'package:taxi_ui/src/testing/checks.dart';\n")

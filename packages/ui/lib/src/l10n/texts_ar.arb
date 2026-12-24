@@ -203,9 +203,55 @@
       }
     }
   },
-  "homeText": "تأتي الخريطة والرحلات في إصدار لاحق.",
+  "homeText": "تأتي الرحلات في إصدار لاحق.",
   "@homeText": {
     "description": "The temporary home"
+  },
+  "map": "الخريطة",
+  "@map": {
+    "description": "Names the map: the part of the home, the screen and the area"
+  },
+  "mapNotShown": "تعذّر عرض الخريطة",
+  "@mapNotShown": {
+    "description": "The map did not arrive, or it failed"
+  },
+  "placeUnderPin": "المكان تحت الدبوس: {place}",
+  "@placeUnderPin": {
+    "description": "{place} is the latitude and the longitude",
+    "placeholders": {
+      "place": {
+        "type": "String"
+      }
+    }
+  },
+  "startHere": "البداية هنا",
+  "@startHere": {
+    "description": "Button: sets the start of a route at the pin"
+  },
+  "endHere": "النهاية هنا",
+  "@endHere": {
+    "description": "Button: sets the end of a route at the pin"
+  },
+  "clear": "مسح",
+  "@clear": {
+    "description": "Button: takes the start, the end and the route from the map"
+  },
+  "routeLength": "طول المسار: {kilometres} كم",
+  "@routeLength": {
+    "placeholders": {
+      "kilometres": {
+        "type": "String"
+      }
+    }
+  },
+  "routeTime": "زمن المسار: {minutes} د",
+  "@routeTime": {
+    "description": "Without traffic, in whole minutes",
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
   },
   "locationSending": "إرسال الموقع",
   "@locationSending": {

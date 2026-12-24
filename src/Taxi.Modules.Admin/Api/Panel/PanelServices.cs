@@ -11,6 +11,7 @@ using Microsoft.AspNetCore.Mvc.Controllers;
 using Microsoft.AspNetCore.Mvc.Razor;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.WebEncoders;
 using Taxi.Shared.Panel;
 
@@ -31,6 +32,8 @@ internal static class PanelServices
             .AddViews()
             .AddRazorViewEngine()
             .ConfigureApplicationPartManager(Choose);
+        services.AddOptions<MvcOptions>().Configure<IHostEnvironment>(
+            (options, environment) => options.Conventions.Add(new PagesOfDevelopment(environment)));
         services.Configure<RazorViewEngineOptions>(LookForViews);
         // Arabic stays readable in the source of a page. What HTML needs is still escaped.
         services.Configure<WebEncoderOptions>(options => options.TextEncoderSettings = new TextEncoderSettings(UnicodeRanges.All));
@@ -49,15 +52,12 @@ internal static class PanelServices
     {
         endpoints.MapControllers();
         endpoints.MapGet(PanelRoutes.Style, () => TypedResults.Bytes(Style.Value, "text/css; charset=utf-8")).ExcludeFromDescription();
+        endpoints.MapGet(PanelRoutes.File, PanelFiles.Open)
+            .WithMetadata(new NoActivity(), new KeptByBrowser(), new ShowsMapAttribute())
+            .ExcludeFromDescription();
     }
 
-    private static readonly Lazy<byte[]> Style = new(() =>
-    {
-        using var file = typeof(PanelServices).Assembly.GetManifestResourceStream("panel.css")!;
-        using var copy = new MemoryStream();
-        file.CopyTo(copy);
-        return copy.ToArray();
-    });
+    private static readonly Lazy<byte[]> Style = new(() => PanelFiles.Read("panel.css"));
 
     /// <summary>Only the pages of this module. The framework would look through every assembly of the server.</summary>
     private static void Choose(ApplicationPartManager parts)

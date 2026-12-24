@@ -11,6 +11,7 @@ abstract final class ErrorCodes {
   static const appUpdateRequired = 'common.app_update_required';
   static const rateLimited = 'common.rate_limited';
   static const temporarilyUnavailable = 'common.temporarily_unavailable';
+  static const routeNotFound = 'catalog.route_not_found';
 
   static const all = [
     sessionExpired,
@@ -23,5 +24,6 @@ abstract final class ErrorCodes {
     appUpdateRequired,
     rateLimited,
     temporarilyUnavailable,
+    routeNotFound,
   ];
 }

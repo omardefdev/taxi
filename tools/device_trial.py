@@ -40,6 +40,7 @@ import time
 import urllib.request
 import xml.etree.ElementTree as ElementTree
 from datetime import datetime, timedelta, timezone
+from pathlib import Path
 
 import apk_check
 import live_trial
@@ -67,7 +68,10 @@ class Failed(Exception):
 
 
 class Device:
-    def __init__(self, serial):
+    """A device with one of the two apps, whose pictures go into a folder."""
+
+    def __init__(self, serial, app=APP, folder=FOLDER):
+        self._app, self._folder = app, folder
         name = "adb.exe" if sys.platform == "win32" else "adb"
         self._adb = str(apk_check.sdk_of("driver") / "platform-tools" / name)
         self._serial = serial or self._only_one()
@@ -91,6 +95,11 @@ class Device:
 
     def shell(self, command, must=False):
         return self.adb("shell", command, must=must)
+
+    def output(self, command):
+        """What a command writes, byte for byte."""
+        return subprocess.run([self._adb, "-s", self._serial, "exec-out", command], check=True,
+                              stdout=subprocess.PIPE).stdout
 
     def now(self):
         """The clock of the device, because the times of the points come from it."""
@@ -122,7 +131,8 @@ class Device:
                 self._scroll(up=tries % 6 == 0)
         if needed and not found:
             self.picture("missing")
-            raise Failed("the screen never showed {}. See build/device_trial/missing.png".format(wanted[0]))
+            raise Failed("the screen never showed {}. See build/{}/missing.png".format(
+                wanted[0], self._folder.name))
         return found
 
     def _scroll(self, up):
@@ -144,9 +154,7 @@ class Device:
         self.shell("input text " + digits)
 
     def picture(self, name):
-        png = subprocess.run([self._adb, "-s", self._serial, "exec-out", "screencap", "-p"], check=True,
-                             stdout=subprocess.PIPE).stdout
-        (FOLDER / (name + ".png")).write_bytes(png)
+        (self._folder / (name + ".png")).write_bytes(self.output("screencap -p"))
 
     # --- The phone -----------------------------------------------------------------------------------
 
@@ -168,7 +176,7 @@ class Device:
                                   "the unlocked phone", seconds=600)
         # What the icon of the app does.
         self.shell("am start -a android.intent.action.MAIN -c android.intent.category.LAUNCHER "
-                   "-n {}/.MainActivity".format(APP), must=True)
+                   "-n {}/.MainActivity".format(self._app), must=True)
         time.sleep(2)
 
     def network(self, is_on):
@@ -182,17 +190,17 @@ class Device:
 
     def is_service_in_front(self):
         """Whether the service of the app runs in the foreground, with its type."""
-        shown = self.shell("dumpsys activity services " + APP)
+        shown = self.shell("dumpsys activity services " + self._app)
         return "isForeground=true" in shown and "GeolocatorLocationService" in shown
 
     def asks_location_manager(self):
         """Whether the app itself asks the location manager, and not Google Play services. On a phone that
         has these services, the manager can still take the places from them."""
-        return re.search(r"^ +\d+/{}\S* Request\[".format(re.escape(APP)), self.shell("dumpsys location"),
+        return re.search(r"^ +\d+/{}\S* Request\[".format(re.escape(self._app)), self.shell("dumpsys location"),
                          flags=re.M) is not None
 
 
-class Path:
+class Drive:
     """The made-up places for an emulator: 10 metres to the north every second."""
 
     def __init__(self, device):
@@ -266,7 +274,7 @@ class Trial:
         device.type(live_trial.DRIVER_PHONE)
         device.tap_on(TEXTS["sendCode"])
         device.look_for(TEXTS["signIn"])
-        device.type(self._code())
+        device.type(code_for(self._server, live_trial.DRIVER_PHONE))
         device.tap_on(TEXTS["signIn"])
 
         device.look_for(TEXTS["locationSendingText"])
@@ -299,17 +307,6 @@ class Trial:
         device.tap(node)
         device.look_for(TEXTS["outsideTrip"])
         print("  the notification was there, and a tap on it opened the app", flush=True)
-
-    def _code(self):
-        """The newest code of the driver, from the page of the server in Development."""
-        with urllib.request.urlopen(self._server.url + "/dev/sms", timeout=10) as answer:
-            page = answer.read().decode("utf-8")
-        number = live_trial.DRIVER_PHONE[1:]
-        for row in page.split("<tr>"):
-            code = re.search(r"\b\d{6}\b", row.split("<td")[-1])
-            if number in row and code:
-                return code.group()
-        raise Failed("the server sent no code")
 
     def trip(self):
         self._measure("trip", "inTrip", IN_TRIP)
@@ -411,14 +408,25 @@ def _in_words(moment):
     return moment.strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
-def build(name, *values):
-    """Builds the driver app and keeps the APK, because the next build takes its place."""
-    print("device_trial.py: builds the app for {}".format(name), flush=True)
+def code_for(server, phone):
+    """The newest code of a phone number, from the page of the server in Development."""
+    with urllib.request.urlopen(server.url + "/dev/sms", timeout=10) as answer:
+        page = answer.read().decode("utf-8")
+    for row in page.split("<tr>"):
+        code = re.search(r"\b\d{6}\b", row.split("<td")[-1])
+        if phone[1:] in row and code:
+            return code.group()
+    raise Failed("the server sent no code")
+
+
+def build(name, *values, app="driver", folder=FOLDER):
+    """Builds an app and keeps the APK, because the next build takes its place."""
+    print("{}: builds the app for {}".format(Path(sys.argv[0]).name, name), flush=True)
     subprocess.run([live_trial.program("flutter"), "build", "apk", "--debug", "--no-pub",
-                    *("--dart-define=" + value for value in values)], cwd=str(ROOT / "apps" / "driver"),
+                    *("--dart-define=" + value for value in values)], cwd=str(ROOT / "apps" / app),
                    check=True, stdout=subprocess.DEVNULL)
-    apk = FOLDER / (name + ".apk")
-    shutil.copyfile(ROOT / "apps/driver/build/app/outputs/flutter-apk/app-debug.apk", apk)
+    apk = folder / (name + ".apk")
+    shutil.copyfile(ROOT / "apps" / app / "build/app/outputs/flutter-apk/app-debug.apk", apk)
     return apk
 
 
@@ -445,7 +453,7 @@ def main():
         # A new app has no session and no permission.
         device.adb("uninstall", APP, must=False)
         device.network(is_on=True)
-        path = Path(device)
+        drive = Drive(device)
         try:
             trial.install(apk)
             for part in ["asks", *parts]:
@@ -461,7 +469,7 @@ def main():
                     if part == "asks":
                         break
         finally:
-            path.end()
+            drive.end()
             device.network(is_on=True)
             if not device.is_emulator:
                 device.network(is_on=False)

@@ -185,7 +185,37 @@ class TextsEn extends Texts {
   }
 
   @override
-  String get homeText => 'The map and the trips come in a later version.';
+  String get homeText => 'The trips come in a later version.';
+
+  @override
+  String get map => 'The map';
+
+  @override
+  String get mapNotShown => 'The map cannot be shown';
+
+  @override
+  String placeUnderPin(String place) {
+    return 'The place under the pin: $place';
+  }
+
+  @override
+  String get startHere => 'Start here';
+
+  @override
+  String get endHere => 'End here';
+
+  @override
+  String get clear => 'Clear';
+
+  @override
+  String routeLength(String kilometres) {
+    return 'Length of the route: $kilometres km';
+  }
+
+  @override
+  String routeTime(int minutes) {
+    return 'Time of the route: $minutes min';
+  }
 
   @override
   String get locationSending => 'Location sending';

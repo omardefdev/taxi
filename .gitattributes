@@ -20,3 +20,6 @@
 *.otf binary
 *.woff2 binary
 *.mbtiles binary
+
+# The files of a library, byte for byte as its project publishes them.
+src/Taxi.Modules.Admin/Api/Panel/MapLibre/** -text
