@@ -14,6 +14,11 @@ internal sealed class CommonPages(IRequestContext request, IStaffAccounts accoun
     [HttpGet(PanelRoutes.Home)]
     public IActionResult Home() => View("Home");
 
+    /// <summary>The map at its first view, for everybody who is signed in. PLAN-31 replaces it with the live map.</summary>
+    [HttpGet(PanelRoutes.Map)]
+    [ShowsMap]
+    public IActionResult Map() => View("Map", new PanelMap());
+
     /// <summary>A refused page sends the browser here. The refusal is in the audit log already.</summary>
     [HttpGet(PanelRoutes.AccessDenied)]
     public IActionResult AccessDenied()

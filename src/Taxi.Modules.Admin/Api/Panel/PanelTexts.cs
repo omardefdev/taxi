@@ -49,6 +49,14 @@ internal enum PanelText
     SignOut,
     BackToHome,
     TraceNumber,
+    Map,
+    MapNotShown,
+    MapZoomIn,
+    MapZoomOut,
+    MapPickedPlace,
+    MapTrial,
+    Latitude,
+    Longitude,
 }
 
 /// <summary>Reads the two files. A text that is missing is an error, and never the text of the other language.</summary>

@@ -126,4 +126,28 @@
   <data name="TraceNumber" xml:space="preserve">
     <value>Trace number</value>
   </data>
+  <data name="Map" xml:space="preserve">
+    <value>The map</value>
+  </data>
+  <data name="MapNotShown" xml:space="preserve">
+    <value>The map cannot be shown. Load the page again, or use a newer browser that allows scripts.</value>
+  </data>
+  <data name="MapZoomIn" xml:space="preserve">
+    <value>Zoom in</value>
+  </data>
+  <data name="MapZoomOut" xml:space="preserve">
+    <value>Zoom out</value>
+  </data>
+  <data name="MapPickedPlace" xml:space="preserve">
+    <value>The picked place</value>
+  </data>
+  <data name="MapTrial" xml:space="preserve">
+    <value>Trial of the map</value>
+  </data>
+  <data name="Latitude" xml:space="preserve">
+    <value>Latitude</value>
+  </data>
+  <data name="Longitude" xml:space="preserve">
+    <value>Longitude</value>
+  </data>
 </root>

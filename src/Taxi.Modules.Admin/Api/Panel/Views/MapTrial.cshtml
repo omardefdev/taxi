@@ -1,0 +1,22 @@
+@model MapTrial
+@{
+    Panel.Title = Panel[PanelText.MapTrial];
+    Panel.ReturnTo = MapTrialPages.Address;
+}
+@{
+    await Html.RenderPartialAsync("_Map", Model.Map);
+}
+<form method="post">
+    @Html.AntiForgeryToken()
+    <label for="@MapTrialPages.Latitude">@Panel[PanelText.Latitude]</label>
+    <input id="@MapTrialPages.Latitude" name="@MapTrialPages.Latitude" type="number" min="-90" max="90" step="any" required
+           value="@Model.Taken?.Lat.ToString(CultureInfo.InvariantCulture)">
+    <label for="@MapTrialPages.Longitude">@Panel[PanelText.Longitude]</label>
+    <input id="@MapTrialPages.Longitude" name="@MapTrialPages.Longitude" type="number" min="-180" max="180" step="any" required
+           value="@Model.Taken?.Lng.ToString(CultureInfo.InvariantCulture)">
+    <button>@Panel[PanelText.Continue]</button>
+</form>
+@if (Model.Taken is { } taken)
+{
+    <p class="notice">@Panel[PanelText.MapPickedPlace]: <span class="code">@FormattableString.Invariant($"{taken.Lat}, {taken.Lng}")</span></p>
+}

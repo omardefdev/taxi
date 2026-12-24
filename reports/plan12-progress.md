@@ -23,6 +23,7 @@
 | P-10 | Done |
 | P-11 | Done |
 | P-12 | Done |
+| P-13 | Done |
 
 ## P-0 Preflight (AC-12-a)
 
@@ -187,3 +188,12 @@ What I saw in the pictures, for both apps:
 - The files of the library carry the mark too, because a worker takes the policy of its own file and not of the page.
 - One test goes through every address of the panel that the server knows. Another reads every view for the text of a script or of a style, for `style=`, for a handler and for `javascript:`.
 - Seen to fail in a copy: the wider policy on every page but the sign-in (three tests), and `style="color: red"` in `Map.cshtml`.
+
+## P-13 The panel: the component and its two pages (AC-12-q)
+
+- The component is the part `_Map` with the record `PanelMap`, and `map.mjs`. It shows, sets markers, draws a line below the names, and picks. Every value goes through an attribute.
+- `/admin/map` answers every signed-in staff member and has a link on the home. `/admin/map/trial` exists in `Development` alone, for the permission to manage places, and shows each ability with the values of its query. Values that are no place, no zoom or no line are left out.
+- The notice "The map cannot be shown" is in the page, and the script hides it. So it is there without scripts, without WebGL 2, and when the style does not come within 15 seconds.
+- Found by a test: `<partial>` stayed a word in the page, because the panel uses no tag helpers. The pages call the part from code.
+- Seen to fail in a copy: the trial page in another environment.
+- 83 tests of the panel pass under `ar-SA` and under `en-US`.
