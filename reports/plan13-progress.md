@@ -20,6 +20,7 @@
 | P-7 | Done |
 | P-8 | Done |
 | P-9 | Done |
+| P-10 | Done |
 
 ## P-0 (AC-13-a)
 
@@ -146,3 +147,9 @@ The scratch folders, the containers, the networks and the images with the prefix
 - **A step that fails** brings the version of before back, and the database when the migrations had begun. A release that was killed leaves a mark, and `back` repairs it. Until then no other release begins.
 - **The reload of a database** missed one variable when the preparation ran through `docker compose exec`. The first drill found it, and `prepare.sh` has the default now.
 - **The key of the pipeline** brought, released and read the record. It was refused a shell, a file with `scp`, a port of the host, and nine commands of the tool.
+
+## P-10 The maps in an environment (AC-13-q)
+
+- A build is one entry of the registry with 27 parts and 733 MB. The first one took 18 s into the box. The hash of the entry covers every part.
+- `use-map` writes the styles with the public address, starts the services again and measures the pause. One setting, `TAXI_PUBLIC_ADDRESS`, gives the address to the styles, to the description and to `GET /public/app-config`, and the rehearsal compares all three.
+- Both lists of cases pass through the server of the box: 23 of 23 whole names, 10 of 10 by their first letters, and 15 of 15 trips.
