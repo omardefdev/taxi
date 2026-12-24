@@ -69,6 +69,17 @@ class StyleTest(unittest.TestCase):
         self.layer("green")["paint"]["fill-pattern"] = "trees"
         self.broken("other parts", "`name-city` needs a picture: icon-image", "`green` needs a picture: fill-pattern")
 
+    def test_a_name_with_another_beginning_and_a_beginning_without_a_name_are_found(self):
+        self.layer("name-street")["id"] = "street-name"
+        self.layer("river")["id"] = "name-of-river"
+        self.broken("taxi-ar: `street-name` writes a name, and does not begin with `name-`",
+                    "taxi-en: `name-of-river` begins with `name-`, and writes no name")
+
+    def test_a_name_that_stands_before_another_layer_is_found(self):
+        layers = self.source["layers"]
+        layers.insert(layers.index(self.layer("border-country")), layers.pop(layers.index(self.layer("name-city"))))
+        self.broken("taxi-ar: `border-country` stands above `name-city`, which writes a name")
+
     def test_another_kind_of_layer_is_found(self):
         self.layer("building")["type"] = "fill-extrusion"
         self.broken("`building` is no area, no line and no text: fill-extrusion",

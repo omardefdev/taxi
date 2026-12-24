@@ -17,6 +17,7 @@
 | P-4 | Done |
 | P-5 | Done |
 | P-6 | Done |
+| P-7 | Done |
 
 ## P-0 Preflight (AC-12-a)
 
@@ -102,3 +103,8 @@ Every fact of PLAN-12 section 2 about the two libraries was right, except one th
 - The test of the server and the test of the apps now both name the three places of the sample.
 - The pictures are drawn when the library asks for them. The played map never asks.
 - 25 tests in `packages/maps`, all pass.
+
+## P-7 The style and its clients (AC-12-l)
+
+- `tools/map_style.py` has `order_problems`. `maps/style.json` passes as it is, so no style was written again.
+- Seen to fail in a copy with `python tools/maps.py check`: `street-name` in place of `name-street`, and `name-city` below the roads.
