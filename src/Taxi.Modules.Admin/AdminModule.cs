@@ -34,6 +34,7 @@ public sealed class AdminModule : IModule
         services.AddScoped<ISettingStore, SettingStore>();
         services.AddScoped<SettingService>();
         services.AddScoped<AppConfigQuery>();
+        ClientMapSettings.AddTo(services);
         services.AddEventHandler<SettingChanged, SettingChangedHandler>();
         services.AddScoped<IPanelAccess, PanelAccess>();
         services.AddScoped<IAccessRecords, AccessRecords>();

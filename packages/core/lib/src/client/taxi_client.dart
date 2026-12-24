@@ -273,6 +273,7 @@ final class AppConfig {
     this.downloadUrl,
     required this.settings,
     required this.flags,
+    this.map,
   });
 
   factory AppConfig.fromJson(Object? json, [String place = 'AppConfig']) {
@@ -283,6 +284,7 @@ final class AppConfig {
       downloadUrl: object.optional('downloadUrl', readText),
       settings: object.required('settings', readMap(readText)),
       flags: object.required('flags', readMap(readFlag)),
+      map: object.optional('map', AppMap.fromJson),
     );
   }
 
@@ -291,6 +293,7 @@ final class AppConfig {
   final String? downloadUrl;
   final Map<String, String> settings;
   final Map<String, bool> flags;
+  final AppMap? map;
 
   Map<String, Object?> toJson() => {
     'minimumVersion': minimumVersion,
@@ -298,6 +301,34 @@ final class AppConfig {
     'downloadUrl': ?downloadUrl,
     'settings': settings,
     'flags': flags,
+    'map': ?map?.toJson(),
+  };
+}
+
+final class AppMap {
+  const AppMap({
+    required this.address,
+    required this.firstPlace,
+    required this.firstZoom,
+  });
+
+  factory AppMap.fromJson(Object? json, [String place = 'AppMap']) {
+    final object = JsonObject(json, place);
+    return AppMap(
+      address: object.required('address', readText),
+      firstPlace: object.required('firstPlace', GeoPoint.fromJson),
+      firstZoom: object.required('firstZoom', readNumber),
+    );
+  }
+
+  final String address;
+  final GeoPoint firstPlace;
+  final double firstZoom;
+
+  Map<String, Object?> toJson() => {
+    'address': address,
+    'firstPlace': firstPlace.toJson(),
+    'firstZoom': firstZoom,
   };
 }
 

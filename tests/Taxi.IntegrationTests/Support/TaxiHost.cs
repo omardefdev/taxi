@@ -26,6 +26,12 @@ public class TaxiHost(string connection, Action<IWebHostBuilder>? configure = nu
     /// </summary>
     public const string NoMapService = "http://127.0.0.1:1";
 
+    /// <summary>The address of the map for the clients. The server never asks it, and so no test does.</summary>
+    public const string MapOfClients = "https://map.example.test/taxi";
+
+    /// <summary>The first view of a map: a latitude, a longitude and a zoom with a fraction.</summary>
+    public const string FirstView = "33.5138,36.2765,11.5";
+
     /// <summary>The signing key of this run. A constant would be a key in the repository.</summary>
     public static string SigningKey { get; } = NewKey();
 
@@ -42,6 +48,8 @@ public class TaxiHost(string connection, Action<IWebHostBuilder>? configure = nu
         builder.UseSetting("Identity:PanelKeys:Current", PanelKey);
         builder.UseSetting("Maps:RouteService", NoMapService);
         builder.UseSetting("Maps:SearchService", NoMapService);
+        builder.UseSetting("Maps:MapService", MapOfClients);
+        builder.UseSetting("Maps:FirstView", FirstView);
         builder.ConfigureLogging(logging => logging.ClearProviders());
         if (connection == NoDatabase)
         {

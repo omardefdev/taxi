@@ -13,6 +13,7 @@
 | P-0 | Done |
 | P-1 | Done |
 | P-2 | Done |
+| P-3 | Done |
 
 ## P-0 Preflight (AC-12-a)
 
@@ -65,3 +66,10 @@ Every fact of PLAN-12 section 2 about the two libraries was right, except one th
 - **Drawing.** Chrome and Edge without a window draw the Arabic and the English style, with joined names from right to left, with a line below the names and with markers. No part of another site was asked for by the page.
 - **Driving.** Both browsers can be driven without a new program: `--remote-debugging-port=0` with a profile of its own, and a small client of the standard library of Python for the protocol. Open, wait, read a value, list the requests, take a picture: all of it worked. The profile was removed.
 - **The security program of this computer** puts a script of its own into every page that a browser of this computer loads, and its host into the content policy, also from `localhost`. The page as the server sends it has neither. The browser trial has to tell the two apart.
+
+## P-3 The server: where the map is, and how it opens (AC-12-d)
+
+- `Maps:MapService` is the address of the map service as a client reaches it, and `Maps:FirstView` the first view as `<latitude>,<longitude>,<zoom>`. `Development` has `http://localhost:3200`, because the styles carry this address, and `33.5138,36.2765,11`.
+- Another environment does not start without both, and the message names the missing one. A wrong form is refused too, and the message does not repeat it. A value `NaN` passed the first form of the check, and a test found it.
+- `GET /public/app-config` has `map` with `address`, `firstPlace` and `firstZoom`, the same for both apps. In the description the part may be missing, because a copy that a phone kept from before has none. The types are `AppMap` and `GeoPoint`.
+- 80 tests of the changed classes pass under `ar-SA` and under `en-US`.

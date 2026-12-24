@@ -1419,6 +1419,34 @@
             "additionalProperties": {
               "type": "boolean"
             }
+          },
+          "map": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AppMap"
+              }
+            ],
+            "nullable": true
+          }
+        }
+      },
+      "AppMap": {
+        "required": [
+          "address",
+          "firstPlace",
+          "firstZoom"
+        ],
+        "type": "object",
+        "properties": {
+          "address": {
+            "type": "string"
+          },
+          "firstPlace": {
+            "$ref": "#/components/schemas/GeoPoint"
+          },
+          "firstZoom": {
+            "type": "number",
+            "format": "double"
           }
         }
       },

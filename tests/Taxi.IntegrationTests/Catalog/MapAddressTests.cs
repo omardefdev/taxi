@@ -23,6 +23,7 @@ public sealed class MapAddressTests
         var starts = await Task.WhenAll(cases.Select(one => HostProcess.RunAsync(
             "--environment", one.Environment, "--ConnectionStrings:Taxi=" + TaxiHost.NoDatabase, "--urls", "http://127.0.0.1:0",
             "--Identity:SigningKeys:Current=" + TaxiHost.NewKey(), "--Identity:PanelKeys:Current=" + TaxiHost.NewKey(),
+            "--Maps:MapService=" + TaxiHost.MapOfClients, "--Maps:FirstView=" + TaxiHost.FirstView,
             $"--{one.Other}={TaxiHost.NoMapService}")));
 
         Assert.All(cases.Zip(starts), pair =>
