@@ -55,9 +55,11 @@ public sealed record GeoPoint
 
     public override string ToString() => string.Create(CultureInfo.InvariantCulture, $"{Lat} {Lng}");
 
-    private static bool IsLatitude(double value) => value is >= -90 and <= 90;
+    /// <summary>Whether a number of somebody else can be a latitude.</summary>
+    public static bool IsLatitude(double value) => value is >= -90 and <= 90;
 
-    private static bool IsLongitude(double value) => value is >= -180 and <= 180;
+    /// <summary>Whether a number of somebody else can be a longitude.</summary>
+    public static bool IsLongitude(double value) => value is >= -180 and <= 180;
 
     private sealed class GeoPointJsonConverter : JsonConverter<GeoPoint>
     {

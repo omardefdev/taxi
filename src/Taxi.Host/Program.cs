@@ -8,11 +8,9 @@ using Taxi.Persistence;
 
 // Another first word than a command would start the server by mistake.
 var command = args is [var first, ..] && !first.StartsWith('-') ? first : null;
-if (command is not (null or HostCommands.Migrate or HostCommands.AddDriver or HostCommands.AddStaff or HostCommands.SendTestEvent
-    or HostCommands.LocationReport))
+if (command is not null && !HostCommands.All.Contains(command))
 {
-    await Console.Error.WriteLineAsync(
-        $"Unknown command. There are: {HostCommands.Migrate}, {HostCommands.AddDriver}, {HostCommands.AddStaff}, {HostCommands.SendTestEvent}, {HostCommands.LocationReport}");
+    await Console.Error.WriteLineAsync($"Unknown command. There are: {string.Join(", ", HostCommands.All)}");
     return 2;
 }
 
@@ -55,6 +53,21 @@ if (command == HostCommands.SendTestEvent)
 if (command == HostCommands.LocationReport)
 {
     return await app.LocationReportAsync(args);
+}
+
+if (command == HostCommands.AddPlaces)
+{
+    return await app.AddPlacesAsync(args);
+}
+
+if (command == HostCommands.ListPlaces)
+{
+    return await app.ListPlacesAsync();
+}
+
+if (command == HostCommands.RemovePlace)
+{
+    return await app.RemovePlaceAsync(args);
 }
 
 // From the outside to the inside. Routing has already run, so every step knows the endpoint.

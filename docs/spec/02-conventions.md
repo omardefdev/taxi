@@ -130,6 +130,7 @@ These rules hold for every interface of the system. What BUILD-PLAN decides is m
 | 409 | `catalog.estimate_expired` | The estimate is too old for a request |
 | 409 | `catalog.service_type_unavailable` | The service type is switched off or has no price here |
 | 409 | `catalog.preference_unavailable` | The ride preference is switched off or not offered here |
+| 409 | `catalog.place_limit_reached` | The places table has 2,000 places already |
 | 409 | `identity.code_expired` | The verification code has ended, was replaced, or has no attempt left. The app offers a new one |
 | 409 | `identity.driver_exists` | A driver account with this number exists already |
 | 409 | `identity.staff_exists` | A staff account with this user name exists already |

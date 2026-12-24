@@ -1,7 +1,10 @@
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Taxi.Modules.Catalog.Application.Places;
+using Taxi.Modules.Catalog.Infrastructure;
 using Taxi.Modules.Catalog.Infrastructure.Maps;
+using Taxi.Persistence;
 using Taxi.Shared;
 using Taxi.Shared.Maps;
 
@@ -19,8 +22,14 @@ public sealed class CatalogModule : IModule
     /// <inheritdoc />
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
+        services.AddModuleDbContext<CatalogDbContext>(Name);
+
         MapServices.AddTo(services);
         services.AddSingleton<IRoutes, RouteService>();
+
+        services.AddScoped<IPlaceStore, PlaceStore>();
+        services.AddSingleton<IPlaceMemory, PlaceMemory>();
+        services.AddScoped<IPlaces, PlaceService>();
     }
 
     /// <inheritdoc />

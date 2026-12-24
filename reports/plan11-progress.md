@@ -16,6 +16,7 @@
 | P-3 to P-7 | Done, in one commit, because the lists check the parts and the parts need the services |
 | P-8 | Done |
 | P-9, P-10 | Done, in one commit, because the tests of a call ask through the routes |
+| P-11 | Done |
 
 ## P-0 Preflight (AC-11-a)
 
@@ -169,3 +170,10 @@
 - `IRoutes` in `Taxi.Shared/Maps`, with `FindRouteAsync` and `FindTravelTimesAsync`. `RouteLine` reads and writes the line. `GeoPoint.MetresTo` is the distance as the crow flies.
 - Metres and seconds are both rounded up.
 - The answers that the tests play were recorded from the running services. Two are written by the documentation, and the file beside them says which.
+
+## P-11 The server: the places table
+
+- The schema `catalog` with the table `places`, and beside it `outbox_events`, the table of the base through which the entries of the audit log leave a module. `db/catalog.sql` has both.
+- `IPlaces` in `Taxi.Shared/Maps` lists, adds, changes and removes. A change locks the table for other changes, so three adds at once for the last two places gave two new places and one `catalog.place_limit_reached`.
+- `add-places` reads the CSV of a spreadsheet: comma, semicolon or tab, with or without the mark at its start, with quotes, and with digits of both kinds. It names each wrong line with its number and then adds nothing.
+- The three commands ran as processes in the environment `Production`.

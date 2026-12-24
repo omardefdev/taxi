@@ -1,7 +1,9 @@
 using System.Globalization;
+using System.Text;
 using Taxi.Persistence;
 using Taxi.Shared.Errors;
 using Taxi.Shared.Identity;
+using Taxi.Shared.Maps;
 using Taxi.Shared.Panel;
 using Taxi.Shared.Realtime;
 using Taxi.Shared.Requests;
@@ -41,6 +43,26 @@ internal static partial class HostCommands
     /// prints no place. It is for developers, trials and gate G0, so <c>Production</c> refuses it.
     /// </summary>
     public const string LocationReport = "location-report";
+
+    /// <summary>
+    /// Adds the places of a file to the places table, and ends. The three commands of the places serve the
+    /// team until the panel has the page S-A-14, so every environment allows them. Whoever may run them can
+    /// change the database already.
+    /// </summary>
+    public const string AddPlaces = "add-places";
+
+    /// <summary>Prints every place of the places table, and ends.</summary>
+    public const string ListPlaces = "list-places";
+
+    /// <summary>Removes one place of the places table, and ends.</summary>
+    public const string RemovePlace = "remove-place";
+
+    /// <summary>More wrong lines of a file are only counted.</summary>
+    private const int MostProblems = 20;
+
+    /// <summary>Every command.</summary>
+    public static readonly string[] All =
+        [Migrate, AddDriver, AddStaff, SendTestEvent, LocationReport, AddPlaces, ListPlaces, RemovePlace];
 
     /// <summary>Returns the exit code of the process: 0 when every module is up to date.</summary>
     public static async Task<int> MigrateAsync(this WebApplication app)
@@ -193,6 +215,83 @@ internal static partial class HostCommands
                 await Console.Out.WriteLineAsync(line);
             }
 
+            return 0;
+        });
+    }
+
+    /// <summary>Returns the exit code of the process: 0 when every place of the file is in the table.</summary>
+    /// <param name="app">The host. It does not serve requests.</param>
+    /// <param name="arguments">The command line: the command and the file.</param>
+    public static async Task<int> AddPlacesAsync(this WebApplication app, IReadOnlyList<string> arguments)
+    {
+        if (WordsOf(arguments) is not [var name])
+        {
+            return await RefuseAsync(
+                $"""
+                Usage: {AddPlaces} <file>
+                The file is a CSV file in UTF-8. Each line is one place: the Arabic name, the English name or nothing, the latitude, the longitude.
+                """);
+        }
+
+        byte[] file;
+        try
+        {
+            file = await File.ReadAllBytesAsync(name);
+        }
+        catch (Exception failure) when (failure is IOException or UnauthorizedAccessException)
+        {
+            return await RefuseAsync($"The file {name} cannot be read.");
+        }
+
+        var places = PlaceFile.Read(file);
+        if (places.Problems.Count > 0)
+        {
+            var more = places.Problems.Count - MostProblems;
+            return await RefuseAsync(string.Join('\n', [
+                "Nothing was added. The file is wrong:",
+                .. places.Problems.Take(MostProblems).Select(problem => "  " + problem),
+                .. more > 0 ? [$"  and {more} more"] : Array.Empty<string>()]));
+        }
+
+        return await RunAsync(app, async services =>
+        {
+            var added = await services.GetRequiredService<IPlaces>().AddMissingAsync(Actor.System, places.Places, CancellationToken.None);
+            await Console.Out.WriteLineAsync($"New places: {added.Added}. There already: {added.AlreadyThere}.");
+            return 0;
+        });
+    }
+
+    /// <summary>Returns the exit code of the process: 0 when the places are printed.</summary>
+    /// <param name="app">The host. It does not serve requests.</param>
+    public static Task<int> ListPlacesAsync(this WebApplication app) => RunAsync(app, async services =>
+    {
+        var places = await services.GetRequiredService<IPlaces>().ListAsync(Actor.System, CancellationToken.None);
+
+        // The console of Windows has a page of codes without Arabic letters.
+        Console.OutputEncoding = new UTF8Encoding(encoderShouldEmitUTF8Identifier: false);
+        foreach (var place in places)
+        {
+            await Console.Out.WriteLineAsync($"{place.Id}\t{place.Point}\t{place.NameArabic}\t{place.NameEnglish}");
+        }
+
+        await Console.Out.WriteLineAsync($"Places: {places.Count}");
+        return 0;
+    });
+
+    /// <summary>Returns the exit code of the process: 0 when the place is gone.</summary>
+    /// <param name="app">The host. It does not serve requests.</param>
+    /// <param name="arguments">The command line: the command and the identifier that <c>list-places</c> prints.</param>
+    public static async Task<int> RemovePlaceAsync(this WebApplication app, IReadOnlyList<string> arguments)
+    {
+        if (WordsOf(arguments) is not [var word] || !Guid.TryParse(word, out var id))
+        {
+            return await RefuseAsync($"Usage: {RemovePlace} <identifier>. {ListPlaces} prints the identifiers.");
+        }
+
+        return await RunAsync(app, async services =>
+        {
+            await services.GetRequiredService<IPlaces>().RemoveAsync(Actor.System, id, CancellationToken.None);
+            await Console.Out.WriteLineAsync($"The place {id} is removed.");
             return 0;
         });
     }
