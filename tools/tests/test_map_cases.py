@@ -83,6 +83,9 @@ class CasesTest(unittest.TestCase):
         for problem in ("no case is of the kind `first letters`", "needs 40", "fewer than 5 cities", "fewer than 20",
                         "fewer than 15"):
             self.assertIn(problem, found)
+        found = "\n".join(map_cases.problems_of_search(map_cases.Cases(whole.form, whole.rows, {map_cases.WHOLE: 90})))
+        for problem in ("the kind `one wrong letter` has no floor", "so its floor is 100"):
+            self.assertIn(problem, found)
         trips = map_cases.read(ROOT / "maps/route-cases.csv")
         self.assertEqual(list(map_cases.problems_of_routes(trips)), [])
         wrong = map_cases.Cases(trips.form, [dict(trips.rows[0], at_most_km=2)], {})

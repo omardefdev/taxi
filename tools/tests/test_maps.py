@@ -43,6 +43,7 @@ class MapsTest(unittest.TestCase):
         self.commands = []
         # What the played services and containers do: the day of their data, a program that fails, and so on.
         self.search_day, self.fails, self.finds, self.metres, self.logs = "2026-12-19T23:59:17Z", None, True, 5000, "ready"
+        self.imports = "Finished import of 45766 photon documents\npeak memory: 456000000\n"
         self.maps = self.out / "maps"
         self.maps.mkdir()
         for name in ("area.json", "compose.yaml", "sources.json", "style.json"):
@@ -119,7 +120,7 @@ class MapsTest(unittest.TestCase):
             return "[info] RAM: peak bytes used: 123000000\n"
         if program == "sh":
             (self.out / "work/search/search.tar.gz").write_bytes(b"archive")
-            return "Finished import of 45766 photon documents\npeak memory: 456000000\n"
+            return self.imports
         if program == "openmaptiles":
             target = next(one for one in command if one.startswith("--output=/out/"))[len("--output=/out/"):]
             map_samples.write(self.out / target, day=self.day, **self.tiles)
@@ -343,6 +344,7 @@ class MapsTest(unittest.TestCase):
         for name, change, problem in (
                 ("routes", {"fails": "osrm-extract"}, "ended with 1"), ("routes", {"fails": "osrm-customize"}, "ended"),
                 ("routes", {"metres": 50000}, "is not between"), ("search", {"fails": "sh"}, "ended with 1"),
+                ("search", {"imports": "No space left"}, "made no archive:\nNo space left"),
                 ("search", {"finds": False}, "the whole name of a place in Damascus does not find it")):
             with self.subTest(part=name, change=change), mock.patch.multiple(self, **change):
                 self.assertIn(problem, self.run_tool(name))

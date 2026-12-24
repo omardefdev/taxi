@@ -16,6 +16,9 @@ namespace Taxi.IntegrationTests.Catalog;
 /// </summary>
 internal sealed class PlayedMapService : IAsyncDisposable
 {
+    // Only a test that fails waits so long. Without it the test would never end.
+    private static readonly TimeSpan Patience = TimeSpan.FromSeconds(10);
+
     private readonly ConcurrentQueue<string> _questions = new();
     private readonly SemaphoreSlim _arrived = new(0);
     private readonly WebApplication _app;
@@ -52,7 +55,8 @@ internal sealed class PlayedMapService : IAsyncDisposable
     }
 
     /// <summary>Waits until one more call is here.</summary>
-    public Task WaitForQuestionAsync() => _arrived.WaitAsync(TestContext.Current.CancellationToken);
+    public async Task WaitForQuestionAsync() =>
+        Assert.True(await _arrived.WaitAsync(Patience, TestContext.Current.CancellationToken), "No call arrived.");
 
     /// <summary>An answer from the folder of the played answers.</summary>
     public static RequestDelegate Recorded(string file, HttpStatusCode status = HttpStatusCode.OK) =>
@@ -93,7 +97,8 @@ internal sealed class PlayedMapService : IAsyncDisposable
             await context.Response.Body.FlushAsync();
         }
 
-        await Task.Delay(Timeout.Infinite, context.RequestAborted).ContinueWith(_ => { }, TaskScheduler.Default);
+        await Task.Delay(Patience, context.RequestAborted).ContinueWith(_ => { }, TaskScheduler.Default);
+        context.Abort();
     };
 
     /// <summary>Ends the connection without an answer, or after a part of the body.</summary>
