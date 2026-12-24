@@ -1,5 +1,5 @@
-import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:taxi_core/taxi_core.dart';
 import 'package:taxi_ui/taxi_ui.dart';
 import 'package:taxi_ui/testing.dart';
@@ -25,7 +25,7 @@ void main() {
         await screen.open(app);
 
         expect(
-          Directionality.of(tester.element(find.byType(ScreenBody))),
+          Directionality.of(tester.element(find.byType(Scaffold))),
           language.textDirection,
         );
         expectWholeTexts(tester);

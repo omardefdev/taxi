@@ -32,8 +32,8 @@ void main() {
           app.map.start!.style,
           'https://map.taxi.test/style/taxi-${language.code}',
         );
-        expect(app.map.start!.place.lat, 33.5138);
-        expect(app.map.start!.place.lng, 36.2765);
+        expect(app.map.start!.place.lat, 33.5);
+        expect(app.map.start!.place.lng, 36.3);
         expect(app.map.start!.zoom, 11);
         expect(app.map.start!.canTurn, isFalse);
         await app.stop();
@@ -172,7 +172,7 @@ void main() {
       final wanted = Wanted()..hasPin = true;
       final app = await openMap(tester, wanted);
 
-      expect(wanted.rests.single.lat, 33.5138);
+      expect(wanted.rests.single.lat, 33.5);
       app.map
         ..restOver(here)
         ..restOver(there);
@@ -277,6 +277,11 @@ void main() {
       expect(find.byType(LinearProgressIndicator), findsNothing);
       expect(notice, findsOneWidget);
       expect(find.text(mapCredit), findsOneWidget);
+      // Most of the area stays free for what has arrived.
+      expect(
+        tester.getSize(notice).height,
+        lessThan(tester.getSize(find.byType(TaxiMap)).height / 3),
+      );
 
       // The next try has its own time.
       await tester.tap(tryAgain);

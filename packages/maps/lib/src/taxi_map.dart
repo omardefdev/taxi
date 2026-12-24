@@ -155,11 +155,16 @@ class _TaxiMapState extends ConsumerState<TaxiMap> {
       onRest: (place) => widget.onRest?.call(place),
       onChanged: () => setState(() {}),
     );
-    _move();
+    _move().ignore();
   }
 
-  /// Without a keeper the view waits in the controller.
-  void _move() {
+  /// A screen may change what covers the map, or how large it is, together with the view. So the view
+  /// waits for the end of the frame. Without a keeper it waits in the controller.
+  Future<void> _move() async {
+    await WidgetsBinding.instance.endOfFrame;
+    if (!mounted) {
+      return;
+    }
     if (_keeper case final keeper?) {
       if (widget.controller?._take() case final view?) {
         keeper.show(view, isAnimated: !MediaQuery.disableAnimationsOf(context));
@@ -234,7 +239,8 @@ class _TaxiMapState extends ConsumerState<TaxiMap> {
                   MapState.loading => LinearProgressIndicator(
                     semanticsLabel: texts.loading,
                   ),
-                  MapState.notAvailable => Padding(
+                  // As high as its words, and it scrolls where the map is lower.
+                  MapState.notAvailable => SingleChildScrollView(
                     padding: const EdgeInsetsDirectional.all(Gaps.medium),
                     child: Notice(
                       title: texts.mapNotShown,

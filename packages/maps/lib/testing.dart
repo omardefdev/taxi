@@ -6,3 +6,5 @@ export 'package:taxi_maps/src/map_keeper.dart' show MapKeeper;
 export 'package:taxi_maps/src/marker_picture.dart';
 export 'package:taxi_maps/src/testing/played_map.dart';
 export 'package:taxi_maps/src/testing/played_map_app.dart';
+export 'package:taxi_maps/src/testing/played_map_screens.dart';
+export 'package:taxi_maps/src/testing/test_map_screen.dart';

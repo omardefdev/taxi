@@ -39,10 +39,11 @@ final class PlayedServer implements HttpClientAdapter {
     for (final flag in FeatureFlags.all) flag.key: flag.fallback,
   };
 
-  /// The map of the settings. Null is a server from before there was one.
+  /// The map of the settings. Null is a server from before there was one. Its first place is on the
+  /// phone, so no secret of a test has these numbers.
   AppMap? map = const AppMap(
     address: 'https://map.taxi.test',
-    firstPlace: GeoPoint(lat: 33.5138, lng: 36.2765),
+    firstPlace: GeoPoint(lat: 33.5, lng: 36.3),
     firstZoom: 11,
   );
 

@@ -18,6 +18,7 @@
 | P-5 | Done |
 | P-6 | Done |
 | P-7 | Done |
+| P-8 | Done |
 
 ## P-0 Preflight (AC-12-a)
 
@@ -108,3 +109,13 @@ Every fact of PLAN-12 section 2 about the two libraries was right, except one th
 
 - `tools/map_style.py` has `order_problems`. `maps/style.json` passes as it is, so no style was written again.
 - Seen to fail in a copy with `python tools/maps.py check`: `street-name` in place of `name-street`, and `name-city` below the roads.
+
+## P-8 The temporary map screen (AC-12-j, AC-12-t)
+
+- `MapPart` (the button on the temporary home) and `MapScreen` live in `packages/maps/lib/src/temporary`. Both apps name them in their parts and routes. The words of the home no longer promise the map.
+- The tests of the screen stand once, in `taxi_maps/testing.dart`, and run in both apps and both languages (`map_screen_test.dart`). The search of the log goes through every state of the screen, with places that nothing else has.
+- Found by a test: the view of the whole route was computed before the panel below grew by two lines. The view now waits for the end of the frame.
+- Found by a test: the first view of the played server had the numbers of the played vehicle of the driver. It has others now.
+- Found in the pictures: the notice "The map cannot be shown" filled the whole area. It is now as high as its words, and a test holds it.
+- `python tools/pictures.py`: 100 pictures, 28 of them of the map screen. Looked at by the agent in both languages: home, loading, not shown, start, route, no road, service down.
+- Tests: rider 96, driver 117, maps 25, core 146, ui 59, all pass.

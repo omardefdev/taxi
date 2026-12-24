@@ -397,7 +397,7 @@ abstract class Texts {
   /// The temporary home
   ///
   /// In ar, this message translates to:
-  /// **'تأتي الخريطة والرحلات في إصدار لاحق.'**
+  /// **'تأتي الرحلات في إصدار لاحق.'**
   String get homeText;
 
   /// Names the map: the part of the home, the screen and the area
@@ -411,6 +411,42 @@ abstract class Texts {
   /// In ar, this message translates to:
   /// **'تعذّر عرض الخريطة'**
   String get mapNotShown;
+
+  /// {place} is the latitude and the longitude
+  ///
+  /// In ar, this message translates to:
+  /// **'المكان تحت الدبوس: {place}'**
+  String placeUnderPin(String place);
+
+  /// Button: sets the start of a route at the pin
+  ///
+  /// In ar, this message translates to:
+  /// **'البداية هنا'**
+  String get startHere;
+
+  /// Button: sets the end of a route at the pin
+  ///
+  /// In ar, this message translates to:
+  /// **'النهاية هنا'**
+  String get endHere;
+
+  /// Button: takes the start, the end and the route from the map
+  ///
+  /// In ar, this message translates to:
+  /// **'مسح'**
+  String get clear;
+
+  /// No description provided for @routeLength.
+  ///
+  /// In ar, this message translates to:
+  /// **'طول المسار: {kilometres} كم'**
+  String routeLength(String kilometres);
+
+  /// Without traffic, in whole minutes
+  ///
+  /// In ar, this message translates to:
+  /// **'زمن المسار: {minutes} د'**
+  String routeTime(int minutes);
 
   /// Names the switch, and it is the title of the permanent notification
   ///

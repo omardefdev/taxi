@@ -1,13 +1,14 @@
-import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:taxi_core/taxi_core.dart';
-import 'package:taxi_rider/rider_app.dart';
 import 'package:taxi_ui/taxi_ui.dart';
 import 'package:taxi_ui/testing.dart';
 
+import 'played_rider_app.dart';
+
 void main() {
   for (final language in AppLanguage.values) {
-    for (final screen in playedScreens(riderApp.app)) {
+    for (final screen in riderScreens) {
       final name = '${screen.name} in ${language.name}';
 
       testWidgets('$name is whole at 130 percent on a small phone', (
@@ -19,12 +20,12 @@ void main() {
         tester.platformDispatcher.textScaleFactorTestValue = 1.3;
         addTearDown(tester.view.reset);
         addTearDown(tester.platformDispatcher.clearAllTestValues);
-        final app = PlayedApp(tester, riderApp);
+        final app = PlayedRiderApp(tester);
         preparePhone(app, language);
         await screen.open(app);
 
         expect(
-          Directionality.of(tester.element(find.byType(ScreenBody))),
+          Directionality.of(tester.element(find.byType(Scaffold))),
           language.textDirection,
         );
         expectWholeTexts(tester);

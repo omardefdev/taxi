@@ -1,11 +1,12 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:taxi_core/taxi_core.dart';
-import 'package:taxi_rider/rider_app.dart';
 import 'package:taxi_rider/screens/registration_screen.dart';
 import 'package:taxi_rider/screens/welcome_screen.dart';
 import 'package:taxi_ui/taxi_ui.dart';
 import 'package:taxi_ui/testing.dart';
+
+import 'played_rider_app.dart';
 
 void main() {
   Future<void> giveName(PlayedApp app, String name) async {
@@ -19,7 +20,7 @@ void main() {
   ) async {
     tester.platformDispatcher.localesTestValue = const [Locale('fr', 'FR')];
     addTearDown(tester.platformDispatcher.clearAllTestValues);
-    final app = PlayedApp(tester, riderApp);
+    final app = PlayedRiderApp(tester);
     await app.start();
 
     expect(find.byType(WelcomeScreen), findsOneWidget);
@@ -35,7 +36,7 @@ void main() {
   testWidgets('a new rider signs in, gives the name and reaches the home', (
     tester,
   ) async {
-    final app = PlayedApp(tester, riderApp);
+    final app = PlayedRiderApp(tester);
     await app.start();
     await app.tap('متابعة');
     await app.signIn();
@@ -57,7 +58,7 @@ void main() {
   });
 
   testWidgets('a known rider reaches the home, and signs out', (tester) async {
-    final app = PlayedApp(tester, riderApp)..server.name = 'ليلى حداد';
+    final app = PlayedRiderApp(tester)..server.name = 'ليلى حداد';
     await app.start();
     await app.tap('متابعة');
     await app.signIn();
@@ -77,7 +78,7 @@ void main() {
   testWidgets('a rider who closed the app continues with the registration', (
     tester,
   ) async {
-    final app = PlayedApp(tester, riderApp);
+    final app = PlayedRiderApp(tester);
     await app.start();
     await app.tap('متابعة');
     await app.signIn();
@@ -97,7 +98,7 @@ void main() {
   testWidgets('a rider who finished on another phone goes on to the home', (
     tester,
   ) async {
-    final app = PlayedApp(tester, riderApp);
+    final app = PlayedRiderApp(tester);
     await app.start();
     await app.tap('متابعة');
     await app.signIn();
@@ -111,7 +112,7 @@ void main() {
   testWidgets('a refused name shows the words of the server below the field', (
     tester,
   ) async {
-    final app = PlayedApp(tester, riderApp);
+    final app = PlayedRiderApp(tester);
     await app.start();
     await app.tap('متابعة');
     await app.signIn();
@@ -129,7 +130,7 @@ void main() {
   testWidgets('a missing registration opens it, from whichever request', (
     tester,
   ) async {
-    final app = PlayedApp(tester, riderApp)..server.name = 'ليلى حداد';
+    final app = PlayedRiderApp(tester)..server.name = 'ليلى حداد';
     await app.start();
     await app.tap('متابعة');
     await app.signIn();
@@ -148,7 +149,7 @@ void main() {
   testWidgets(
     'the language chosen first is the one of the SMS and the account',
     (tester) async {
-      final app = PlayedApp(tester, riderApp)
+      final app = PlayedRiderApp(tester)
         ..server.name = 'Layla Haddad'
         ..server.language = Language.ar;
       await app.start();
@@ -172,7 +173,7 @@ void main() {
   testWidgets('without a choice the app takes the language of the account', (
     tester,
   ) async {
-    final app = PlayedApp(tester, riderApp)
+    final app = PlayedRiderApp(tester)
       ..server.name = 'Layla Haddad'
       ..server.language = Language.en;
     await app.start();

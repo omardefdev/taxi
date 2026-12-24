@@ -182,13 +182,37 @@ class TextsAr extends Texts {
   }
 
   @override
-  String get homeText => 'تأتي الخريطة والرحلات في إصدار لاحق.';
+  String get homeText => 'تأتي الرحلات في إصدار لاحق.';
 
   @override
   String get map => 'الخريطة';
 
   @override
   String get mapNotShown => 'تعذّر عرض الخريطة';
+
+  @override
+  String placeUnderPin(String place) {
+    return 'المكان تحت الدبوس: $place';
+  }
+
+  @override
+  String get startHere => 'البداية هنا';
+
+  @override
+  String get endHere => 'النهاية هنا';
+
+  @override
+  String get clear => 'مسح';
+
+  @override
+  String routeLength(String kilometres) {
+    return 'طول المسار: $kilometres كم';
+  }
+
+  @override
+  String routeTime(int minutes) {
+    return 'زمن المسار: $minutes د';
+  }
 
   @override
   String get locationSending => 'إرسال الموقع';
