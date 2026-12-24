@@ -226,3 +226,17 @@ All of it in copies outside of the repository, which are gone now.
 ## P-15 Guide, specification, decisions, questions
 
 - The checker passes with 24 of 24. D-184 to D-208, and Q-94 to Q-97.
+
+## P-16 Pipeline, request and green checks
+
+| Stage | Here | In the report of PLAN-10 |
+| --- | --- | --- |
+| `spec` | 1 s | 0 s |
+| `server` | 147 s, 988 tests in each culture | 129 s |
+| `apps` | 58 s | 42 s |
+| `apk` | 124 s, with other work beside it | 45 s |
+
+- **The first full run failed, for a reason that the tests had before.** Under `en-US` three old tests could not connect to their database: "Only one usage of each socket address". Each culture opened about 7,700 connections. Windows keeps the port of a closed one for two minutes, and has 16,384 of them. The sixth module and the new tests had used up what was left.
+- The repair is in the help of the tests alone. Two classes applied all migrations before each of their tests, and do so once now. Every question of a test to the database had a pool of its own, and now there is one for each database. A run opens about 6,300 connections now.
+- Longer pauses before a pool closes its connections would save 800 more. But then up to 584 of the 600 connections of the database were open at once, so that was taken back.
+- The computer slept from 15:33 to 17:27. A run of 42 tests of `Tracking` that was on its way failed, and passed afterwards.
