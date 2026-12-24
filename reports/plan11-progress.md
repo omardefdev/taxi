@@ -1,0 +1,95 @@
+# PLAN-11 — Progress log
+
+| | |
+| --- | --- |
+| Start | 2026-12-24 12:09, Damascus time |
+| Branch | `plan-11-routes-search`, from `0365f22` |
+| Input commit (AC-11-b) | `c793b5e` |
+
+## Steps
+
+| Step | State |
+| --- | --- |
+| P-0 | Done |
+| P-1 | Done |
+| P-2 | Done |
+
+## P-0 Preflight (AC-11-a)
+
+- `main` equals `origin/main` at `0365f22`, the merge of PLAN-10. `git status` showed only the two input files. There is no branch `owner-decisions-before-plan-11`, here or on the host.
+- The run of `0365f22` is green in all five jobs, with `apk`: <https://github.com/omardefdev/taxi/actions/runs/51447683274>. The job `server` took 8:25 there.
+- Python 3.15.3, `gh` signed in, the pinned Flutter 3.50.3.
+- Docker (Docker Desktop, Linux containers) runs. It keeps its data in `/var/lib/docker` of its own Linux machine, and may use 15.5 GiB of memory and 32 processors.
+- The disk has 586 GB free.
+- `maps.py list` shows both builds of PLAN-10, `syria-2026-12-22` as the live one, and both extracts are there. The map service was stopped.
+- The three stages of `tools/ci.py all` passed before any change: `spec` 2 s, `server` 138 s, `apps` 144 s. They ran side by side, as three processes, so `apps` is slower than alone.
+- About twenty containers of another project of the owner run on this computer. This plan leaves them alone, and uses none of their ports.
+
+## P-1 Branch and input commit
+
+- `c793b5e` holds the two input files, unmodified.
+
+## P-2 First try of the two tools (AC-11-c)
+
+| What | Version | Digest or hash | Size | Licence |
+| --- | --- | --- | --- | --- |
+| `ghcr.io/project-osrm/osrm-backend` | `v26.11.0-debian` | `sha256:e1929ae2818226284d7ef007329098a30851c11528ab3712bc9c8d68da78278b` | 391 MB | BSD-2-Clause |
+| `eclipse-temurin` | `21-jre-noble`, Java 21.0.13.1 | `sha256:24993b031606539deb2743c4623a63285995177fcabbf8f99378a241dddab5f7` | 403 MB | GPL-2.0 with the Classpath Exception |
+| `photon-1.3.0.jar` | 1.3.0 of 2026-08-07 | SHA-256 `a89707c0045e4807b2a1180e132e68e108d998709f48b6c94b98a6e281f571a5` | 98 MB | Apache-2.0 |
+
+- The newest OSRM is v26.11.0 of 2026-11-01, not v26.10.0. Its tag in the registry ends with `-debian`. The run "osrm-backend CI" of that tag is red on its host, the build of the image is green, and the release is published as a stable one.
+- The project of Photon still publishes no image.
+
+### The file of the search data
+
+- The host `download1.graphhopper.com` answered this computer. **A file for Syria alone exists:** `public/asia/syria/photon-dump-syria-release-261220.jsonl.zst`, 6,369,030 bytes, data of 2026-12-19 23:59 UTC, MD5 `6ab7e467b846600ca5f31b31a14cbdb7` in a file beside it. It is the smallest one that covers the country. `photon-dump-syria-1.0-latest.jsonl.zst` is the same file.
+- The page of the folder lists the files of about four weeks, each with its day. An `ETag` there is no MD5.
+- The file holds 45,906 places of the country, 178 MB unpacked: 25,655 houses and named places, 6,988 streets, 6,522 towns and villages, 2,475 quarters and hamlets. 23,167 have an Arabic name and 20,618 an English one.
+- Python 3.15 reads it with `compression.zstd`. No new program is needed.
+
+### OSRM, with the extract of the Maldives (3.7 MB, 2026-12-23)
+
+| Step | Time with the start of the container | Memory |
+| --- | --- | --- |
+| `osrm-extract -p /opt/car.lua --data_version osmosis` | 3.5 s | 281 MB |
+| `osrm-partition` | 1.5 s | 27 MB |
+| `osrm-customize` | 1.7 s | 28 MB |
+
+- `osrm-routed --list-inputs` names the files that the service needs. `osrm-routed --trial=yes` loads them all and ends with 0. With one cut file it ended with 2 and "Fingerprint did not match". `--trial` without a value takes the name of the data for its value.
+- An error has the status 400 and a body with `code` and `message`:
+
+| Question | Status | Body |
+| --- | --- | --- |
+| `route` between two islands with a bridge, `overview=full&geometries=polyline6` | 200 | `code` `Ok`, `routes[0]` with `distance`, `duration` and `geometry` |
+| `route` to a place in the sea, radius 1,000 | 400 | `NoSegment` |
+| `route` between two islands without a bridge | 400 | `NoRoute` |
+| `route` with a wrong number | 400 | `InvalidQuery` |
+| `route` from a place to itself | 200 | `Ok`, distance 0, a line of two equal places |
+| `table` from 3 places to 1 | 200 | `Ok`, `durations` and `distances`, `null` in both for the island without a bridge |
+| `table`, the arrival is farther than its radius | 400 | `NoSegment` for the whole table |
+| `table`, a departure in the sea without a radius | 200 | `Ok`, with its time from the nearest road |
+
+- An empty entry in `radiuses` means no limit. `skip_waypoints=true` leaves out what nobody reads.
+- Every answer has `data_version`, the time of the map data from the extract. So a running service says which data it has.
+- Its log: one line for each request, with the whole path and so with every coordinate. With `DISABLE_ACCESS_LOGGING` set, nothing.
+
+### Photon, with the file of Syria
+
+- `import -country-codes sy -languages ar,en` took 29 s with the start of Java, 14 s of them for 45,766 places, and 1.4 GB of memory. The data folder has 31 MB, its archive with gzip 20 MB.
+- **`import` ends with 0 also when it failed.** Only the line "Database has been successfully set up" and the number of the places say that it is whole.
+- The archive, unpacked into a `tmpfs` of a container that is read-only and has no rights, starts and answers after 11 s. `/status` gives `import_date`, the time of the data in the file.
+- Memory of the service: 530 to 930 MB with 512 MB for Java.
+
+| Question | Status | Body |
+| --- | --- | --- |
+| `/api` with a text | 200 | GeoJSON, `features` with `name`, `street`, `housenumber`, `locality`, `district`, `city`, `county`, `state`, `osm_key`, `osm_value`, `type` |
+| A text with one wrong letter | 200 | The place is there: "مشتشفى المواساة", "Umayad Square" |
+| A text that nothing has, or 6,000 letters | 200 | Empty `features` |
+| `lang=fr` | 400 | "Language is not supported. Supported are: default, ar, en" |
+| No text, an unknown kind of place, a wrong number | 400 | The name of the parameter |
+| `/reverse` with `radius=0.1`, in kilometres | 200 | The nearest places first. Empty in the desert |
+| `/status` | 200 | `status`, `import_date`, `version` |
+
+- Its log, on the output and in the files of its data folder: no line for a request, and nothing of a text or a coordinate, also after the refused ones.
+- **One fact of PLAN-11 section 2 is wrong for the release:** `import` of 1.3.0 has no option for token filters. The option `-normalization-filters` is only in the unreleased `master`, since September. Another way works with the unmodified release: OpenSearch takes a template for an index, and Photon keeps templates when it makes its index anew. A template that gives the name `german_normalization`, which Photon puts into every analysis, to the filter `arabic_normalization` reaches every name and every request. The client inside Photon cannot read that type by itself, so the template wraps it in a `multiplexer`. The import then took 53 s with its two more starts, and has the same 45,766 places. The words "أحمد إلى مستشفى مدرسة" and "احمد الي مستشفي مدرسه" have the same form there.
+- So nothing of PLAN-11 section 3 is out of reach, and no stop was needed.
