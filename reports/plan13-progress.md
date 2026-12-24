@@ -14,6 +14,7 @@
 | P-1 | Done |
 | P-2 | Done |
 | P-3 | Done |
+| P-4 | Done |
 
 ## P-0 (AC-13-a)
 
@@ -84,3 +85,14 @@ The scratch folders, the containers, the networks and the images with the prefix
 - Each job builds. To hand a build from one job to another takes as long as to make it, and a third job would pay for the setup once more. On the last run of `main` the setup and the build were a small part of 9:24, and the tests of the two cultures were the rest.
 - The check of the format and the one of the database scripts do not depend on a culture. They run with the first one.
 - Here: 79 s for `ar-SA` and 72 s for `en-US`, 1,035 tests in each. The first push shows the times of the pipeline (AC-13-u).
+
+## P-4 The server in an environment (AC-13-d)
+
+- **The table of PLAN-13 section 3.1.** `/dev/sms` answers in `Staging` too. The test that held the old rule has the new one in its name. Missing tests were added: the key of the panel in all three environments, the page of the trial map in `Staging` and `Production`, and the three commands of the team in `Staging`.
+- **The version** is a part of the program: the build writes the property `TaxiVersion` into it. The log has it at the start, and `/health` and `/health/ready` give it. A build without one says so in both places.
+- **The proxy** has two settings, `Public:Address` and `Public:Proxy`. Outside `Development` the server does not start without them. It believes that one sender for one hop, and answers another host name with 421. `/health` is the exception. The switch of the framework that believes everybody changes nothing here.
+- **A secret as a file:** the setting `Secrets:Folder` names a folder with one file for each setting, and a file goes before every other source. A broken connection string is no longer repeated in a message: the library names the part that it does not understand, and that can be a part of the password.
+- **The stop:** open requests have 20 seconds, new ones are refused. Tested on a real port.
+- **The command `ready`** asks the server beside it whether it is ready, for the check of its container. The image has no other program that could ask.
+- **Seen to fail** in a scratch copy: a server that believes every sender, in all three environments, and the page of the codes in `Production`.
+- 1,089 tests in each culture. `tools/api.py check` and `tools/db.py check` pass: no path and no table changed.

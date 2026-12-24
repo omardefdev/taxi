@@ -197,7 +197,7 @@ To begin again with an empty database: `docker compose -f compose.dev.yaml down 
 
 1. Start the database and the server as above. For the driver app, create the driver first with `add-driver`. A rider needs nothing.
 2. Start the app: see the next part. Type the number.
-3. Read the code at `http://localhost:5135/dev/sms`. Nothing is sent. The page exists only in `Development`.
+3. Read the code at `http://localhost:5135/dev/sms`. Nothing is sent. The page exists in `Development`, and in the test environment behind the password of the team.
 
 A number receives three codes in ten minutes. The help button stays hidden until `cfg.app.support_phone` has a number.
 

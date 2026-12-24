@@ -23,10 +23,13 @@ public sealed class SigningKeyTests : IDisposable
         Assert.Contains("Identity:SigningKeys:Current is missing", errors, StringComparison.Ordinal);
     }
 
-    [Fact]
-    public async Task Outside_development_the_server_does_not_start_without_a_key_of_the_panel()
+    [Theory]
+    [InlineData("Testing")]
+    [InlineData("Staging")]
+    [InlineData("Production")]
+    public async Task Outside_development_the_server_does_not_start_without_a_key_of_the_panel(string environment)
     {
-        var (exitCode, _, errors) = await StartAsync("Testing", "--Identity:SigningKeys:Current=" + TaxiHost.NewKey());
+        var (exitCode, _, errors) = await StartAsync(environment, "--Identity:SigningKeys:Current=" + TaxiHost.NewKey());
 
         Assert.NotEqual(0, exitCode);
         Assert.Contains("Identity:PanelKeys:Current is missing", errors, StringComparison.Ordinal);

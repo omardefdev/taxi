@@ -45,7 +45,7 @@ public sealed partial class StaffLeakTests(PanelServer server) : IClassFixture<P
         // The command prints the link once, for the person at the console.
         var (_, output, errors) = await HostProcess.RunAsync(
             "add-staff", userName, "Accountant", "Zenobia", "--environment", "Testing", "--ConnectionStrings:Taxi=" + server.Staff.Connection,
-            "--Logging:LogLevel:Default=Trace");
+            "--Public:Address=" + TaxiHost.PublicAddress, "--Public:Proxy=" + TaxiHost.NoProxy, "--Logging:LogLevel:Default=Trace");
         var token = Assert.Single(Link().Matches(output + errors)).Groups[1].Value;
         KeepLink("first link", token);
 

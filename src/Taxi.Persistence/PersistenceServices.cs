@@ -69,8 +69,22 @@ public static class PersistenceServices
                 $"The setting ConnectionStrings:{ConnectionName} is missing. See docs/dev/README.md.");
         }
 
-        var builder = new NpgsqlDataSourceBuilder(connection);
+        var builder = Read(connection);
         builder.UseNetTopologySuite();
         return builder.Build();
+    }
+
+    /// <summary>The library names the part that it does not understand, and that could be a part of the password.</summary>
+    private static NpgsqlDataSourceBuilder Read(string connection)
+    {
+        try
+        {
+            return new(connection);
+        }
+        catch (Exception failure) when (failure is ArgumentException or FormatException)
+        {
+            throw new InvalidOperationException(
+                $"The setting ConnectionStrings:{ConnectionName} is no connection string. See docs/dev/README.md.");
+        }
     }
 }

@@ -23,8 +23,8 @@ public sealed class HostTests : IAsyncDisposable
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Equal("application/json", response.Content.Headers.ContentType?.MediaType);
-        Assert.Equal("""{"status":"ok"}""", await response.Content.ReadAsStringAsync(Cancellation));
-        Assert.Equal(HealthResponse.Ok, await response.Content.ReadFromJsonAsync<HealthResponse>(Cancellation));
+        Assert.Equal("""{"status":"ok","version":"none"}""", await response.Content.ReadAsStringAsync(Cancellation));
+        Assert.Equal(HealthResponse.Ok("none"), await response.Content.ReadFromJsonAsync<HealthResponse>(Cancellation));
     }
 
     [Fact]
@@ -35,7 +35,7 @@ public sealed class HostTests : IAsyncDisposable
         using var response = await client.GetAsync(new Uri("/health/ready", UriKind.Relative), Cancellation);
 
         Assert.Equal(HttpStatusCode.ServiceUnavailable, response.StatusCode);
-        Assert.Equal("""{"status":"unavailable"}""", await response.Content.ReadAsStringAsync(Cancellation));
+        Assert.Equal("""{"status":"unavailable","version":"none"}""", await response.Content.ReadAsStringAsync(Cancellation));
     }
 
     [Fact]

@@ -11,8 +11,9 @@ using Taxi.Modules.Messaging.Application;
 namespace Taxi.Modules.Messaging.Api;
 
 /// <summary>
-/// <c>/dev/sms</c>: the messages of the test provider, where a developer reads a verification code.
-/// The page is mapped in <c>Development</c> only. Elsewhere the path does not exist.
+/// <c>/dev/sms</c>: the messages of the test provider, where a developer and the team read a verification
+/// code. The page is mapped in <c>Development</c>, and in <c>Staging</c>, where the proxy asks for the password
+/// of the team before it (D-232). Elsewhere the path does not exist, and in <c>Production</c> it never does.
 /// </summary>
 internal static class SmsPage
 {
@@ -20,7 +21,8 @@ internal static class SmsPage
 
     public static void MapSmsPage(this IEndpointRouteBuilder endpoints)
     {
-        if (!endpoints.ServiceProvider.GetRequiredService<IHostEnvironment>().IsDevelopment())
+        var environment = endpoints.ServiceProvider.GetRequiredService<IHostEnvironment>();
+        if (!environment.IsDevelopment() && !environment.IsStaging())
         {
             return;
         }

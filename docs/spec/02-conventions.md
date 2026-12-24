@@ -6,9 +6,9 @@ These rules hold for every interface of the system. What BUILD-PLAN decides is m
 
 - `[decided]` The two apps talk to the server through REST with JSON, described by OpenAPI. The Dart client is generated from that description.
 - `[proposed]` Every path starts with `/api/v1`. BUILD-PLAN writes `POST /driver/locations`; the full path is `POST /api/v1/driver/locations`. The specs write paths without the prefix.
-- `[proposed]` Operational paths stand outside `/api/v1`, because they serve the operation and no app. The first one is `GET /health`: 200 with `{"status":"ok"}` while the server runs.
-- `[proposed]` `GET /health/ready` answers 200 with `{"status":"ok"}` when the database can be reached, and 503 with `{"status":"unavailable"}` otherwise. The description of the interface, `/openapi/v1.json`, is served only in development.
-- `[proposed]` `GET /dev/sms` shows the messages that the test provider kept instead of sending them, so that a developer can read a verification code. The page exists only in development. Elsewhere the path is unknown.
+- `[proposed]` Operational paths stand outside `/api/v1`, because they serve the operation and no app. The first one is `GET /health`: 200 with `{"status":"ok","version":"<version>"}` while the server runs. The version is the commit of the build, or `none`. The proxy of an environment hides these paths from the world.
+- `[proposed]` `GET /health/ready` answers 200 with the same body when the database can be reached, and 503 with the status `unavailable` otherwise. The description of the interface, `/openapi/v1.json`, is served only in development.
+- `[proposed]` `GET /dev/sms` shows the messages that the test provider kept instead of sending them, so that a developer can read a verification code. The page also exists in the test environment, where the proxy asks for the password of the team before it (D-232). Elsewhere the path is unknown.
 - `[proposed]` Path groups:
 
 | Group | Caller | Example |

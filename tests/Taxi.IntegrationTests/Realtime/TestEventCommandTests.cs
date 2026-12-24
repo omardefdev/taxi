@@ -10,16 +10,16 @@ public sealed class TestEventCommandTests(IdentityServer server) : IClassFixture
     private const string Stored = "SELECT count(*) FROM messaging.outbox_events";
 
     [Theory]
-    [InlineData("rider")]
-    [InlineData("driver")]
-    public async Task The_command_reaches_the_open_connection_of_the_named_account(string app)
+    [InlineData("rider", "Testing")]
+    [InlineData("driver", "Staging")]
+    public async Task The_command_reaches_the_open_connection_of_the_named_account(string app, string environment)
     {
         var user = await UserAsync(app);
         var other = await UserAsync(app);
         await using var channel = await ChannelClient.OfAsync(user);
         await using var ofOther = await ChannelClient.OfAsync(other);
 
-        var (exitCode, output, errors) = await CommandAsync("Testing", app, "0" + user.Phone[4..], "مرحباً", "hello");
+        var (exitCode, output, errors) = await CommandAsync(environment, app, "0" + user.Phone[4..], "مرحباً", "hello");
 
         Assert.Equal((0, ""), (exitCode, errors));
         Assert.Contains("The event is stored.", output, StringComparison.Ordinal);

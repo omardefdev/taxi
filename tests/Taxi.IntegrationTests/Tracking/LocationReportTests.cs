@@ -51,7 +51,8 @@ public sealed class LocationReportTests(IdentityServer server) : IClassFixture<I
     {
         var driver = await server.DriverAsync();
 
-        var (exitCode, output, _) = await CommandAsync("Testing", "0" + driver.Phone[4..], "last", "10");
+        // In Staging, where the gate G0 reads it.
+        var (exitCode, output, _) = await CommandAsync("Staging", "0" + driver.Phone[4..], "last", "10");
 
         Assert.Equal(0, exitCode);
         Assert.Contains("points    0", output, StringComparison.Ordinal);

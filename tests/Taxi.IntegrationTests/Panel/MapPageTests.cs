@@ -110,14 +110,20 @@ public sealed partial class MapPageTests(PanelServer server) : IClassFixture<Pan
 
     // The trial page
 
-    [Fact]
-    public async Task The_trial_page_is_unknown_outside_Development()
+    [Theory]
+    [InlineData("Testing")]
+    [InlineData("Staging")]
+    [InlineData("Production")]
+    public async Task The_trial_page_is_unknown_outside_Development(string environment)
     {
-        var (_, browser) = await server.SignInAsync("SystemAdmin");
-        using (browser)
+        await using var host = server.Staff.Start(builder =>
         {
-            Assert.Equal((404, "غير موجود"), ((await browser.GetAsync(Trial)).Status, browser.Page.Title));
-        }
+            builder.UseEnvironment(environment);
+            SilentSmsProvider.AddTo(builder);
+        });
+        using var browser = await server.BrowserOfAsync(await server.Staff.JoinAsync("SystemAdmin"), host);
+
+        Assert.Equal((404, "غير موجود"), ((await browser.GetAsync(Trial)).Status, browser.Page.Title));
     }
 
     [Fact]
