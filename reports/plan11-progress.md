@@ -14,7 +14,7 @@
 | P-1 | Done |
 | P-2 | Done |
 | P-3 to P-7 | Done, in one commit, because the lists check the parts and the parts need the services |
-| P-8 | Done but the whole build |
+| P-8 | Done |
 
 ## P-0 Preflight (AC-11-a)
 
@@ -153,3 +153,4 @@
 
 - `syria-2026-12-21` got its two parts, side by side: routes 497.7 MB, search 20.2 MB.
 - `maps.py trial syria-2026-12-21`: 53,365 requests for styles, descriptions, tiles and glyphs, 0 failed. The route service gave no answer for 5.1 s at the exchange and 5.2 s at the way back, the search service for 15.7 s and 15.1 s.
+- `maps.py build` made the whole build `syria-2026-12-22-2` with one command in 178 s, from files that were all there: tiles 117.6 MB, routes 497.5 MB, search 20.2 MB. Both lists passed with the shares of the first build. It removed the three parts of `syria-2026-12-21`. The live build stayed `syria-2026-12-22`, and its three services kept running.
