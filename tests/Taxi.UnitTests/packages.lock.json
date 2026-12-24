@@ -277,6 +277,13 @@
           "xunit.v3.runner.common": "[4.0.4]"
         }
       },
+      "taxi.modules.catalog": {
+        "type": "Project",
+        "dependencies": {
+          "Taxi.Persistence": "[1.0.0, )",
+          "Taxi.Shared": "[1.0.0, )"
+        }
+      },
       "taxi.modules.identity": {
         "type": "Project",
         "dependencies": {

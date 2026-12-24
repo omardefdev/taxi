@@ -35,8 +35,8 @@ The load profile of N-01 is used for N-02 to N-06.
 
 | ID | Requirement | Target | Source | How it is verified | Proven by |
 | --- | --- | --- | --- | --- | --- |
-| N-12 | Addresses of the governorate can be found | 100 real addresses from the company are searched. Every address that is not found is entered in the places table | BUILD-PLAN | The list is run when the maps are built, and every month | PLAN-10, PLAN-11 |
-| N-13 | Travel times are realistic | 50 routes are compared with the real time. The median difference is at most 20 percent | BUILD-PLAN; the limit is proposed | The list is run when the maps are built, and every month. The speeds are calibrated with it | PLAN-10, PLAN-11 |
+| N-12 | Addresses of the governorate can be found | 100 real addresses from the company are searched. Every address that is not found is entered in the places table | BUILD-PLAN | The list is run when the maps are built, and every month | PLAN-11 for the measure, PLAN-44 for the list of the company |
+| N-13 | Travel times are realistic | 50 routes are compared with the real time. The median difference is at most 20 percent | BUILD-PLAN; the limit is proposed | The list is run when the maps are built, and every month. The speeds are calibrated with it | PLAN-11 for the measure, PLAN-44 for the list of the company |
 | N-14 | The map data stays current | A new build every month, with tiles up to zoom level 14, tested in the test environment and then exchanged in production, without an outage | BUILD-PLAN | The record of the monthly build | PLAN-10, PLAN-42 |
 | N-15 | The maps are independent and correctly credited | No request to an outside map service at run time. "© OpenMapTiles © OpenStreetMap contributors" is on every map | BUILD-PLAN | The network requests of both apps, the panel and the public pages are listed | PLAN-12 |
 | N-16 | Only the tiles are public | The route service and the search cannot be reached from the internet | BUILD-PLAN | A port and path scan from outside | PLAN-13, PLAN-42 |

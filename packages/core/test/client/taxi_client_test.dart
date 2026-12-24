@@ -20,6 +20,13 @@ void main() {
         const ChangeDriverProfileBody(language: Language.en),
       ),
       () => client.changeRiderProfile(const ChangeRiderProfileBody(name: 'x')),
+      () => client.findAddress(lat: 33.5, lng: 36.3),
+      () => client.findRoute(
+        fromLat: 33.5,
+        fromLng: 36.3,
+        toLat: 33.6,
+        toLng: 36,
+      ),
       client.getAppConfig,
       client.getDriverProfile,
       client.getRiderProfile,
@@ -28,6 +35,7 @@ void main() {
       ),
       () => client.registerRider(const RegisterRiderBody(name: 'x')),
       () => client.requestCode(const RequestCodeBody(phone: 'x')),
+      () => client.searchPlaces(q: 'x'),
       () => client.sendLocations(
         LocationBatchBody(sentAt: DateTime.utc(2027), points: const []),
       ),

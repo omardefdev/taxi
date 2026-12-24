@@ -14,6 +14,9 @@ public sealed record GeoPoint
 {
     private const int Decimals = 6;
 
+    // The middle radius of the earth. The ball differs from the real form by less than 0.6 percent.
+    private const double EarthRadiusMetres = 6_371_008.8;
+
     public GeoPoint(double lat, double lng)
     {
         if (!IsLatitude(lat))
@@ -36,11 +39,27 @@ public sealed record GeoPoint
     /// <summary>The longitude, east is positive.</summary>
     public double Lng { get; }
 
+    /// <summary>
+    /// The distance as the crow flies, without a question to a service or to the database. It is up to
+    /// 0.6 percent away from what <c>ST_Distance</c> says.
+    /// </summary>
+    public double MetresTo(GeoPoint other)
+    {
+        // The form of haversine, which stays exact for two places that are close together.
+        var (lat, otherLat) = (double.DegreesToRadians(Lat), double.DegreesToRadians(other.Lat));
+        var northward = Math.Sin((otherLat - lat) / 2);
+        var eastward = Math.Sin(double.DegreesToRadians(other.Lng - Lng) / 2);
+        var part = (northward * northward) + (Math.Cos(lat) * Math.Cos(otherLat) * eastward * eastward);
+        return 2 * EarthRadiusMetres * Math.Asin(Math.Sqrt(Math.Min(1, part)));
+    }
+
     public override string ToString() => string.Create(CultureInfo.InvariantCulture, $"{Lat} {Lng}");
 
-    private static bool IsLatitude(double value) => value is >= -90 and <= 90;
+    /// <summary>Whether a number of somebody else can be a latitude.</summary>
+    public static bool IsLatitude(double value) => value is >= -90 and <= 90;
 
-    private static bool IsLongitude(double value) => value is >= -180 and <= 180;
+    /// <summary>Whether a number of somebody else can be a longitude.</summary>
+    public static bool IsLongitude(double value) => value is >= -180 and <= 180;
 
     private sealed class GeoPointJsonConverter : JsonConverter<GeoPoint>
     {

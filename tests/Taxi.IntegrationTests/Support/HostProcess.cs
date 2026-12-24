@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Text;
 
 namespace Taxi.IntegrationTests.Support;
 
@@ -19,6 +20,8 @@ public static class HostProcess
         {
             RedirectStandardOutput = true,
             RedirectStandardError = true,
+            // A command that prints names writes them so. The others print letters that every page of codes has.
+            StandardOutputEncoding = Encoding.UTF8,
             UseShellExecute = false,
             WorkingDirectory = AppContext.BaseDirectory,
         };

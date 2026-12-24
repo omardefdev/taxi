@@ -27,7 +27,20 @@ DESCRIPTION = {
                     "default": {"content": {"application/problem+json": {}}},
                 },
             }
-        }
+        },
+        "/api/v1/maps/search": {
+            "get": {
+                "operationId": "SearchPlaces",
+                "summary": "Places.",
+                "security": [{"session": []}],
+                "parameters": [
+                    {"name": "q", "in": "query", "required": True, "schema": {"type": "string", "maxLength": 100}},
+                    {"name": "lat", "in": "query", "required": True, "schema": {"type": "number", "format": "double"}},
+                    {"name": "lng", "in": "query", "schema": {"type": "number", "format": "double"}},
+                ],
+                "responses": {"200": {"content": {"application/json": {"schema": {"type": "string"}}}}},
+            }
+        },
     },
     "components": {
         "schemas": {
@@ -99,6 +112,11 @@ class ClientTests(unittest.TestCase):
             "/// One trip.",
             "Future<Trip> getTrip({required String id, DateTime? since}) => _sender.send(",
             "path: {'id': id}, query: {'since': ?since?.toUtc().toIso8601String()},")
+
+    def test_a_text_and_a_number_of_a_query_go_as_they_are(self):
+        self.assertHas(
+            "Future<String> searchPlaces({ required String q, required double lat, double? lng, }) =>",
+            "query: {'q': q, 'lat': lat, 'lng': ?lng},")
 
     def test_a_property_is_required_nullable_or_optional(self):
         self.assertHas(

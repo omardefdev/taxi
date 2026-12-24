@@ -18,6 +18,18 @@ abstract final class Operations {
     '/api/v1/rider/profile',
     needsSession: true,
   );
+  static const findAddress = ApiOperation(
+    'FindAddress',
+    'GET',
+    '/api/v1/maps/reverse',
+    needsSession: true,
+  );
+  static const findRoute = ApiOperation(
+    'FindRoute',
+    'GET',
+    '/api/v1/maps/route',
+    needsSession: true,
+  );
   static const getAppConfig = ApiOperation(
     'GetAppConfig',
     'GET',
@@ -54,6 +66,12 @@ abstract final class Operations {
     '/api/v1/auth/otp/request',
     needsSession: false,
   );
+  static const searchPlaces = ApiOperation(
+    'SearchPlaces',
+    'GET',
+    '/api/v1/maps/search',
+    needsSession: true,
+  );
   static const sendLocations = ApiOperation(
     'SendLocations',
     'POST',
@@ -75,12 +93,15 @@ abstract final class Operations {
   static const all = [
     changeDriverProfile,
     changeRiderProfile,
+    findAddress,
+    findRoute,
     getAppConfig,
     getDriverProfile,
     getRiderProfile,
     refreshTokens,
     registerRider,
     requestCode,
+    searchPlaces,
     sendLocations,
     signOut,
     verifyCode,
@@ -107,6 +128,33 @@ final class TaxiClient {
         RiderProfile.fromJson,
         body: body.toJson(),
       );
+
+  /// Names a point. A point far from everything known has no name, and that is no error.
+  Future<AddressFound> findAddress({
+    required double lat,
+    required double lng,
+  }) => _sender.send(
+    Operations.findAddress,
+    AddressFound.fromJson,
+    query: {'lat': lat, 'lng': lng},
+  );
+
+  /// The route by car from one place to another.
+  Future<RouteFound> findRoute({
+    required double fromLat,
+    required double fromLng,
+    required double toLat,
+    required double toLng,
+  }) => _sender.send(
+    Operations.findRoute,
+    RouteFound.fromJson,
+    query: {
+      'fromLat': fromLat,
+      'fromLng': fromLng,
+      'toLat': toLat,
+      'toLng': toLng,
+    },
+  );
 
   /// The settings, the feature flags and the minimum version for the app that asks. An old app is never refused here.
   Future<AppConfig> getAppConfig() =>
@@ -139,6 +187,17 @@ final class TaxiClient {
     Operations.requestCode,
     CodeSent.fromJson,
     body: body.toJson(),
+  );
+
+  /// Finds places by a part of their name. The answer still has the places of the company when the search on the map is down.
+  Future<PlacesFound> searchPlaces({
+    required String q,
+    double? lat,
+    double? lng,
+  }) => _sender.send(
+    Operations.searchPlaces,
+    PlacesFound.fromJson,
+    query: {'q': q, 'lat': ?lat, 'lng': ?lng},
   );
 
   /// Takes the locations that the phone of the driver measured. A point with a time that is known already is not stored again, so the same batch may be sent twice.
@@ -182,6 +241,29 @@ enum AccountState {
   String toJson() => this == unknown
       ? throw StateError('An unknown AccountState is never sent.')
       : value;
+}
+
+final class AddressFound {
+  const AddressFound({this.name, this.description, required this.complete});
+
+  factory AddressFound.fromJson(Object? json, [String place = 'AddressFound']) {
+    final object = JsonObject(json, place);
+    return AddressFound(
+      name: object.optional('name', readText),
+      description: object.optional('description', readText),
+      complete: object.required('complete', readFlag),
+    );
+  }
+
+  final String? name;
+  final String? description;
+  final bool complete;
+
+  Map<String, Object?> toJson() => {
+    'name': ?name,
+    'description': ?description,
+    'complete': complete,
+  };
 }
 
 final class AppConfig {
@@ -436,6 +518,49 @@ final class LocationsReceived {
   };
 }
 
+final class PlaceFound {
+  const PlaceFound({required this.name, this.description, required this.place});
+
+  factory PlaceFound.fromJson(Object? json, [String place = 'PlaceFound']) {
+    final object = JsonObject(json, place);
+    return PlaceFound(
+      name: object.required('name', readText),
+      description: object.optional('description', readText),
+      place: object.required('place', GeoPoint.fromJson),
+    );
+  }
+
+  final String name;
+  final String? description;
+  final GeoPoint place;
+
+  Map<String, Object?> toJson() => {
+    'name': name,
+    'description': ?description,
+    'place': place.toJson(),
+  };
+}
+
+final class PlacesFound {
+  const PlacesFound({required this.items, required this.complete});
+
+  factory PlacesFound.fromJson(Object? json, [String place = 'PlacesFound']) {
+    final object = JsonObject(json, place);
+    return PlacesFound(
+      items: object.required('items', readList(PlaceFound.fromJson)),
+      complete: object.required('complete', readFlag),
+    );
+  }
+
+  final List<PlaceFound> items;
+  final bool complete;
+
+  Map<String, Object?> toJson() => {
+    'items': [for (final value in items) value.toJson()],
+    'complete': complete,
+  };
+}
+
 final class ProblemDocument {
   const ProblemDocument({
     required this.type,
@@ -599,6 +724,33 @@ final class RiderProfile {
     'name': name,
     'language': language.toJson(),
     'accountState': accountState.toJson(),
+  };
+}
+
+final class RouteFound {
+  const RouteFound({
+    required this.distanceMetres,
+    required this.durationSeconds,
+    required this.line,
+  });
+
+  factory RouteFound.fromJson(Object? json, [String place = 'RouteFound']) {
+    final object = JsonObject(json, place);
+    return RouteFound(
+      distanceMetres: object.required('distanceMetres', readInteger),
+      durationSeconds: object.required('durationSeconds', readInteger),
+      line: object.required('line', readText),
+    );
+  }
+
+  final int distanceMetres;
+  final int durationSeconds;
+  final String line;
+
+  Map<String, Object?> toJson() => {
+    'distanceMetres': distanceMetres,
+    'durationSeconds': durationSeconds,
+    'line': line,
   };
 }
 

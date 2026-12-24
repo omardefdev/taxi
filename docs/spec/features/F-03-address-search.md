@@ -33,8 +33,8 @@
 ## 4. Alternate and failure flows
 
 - No result: the app says so and offers the pin.
-- Search is down: saved addresses and the pin keep working, and the app shows that the search is not available.
-- The point has no known address: the app shows "point on the map" and accepts it.
+- The search service is down: the answer still has the entries of the places table, with `complete` false. The app shows them, says that the search is not available, and keeps the saved addresses and the pin.
+- The point has no known address: the answer has no name. The app shows "point on the map" and accepts it. The same holds while the search service is down.
 - The limit of saved addresses is reached: the app asks the rider to delete one first.
 
 ## 5. Business rules

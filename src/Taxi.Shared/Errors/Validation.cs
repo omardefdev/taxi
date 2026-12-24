@@ -8,6 +8,10 @@ public sealed class Validation
 {
     private readonly SortedDictionary<string, List<FieldError>> _errors = new(StringComparer.Ordinal);
 
+    /// <summary>What was noted so far, by the name of the field.</summary>
+    public IEnumerable<(string Field, FieldError Error)> Errors =>
+        _errors.SelectMany(pair => pair.Value, (pair, error) => (pair.Key, error));
+
     /// <summary>Notes an error of a field and goes on.</summary>
     public Validation Add(string field, FieldError error)
     {

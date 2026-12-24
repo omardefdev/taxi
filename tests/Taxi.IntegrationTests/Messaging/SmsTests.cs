@@ -95,7 +95,8 @@ public sealed partial class SmsTests(PostgresServer server)
     {
         var (exitCode, _, errors) = await HostProcess.RunAsync(
             "--environment", "Production", "--ConnectionStrings:Taxi=" + TaxiHost.NoDatabase, "--urls", "http://127.0.0.1:0",
-            "--Identity:SigningKeys:Current=" + TaxiHost.NewKey(), "--Identity:PanelKeys:Current=" + TaxiHost.NewKey());
+            "--Identity:SigningKeys:Current=" + TaxiHost.NewKey(), "--Identity:PanelKeys:Current=" + TaxiHost.NewKey(),
+            "--Maps:RouteService=" + TaxiHost.NoMapService, "--Maps:SearchService=" + TaxiHost.NoMapService);
 
         Assert.NotEqual(0, exitCode);
         Assert.Contains("Production has no provider of SMS", errors, StringComparison.Ordinal);

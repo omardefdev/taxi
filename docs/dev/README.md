@@ -51,8 +51,11 @@ Run them in the root folder.
 | Check the rules APP-1 to APP-5 | `python tools/app_rules.py` |
 | A picture of every screen, in both languages | `python tools/pictures.py`, with larger texts `python tools/pictures.py 130`. Then look into `build/pictures` |
 | Try the code of the apps against a real server: the sign-in, the realtime channel and the sending of the location, while the server stops and starts | `python tools/live_trial.py`, or one half with `apps` or `sending`. Docker must run |
-| Build the map, look at it, exchange it | `python tools/maps.py`, which prints its commands. See section 10 |
-| Check the letters, the styles and the credit of the maps, and that no output of them is in git | `python tools/maps.py check` |
+| Build the maps, look at them, exchange them | `python tools/maps.py`, which prints its commands. See section 10 |
+| Run a list of addresses or of trips against the running map services | `python tools/maps.py cases [<file>]` |
+| Try places, addresses and routes through a real server, beside the running map services | `python tools/live_trial.py maps` |
+| Add places of the company, list them, remove one | `dotnet run --project src/Taxi.Host -- add-places <file>`, `list-places`, `remove-place <identifier>`. See section 7 |
+| Check the letters, the styles, the pins, the lists and the credit of the maps, and that no output of them is in git | `python tools/maps.py check` |
 | Try the sending of the location on an emulator or on a phone with a cable, for half an hour | `python tools/device_trial.py`. See section 6 |
 
 `tools/ci.py` prints every command before it runs, so a failed step can be repeated alone.
@@ -76,7 +79,7 @@ Run them in the root folder.
 | `packages/ui` | `taxi_ui`: the theme, the components, the texts of both apps, the screens that both share, the start and the navigation |
 | `packages/driver_location` | `taxi_driver_location`: records the location of the driver, keeps the points on the phone and sends them, also while the app is hidden. Only the driver app names it. No screen |
 | `packages/maps` | `taxi_maps`: the credit line. The rest waits for PLAN-12 |
-| `maps/` | The sources of the maps: the area, the list of the downloads, the source of the styles, the layers that a build has, the configuration of the service and its compose file. `maps/out/` holds what the tool makes, and git ignores it |
+| `maps/` | The sources of the maps: the area, the list of the downloads, the source of the styles, the layers that a build has, the version of the search program and its data, the two lists of cases, the configuration of the service and the compose file of all three. `maps/out/` holds what the tool makes, and git ignores it |
 | `apps/permissions.json` | Every permission of each app, with its reason |
 | `db/` | `bootstrap.sql` prepares an empty database. `<schema>.sql` is what the migrations of a module do, for the review |
 | `api/openapi.v1.json` | The description of `/api/v1`, as the server gives it |
@@ -86,7 +89,7 @@ Run them in the root folder.
 | `tools/db.py`, `tools/api.py` | The files of `db/` and `api/` |
 | `tools/client.py`, `tools/texts.py` | The files that a tool writes for the apps: the client, the types of the events, the class of the texts |
 | `tools/app_rules.py`, `tools/apk_check.py` | The rules of the apps, and the check of the built apps |
-| `tools/maps.py` | The maps. `map_sources.py`, `map_tiles.py`, `map_fonts.py` and `map_style.py` are its parts |
+| `tools/maps.py` | The maps. `map_sources.py`, `map_tiles.py`, `map_fonts.py`, `map_style.py`, `map_services.py` and `map_cases.py` are its parts |
 | `tools/pictures.py`, `tools/live_trial.py`, `tools/device_trial.py` | Three trials that no stage runs |
 | `.github/` | The CI jobs, and how CI installs Flutter |
 | `docs/`, `reports/` | Specification, plans, decisions and reports. See the [documentation map](../README.md) |
@@ -379,6 +382,34 @@ A log line never holds a phone number or a name. `Masking` in `src/Taxi.Shared/P
 
 A test that depends on time moves `TestClock`. `IdentityServer` in `tests/Taxi.IntegrationTests/Identity/` starts a server with a clock of its own, and gives signed-in riders and drivers. `StaffServer` in `Staff/` does the same for staff.
 
+### A route or travel times, from another module
+
+1. Take `IRoutes` of `Taxi.Shared/Maps` in the constructor. No module but `Catalog` asks a map service.
+2. `FindRouteAsync` takes 2 to 5 places in their order. `FindTravelTimesAsync` takes up to 100 places of departure and one of arrival, in one request.
+3. The answer is found, no road, or not available, and none of them is an exception. Decide what your module does in each case: an estimate refuses, and an order of drivers can take the straight line, `GeoPoint.MetresTo`.
+4. Store the `Line` as it is. `RouteLine.Read` makes places of it.
+5. In a test, `PlayedMaps` in `tests/Taxi.IntegrationTests/Catalog/` plays both services. Without it every map service is away, as `TaxiHost` sets it.
+
+### A call to another service
+
+The map services are the first ones that the server calls. `MapService` in `src/Taxi.Modules.Catalog/Infrastructure/Maps/` is the example.
+
+1. The address is a value of the configuration. A server that lacks it does not start, and says which value is missing. `Development` has the address of the compose file.
+2. Every call has a limit of time, and no second try. After 5 failures in a row the service gets a pause of 10 seconds. Both run on `TimeProvider`, so a test moves `TestClock` with `MovesPauses`.
+3. Switch off the log of the HTTP client, as `MapServices.AddTo` does. A failure writes one warning with the service and the kind of the failure. Nothing of the request is in the log or in an exception.
+4. A failure is an answer, and the caller decides. `/health/ready` does not ask the service.
+5. Test it with a played service on a free port, with recorded answers, with every kind of failure, and with planted values that must not be in the log. Never with the real one.
+
+### Places of the company
+
+The places table holds what the map does not know, or knows under another name. Its places come first in a search, and name a point within 50 metres. PLAN-14 brings the page of the panel. Until then:
+
+1. Write a file in a spreadsheet, with one place in a row: the Arabic name, the English name or nothing, the latitude, the longitude. No row with titles. Save it as CSV in UTF-8.
+2. `add-places <file>` checks every line before it writes anything, and names each wrong line. A place that is there already, with the same Arabic name within 50 metres, is left out. So a corrected file can run again.
+3. `list-places` shows every place with its identifier, and `remove-place <identifier>` removes one. To correct a place, remove it and add it again.
+
+The table takes 2,000 places. A running server finds a new place after 30 seconds. The audit log has every change. A place is an address of the public and never the home of a customer.
+
 ### A screen of an app
 
 `screens/phone_screen.dart` and `screens/temporary_home_screen.dart` in `packages/ui/lib/src/` are the examples.
@@ -516,6 +547,14 @@ How to read a failure: open the failed job and go to the last line that begins w
 | `maps.py: … names an address outside the service` | A style leads a client to nobody else (N-15) |
 | `maps.py: … is tracked, but …` | An output of the maps was added to git. Take it out with `git rm --cached <file>` before the commit |
 | `maps.py: … has another credit than the tiles` | The line in `taxi_maps` and the one of the tiles must be the same |
+| `maps.py: … does not pin the program of the search` or `… does not have its version …` | `maps/search.json` names a new program. Take the version, the address and the SHA-256 from its page together |
+| `maps.py: search-cases.csv: …` or `route-cases.csv: …` | A list of cases lost its form, or has too few cases of a kind. The line says which |
+| `maps.py: the list of cases does not pass, so the part is no part yet` | The new route data or search data are worse than the first ones. The lines below name the cases. The live build is untouched |
+| `maps.py: … does not answer with the data of …` | A service runs, and has no data or another build. The command in the message shows its log |
+| `The setting Maps:RouteService is missing` or `Maps:SearchService` at the start | The server runs outside `Development` without the address of a map service. See section 10 |
+| `The map service … failed: …` in the log of the server | The service gave no answer, or one that nobody can read. The line has the kind and how many failures came in a row. From the fifth on the server leaves the service alone for 10 seconds |
+| `Nothing was added. The file is wrong:` from `add-places` | The lines below name each wrong line of the file. Correct them and run it again |
+| `live_trial.py: the map service … does not answer` | Run `python tools/maps.py start` first |
 | `the values inside the app are the defaults of the specification` | A setting differs between `settings.dart` and `06-settings.md` |
 | `Unable to satisfy … pubspec.yaml using … pubspec.lock` | A dependency changed without the lock file. Run `flutter pub get` and commit `pubspec.lock` |
 | `leaks found` in `secrets` | A secret is in a commit. **Do not push again.** Make the secret invalid first, then tell the owner: a new commit does not remove it from the history |
@@ -532,23 +571,34 @@ Nobody pushes to `main` directly, and nobody rewrites history that was pushed. S
 
 ## 10. The maps
 
-The map is our own: tiles from public map data, two styles, and one service that gives both together with the letters. `python tools/maps.py` does every step and prints each command of Docker before it runs. You need Python, Docker, 6 GB of free disk, and for the first build a network that carries 1 GB. No route and no search is here. PLAN-11 brings them.
+The maps are our own: tiles from public map data with two styles, routes, and a search. Three services give them, and `python tools/maps.py` does every step and prints each command of Docker before it runs. You need Python, Docker, 9 GB of free disk, and for the first build a network that carries 1.1 GB. The search data need Python 3.14 or later.
 
 | Word | Meaning |
 | --- | --- |
-| Build | One file with the tiles of the whole country, `maps/out/tiles/syria-<day of the map data>.mbtiles`. Beside it is its record, with the same name and `.json` |
-| Live build | The one that the two styles name. A client gets this one |
+| Build | Three parts with one name, `syria-<day of the map data>`: the tiles in `maps/out/tiles`, the route data in `routes`, the search data in `search`. Beside each part is its record, with the same name and `.json` |
+| Live build | The one that the two styles name, and that the two other services run on |
 | Style | `taxi-ar` shows the Arabic names, `taxi-en` the English ones. Both show the name of the map data where theirs is missing |
+| Map service | Martin, on port 3200. The apps and the panel ask it |
+| Route service | OSRM, on port 3202. Only the server asks it |
+| Search service | Photon, on port 3203. Only the server asks it |
 
 ### The first build
 
-1. `python tools/maps.py fetch` downloads the map data of Syria and the other sources, 1 GB once. It compares each file with the MD5 of its host. If it stops, run it again: it goes on where it was.
-2. `python tools/maps.py build` makes the tiles, checks them and writes the record. It takes less than a minute on a computer with 32 processors.
-3. `python tools/maps.py use syria-<day>` writes both styles for this build. The line before tells you the name.
-4. `python tools/maps.py start` starts the service on `http://localhost:3200`. Only this computer reaches it.
-5. `python tools/maps.py ask` asks the service for everything that a client needs, and stops at the first thing that is wrong.
+1. `python tools/maps.py fetch` downloads the map data of Syria, the search data, the program of the search and the other sources, 1.1 GB once. It compares each file with the MD5 of its host, and the program with the SHA-256 in `maps/search.json`. If it stops, run it again: it goes on where it was.
+2. `python tools/maps.py build` makes the three parts, checks them and writes their records. It takes three minutes on a computer with 32 processors. Each new part of the routes and of the search runs for a moment beside the live one and must pass its list of cases.
+3. `python tools/maps.py use syria-<day>` makes this build the live one. The line before tells you the name.
+4. `python tools/maps.py start` starts the three services. Only this computer reaches them.
+5. `python tools/maps.py ask` asks each service for everything that a client or the server needs, and stops at the first thing that is wrong. It also sends planted values and looks for them in the logs of the services.
+
+A build of PLAN-10 has tiles only. `python tools/maps.py routes syria-<day>` and `python tools/maps.py search syria-<day>` give it the two other parts.
 
 When the network does not carry a file, the message names its address and its place. Download it elsewhere, put it there together with a file `<name>.md5` that holds its MD5, and run `fetch` again.
+
+### The server beside the maps
+
+`src/Taxi.Host/appsettings.Development.json` has the addresses of the two services, so a server of a developer uses them as soon as they run. Without them it works too: a search has the places of the table alone, and a route is `common.temporarily_unavailable`.
+
+`python tools/live_trial.py maps` proves the whole way in about two minutes: a server with a database of its own, a rider who signs in through `taxi_core`, both lists of cases through the three paths, the times, and what the rider gets while a service is stopped.
 
 ### Look at the map
 
@@ -562,46 +612,75 @@ When the network does not carry a file, the message names its address and its pl
 
 ### The build of every month, the exchange and the way back
 
-1. `python tools/maps.py fetch newest`, then `python tools/maps.py build`. `newest` renews the map data. To renew another source, delete its file and its `.md5` file first. The new build stands beside the live one, and clients notice nothing. **The build before the live one is removed now.** So at most two are there.
-2. Look at it: `python tools/maps.py pictures <new build>`.
-3. `python tools/maps.py use <new build>` is the exchange. The next client that reads a style gets the new tiles, and an open map goes on with its own. No restart.
-4. The way back is `python tools/maps.py use <old build>`. `python tools/maps.py list` shows both names.
+1. `python tools/maps.py fetch newest`, then `python tools/maps.py build`. `newest` renews the map data and the search data. To renew another source, delete its file and its `.md5` file first. The new build stands beside the live one, and clients notice nothing. **The build before the live one is removed now.** So at most two are there.
+2. Look at it: `python tools/maps.py pictures <new build>`. Read the shares of the two lists in the output.
+3. `python tools/maps.py use <new build>` is the exchange. The next client that reads a style gets the new tiles, and an open map goes on with its own. **The route service and the search service start again, and give no answer for 5 and for 15 seconds.** The server answers meanwhile as for a service that is down.
+4. The way back is `python tools/maps.py use <old build>`, with the same pause. `python tools/maps.py list` shows both names and their parts.
 
-`python tools/maps.py trial <other build>` goes there and back within 15 seconds, while clients ask without a pause, and counts the requests that fail.
+`python tools/maps.py trial <other build>` goes there and back, while clients ask without a pause. It counts the requests for tiles that fail, and measures the pause of the two services.
 
-A build that fails a check stays in `maps/out/work/build.mbtiles` and does not reach the service. When it says that a layer or a field is new or gone, read what changed. If the change is wanted, `python tools/maps.py layers` writes `maps/layers.json` again. Commit it and build again.
+A build that fails a check stays in `maps/out/work` and does not reach a service. When it says that a layer or a field is new or gone, read what changed. If the change is wanted, `python tools/maps.py layers` writes `maps/layers.json` again. Commit it and build again.
+
+### The two lists of cases, and a file of the company
+
+`maps/search-cases.csv` has searches with the place that they must find, and `maps/route-cases.csv` trips with a bound for their length and their speed. Each new part runs its list before it is published. Every whole name must be found, and each other kind has a floor, `# floor <kind>: <share> %`, which is the share of the first build.
+
+- `python tools/maps.py cases` runs both lists against the running services.
+- `python tools/maps.py cases <file>` runs a file of the company in the same form, for N-12 and N-13. A spreadsheet writes it as CSV, with commas, semicolons or tabs. Its first row has the names of the columns.
+  - Addresses: `kind,text,language,place,city,lat,lng,metres`. `metres` is how far a result may be from the place. `at_lat` and `at_lng` can hold the position of the person. The output has the share that was found, and the lines that missed. Each of those addresses goes into the places table.
+  - Trips: `from,from_lat,from_lng,to,to_lat,to_lng,cities,at_most_km,slowest_kmh,fastest_kmh`, and `minutes` for the time that somebody measured. The output then has the median difference to the real times.
+- A file with addresses of people does not belong into the repository.
+- A place that a list names can disappear from the map data. Look it up on openstreetmap.org, and replace the case.
 
 ### What a server of the maps needs
 
-Measured with the extract of 2026-12-22. PLAN-13 and PLAN-42 decide about the server.
+Measured with the extract of 2026-12-22 on a computer with 32 processors. PLAN-13 and PLAN-42 decide about the server.
 
-| What | Measured |
-| --- | --- |
-| Memory of the service | 45 MB at rest, 85 MB at 1,100 requests in a second |
-| Memory of a build | At most 2.7 GB for the container. With 1 GB for Java in place of 2 GB it was 1.9 GB, and as fast |
-| Time of a build | 37 seconds, and 5 for the checks, with 32 processors |
-| Disk | 1 GB for the sources, 118 MB for each build, 0.9 GB for the two images that a server needs |
+| What | Tiles | Routes | Search |
+| --- | --- | --- | --- |
+| Memory of the service at rest | 45 MB | 448 MB | 444 MB |
+| The same under requests | 85 MB at 1,100 requests in a second | 552 MB | 768 MB |
+| Most memory of the build | 2.7 GB | 1.9 GB | 1.6 GB |
+| Time of the build | 37 seconds, and 5 for the checks | 60 seconds | 42 seconds |
+| Disk of one build | 118 MB | 498 MB | 20 MB |
+| Image | 0.9 GB for the service and the build | 0.4 GB | 0.4 GB, and 0.1 GB for the program |
 
-- The service needs the folders `tiles` and `styles`, `maps/martin.yaml` and the two font files, and only reads them. `TAXI_MAPS_OUT` moves the outputs to another folder.
+- The search service unpacks its archive into the memory of its container. That is part of the numbers above.
+- The sources take 1.1 GB of disk.
+- One request after the other, the services themselves answered within these times, and the server through the code of the apps within the others. The first ones have a new connection for each request, while the server keeps its connections:
+
+| Question | Service: the middle one | 95 of 100 below | Through the server: the middle one | 95 of 100 below |
+| --- | --- | --- | --- | --- |
+| Search | 10.8 ms | 41.9 ms | 10.8 ms | 22.9 ms |
+| Address of a point | 5.5 ms | 32.3 ms | 6.3 ms | 11.1 ms |
+| Route | 4.5 ms | 30.6 ms | 5.5 ms | 10.1 ms |
+| Travel times from 100 places | 14.4 ms | 41.5 ms | | |
+
+- The route service needs the folder `routes`, the search service the folder `search` and the program in `sources`. Both only read them, and neither needs a port that others reach. `Maps__RouteService` and `Maps__SearchService` give the server their addresses. A server outside `Development` does not start without them.
+- The map service needs the folders `tiles` and `styles`, `maps/martin.yaml` and the two font files, and only reads them. `TAXI_MAPS_OUT` moves the outputs to another folder.
 - Give the public address once: `python tools/maps.py use <build> https://<name>/<path>`. Later exchanges keep it.
 - On Windows only a container may move a file into `tiles` or remove it, or the service does not see it. The tool does that. Do not do it by hand while the service runs.
 
 ### Sources, licences and credits
 
-`maps/sources.json` has the page of each source. This is no legal advice.
+`maps/sources.json` and `maps/search.json` have the page of each source. This is no legal advice.
 
 | What | From | Licence | Asks for |
 | --- | --- | --- | --- |
-| Map data of Syria | OpenStreetMap, as Geofabrik cuts it | ODbL 1.0 | `© OpenStreetMap contributors` on every map |
+| Map data of Syria, for the tiles and the routes | OpenStreetMap, as Geofabrik cuts it | ODbL 1.0 | `© OpenStreetMap contributors` on every map |
+| Search data of Syria | OpenStreetMap, as GraphHopper publishes them for Photon | ODbL 1.0 | The same line |
 | Areas of the sea | OpenStreetMap, as osmdata.openstreetmap.de prepares them | ODbL 1.0 | The same line |
 | Middle lines of lakes | OpenStreetMap, through osm-lakelines | ODbL 1.0, and MIT for the tool | The same line |
 | The world at the smallest scales | Natural Earth | Public domain | Nothing |
 | Schema of the tiles | OpenMapTiles | CC-BY 4.0, and BSD for its code | `© OpenMapTiles` on every map |
 | Planetiler, Martin | Their container images | Apache-2.0 | Nothing on the map |
+| OSRM, with its profile for cars | Its container image | BSD-2-Clause | Nothing on the map |
+| Photon | The release on its page at GitHub. `maps/search.json` has its SHA-256 | Apache-2.0 | Nothing on the map |
+| Java for Photon | The image `eclipse-temurin` | GPL-2.0 with the Classpath Exception | Nothing on the map |
 | Font | IBM Plex Sans Arabic, in `packages/ui/fonts` | OFL 1.1 | Its licence, which the apps carry |
 
 ### Remove what the maps left on a computer
 
 1. `python tools/maps.py stop`
-2. Delete the folder `maps/out`. The next build then downloads 1 GB again. Each `fetch newest` leaves an older `syria-<yymmdd>.osm.pbf` of 85 MB in `maps/out/sources`, which you can delete alone, together with its `.md5` file.
-3. `docker image rm` with the three images that `docker image ls` shows for `planetiler` and `martin`.
+2. Delete the folder `maps/out`. The next build then downloads 1.1 GB again. Each `fetch newest` leaves an older `syria-<yymmdd>.osm.pbf` of 85 MB and an older `photon-dump-syria-release-<yymmdd>.jsonl.zst` of 6 MB in `maps/out/sources`. You can delete each alone, together with its `.md5` file.
+3. `docker image rm` with the images that `docker image ls` shows for `planetiler`, `martin`, `osrm-backend` and `eclipse-temurin`.

@@ -3,13 +3,17 @@
 
 Usage, from any folder:
 
-  python tools/live_trial.py           both trials below, one after the other
+  python tools/live_trial.py           the trials `apps` and `sending`, one after the other
   python tools/live_trial.py apps      signs in a new rider and a driver through packages/core, tries a
                                        wrong code and an unknown driver (AC-07-p), and tries the
                                        realtime channel while the server stops and starts (AC-08-o)
   python tools/live_trial.py sending   sends the location of a driver through packages/driver_location,
                                        with a played phone and a real queue, while the server stops
                                        and starts and the driver changes the phone (AC-09-r)
+  python tools/live_trial.py maps      a rider asks for places, addresses and routes: both lists of
+                                       cases, 1,000 requests for the time of each path, and what the
+                                       app gets while a map service is stopped (AC-11-t). It needs the
+                                       running map services: `python tools/maps.py start`
   python tools/live_trial.py serve     only starts the server at http://localhost:5135, for an app on
                                        an emulator, until Ctrl+C
 
@@ -43,8 +47,10 @@ LOG = ROOT / "build" / "live_trial" / "server.log"
 DRIVER_PHONE = "0955000303"
 DRIVER_NAME = "سامر حداد"
 PORT_OF_SERVE = 5135
-# The folder whose file tool/live_trial.dart is the trial.
-TRIALS = {"apps": "packages/core", "sending": "packages/driver_location"}
+# The folder of each trial, and its file there.
+TRIALS = {"apps": ("packages/core", "tool/live_trial.dart"),
+          "sending": ("packages/driver_location", "tool/live_trial.dart"),
+          "maps": ("packages/core", "tool/live_trial_maps.dart")}
 
 
 def program(name):
@@ -138,7 +144,59 @@ def search_log(texts):
         sys.exit("live_trial.py: a secret is in {}".format(LOG))
 
 
-def control(server):
+class Maps:
+    """The map services beside the server, and the two lists of cases."""
+
+    def __init__(self):
+        # Only this trial needs them.
+        import map_cases
+        import maps
+        self._cases, self._maps = map_cases, maps
+        self._build = maps.live()[0]
+        self._lists = [map_cases.read(maps.MAPS / name) for name in ("search-cases.csv", "route-cases.csv")]
+        for service, address in (("routes", maps.ROUTE_SERVICE), ("search", maps.SEARCH_SERVICE)):
+            if maps.day_of(service, address) is None:
+                sys.exit("live_trial.py: the map service `{}` does not answer. Run: python tools/maps.py start"
+                         .format(service))
+
+    def cases(self):
+        """What the rider asks, in the order of the lists."""
+        searches, trips = (cases.rows for cases in self._lists)
+        return json.dumps({
+            "searches": [{"text": row["text"], "language": row["language"], "lat": row.get("at_lat"),
+                          "lng": row.get("at_lng")} for row in searches],
+            "trips": [[row["from_lat"], row["from_lng"], row["to_lat"], row["to_lng"]] for row in trips]})
+
+    def results(self, text):
+        """Compares what the rider got with the lists, as the check of a build does."""
+        problems = []
+        for cases, answers in zip(self._lists, json.loads(text)):
+            # The run asks in the order of its rows, so the answers come in this order too.
+            following = iter(answers)
+            report, found = self._cases.report(cases, lambda *_: next(following))
+            print("\n".join("  " + line for line in self._cases.lines_of(report)), flush=True)
+            problems += found
+        if problems:
+            sys.exit("live_trial.py: not every case passed:\n  " + "\n  ".join(problems))
+
+    def stop(self, service):
+        self._maps.compose("stop", service, quiet=True)
+
+    def start(self):
+        """Starts what is stopped, with the data that it had."""
+        self._maps.compose("start", "routes", "search", quiet=True)
+        for service, address, folder in (("routes", self._maps.ROUTE_SERVICE, self._maps.ROUTES),
+                                         ("search", self._maps.SEARCH_SERVICE, self._maps.SEARCH)):
+            self._maps.wait_until_ready(
+                service, address, self._maps.read_json(folder / (self._build + ".json"))["map_data"])
+
+    def search_logs(self, texts):
+        for service, log in self._maps.logs_of_the_services().items():
+            if not log or any(text in log for text in texts):
+                sys.exit("live_trial.py: the log of `{}` is empty, or it has something of a request".format(service))
+
+
+def control(server, maps=None):
     """An address of this computer where the trial in Dart asks for what only this tool can do."""
 
     class Handler(http.server.BaseHTTPRequestHandler):
@@ -150,11 +208,17 @@ def control(server):
                     "stop": server.stop,
                     "search": lambda: search_log(words[1:]),
                     "location-report": lambda: server.report(*words[1:]),
+                    "map-cases": lambda: maps.cases(),
+                    "map-results": lambda: maps.results(words[1]),
+                    "map-stop": lambda: maps.stop(words[1]),
+                    "map-start": lambda: maps.start(),
+                    "map-logs": lambda: maps.search_logs(words[1:]),
                 }.get(words[0], lambda: server.run(*words))()
                 self.send_response(200)
                 self.end_headers()
                 self.wfile.write((text or "").encode("utf-8"))
-            except (subprocess.CalledProcessError, SystemExit):
+            except (Exception, SystemExit) as failure:  # The trial ends then, and this says why.
+                print("live_trial.py: {}".format(failure), flush=True)
                 self.send_response(500)
                 self.end_headers()
 
@@ -217,16 +281,28 @@ def serve():
         server.wait()
 
 
+@contextlib.contextmanager
+def services_again(maps):
+    """The map services run at the end, however the trial ended."""
+    try:
+        yield
+    finally:
+        if maps is not None:
+            maps.start()
+
+
 def try_code(names):
     started = time.monotonic()
-    with server_on(free_port()) as server:
-        address = control(server)
+    maps = Maps() if "maps" in names else None
+    with server_on(free_port()) as server, services_again(maps):
+        address = control(server, maps)
         for name in names:
-            run("flutter", "test", "--no-pub", "--reporter=expanded", "tool/live_trial.dart",
+            folder, file = TRIALS[name]
+            run("flutter", "test", "--no-pub", "--reporter=expanded", file,
                 "--dart-define=TAXI_SERVER_URL=" + server.url,
                 "--dart-define=TRIAL_CONTROL=" + address,
                 "--dart-define=DRIVER_PHONE=" + DRIVER_PHONE,
-                "--dart-define=DRIVER_NAME=" + DRIVER_NAME, cwd=str(ROOT / TRIALS[name]))
+                "--dart-define=DRIVER_NAME=" + DRIVER_NAME, cwd=str(ROOT / folder))
         print("live_trial.py: passed in {:.0f} s".format(time.monotonic() - started))
 
 
@@ -234,7 +310,7 @@ def main(arguments):
     if arguments == ["serve"]:
         serve()
     elif not arguments or (len(arguments) == 1 and arguments[0] in TRIALS):
-        try_code(arguments or list(TRIALS))
+        try_code(arguments or ["apps", "sending"])
     else:
         sys.exit(__doc__)
 

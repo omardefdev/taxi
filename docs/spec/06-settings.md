@@ -255,3 +255,5 @@ A flag hides a feature in the apps and refuses its requests. `[proposed]` Every 
 | 10 to 120, and not below `cfg.tracking.interval_idle_min_s` | `cfg.tracking.interval_idle_max_s` |
 | 10 to 500 | `cfg.tracking.batch_max_points` |
 | 1 to 72 | `cfg.tracking.queue_max_h` |
+| 1 to 5 | `cfg.maps.search_min_chars` |
+| 3 to 20 | `cfg.maps.search_results` |
