@@ -20,6 +20,7 @@
 | P-12 | Done |
 | P-13 | Done |
 | P-14 | Done |
+| P-15 | Done |
 
 ## P-0 Preflight (AC-11-a)
 
@@ -212,3 +213,16 @@
 - With the search service stopped: the place of the company came first with `complete` false, the address of a point had no name and `complete` false, and a route was found. With the route service stopped: `common.temporarily_unavailable` for a route, and the search was complete. After each start the full answers came back.
 - The planted text and the planted place are in no log of the app, of the server, of the route service or of the search service.
 - Two repairs of the trial on the way. The first run did not compile. The second one took `catalog.route_not_found` for a failure, although a moved place can really be far from every road. It is an answer now, it is counted, and any other failure still stops the trial.
+
+## Every new check, seen to fail once
+
+All of it in copies outside of the repository, which are gone now.
+
+- **The tool of the maps:** 36 changes, one at a time, in `map_cases.py`, `map_services.py`, `map_sources.py`, `maps.py`, `maps/compose.yaml` and `maps/search.json`. Two went unnoticed at first: a kind of cases without its floor, and an import that says nothing and makes no archive. Both have a test now, and all 36 are seen.
+- **The server:** 67 changes in four copies. Each of the 63 new tests failed at least once.
+- With a wrong pause two tests never ended, because a call waited for a service that says nothing. A played service now ends such a call after 10 seconds, and a test that waits for a call gives up after the same time. A right server never waits that long.
+- **The trial `maps`:** a trip with half of its bound stopped it at the lists, a search that always calls itself complete at the stop of the search service, and an HTTP client with its log at the look into the log of the server.
+
+## P-15 Guide, specification, decisions, questions
+
+- The checker passes with 24 of 24. D-184 to D-208, and Q-94 to Q-97.
