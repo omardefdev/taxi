@@ -1,5 +1,7 @@
 using System.Diagnostics;
 using System.Net;
+using System.Net.Sockets;
+using System.Text;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting.Server;
 using Microsoft.AspNetCore.Hosting.Server.Features;
@@ -48,6 +50,41 @@ public sealed class StopTests(PostgresServer server)
 
         Assert.Equal((HttpStatusCode.OK, "to the end"), await open.WaitAsync(Cancellation));
         await WaitAsync(() => Task.FromResult(lifetime.ApplicationStopped.IsCancellationRequested));
+    }
+
+    [Fact]
+    public async Task A_request_whose_body_is_still_on_its_way_is_told_to_come_again()
+    {
+        await using var host = new TaxiHost(TaxiHost.NoDatabase, DefaultSettings.AddTo);
+        host.UseKestrel(0);
+        host.StartServer();
+        var address = AddressOf(host);
+        using var client = new TcpClient();
+        await client.ConnectAsync(address.Host, address.Port, Cancellation);
+        await using var line = client.GetStream();
+        var headers = string.Join("\r\n", Http.RiderApp.Select(header => $"{header.Name}: {header.Value}"));
+        await line.WriteAsync(Encoding.ASCII.GetBytes(
+            $"POST /api/v1/auth/otp/request HTTP/1.1\r\nHost: localhost\r\n{headers}\r\nContent-Type: application/json\r\nContent-Length: 100\r\n\r\n{{\"phone\": \"+9639"),
+            Cancellation);
+        // The server has read a part of a value. Then the library ends the reading when the stop begins. Between
+        // two values it waits for the rest, as long as the server has time.
+        await Task.Delay(300, Cancellation);
+
+        host.Services.GetRequiredService<IHostApplicationLifetime>().StopApplication();
+
+        // Until the end of the document. What becomes of the connection is the business of the library.
+        var answer = "";
+        var part = new byte[4096];
+        while (!answer.EndsWith("}\r\n0\r\n\r\n", StringComparison.Ordinal))
+        {
+            var count = await line.ReadAsync(part, Cancellation);
+            Assert.True(count > 0, "The connection ended early: " + answer);
+            answer += Encoding.UTF8.GetString(part, 0, count);
+        }
+
+        Assert.StartsWith("HTTP/1.1 503 ", answer, StringComparison.Ordinal);
+        Assert.Contains("\"code\":\"common.temporarily_unavailable\"", answer, StringComparison.Ordinal);
+        Assert.Contains("Retry-After: ", answer, StringComparison.Ordinal);
     }
 
     [Fact]

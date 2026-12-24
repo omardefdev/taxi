@@ -13,7 +13,9 @@ Usage, from any folder:  python tools/ci.py <stage> [<culture>]
             packages and tools
   apk       a debug APK of each app, and the check of its permissions, its oldest Android, its
             name, its backup, and of TLS in a release
-  all       spec, server and apps
+  deploy    our images, the check of what is inside, the proxy before played services, and the
+            containers of an environment together. Docker must run
+  all       spec, server, apps and deploy
 
   flutter-version   prints the pinned Flutter version, for the setup of CI
 
@@ -134,6 +136,13 @@ def apk():
     run(sys.executable, "tools/apk_check.py")
 
 
+def deploy():
+    run(sys.executable, "tools/deploy.py", "build")
+    # Each one has containers and networks of its own.
+    run_together(*(("deploy/tests", (sys.executable, "-m", "unittest", "--verbose", path.stem))
+                   for path in sorted((ROOT / "deploy/tests").glob("test_*.py"))))
+
+
 def flutter_version():
     """The exact version in the root pubspec.yaml, the one place where it is written."""
     text = (ROOT / "pubspec.yaml").read_text(encoding="utf-8")
@@ -144,7 +153,7 @@ def flutter_version():
 
 
 STAGES = {"spec": (spec,), "server": (server,), "apps": (apps,), "apk": (apk,),
-          "all": (spec, server, apps)}
+          "deploy": (deploy,), "all": (spec, server, apps, deploy)}
 
 
 def main(arguments):

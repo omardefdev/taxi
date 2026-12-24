@@ -15,6 +15,7 @@
 | P-2 | Done |
 | P-3 | Done |
 | P-4 | Done |
+| P-5 | Done |
 
 ## P-0 (AC-13-a)
 
@@ -96,3 +97,12 @@ The scratch folders, the containers, the networks and the images with the prefix
 - **The command `ready`** asks the server beside it whether it is ready, for the check of its container. The image has no other program that could ask.
 - **Seen to fail** in a scratch copy: a server that believes every sender, in all three environments, and the page of the codes in `Production`.
 - 1,089 tests in each culture. `tools/api.py check` and `tools/db.py check` pass: no path and no table changed.
+
+## P-5 The image of the server (AC-13-e)
+
+- `deploy/server/Dockerfile` builds it from the repository, with locked packages, on the chiseled .NET image with culture data. 257 MB on the disk, 77 MB to carry. Its ignore file names what the build may see, so nothing else can reach it.
+- `python tools/deploy.py build` builds it with its version and then reads the finished image: the user, the settings, the labels and every file. **Seen to fail** with a planted image: the user root, a key as a setting, a source file, a test and a setting of `Development` were each named.
+- **The version** is the first 12 characters of the commit. A tree with changes adds `-changed-` and a short hash of what changed, so one tree gives one version twice, and a file that `git add` takes changes nothing.
+- **An image has one digest** in the whole repository: `python tools/deploy.py check`.
+- **The new stage** is `python tools/ci.py deploy`. It starts the image beside a database, with a file system that it cannot write, without a capability and on a network without a way out. It asks a 404 and the sign-in page in Arabic, and a search with letters in another form than those of the table. Here: 127 s with the build, 40 s of it for the tests.
+- **A fault that the stage found:** a request whose body was still on its way when the stop began got a 500, which an app does not send again. It is now `common.temporarily_unavailable` with `Retry-After`. A test holds it on a real port, and the stage holds it with the image.

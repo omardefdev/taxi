@@ -1,0 +1,11 @@
+# Only what the server is built from. A secret or a test that lies in the folder cannot reach the build.
+**
+!.editorconfig
+!global.json
+!nuget.config
+!Directory.Build.props
+!Directory.Packages.props
+!src/**
+**/bin
+**/obj
+**/*.local.json
