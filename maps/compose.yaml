@@ -12,6 +12,8 @@ services:
     command: ["--config", "/maps/martin.yaml", "--webui", "enable-for-all"]
     environment:
       MARTIN_HEALTH_URL: http://127.0.0.1:3200/health
+      # These parts may write. Every other one names the tile or the font of a request that fails.
+      RUST_LOG: off,martin=info,martin::srv=off,martin_core=off,actix_server=info
     ports:
       # Only this computer can connect.
       - "127.0.0.1:3200:3200"

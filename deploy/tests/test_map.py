@@ -6,6 +6,7 @@ proxy that breaks the way from a style to a tile is seen here, without a build o
 
 import json
 import os
+import re
 import sqlite3
 import tempfile
 import unittest
@@ -51,8 +52,11 @@ class Map(unittest.TestCase):
         for path in (folder, *folder.rglob("*")):
             path.chmod(0o755 if path.is_dir() else 0o644)
         outer, inner = cls.stage.network("outer"), cls.stage.network("inner", "--internal")
+        # What the two compose files let it write into its log.
+        cls.log_rules, = {rule for file in ("deploy/compose.yaml", "maps/compose.yaml")
+                          for rule in re.findall(r"^      (RUST_LOG): (\S+)$", (ROOT / file).read_text(encoding="utf-8"), flags=re.M)}
         cls.stage.run("maps", pinned("maps/compose.yaml", "martin"), "--config", "/maps/martin.yaml", options=(
-            "--network", inner, "--network-alias", "maps", *RIGHTS, "--volume", "{}:/maps/martin.yaml:ro".format(ROOT / "maps/martin.yaml"),
+            "--network", inner, "--network-alias", "maps", *RIGHTS, "--env", "=".join(cls.log_rules), "--volume", "{}:/maps/martin.yaml:ro".format(ROOT / "maps/martin.yaml"),
             "--volume", "{}:/maps/tiles:ro".format(folder / "tiles"), "--volume", "{}:/maps/styles:ro".format(folder / "styles"),
             "--volume", "{}:/maps/fonts:ro".format(ROOT / "packages/ui/fonts")))
         cls.client = cls.stage.client("client", options=("--network", outer))
@@ -96,6 +100,16 @@ class Map(unittest.TestCase):
         first = self.ask("/tiles/style/taxi-ar")
         again = self.ask("/tiles/style/taxi-ar", headers=[["If-None-Match", first.header("ETag")]])
         self.assertEqual((again.status, again.header("Cache-Control")), (304, "must-revalidate"))
+
+    def test_no_request_is_in_the_log_whatever_it_asks_for(self):
+        for path, status in (("/11/1235/803?q=70707", 200), ("/11/70707/803", 404), ("/14/70707/1", 404), ("/11/1/707", 204)):
+            self.assertEqual(self.ask("/tiles/" + BUILD + path.partition("?")[0]).status, status, path)
+        for path in ("/tiles/font/font-70707/0-255", "/tiles/font/IBM Plex Sans Arabic Regular/70707-70962", "/tiles/other-2070-07-07/11/70707/1"):
+            self.assertIn(self.ask(path).status, (400, 404), path)
+        log = self.stage.log("maps")
+        self.assertIn("Martin server is now active", log)
+        for value in ("70707", "707", "2070-07-07", "font-"):
+            self.assertNotIn(value, log)
 
     def assert_kept(self, answer, how_long):
         self.assertEqual((answer.status, answer.header("Cache-Control"), answer.header("Access-Control-Allow-Origin")), (200, how_long, OTHER_SITE))

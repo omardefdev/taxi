@@ -24,6 +24,7 @@
 | P-11 | Done |
 | P-12 | Done |
 | P-13 | Done |
+| P-14 | Done |
 
 ## P-0 (AC-13-a)
 
@@ -179,4 +180,46 @@ The scratch folders, the containers, the networks and the images with the prefix
 | `browser_trial.py --environment box` | Passed in 14 s with Chrome: the setup of an account, the sign-in, `/admin/map` in both languages, 50 requests, no breach of the content policy |
 | `device_trial.py` and `map_trial.py --environment` | Their parts have eight tests. They wait for the mobile network of a phone, and change no setting of it. No phone was there, so nobody has run them as a whole |
 
+- The old ways still pass on this computer: `live_trial.py` in 100 s, `map_trial.py rider`, and `device_trial.py --quick trip` with 13 points where 12 were expected. A first run of the last one had 12 of 13, while the drills of the rehearsal ran beside it.
 - The root of the certificate of the box reaches the two trials alone, as a file of their run. No app and no image has it.
+
+## P-14 The rehearsal as one command (AC-13-g, AC-13-k to AC-13-n, AC-13-t)
+
+`python tools/deploy.py rehearse` has fourteen parts, and a part can run alone in a box that is there. What it found in the work of the steps before:
+
+- **The map service wrote the tile of a client.** Martin writes no line for a request, but a request that fails named its tile, its zoom or its font. `RUST_LOG` in both compose files lets only the parts of it write that name no request. The stage `deploy` has a test for it, which was seen to fail without the setting.
+- **The registry ran as root**, without any capability. It runs as the account of the host now, and its data are in the folder of the environment.
+- A database that is prepared through `docker compose exec` missed a variable (P-9).
+
+The search of the logs was seen to find each kind of planted value when the proxy writes a line for each request.
+
+**The last run from nothing, after the last change of code: passed in 806 s.** Nothing of it is left but the image of the box and the images of ours. Section 11 of the guide says how to remove those.
+
+| Part | Seconds | What came out |
+| --- | --- | --- |
+| `setup` | 246 | Five secrets in a closed folder, the registry on the loopback, 0.5 GB of images of others. A second setup changed nothing |
+| `images` | 2 | A pull from outside fails. Another image under a pinned name was refused |
+| `release` | 38 | The first version with 9 migrations |
+| `maps` | 32 | Two builds, each one thing with one hash, in 12 s and 8 s |
+| `team` | 33 | The password, seven commands and no other, the reset |
+| `trials` | 71 | The two trials of P-13. 23 of 23, 10 of 10 and 15 of 15 cases of the maps |
+| `limit` | 61 | 300 connections to a hub in one minute, then 429, free again after 60.1 s |
+| `drills` | 173 | A release with a migration: pause 11.7 s. A version that does not start: back by itself after 16.0 s. The way back: 8.7 s, and 10.0 s with the copy. Two at one time, one that was killed, the key of the pipeline |
+| `exchange` | 25 | Pause of the routes and the search: 6.6 s and 6.7 s |
+| `containers` | 16 | Rights, bounds, ports, networks. After a new start of the host everything was back after 8.6 s |
+| `logs` | 39 | 49 planted values, none in 812 lines of 7 logs |
+| `secrets` | 12 | 11 secrets, none in 979 places |
+| `scan` | 9 | Of 65,535 ports 22, 80 and 443 answer. 40 hidden paths are 404 |
+| `off` | 5 | The host is as before the setup |
+
+| Container | Memory | Bound |
+| --- | --- | --- |
+| routes | 421 MiB | 768 MiB |
+| search | 310 MiB | 1 GiB |
+| registry | 173 MiB | 256 MiB |
+| server | 96 MiB | 512 MiB |
+| database | 91 MiB | 768 MiB |
+| maps | 47 MiB | 256 MiB |
+| proxy | 17 MiB | 128 MiB |
+
+Together 1.13 GiB, without a load.
