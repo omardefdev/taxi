@@ -12,7 +12,7 @@
 | --- | --- |
 | P-0 | Done |
 | P-1 | Done |
-| P-2 | Open |
+| P-2 | Done |
 
 ## P-0 (AC-13-a)
 
@@ -29,3 +29,50 @@
 | `tools/ci.py` | `spec`, `server` and `apps` pass, started side by side: 0, 146 and 160 seconds. 1,035 tests of the server in each culture |
 
 Not as PLAN-13 section 2 says: **the three services of the maps ran already**, since about 21:30, and nobody of this session started them. They stay as they are. Another project of the owner runs containers on this computer and holds the ports 80 and 443. They are not touched, and nothing of this plan uses those ports.
+
+## P-2 First try of the tools of others (AC-13-c)
+
+Everything was tried in scratch folders outside the repository, in containers with the prefix `taxi-p2-`.
+
+### Versions
+
+| Part | Version | Licence |
+| --- | --- | --- |
+| Caddy | 2.11.9, of 2026-11-05 | Apache-2.0 |
+| `mholt/caddy-ratelimit` | Commit `5625512f`, of 2026-06-12, held by `go.sum` | Apache-2.0 |
+| Distribution registry | 3.1.5, of 2026-12-21 | Apache-2.0 |
+| Docker in the box | `docker:29-dind`, engine 29.10.2, Compose 5.8.1 | Apache-2.0 |
+| Image below the server | `dotnet/aspnet:10.0-noble-chiseled-extra`, ASP.NET Core 10.0.16 | MIT |
+
+### What each tool really did
+
+| Tool | Result |
+| --- | --- |
+| The proxy | Built from a `go.mod` and a `go.sum` of our own, without `xcaddy`. It did every duty of PLAN-13 section 3.5 once: a path to a played service, with forged headers replaced. A closed path. 5 requests and then 429 with `Retry-After`, in a window that slides. An own answer as a problem document, in both languages. The password of the team. A certificate of its own authority. TLS 1.3. Port 80 to 443. A WebSocket. A body of 256 KiB, and 413 above 1 MiB. It runs without root, without a capability and without a file system to write |
+| Its log | With no access log one kind of line still held the address of a client: the module writes `rate limit exceeded` with it. With that logger shut out, no planted value and no address was in the log, also while both services were down |
+| The server | Built in locked mode, started without root on a file system that it cannot write, without a capability, on a network without a way out. `migrate` took 2.6 s. `/health/ready` gave 200. The text of a 404 and the page of the sign-in were right in Arabic. It stopped in 0.5 s with the code 0 |
+| Forwarded headers | A listed sender is believed, for one hop. The header of a sender that is not listed is ignored. **With both lists empty the framework believes everybody**, so the server must not start outside `Development` without its proxy |
+| Martin behind `/tiles` | The description of a build names its tiles with the public address, when the proxy gives the path before it was cut in `X-Rewrite-URL`. The styles come without `Cache-Control` |
+| The box | An engine of its own, SSH with a key. A pull from the outside fails at once. A container on an ordinary network of the box does not reach the outside, and one on an internal network with an isolated gateway reaches neither the outside nor its host |
+| A test app | A release build of the rider app with one property of Gradle: the identifier `dev.taxi.rider.test`, a name in each language and an icon of its own, and no change of the permissions |
+| The registry | Its image came through SSH. Three images went as one stream of 370 MB in 4 s, and the pinned digests were the same on the other side. A second run sent only the 7 parts of 33 that were missing |
+
+### Sizes and memory
+
+| Container | Image on disk | Memory at rest |
+| --- | --- | --- |
+| The proxy | 94 MB | 15 MB |
+| The server | 257 MB | 95 MB |
+| The database | 1.01 GB | 83 to 140 MB |
+| The map service | 126 MB | 82 MB |
+| The route service | 391 MB | 424 MB |
+| The search service | 407 MB | 472 MB |
+
+### Facts of PLAN-13 section 2 that were wrong
+
+- The three services of the maps ran already on this computer (P-0).
+- The module for the limits does have a tag, `v0.1.0` of 2024. It is older than its code, so the pin is a commit.
+- The module writes the address of a client into the log by itself.
+- Docker 29 asks a registry for the attestation of an image too, so it travels with the image.
+
+The scratch folders, the containers, the networks and the images with the prefix `taxi-p2-` are gone.
