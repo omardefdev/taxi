@@ -7,7 +7,17 @@ on:
     branches: [main]
   push:
     branches: [main]
+  # By hand: every check of a branch, or the release of a commit into the test environment, or a new build of the map.
   workflow_dispatch:
+    inputs:
+      work:
+        description: What to do
+        type: choice
+        options: [checks, release, map]
+        default: checks
+      commit:
+        description: "release: the whole hash of the commit. Without one it is the newest of the branch"
+        type: string
 
 permissions:
   contents: read
@@ -19,6 +29,7 @@ concurrency:
 
 jobs:
   spec:
+    if: ${{ !inputs.work || inputs.work == 'checks' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
@@ -30,6 +41,7 @@ jobs:
   # One job for each culture. Each one builds: to hand the build over takes as long as to make it.
   # The job of the first culture also checks the format and the scripts of the database.
   server:
+    if: ${{ !inputs.work || inputs.work == 'checks' }}
     strategy:
       fail-fast: false
       matrix:
@@ -48,6 +60,7 @@ jobs:
       - run: python3 tools/ci.py server ${{ matrix.culture }}
 
   apps:
+    if: ${{ !inputs.work || inputs.work == 'checks' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -58,6 +71,7 @@ jobs:
       - run: python3 tools/ci.py apps
 
   secrets:
+    if: ${{ !inputs.work || inputs.work == 'checks' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     env:
@@ -78,8 +92,19 @@ jobs:
       - name: Scan the whole history
         run: '"$RUNNER_TEMP/gitleaks" git --redact --no-banner --verbose .'
 
+  # Our two images, the proxy before played services, and the containers of an environment together.
+  deploy:
+    if: ${{ !inputs.work || inputs.work == 'checks' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: python3 tools/ci.py deploy
+
   apk:
-    if: github.event_name != 'pull_request'
+    if: ${{ github.event_name != 'pull_request' && (!inputs.work || inputs.work == 'checks') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:
@@ -98,10 +123,91 @@ jobs:
           df -h /
           sudo rm -rf /opt/hostedtoolcache/CodeQL /usr/share/dotnet /usr/share/swift /usr/local/.ghcup
           df -h /
+      # With the public name of the test environment it builds the two test apps too.
       - run: python3 tools/ci.py apk
+        env:
+          TAXI_TEST_NAME: ${{ secrets.TAXI_TEST_NAME }}
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: debug-apks-${{ github.sha }}
           path: apps/*/build/app/outputs/flutter-apk/app-debug.apk
           if-no-files-found: error
           retention-days: 7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: test-apks-${{ github.sha }}
+          path: build/test_apps/*.apk
+          if-no-files-found: ignore # there is no test environment yet
+          retention-days: 7
+
+  # `main` into the test environment, after every other job, or a commit by hand. Without the settings of the
+  # environment there is nothing to do: `python tools/deploy.py connect-pipeline test` makes them.
+  release:
+    needs: [spec, server, apps, secrets, deploy, apk]
+    if: >-
+      ${{ !cancelled() && vars.TAXI_TEST_RELEASES == 'yes' && (inputs.work == 'release'
+      || github.event_name == 'push' && github.ref == 'refs/heads/main' && !contains(join(needs.*.result, ' '), 'failure')
+      && !contains(join(needs.*.result, ' '), 'skipped') && !contains(join(needs.*.result, ' '), 'cancelled')) }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    # One at a time, and none is broken off. A waiting one gives way to a newer one.
+    concurrency:
+      group: release-test
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ inputs.commit || github.sha }}
+      # The jobs of an older commit may end after those of a newer one.
+      - id: newest
+        name: Is there a newer commit on main
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" != "$GITHUB_SHA" ]; then
+            echo "main has a newer commit, and its own run releases it."
+            echo "older=yes" >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.newest.outputs.older != 'yes'
+        uses: ./.github/actions/host
+        with:
+          key: ${{ secrets.TAXI_TEST_KEY }}
+          known-hosts: ${{ secrets.TAXI_TEST_KNOWN_HOSTS }}
+      - if: steps.newest.outputs.older != 'yes'
+        env:
+          TAXI_TEST_SSH: ${{ secrets.TAXI_TEST_SSH }}
+          TAXI_TEST_PORT: ${{ secrets.TAXI_TEST_PORT }}
+          TAXI_TEST_NAME: ${{ secrets.TAXI_TEST_NAME }}
+        run: |
+          python3 tools/deploy.py build
+          python3 tools/deploy.py bring test
+          python3 tools/deploy.py release test
+
+  # A new build of the map, by hand. It goes into the registry of the host, and a person makes it live there.
+  map:
+    if: ${{ inputs.work == 'map' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.14" # the search data need it
+      - run: df -h /
+      - run: python3 tools/maps.py fetch newest
+      - run: python3 tools/maps.py build
+      - if: vars.TAXI_TEST_RELEASES == 'yes'
+        uses: ./.github/actions/host
+        with:
+          key: ${{ secrets.TAXI_TEST_KEY }}
+          known-hosts: ${{ secrets.TAXI_TEST_KNOWN_HOSTS }}
+      - if: vars.TAXI_TEST_RELEASES == 'yes'
+        env:
+          TAXI_TEST_SSH: ${{ secrets.TAXI_TEST_SSH }}
+          TAXI_TEST_PORT: ${{ secrets.TAXI_TEST_PORT }}
+          TAXI_TEST_NAME: ${{ secrets.TAXI_TEST_NAME }}
+        run: python3 tools/deploy.py bring-map test "$(basename maps/out/tiles/*.mbtiles .mbtiles)"

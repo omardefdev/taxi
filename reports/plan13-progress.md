@@ -25,6 +25,7 @@
 | P-12 | Done |
 | P-13 | Done |
 | P-14 | Done |
+| P-15 | Done |
 
 ## P-0 (AC-13-a)
 
@@ -223,3 +224,10 @@ The search of the logs was seen to find each kind of planted value when the prox
 | proxy | 17 MiB | 128 MiB |
 
 Together 1.13 GiB, without a load.
+
+## P-15 The pipeline (AC-13-u)
+
+- **`deploy`** runs `python tools/ci.py deploy` for every request and on `main`. **`release`** needs every other job, runs on `main` alone and only when the variable `TAXI_TEST_RELEASES` says `yes`, one at a time, and is never broken off. **`map`** builds a map on demand and brings it when a host is connected. **`apk`** builds the test apps too when the secret with the public name is there.
+- A workflow that is not on `main` cannot be started on demand, so everything stands in `ci.yml`, which is there. Its start by hand has a field `work`: `checks`, `release` or `map`.
+- `python tools/deploy.py connect-pipeline <name>` gives the pipeline its five secrets and its one variable through `gh`, each over the standard input. No host was named, so nobody ran it, and the repository has none of them.
+- `actionlint` 1.7.8 found nothing in the workflow.
