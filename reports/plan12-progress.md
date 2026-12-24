@@ -20,6 +20,7 @@
 | P-7 | Done |
 | P-8 | Done |
 | P-9 | Done |
+| P-10 | Done |
 
 ## P-0 Preflight (AC-12-a)
 
@@ -136,3 +137,37 @@ Every fact of PLAN-12 section 2 about the two libraries was right, except one th
 | Driver | 209,672,693 | 249,116,747 | 39.4 MB |
 
 - Of that `libmaplibre.so` is 30.5 MB: 11.0 for arm64, 8.1 for arm and 11.4 for x86_64. A phone needs one of the three.
+
+## P-10 The device trial (AC-12-m, AC-12-n, AC-12-w)
+
+`python tools/map_trial.py` on the emulator (Android 16 picture of the owner, `-read-only`, `-gpu host`), with a server of its own and the three running services. Both apps passed. The pictures are in `build/map_trial`.
+
+| | Rider | Driver |
+| --- | --- | --- |
+| First map, seconds until the picture stands still | 2.7 | 2.5 |
+| The same when the phone has it | 1.6 | 5.8 |
+| Style | 3 requests, 8,415 bytes | 3 requests, 8,415 bytes |
+| Description | 3 requests, 1,363 bytes | 3 requests, 1,363 bytes |
+| Tiles | 61 requests, 1,045,987 bytes | 59 requests, 1,045,987 bytes |
+| Glyphs | 17 requests, 193,017 bytes | 17 requests, 193,017 bytes |
+| All bytes of the app | 1,844,512 | 1,840,932 |
+| Bytes that left the device by a network of its own | 0 | 0 |
+
+- The 5.8 seconds are one measurement, and nobody has found their cause.
+- **Every connection.** Android counts the bytes of each app in the kernel (`dumpsys netstats`), also of the part that is not Dart. The apps reach the server and the map service through the cable alone, so a single byte by another way shows. Seen the other way round with an app of before this plan, which asks `10.0.2.2`: 280 bytes. A question for the name of a host is not counted, because Android asks it itself.
+- **Stopped and started.** The screen says "The map cannot be shown" with "Try again", and shows the map after the start.
+- **Exchanged and back.** The first map that is opened after an exchange comes from the style that the phone kept, whose build is still served. The second one draws the other build. The same on the way back.
+- **A kept style whose build is gone** (tried apart, with a 404): the first map says that it cannot be shown, and "Try again" draws the live build. PLAN-13 can avoid it: with exactly `Cache-Control: must-revalidate` on the style, every opening asked for the style first (4 of 4). `no-cache` and `max-age=0, must-revalidate` did not have this effect.
+- **Logs.** 39,793 and 34,497 lines of the device and the log of the server: no place of the route, and no number of a tile.
+- `python tools/device_trial.py --quick trip`: 13 points, 12 expected, none missing on the server, no gap.
+
+What I saw in the pictures, for both apps:
+
+| Picture | Seen |
+| --- | --- |
+| `ar-first` | Damascus with its districts (دمشق, الميدان, ركن الدين, المزة). Joined, from right to left. The tip of the pin in the middle. The credit whole, at the left end |
+| `ar-street` | The Umayyad square with its streets (شارع فايز منصور, نفق الأمويين). The names follow the bent streets, joined |
+| `ar-route` | The blue line with a white edge above the roads and below the names, the round start and the square end on its ends, 2.0 km and 5 minutes |
+| `en-first`, `en-street`, `en-route` | The same with English names. A street without an English name has its Arabic one, joined |
+| `en-not-shown` | The notice with its button at the top. The credit stays |
+| `en-again`, `en-exchanged` | The same map as `en-first` |
