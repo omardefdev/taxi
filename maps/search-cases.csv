@@ -1,0 +1,84 @@
+# Searches with the place that they must find (PLAN-11 section 3.13). Every place is in the map data of
+# OpenStreetMap of 2026-12-19, © OpenStreetMap contributors. `metres` is how far a result may be from it.
+# `at_lat` and `at_lng` are the position of the person, for a name that more than one city has.
+# Every whole name must pass. A floor is the share of the first build. A build below it fails.
+# floor whole name: 100 %
+# floor first letters: 100 %
+# floor one wrong letter: 90 %
+# floor another spelling: 81 %
+# floor English name: 100 %
+kind,text,language,place,city,lat,lng,metres,at_lat,at_lng
+whole name,جامعة دمشق,ar,جامعة دمشق,Damascus,33.51081,36.28374,500,,
+whole name,كراج العباسيين,ar,كراج العباسيين,Damascus,33.52983,36.32512,400,,
+whole name,مشفى ابن النفيس,ar,مشفى ابن النفيس,Damascus,33.54718,36.30660,400,,
+whole name,ساحة الأمويين,ar,ساحة الأمويين,Damascus,33.51380,36.27658,400,,
+whole name,سوق البهارات,ar,سوق البهارات,Damascus,33.50938,36.30580,300,,
+whole name,المدينة الجامعية بدمشق,ar,المدينة الجامعية بدمشق,Damascus,33.50921,36.26599,500,,
+whole name,المزة,ar,المزة,Damascus,33.50216,36.24569,1500,33.5138,36.2765
+whole name,جرمانا,ar,جرمانا,Jaramana,33.48639,36.34828,1000,,
+whole name,جامعة حلب,ar,جامعة حلب,Aleppo,36.20993,37.12103,700,,
+whole name,شارع بارون,ar,شارع بارون,Aleppo,36.20518,37.14963,500,,
+whole name,استاد الحمدانية,ar,استاد الحمدانية,Aleppo,36.18549,37.12015,400,,
+whole name,محطة حمص,ar,محطة حمص,Homs,34.72185,36.70307,400,,
+whole name,متحف حمص,ar,متحف حمص,Homs,34.73190,36.71129,300,,
+whole name,قلعة حماة,ar,قلعة حماة,Hama,35.13640,36.74939,400,,
+whole name,فندق بيت الشرق,ar,فندق بيت الشرق,Hama,35.12383,36.74730,300,,
+whole name,مصياف,ar,مصياف,Masyaf,35.06464,36.34080,1000,,
+whole name,جامعة اللاذقية,ar,جامعة اللاذقية,Latakia,35.52097,35.80651,900,,
+whole name,ساحة اليمن,ar,ساحة اليمن,Latakia,35.51689,35.78670,400,,
+whole name,مشفى المشرق,ar,مشفى المشرق,Tartus,34.89376,35.90165,300,,
+whole name,مستشفى دير الزور الوطني,ar,مستشفى دير الزور الوطني,Deir ez-Zor,35.32913,40.11354,400,,
+whole name,متحف درعا الوطني,ar,متحف درعا الوطني,Daraa,32.62465,36.11544,300,,
+whole name,دوار برج الساعة,ar,دوار برج الساعة,Raqqa,35.94646,39.01314,300,,
+whole name,القامشلي,ar,القامشلي,Al-Qamishli,37.04959,41.23065,2500,,
+first letters,جامعة د,ar,جامعة دمشق,Damascus,33.51081,36.28374,500,33.5138,36.2765
+first letters,كراج الع,ar,كراج العباسيين,Damascus,33.52983,36.32512,400,33.5138,36.2765
+first letters,مشفى ابن الن,ar,مشفى ابن النفيس,Damascus,33.54718,36.30660,400,33.5138,36.2765
+first letters,ساحة الأم,ar,ساحة الأمويين,Damascus,33.51380,36.27658,400,33.5138,36.2765
+first letters,شارع بار,ar,شارع بارون,Aleppo,36.20518,37.14963,500,36.2021,37.1343
+first letters,متحف ح,ar,متحف حمص,Homs,34.73190,36.71129,300,34.7324,36.7137
+first letters,قلعة ح,ar,قلعة حماة,Hama,35.13640,36.74939,400,35.1318,36.7578
+first letters,ساحة الي,ar,ساحة اليمن,Latakia,35.51689,35.78670,400,35.5167,35.7833
+first letters,متحف در,ar,متحف درعا الوطني,Daraa,32.62465,36.11544,300,32.6189,36.1021
+first letters,دوار بر,ar,دوار برج الساعة,Raqqa,35.94646,39.01314,300,35.9528,39.0079
+one wrong letter,جامعة دمسق,ar,جامعة دمشق,Damascus,33.51081,36.28374,500,,
+one wrong letter,كراج العباسسين,ar,كراج العباسيين,Damascus,33.52983,36.32512,400,,
+one wrong letter,سوق البهازات,ar,سوق البهارات,Damascus,33.50938,36.30580,300,,
+one wrong letter,شارع باررون,ar,شارع بارون,Aleppo,36.20518,37.14963,500,,
+one wrong letter,استاد الحمداية,ar,استاد الحمدانية,Aleppo,36.18549,37.12015,400,,
+one wrong letter,متحف جمص,ar,متحف حمص,Homs,34.73190,36.71129,300,,
+one wrong letter,جامعة اللاذفية,ar,جامعة اللاذقية,Latakia,35.52097,35.80651,900,,
+one wrong letter,مشفى المشزق,ar,مشفى المشرق,Tartus,34.89376,35.90165,300,,
+one wrong letter,Damascus Universty,en,جامعة دمشق,Damascus,33.51081,36.28374,500,,
+one wrong letter,Hama Castel,en,قلعة حماة,Hama,35.13640,36.74939,400,,
+another spelling,جامعه دمشق,ar,جامعة دمشق,Damascus,33.51081,36.28374,500,,
+another spelling,ساحة ابراهيم حنانو,ar,ساحة إبراهيم حنانو,Damascus,33.52010,36.26752,400,,
+another spelling,شارع الامير مصطفي الشهابي,ar,شارع الأمير مصطفى الشهابي,Damascus,33.52334,36.29495,500,,
+another spelling,شارع اسامة بن زيد,ar,شارع أسامة بن زيد,Damascus,33.52458,36.29853,500,,
+another spelling,مشفي اميه,ar,مشفى أمية,Damascus,33.52930,36.29275,300,,
+another spelling,شارع سويقة,ar,شارع السويقة,Damascus,33.50118,36.30090,600,33.5138,36.2765
+another spelling,جَامِعَة حَلَب,ar,جامعة حلب,Aleppo,36.20993,37.12103,700,,
+another spelling,حديقه جبل الغزالات,ar,حديقة جبل الغزالات,Aleppo,36.21647,37.17041,500,,
+another spelling,حديقه العروبه,ar,حديقة العروبة,Aleppo,36.21340,37.15297,400,,
+another spelling,شارع شلالات,ar,شارع الشلالات,Aleppo,36.21247,37.15169,500,36.2021,37.1343
+another spelling,متحـــف حمص,ar,متحف حمص,Homs,34.73190,36.71129,300,,
+another spelling,الانشاءات,ar,الإنشاءات,Homs,34.72268,36.69996,900,34.7324,36.7137
+another spelling,توزيع الاجباري,ar,التوزيع الإجباري,Homs,34.71976,36.69417,900,,
+another spelling,قلعه حماه,ar,قلعة حماة,Hama,35.13640,36.74939,400,,
+another spelling,افاميا الشام,ar,أفاميا الشام,Hama,35.13596,36.75413,300,,
+another spelling,استاد الاسد,ar,إستاد الأسد,Latakia,35.52767,35.78513,400,,
+another spelling,فندق اليسا,ar,فندق إليسا,Tartus,34.87680,35.88344,300,,
+another spelling,شارع ابراهيم هنانو,ar,شارع إبراهيم هنانو,Daraa,32.62450,36.10612,500,32.6189,36.1021
+another spelling,مستشفي ادلب الجامعي,ar,مستشفى إدلب الجامعي,Idlib,35.92982,36.62777,300,,
+another spelling,شارع الوادي,ar,شارع الوادى,Raqqa,35.95146,39.01330,500,35.9528,39.0079
+another spelling,دوار نعيم,ar,دوار النعيم,Raqqa,35.95447,39.00935,400,35.9528,39.0079
+English name,Damascus University,en,جامعة دمشق,Damascus,33.51081,36.28374,500,,
+English name,Omayyad Square,en,ساحة الأمويين,Damascus,33.51380,36.27658,400,,
+English name,University of Aleppo,en,جامعة حلب,Aleppo,36.20993,37.12103,700,,
+English name,Baron Street,en,شارع بارون,Aleppo,36.20518,37.14963,500,,
+English name,Homs station,en,محطة حمص,Homs,34.72185,36.70307,400,,
+English name,Orient House Hotel,en,فندق بيت الشرق,Hama,35.12383,36.74730,300,,
+English name,University of Latakia,en,جامعة اللاذقية,Latakia,35.52097,35.80651,900,,
+English name,Elissa Hotel,en,فندق إليسا,Tartus,34.87680,35.88344,300,,
+English name,Daraa National Museum,en,متحف درعا الوطني,Daraa,32.62465,36.11544,300,,
+English name,Raqqa Stadium,en,ملعب الرقة,Raqqa,35.95694,39.00584,400,,

@@ -1,4 +1,5 @@
-# The containers of the maps. tools/maps.py runs them, and nobody needs to type their options.
+# The containers of the maps. tools/maps.py runs them, and nobody needs to type their options. It says
+# which build the services of the routes and of the search get, and which program the search runs.
 # The database of a developer is in compose.dev.yaml. Neither file needs the other.
 name: taxi-maps
 
@@ -22,6 +23,78 @@ services:
       - ../packages/ui/fonts:/maps/fonts:ro
     read_only: true
     cap_drop: [ALL]
+
+  # The route service. It reads its data and writes nothing.
+  routes: &routes
+    # OSRM 26.11.0
+    image: ghcr.io/project-osrm/osrm-backend:v26.11.0-debian@sha256:e1929ae2818226284d7ef007329098a30851c11528ab3712bc9c8d68da78278b
+    # 100 places of departure and one of arrival in one table.
+    command: ["osrm-routed", "--algorithm", "mld", "--max-table-size", "101", "/maps/routes/${TAXI_MAPS_BUILD:-none}/map.osrm"]
+    environment:
+      # Without it the log has every request, and so every coordinate.
+      DISABLE_ACCESS_LOGGING: "1"
+    labels:
+      taxi.maps.build: ${TAXI_MAPS_BUILD:-none}
+    ports:
+      # Only this computer can connect. On a server the route service has no port.
+      - "127.0.0.1:3202:5000"
+    volumes:
+      - ${TAXI_MAPS_OUT:-./out}/routes:/maps/routes:ro
+    read_only: true
+    cap_drop: [ALL]
+
+  # The search service. At its start it unpacks the archive into a place in the memory, writes there and
+  # nowhere else, and loses it at its end.
+  search: &search
+    # Java 21, for Photon. maps/search.json names the version of Photon and its hash.
+    image: eclipse-temurin:21-jre-noble@sha256:24993b031606539deb2743c4623a63285995177fcabbf8f99378a241dddab5f7
+    entrypoint: ["sh", "-c"]
+    command:
+      - tar -xzf "/maps/search/${TAXI_MAPS_BUILD:-none}.tar.gz" -C /data
+        && exec java -Xmx512m -jar /maps/photon.jar serve -data-dir /data -listen-ip 0.0.0.0
+    hostname: localhost
+    user: "1000:1000"
+    labels:
+      taxi.maps.build: ${TAXI_MAPS_BUILD:-none}
+    ports:
+      # Only this computer can connect. On a server the search service has no port.
+      - "127.0.0.1:3203:2322"
+    volumes:
+      - ${TAXI_MAPS_OUT:-./out}/search:/maps/search:ro
+      - &program
+        type: bind
+        source: ${TAXI_MAPS_OUT:-./out}/sources/${TAXI_MAPS_PROGRAM:-photon.jar}
+        target: /maps/photon.jar
+        read_only: true
+        bind:
+          create_host_path: false
+    tmpfs:
+      - /tmp
+      - /data:uid=1000,gid=1000
+    read_only: true
+    cap_drop: [ALL]
+
+  # The same two services on data that were built just now, for as long as the lists of cases ask them.
+  check-routes:
+    <<: *routes
+    profiles: [tool]
+    command: ["osrm-routed", "--algorithm", "mld", "--max-table-size", "101", "/maps/routes/map.osrm"]
+    ports:
+      - "127.0.0.1:3204:5000"
+    volumes:
+      - ${TAXI_MAPS_OUT:-./out}/work/routes:/maps/routes:ro
+
+  check-search:
+    <<: *search
+    profiles: [tool]
+    command:
+      - tar -xzf /maps/search/search.tar.gz -C /data
+        && exec java -Xmx512m -jar /maps/photon.jar serve -data-dir /data -listen-ip 0.0.0.0
+    ports:
+      - "127.0.0.1:3205:2322"
+    volumes:
+      - ${TAXI_MAPS_OUT:-./out}/work/search:/maps/search:ro
+      - *program
 
   # The same service with a renderer, for as long as it draws the pictures.
   pictures:
@@ -51,4 +124,24 @@ services:
       # Enough for a country of this size: with 1 GB the build of Syria took the same time.
       JAVA_TOOL_OPTIONS: -Xmx2g
     volumes:
+      - ${TAXI_MAPS_OUT:-./out}:/out
+
+  # The three steps of the route data, with the profile of the image.
+  build-routes:
+    profiles: [tool]
+    # OSRM 26.11.0
+    image: ghcr.io/project-osrm/osrm-backend:v26.11.0-debian@sha256:e1929ae2818226284d7ef007329098a30851c11528ab3712bc9c8d68da78278b
+    network_mode: none
+    volumes:
+      - ${TAXI_MAPS_OUT:-./out}:/out
+
+  # The import of the search data.
+  build-search:
+    profiles: [tool]
+    # Java 21, for Photon
+    image: eclipse-temurin:21-jre-noble@sha256:24993b031606539deb2743c4623a63285995177fcabbf8f99378a241dddab5f7
+    network_mode: none
+    hostname: localhost
+    volumes:
+      - ./import.sh:/maps/import.sh:ro
       - ${TAXI_MAPS_OUT:-./out}:/out

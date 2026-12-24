@@ -13,6 +13,8 @@
 | P-0 | Done |
 | P-1 | Done |
 | P-2 | Done |
+| P-3 to P-7 | Done, in one commit, because the lists check the parts and the parts need the services |
+| P-8 | Done but the whole build |
 
 ## P-0 Preflight (AC-11-a)
 
@@ -93,3 +95,61 @@
 - Its log, on the output and in the files of its data folder: no line for a request, and nothing of a text or a coordinate, also after the refused ones.
 - **One fact of PLAN-11 section 2 is wrong for the release:** `import` of 1.3.0 has no option for token filters. The option `-normalization-filters` is only in the unreleased `master`, since September. Another way works with the unmodified release: OpenSearch takes a template for an index, and Photon keeps templates when it makes its index anew. A template that gives the name `german_normalization`, which Photon puts into every analysis, to the filter `arabic_normalization` reaches every name and every request. The client inside Photon cannot read that type by itself, so the template wraps it in a `multiplexer`. The import then took 53 s with its two more starts, and has the same 45,766 places. The words "أحمد إلى مستشفى مدرسة" and "احمد الي مستشفي مدرسه" have the same form there.
 - So nothing of PLAN-11 section 3 is out of reach, and no stop was needed.
+
+## P-3 Sources, pins, checks
+
+- `maps/search.json` names the program with its version and SHA-256, the page of the search data, the country, the languages and the filter. `maps/compose.yaml` has the two images with their digests.
+- `maps.py fetch` got the search data and the program. The program came in the third try: the host closed the connection twice, and the download went on where it had stopped. That took 265 s. A second run fetched nothing and took 3 s.
+- In a scratch clone, `maps.py check` failed for an image without its digest, for a file of route data, for the program, and for the SHA-256 of the program.
+
+## P-4 Route data of `syria-2026-12-22`
+
+| Step | Time | Memory |
+| --- | --- | --- |
+| `osrm-extract` | 33.8 s | 1,941 MB |
+| `osrm-partition` | 10.2 s | 1,043 MB |
+| `osrm-customize` | 15.4 s | 689 MB |
+
+- 496.9 MB in the files that the service needs. With another file under the name of the extract the command refused: "is not the extract of syria-2026-12-21: its MD5 is not …".
+
+## P-5 Search data of `syria-2026-12-22`
+
+- 45,766 places in 42.0 s with the filter, at most 1,576 MB of memory. The archive has 20.2 MB.
+- The measure of the Arabic spellings, with the 74 cases of `maps/search-cases.csv`:
+
+| Kind | Without the filter | With the filter |
+| --- | --- | --- |
+| Whole name | 23 of 23 | 23 of 23 |
+| First letters | 10 of 10 | 10 of 10 |
+| One wrong letter | 9 of 10 | 9 of 10 |
+| Another spelling | 9 of 21 | 17 of 21 |
+| English name | 10 of 10 | 10 of 10 |
+
+- The filter stays. The four that miss with it are the names without ال.
+
+## P-6 The two lists
+
+- 74 searches in 13 towns, 62 of them in Arabic, and 15 trips, 5 of them between two cities. All places are in the map data.
+- The floors are the shares of the first build: 100, 100, 90, 81 and 100 %.
+- The cases of the first letters needed 2, 3, 2, 2, 6, 2, 2, 2, 2 and 2 letters, with the position of a person in the city. The middle one is 2.
+- All 15 trips passed: 35 to 56 km/h in a city, 76 to 87 km/h between two.
+- Seen to fail a build: a whole name of a place that does not exist, and a trip with a bound of 5 km for a way of 6.7 km. Neither left a part.
+
+## P-7 The two services
+
+- `maps.py start` starts all three on the live build, `maps.py ask` asks them. After 100 requests with planted values to each, none of them is in a log. The route service could not write into its data.
+- Measured on this computer with `maps.py measure`, with a new connection for each request:
+
+| Question | The middle one | 95 of 100 below |
+| --- | --- | --- |
+| A route | 4.5 ms | 30.6 ms |
+| Travel times from 100 places | 14.4 ms | 41.5 ms |
+| A search | 10.8 ms | 41.9 ms |
+| The address of a point | 5.5 ms | 32.3 ms |
+
+- Memory: the route service 448 MB at rest and 552 MB after the requests, the search service 444 MB and 768 MB.
+
+## P-8 Builds and the exchange
+
+- `syria-2026-12-21` got its two parts, side by side: routes 497.7 MB, search 20.2 MB.
+- `maps.py trial syria-2026-12-21`: 53,365 requests for styles, descriptions, tiles and glyphs, 0 failed. The route service gave no answer for 5.1 s at the exchange and 5.2 s at the way back, the search service for 15.7 s and 15.1 s.

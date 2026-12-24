@@ -15,6 +15,7 @@ import map_sources  # noqa: E402
 
 DATA = bytes(range(256)) * 5000
 MD5 = hashlib.md5(DATA).hexdigest()
+SHA256 = hashlib.sha256(DATA).hexdigest()
 LIST = Path(__file__).resolve().parent.parent.parent / "maps/sources.json"
 
 
@@ -39,6 +40,8 @@ class Host(BaseHTTPRequestHandler):
             return self.send(302, b"", Location=self.path.replace("latest", plays["day"]))
         if self.path.endswith(".md5"):
             return self.send(200, "{}  {}\n".format(plays["md5"], self.path[1:-4]).encode("ascii"))
+        if self.path.endswith("/"):  # The page of a folder.
+            return self.send(200, plays["page"].encode("utf-8"))
         data, first, status = plays["data"], 0, 200
         if "Range" in self.headers and body:
             first, status = int(self.headers["Range"][len("bytes="):-1]), 206
@@ -63,7 +66,7 @@ class SourcesTest(unittest.TestCase):
     def setUp(self):
         self.server = ThreadingHTTPServer(("127.0.0.1", 0), Host)
         self.server.plays = self.plays = {
-            "data": DATA, "md5": MD5, "day": "261222", "breaks": 0, "asked": [], "ranges": []}
+            "data": DATA, "md5": MD5, "day": "261222", "breaks": 0, "asked": [], "ranges": [], "page": ""}
         threading.Thread(target=self.server.serve_forever, kwargs={"poll_interval": 0.01}, daemon=True).start()
         self.addCleanup(self.server.server_close)
         self.addCleanup(self.server.shutdown)
@@ -153,6 +156,58 @@ class SourcesTest(unittest.TestCase):
             self.assertEqual(fetch("newest"), ("syria-270101.osm.pbf", True))
             self.assertEqual(fetch("261221"), ("syria-261221.osm.pbf", True))
             self.assertEqual(fetch(), ("syria-270101.osm.pbf", False))
+
+    def program(self, sha256=SHA256):
+        _, new = map_sources.fetch_program({"address": self.host + "x/search-1.0.jar", "sha256": sha256}, self.folder,
+                                           pause=self.pauses.append, say=lambda _: None)
+        return new
+
+    def test_the_program_is_fetched_once_and_compared_with_the_hash_of_the_repository(self):
+        self.assertTrue(self.program())
+        self.assertEqual(self.names(), ["search-1.0.jar"])
+        self.plays["asked"].clear()
+        self.assertFalse(self.program())
+        self.assertEqual(self.plays["asked"], [])
+        # A new version in the repository, or a changed file.
+        with self.assertRaisesRegex(map_sources.SourceError, "is not the file whose SHA256 is 0000"):
+            self.program("0" * 64)
+
+    def test_a_program_with_another_hash_or_a_part_of_it_is_never_there(self):
+        self.plays["data"] = DATA[:-1] + b"x"
+        with self.assertRaisesRegex(map_sources.SourceError, "another SHA256(.|\n)*by hand:"):
+            self.program()
+        self.assertEqual(self.names(), [])
+        self.plays.update(data=DATA, breaks=3)
+        with self.assertRaisesRegex(map_sources.SourceError, "3 tries failed"):
+            self.program()
+        self.assertEqual(self.names(), ["search-1.0.jar.{}.part".format(SHA256[:8])])
+
+    def test_a_program_put_there_by_hand_is_taken_when_its_hash_is_right(self):
+        self.folder.mkdir()
+        (self.folder / "search-1.0.jar").write_bytes(DATA)
+        self.assertFalse(self.program())
+        self.assertEqual(self.plays["asked"], [])
+
+    def test_the_search_data_have_the_newest_day_of_the_page_and_a_file_that_is_there_is_enough(self):
+        data = {"page": self.host + "syria/", "file": "dump-{day}.jsonl.zst"}
+        self.plays["page"] = ("<a>dump-261213.jsonl.zst</a><a>dump-261220.jsonl.zst</a><a>dump-261213.jsonl.zst.md5</a>"
+                              "<a>dump-261227.jsonl.zst.md5</a><a>dump-latest.jsonl.zst</a><a>old-dump-271227</a>")
+
+        def fetch(newest=False):
+            path, new = map_sources.fetch_search_data(data, self.folder, newest, pause=self.pauses.append,
+                                                      say=lambda _: None)
+            return path.name, new
+
+        self.assertEqual(fetch(), ("dump-261220.jsonl.zst", True))
+        self.assertIn("GET /syria/dump-261220.jsonl.zst.md5", self.plays["asked"])
+        self.plays["page"] += "<a>dump-270103.jsonl.zst</a>"
+        self.plays["asked"].clear()
+        self.assertEqual(fetch(), ("dump-261220.jsonl.zst", False))
+        self.assertEqual(self.plays["asked"], [])
+        self.assertEqual(fetch(newest=True), ("dump-270103.jsonl.zst", True))
+        self.plays["page"] = "nothing"
+        with self.assertRaisesRegex(map_sources.SourceError, "lists no file"):
+            fetch(newest=True)
 
     def test_every_listed_source_has_a_page_a_licence_and_a_place(self):
         listed = map_sources.read_list(LIST)

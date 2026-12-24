@@ -1,0 +1,21 @@
+# Trips with their bounds (PLAN-11 section 3.13). Both ends are places of the map data of OpenStreetMap
+# of 2026-12-19, © OpenStreetMap contributors. A trip passes when a road is found, when its length is
+# between the straight line and `at_most_km`, and when its time fits a speed between the two bounds.
+# This says that a route is not absurd. It does not say that its time is right (N-13).
+# A list of the company may have one more column, `minutes`, with the time that the trip really took.
+from,from_lat,from_lng,to,to_lat,to_lng,cities,at_most_km,slowest_kmh,fastest_kmh
+جامعة دمشق,33.51081,36.28374,كراج العباسيين,33.52983,36.32512,Damascus,11,12,70
+ساحة إبراهيم حنانو,33.52010,36.26752,مشفى ابن النفيس,33.54718,36.30660,Damascus,12,12,75
+سوق البهارات,33.50938,36.30580,جرمانا,33.48639,36.34828,Damascus - Jaramana,12,12,75
+جامعة حلب,36.20993,37.12103,شارع بارون,36.20518,37.14963,Aleppo,7,12,70
+استاد الحمدانية,36.18549,37.12015,الكراج الشرقي,36.20366,37.17840,Aleppo,14,12,75
+محطة حمص,34.72185,36.70307,الكراج الشمالي,34.76448,36.71925,Homs,12,12,80
+قلعة حماة,35.13640,36.74939,مستشفى حماة الجامعي,35.11773,36.76827,Hama,7,12,70
+جامعة اللاذقية,35.52097,35.80651,ملعب المدينة الرياضية,35.56087,35.74477,Latakia,18,12,80
+مشفى المشرق,34.89376,35.90165,فندق إليسا,34.87680,35.88344,Tartus,7,12,70
+جامعة الفرات,35.32132,40.11468,دوار غسان عبود,35.33021,40.15342,Deir ez-Zor,10,12,80
+محطة قطار درعا,32.62498,36.10806,مستشفى درعا الوطني,32.62132,36.10313,Daraa,3,10,70
+كراج العباسيين,33.52983,36.32512,محطة حمص,34.72185,36.70307,Damascus - Homs,195,45,115
+محطة حمص,34.72185,36.70307,قلعة حماة,35.13640,36.74939,Homs - Hama,65,40,115
+فندق إليسا,34.87680,35.88344,جامعة اللاذقية,35.52097,35.80651,Tartus - Latakia,115,45,115
+قلعة حماة,35.13640,36.74939,جامعة حلب,36.20993,37.12103,Hama - Aleppo,190,45,115
