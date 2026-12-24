@@ -27,6 +27,7 @@
 | P-14 | Done |
 | P-15 | Done |
 | P-16 | Done |
+| P-17 | Done |
 
 ## P-0 Preflight (AC-12-a)
 
@@ -253,3 +254,10 @@ On this computer, with `spec`, `apps` and `server` side by side as three process
 | `apk` | 46. Gradle built only the rider app again, because the driver app of the last trial had the same inputs | 124 |
 
 - Against `main`: 124 files. The largest new one is `maplibre-gl.mjs` with 1.0 MB. Beside the four files of the library nothing in the request was fetched.
+- Request: <https://github.com/omardefdev/taxi/pull/14>. Run <https://github.com/omardefdev/taxi/actions/runs/51637795046>, all green: `spec` 0:08, `secrets` 0:11, `server` 9:41, `apps` 5:19.
+
+## P-17 Final report and merge
+
+- `reports/plan12-final-report.md` is written.
+- The emulator, the browser and the three map services are stopped. The profile of the browser, the scratch folders and the APKs that the trials kept are gone.
+- This commit, its run, the merge and the run on `main` are in the answer to the owner.
