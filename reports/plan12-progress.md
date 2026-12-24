@@ -16,6 +16,7 @@
 | P-3 | Done |
 | P-4 | Done |
 | P-5 | Done |
+| P-6 | Done |
 
 ## P-0 Preflight (AC-12-a)
 
@@ -93,3 +94,11 @@ Every fact of PLAN-12 section 2 about the two libraries was right, except one th
 - States: 15 seconds (`MapKeeper.patience`) until "not available". A map that comes later is shown all the same. "Try again" asks for the same style once more, makes a new area when none was made, and reads the settings when they have no map (`TaxiCore.readSettings`).
 - The bar of the loading and the notice stand at the top, so that the pin and the map stay free.
 - Found by a test: the first place under the pin came from nobody. The interface now says that a rest is told after each style.
+
+## P-6 The map package: markers, line, pin, view (AC-12-g, AC-12-h)
+
+- The whole set of markers goes to the map in one step, in one source, and the names stay the same. So a marker that stays never leaves.
+- The package computes where the map looks to show the whole of a line: zoom and middle, from the size of the part that nothing covers. The library gets one place and one zoom. The nearest zoom for a whole is 16.
+- The test of the server and the test of the apps now both name the three places of the sample.
+- The pictures are drawn when the library asks for them. The played map never asks.
+- 25 tests in `packages/maps`, all pass.

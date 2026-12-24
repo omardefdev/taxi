@@ -13,7 +13,8 @@ public class RouteLineTests
     {
         var places = RouteLine.Read(Line);
 
-        Assert.Equal(3, places.Count);
+        // The test of the apps reads the same text into the same places.
+        Assert.Equal([new(33.510811, 36.283433), new(33.51055, 36.283432), new(33.510511, 36.283415)], places);
         Assert.Equal(Line, RouteLine.Write(places));
         Assert.InRange(places[0].MetresTo(new(33.51081, 36.28374)), 0, 100);
     }
