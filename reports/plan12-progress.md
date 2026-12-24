@@ -261,3 +261,4 @@ On this computer, with `spec`, `apps` and `server` side by side as three process
 - `reports/plan12-final-report.md` is written.
 - The emulator, the browser and the three map services are stopped. The profile of the browser, the scratch folders and the APKs that the trials kept are gone.
 - This commit, its run, the merge and the run on `main` are in the answer to the owner.
+- Run <https://github.com/omardefdev/taxi/actions/runs/51639462070> of the commit `35e43c6`, all green: `spec` 0:06, `secrets` 0:06, `server` 12:33, `apps` 4:02. `server` is above the 12 minutes of the prompt, so the report says it now, in a commit of its own.

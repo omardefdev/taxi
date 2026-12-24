@@ -48,16 +48,18 @@
 
 ## 4. Pipeline
 
-Request: <https://github.com/omardefdev/taxi/pull/14>. Run of the commit `47d98c0`: <https://github.com/omardefdev/taxi/actions/runs/51637795046>.
+Request: <https://github.com/omardefdev/taxi/pull/14>. Run A of the commit `47d98c0`: <https://github.com/omardefdev/taxi/actions/runs/51637795046>. Run B of `35e43c6`, which changed two reports alone: <https://github.com/omardefdev/taxi/actions/runs/51639462070>.
 
-| Job | State | Time in CI | Here |
-| --- | --- | --- | --- |
-| `spec`, `secrets` | Green | 0:08 and 0:11 | 1 s |
-| `server` | Green | 9:41, below the 12 minutes of the prompt | 147 s |
-| `apps` | Green | 5:19, 4:00 in PLAN-11 | 133 s, beside the two others |
-| `apk` | Runs on `main` after the merge | | 46 s. The first build with the map took 100 s for both apps |
+| Job | State | Run A | Run B | Here |
+| --- | --- | --- | --- | --- |
+| `spec`, `secrets` | Green | 0:08 and 0:11 | 0:06 each | 1 s |
+| `server` | Green | 9:41 | **12:33, above the 12 minutes of the prompt** | 147 s |
+| `apps` | Green | 5:19 | 4:02 | 133 s, beside the two others |
+| `apk` | Runs on `main` after the merge | | | 46 s. The first build with the map took 100 s for both apps |
 
-This report is a commit of its own. Its run, the merge and the run on `main` come after it.
+**The job `server` has to be divided by a later plan, before it reaches its limit of 20 minutes.** Both runs had the same code and the same 1,035 tests. In run B the build, the check of the database and both rounds of the tests all took longer, by a quarter to two fifths, so the computer of the host was slower. The tests are about three quarters of the job: 7:01 of 9:41, and 9:03 of 12:33. They run once under each culture, and that is the natural place to divide it.
+
+The commit that adds run B to this report has a run of its own. It, the merge and the run on `main` come after this file.
 
 ## 5. Packages, the library and the files from outside (AC-12-u)
 
@@ -167,6 +169,7 @@ The emulator, the browser and the three map services are stopped, the profile an
 ## 11. What later plans must know
 
 - **PLAN-13:** `Maps__MapService` has to be the address that the styles carry: `maps.py use <build> https://…`. `Maps__FirstView` is the first view (`Q-98`). For a cable: `adb reverse` for 5135 and 3200. The proxy must not join the address of a client with the tiles that it asked in its log, and keeps `Access-Control-Allow-Origin` for `/admin/map`. With exactly `Cache-Control: must-revalidate` on the two styles, each opening drew the live build, 4 of 4. `no-cache` and `max-age=0, must-revalidate` did not do it.
+- **The next plan that adds tests to the server:** divide the job `server` first, see section 4.
 - **PLAN-14:** `PanelMap.Pick` fills two fields, `Markers` take a kind, a place and a text. A page with a drawing needs an ability of its own in `map.mjs`, and no new word in the content policy.
 - **PLAN-23, PLAN-27:** `TaxiMap` as in guide section 7. A position of the phone on the map changes a rule of PLAN-09 and the permissions.
 - **PLAN-29:** `line` and `canTurn` are there. A map that follows a direction needs one more value in `MapCamera`.
@@ -182,6 +185,6 @@ The emulator, the browser and the three map services are stopped, the profile an
 
 ## 12. Timing
 
-- 2026-12-24, Damascus time: start 18:50, request opened 20:49, its first checks green 20:59.
+- 2026-12-24, Damascus time: start 18:50, request opened 20:49, its first checks green 20:59, those of run B 21:12.
 - Waiting for the device: about 12 minutes for the two full trials, with other work beside them. Waiting for the owner: none.
-- CI minutes until this commit: 15.3 in one run, or 18 when every job is rounded up to a minute. The run of this commit and the one on `main` with `apk` come after it.
+- CI minutes until this commit: 32.1 in two runs, or 38 when every job is rounded up to a minute. The run of this commit and the one on `main` with `apk` come after it.
