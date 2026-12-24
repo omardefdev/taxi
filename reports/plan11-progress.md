@@ -21,6 +21,8 @@
 | P-13 | Done |
 | P-14 | Done |
 | P-15 | Done |
+| P-16 | Done |
+| P-17 | The report is written. The merge and the run on `main` come after this commit |
 
 ## P-0 Preflight (AC-11-a)
 
@@ -240,3 +242,5 @@ All of it in copies outside of the repository, which are gone now.
 - The repair is in the help of the tests alone. Two classes applied all migrations before each of their tests, and do so once now. Every question of a test to the database had a pool of its own, and now there is one for each database. A run opens about 6,300 connections now.
 - Longer pauses before a pool closes its connections would save 800 more. But then up to 584 of the 600 connections of the database were open at once, so that was taken back.
 - The computer slept from 15:33 to 17:27. A run of 42 tests of `Tracking` that was on its way failed, and passed afterwards.
+- Request: <https://github.com/omardefdev/taxi/pull/13>. The run <https://github.com/omardefdev/taxi/actions/runs/51606301872> is green at the first try: `spec` 0:06, `secrets` 0:06, `server` 8:57, `apps` 4:00.
+- The services of the maps answered `maps.py ask` once more, and are stopped, as before this plan.
