@@ -21,6 +21,7 @@
 | P-8 | Done |
 | P-9 | Done |
 | P-10 | Done |
+| P-11 | Done |
 
 ## P-0 (AC-13-a)
 
@@ -153,3 +154,9 @@ The scratch folders, the containers, the networks and the images with the prefix
 - A build is one entry of the registry with 27 parts and 733 MB. The first one took 18 s into the box. The hash of the entry covers every part.
 - `use-map` writes the styles with the public address, starts the services again and measures the pause. One setting, `TAXI_PUBLIC_ADDRESS`, gives the address to the styles, to the description and to `GET /public/app-config`, and the rehearsal compares all three.
 - Both lists of cases pass through the server of the box: 23 of 23 whole names, 10 of 10 by their first letters, and 15 of 15 trips.
+
+## P-11 The team: codes, commands, reset (AC-13-j)
+
+- Seven commands of the server pass through the tool. `migrate`, `ready`, a shell and a word with a semicolon were refused.
+- `add-staff` prints the link with the public address, once. The record and the log of the host do not have it.
+- `reset` wants the public name, empties the database, applies the migrations, and changes no other file. It refuses `Production` by the name that the server has.
