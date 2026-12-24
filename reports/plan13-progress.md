@@ -26,6 +26,7 @@
 | P-13 | Done |
 | P-14 | Done |
 | P-15 | Done |
+| P-16 | Done |
 
 ## P-0 (AC-13-a)
 
@@ -231,3 +232,9 @@ Together 1.13 GiB, without a load.
 - A workflow that is not on `main` cannot be started on demand, so everything stands in `ci.yml`, which is there. Its start by hand has a field `work`: `checks`, `release` or `map`.
 - `python tools/deploy.py connect-pipeline <name>` gives the pipeline its five secrets and its one variable through `gh`, each over the standard input. No host was named, so nobody ran it, and the repository has none of them.
 - `actionlint` 1.7.8 found nothing in the workflow.
+
+## P-16 Guide, specification, decisions, questions (AC-13-y)
+
+- The guide has section 11, "The environments". Sections 1, 2, 3, 6, 7, 8 and 9 name the new commands, files, jobs and failures.
+- Conventions section 18, eight words in the glossary, "Environments" in the overview, and a note on N-16, N-33 and N-34.
+- D-235 to D-258, all `Proposed (PLAN-13)`, and Q-101 to Q-107.

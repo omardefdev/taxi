@@ -182,6 +182,7 @@ These rules hold for every interface of the system. What BUILD-PLAN decides is m
 
 - `[decided]` Limits apply at the reverse proxy and on the verification-code and trip-request paths.
 - `[proposed]` A limited request returns 429 with `common.rate_limited` and a `Retry-After` header in seconds. The app shows the remaining time and does not retry before it.
+- `[proposed]` The limits per address stand at the reverse proxy, with their numbers in section 18. The server has the limits per phone number, per user and per rider.
 
 ## 11. App versions
 
@@ -211,6 +212,7 @@ The checker reads these three forms. Areas, modules, resources, names and events
 - `[proposed]` A phone number shows its first five characters and its last two: `+9639*****12`. A name shows only its first letter.
 - `[proposed]` Verification codes, trip codes, tokens, passwords, card data, message texts and coordinates are never written to a log.
 - `[proposed]` The text of a search and the places of a request for a route are in no log: not of the server, not of the route service, not of the search service, and not of the reverse proxy. The text of a search is stored nowhere.
+- `[proposed]` The reverse proxy writes no line for a request (section 18). So no log joins the address of a client with what the client asked.
 - `[proposed]` Every request has a `traceId` that connects the error, the log lines and the audit record.
 
 ## 14. Pages of the panel
@@ -243,10 +245,11 @@ The checker reads these three forms. Areas, modules, resources, names and events
 
 ## 16. The map service
 
-- `[proposed]` A client knows one address of the map: the style of its language, `<map service>/style/taxi-ar` or `<map service>/style/taxi-en`. The address of the service is a value of the environment. On a developer's computer it is `http://localhost:3200`.
+- `[proposed]` A client knows one address of the map: the style of its language, `<map service>/style/taxi-ar` or `<map service>/style/taxi-en`. The address of the service is a value of the environment. On a developer's computer it is `http://localhost:3200`. Elsewhere it is `/tiles` of the public address, so a client speaks to one name alone.
 - `[proposed]` The server has the address of the map service and the first view of a map in its configuration, and does not start without them. The apps get both in `map` of `GET /public/app-config`: `address`, `firstPlace` and `firstZoom`. The panel takes the same two values. They are values of the environment and no settings of the staff.
 - `[proposed]` An app takes the address only when it is whole, and only a debug build takes one without TLS. Without an address the app says that the map cannot be shown, and everything else works.
 - `[proposed]` The style names everything else as a whole address: the description of the tiles at `<map service>/<build>`, and the glyphs at `<map service>/font/<font>/<range>`. The description names the tiles, `<map service>/<build>/{z}/{x}/{y}`, and carries the credit line. A client builds none of these addresses itself and stores none of them, because each exchange of the build changes them.
+- `[proposed]` A style is asked for again each time, `Cache-Control: must-revalidate`. A description may be kept for one hour, and tiles and glyphs for 30 days, because the name of a build is never used twice.
 - `[proposed]` The two styles differ in the names that they show, and in nothing else. A name that is missing in the language of the style is shown as the map data have it.
 - `[proposed]` The layers of a style that write a name stand last, and their names begin with `name-`. What a client draws itself, such as the line of a route, goes below the first of them. A client names no other layer of the style.
 - `[proposed]` The map is public data. The service asks for no sign-in, and a request to it carries no token and nothing about a person.
@@ -268,3 +271,33 @@ The checker reads these three forms. Areas, modules, resources, names and events
 - `[proposed]` A `line` is one text, an encoded polyline with six decimals, from the start to the end. A reader that expects five decimals gets places that are ten times too large.
 - `[proposed]` A distance is in whole metres and a duration in whole seconds, both rounded up. The duration knows no traffic.
 - `[proposed]` A route that does not exist is `catalog.route_not_found`: no road connects the places, or one of them is more than 1,000 metres from every road. While the route service is down the answer is `common.temporarily_unavailable`.
+
+## 18. The environments
+
+- `[decided]` There are three: `Development` on the computer of a developer, the test environment, and production. The last two run the same containers on a host of the company. `[proposed]` The test environment has the name `Staging` inside the system, and production `Production`.
+- `[proposed]` Every request from outside goes through the reverse proxy. It is the only container with a public port. The paths below are public, and every other one is 404:
+
+| Path | Goes to | For |
+| --- | --- | --- |
+| `/api/v1/…` | The server | The apps |
+| `/hubs/…` | The server, as WebSockets | The apps and the panel |
+| `/admin/…` | The server | The staff |
+| `/tiles/style/…`, `/tiles/font/…`, `/tiles/<build>`, `/tiles/<build>/{z}/{x}/{y}` | The map service, with `GET` and `HEAD` | The apps and the panel |
+| `/dev/sms` | The server, after a password (D-232) | The team, in the test environment alone |
+
+- `[proposed]` TLS 1.2 is the oldest version. Port 80 only leads to port 443.
+- `[proposed]` The proxy counts these requests per address of a connection, in a window that slides. The next one gets 429:
+
+| What | Number |
+| --- | --- |
+| `POST /auth/otp/request` (D-231) | 30 in 10 minutes |
+| New connections to `/hubs/…` (D-234) | 300 in a minute |
+| `POST` to the sign-in and to the setup of the panel | 60 in 10 minutes |
+| `/dev/sms` | 120 in a minute |
+
+- `[proposed]` A body has at most 1 MiB. The next plan that needs more raises it for its path alone.
+- `[proposed]` What the proxy answers by itself under `/api/` and `/hubs/` is a problem document of section 5, in the language of the request: `common.not_found`, `common.payload_too_large`, `common.rate_limited` and `common.temporarily_unavailable`. The last two have `Retry-After`. Its `traceId` is a number of the proxy, and no log has it. Under `/admin/` it is a short page in both languages.
+- `[proposed]` The proxy writes no line for a request. Its log has its start, its certificates, and whether a service behind it answers.
+- `[proposed]` The server takes the address of the client, the scheme and the host from the proxy of its environment alone, and from one hop. It answers under the public name of its environment and under no other one. `Development` believes nobody.
+- `[proposed]` The version of the server is the start of the hash of its commit. `/health` has it, inside the environment only.
+- `[proposed]` The route service, the search service, the database and the registry of the images have no way in from outside, and none of the services has a way out. The proxy has one, for its certificate.

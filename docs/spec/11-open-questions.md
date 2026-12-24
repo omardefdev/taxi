@@ -1,6 +1,6 @@
 # Open questions
 
-Every point that BUILD-PLAN leaves open and that somebody has to decide. Q-65 to Q-67 come from the reading of the regulation in PLAN-02, and Q-68 and Q-69 from the writing of its licensing file. Q-70 and Q-71 come from the first build of the apps in PLAN-03, Q-72 from the events of PLAN-04, Q-73 to Q-75 from the sign-in of PLAN-05, Q-76 to Q-81 from the staff accounts of PLAN-06, Q-82 to Q-84 from the apps of PLAN-07, Q-85 and Q-86 from the realtime channel of PLAN-08, Q-87 to Q-89 from the location of the driver in PLAN-09, Q-90 to Q-93 from the maps of PLAN-10, Q-94 to Q-97 from the routes and the search of PLAN-11, and Q-98 to Q-100 from the map in the apps and in the panel of PLAN-12. Each one has a proposed default, and the specs are written with it. If the answer differs, the setting or the spec changes before the named plan starts.
+Every point that BUILD-PLAN leaves open and that somebody has to decide. Q-65 to Q-67 come from the reading of the regulation in PLAN-02, and Q-68 and Q-69 from the writing of its licensing file. Q-70 and Q-71 come from the first build of the apps in PLAN-03, Q-72 from the events of PLAN-04, Q-73 to Q-75 from the sign-in of PLAN-05, Q-76 to Q-81 from the staff accounts of PLAN-06, Q-82 to Q-84 from the apps of PLAN-07, Q-85 and Q-86 from the realtime channel of PLAN-08, Q-87 to Q-89 from the location of the driver in PLAN-09, Q-90 to Q-93 from the maps of PLAN-10, Q-94 to Q-97 from the routes and the search of PLAN-11, Q-98 to Q-100 from the map in the apps and in the panel of PLAN-12, and Q-101 to Q-107 from the environments of PLAN-13. Each one has a proposed default, and the specs are written with it. If the answer differs, the setting or the spec changes before the named plan starts.
 
 - **Owner:** `Company` decides about business, `Team` about technology, `Authority` about the licensing rules.
 - **Needed before:** the plan that cannot be finished without the answer.
@@ -8,18 +8,18 @@ Every point that BUILD-PLAN leaves open and that somebody has to decide. Q-65 to
 
 ## 1. Overview
 
-100 questions: 42 for the company, 48 for the team, 10 for the authority. Eight are closed: Q-26, Q-40, Q-73, Q-74, Q-83, Q-86, Q-98 and Q-99.
+107 questions: 42 for the company, 55 for the team, 10 for the authority. Eight are closed: Q-26, Q-40, Q-73, Q-74, Q-83, Q-86, Q-98 and Q-99.
 
 | Owner | Questions |
 | --- | --- |
 | Company | Q-02, Q-03, Q-04, Q-05, Q-06, Q-07, Q-08, Q-09, Q-11, Q-12, Q-14, Q-16, Q-22, Q-23, Q-24, Q-27, Q-29, Q-30, Q-31, Q-32, Q-33, Q-36, Q-37, Q-41, Q-42, Q-43, Q-44, Q-45, Q-46, Q-47, Q-48, Q-49, Q-50, Q-52, Q-53, Q-54, Q-55, Q-56, Q-57, Q-61, Q-62, Q-64 |
-| Team | Q-01, Q-10, Q-13, Q-15, Q-25, Q-26, Q-28, Q-34, Q-35, Q-38, Q-39, Q-40, Q-51, Q-58, Q-59, Q-60, Q-63, Q-68, Q-70, Q-71, Q-72, Q-73, Q-74, Q-75, Q-76, Q-77, Q-78, Q-79, Q-80, Q-81, Q-83, Q-84, Q-85, Q-86, Q-87, Q-88, Q-89, Q-90, Q-91, Q-92, Q-93, Q-94, Q-95, Q-96, Q-97, Q-98, Q-99, Q-100 |
+| Team | Q-01, Q-10, Q-13, Q-15, Q-25, Q-26, Q-28, Q-34, Q-35, Q-38, Q-39, Q-40, Q-51, Q-58, Q-59, Q-60, Q-63, Q-68, Q-70, Q-71, Q-72, Q-73, Q-74, Q-75, Q-76, Q-77, Q-78, Q-79, Q-80, Q-81, Q-83, Q-84, Q-85, Q-86, Q-87, Q-88, Q-89, Q-90, Q-91, Q-92, Q-93, Q-94, Q-95, Q-96, Q-97, Q-98, Q-99, Q-100, Q-101, Q-102, Q-103, Q-104, Q-105, Q-106, Q-107 |
 | Authority | Q-17, Q-18, Q-19, Q-20, Q-21, Q-65, Q-66, Q-67, Q-69, Q-82 |
 
 | Needed for | Questions |
 | --- | --- |
 | Foundation (PLAN-01 to PLAN-13) | Q-01, Q-14, Q-15, Q-26, Q-34, Q-35, Q-39, Q-40, Q-43, Q-45, Q-73, Q-74, Q-83, Q-86, Q-93, Q-98, Q-99 |
-| Release 1 (PLAN-14 to PLAN-45) | Q-02, Q-03, Q-04, Q-05, Q-06, Q-08, Q-09, Q-10, Q-12, Q-16, Q-17, Q-18, Q-19, Q-20, Q-21, Q-22, Q-23, Q-25, Q-27, Q-28, Q-29, Q-30, Q-31, Q-32, Q-33, Q-36, Q-37, Q-38, Q-41, Q-42, Q-44, Q-59, Q-62, Q-63, Q-64, Q-65, Q-66, Q-67, Q-68, Q-69, Q-70, Q-71, Q-72, Q-75, Q-76, Q-77, Q-78, Q-79, Q-80, Q-81, Q-82, Q-84, Q-85, Q-87, Q-88, Q-89, Q-90, Q-91, Q-92, Q-94, Q-95, Q-96, Q-97, Q-100 |
+| Release 1 (PLAN-14 to PLAN-45) | Q-02, Q-03, Q-04, Q-05, Q-06, Q-08, Q-09, Q-10, Q-12, Q-16, Q-17, Q-18, Q-19, Q-20, Q-21, Q-22, Q-23, Q-25, Q-27, Q-28, Q-29, Q-30, Q-31, Q-32, Q-33, Q-36, Q-37, Q-38, Q-41, Q-42, Q-44, Q-59, Q-62, Q-63, Q-64, Q-65, Q-66, Q-67, Q-68, Q-69, Q-70, Q-71, Q-72, Q-75, Q-76, Q-77, Q-78, Q-79, Q-80, Q-81, Q-82, Q-84, Q-85, Q-87, Q-88, Q-89, Q-90, Q-91, Q-92, Q-94, Q-95, Q-96, Q-97, Q-100, Q-101, Q-102, Q-103, Q-104, Q-105, Q-106, Q-107 |
 | Release 2 (PLAN-46 to PLAN-59) | Q-07, Q-24, Q-46, Q-47, Q-48, Q-49 |
 | Release 3 (PLAN-60 to PLAN-74) | Q-11, Q-13, Q-50, Q-51, Q-52, Q-53, Q-54, Q-55, Q-56, Q-57, Q-58, Q-60, Q-61 |
 
@@ -1441,5 +1441,103 @@ Every point that BUILD-PLAN leaves open and that somebody has to decide. Q-65 to
 **Owner:** Team
 
 **Needed before:** PLAN-44
+
+**Status:** Open
+
+### Q-101 — The version before, after a migration
+
+**Question:** Must every migration keep the version before it working?
+
+**Why it matters:** The way back keeps the database, because everything after the copy would be lost otherwise. The old server then meets the new tables. When a migration takes a column away, the old one fails, and only the way back with the copy is left.
+
+**Proposed default:** Yes, from the first release of production on. A column goes one release after the last version that reads it. A test starts the version before against the new tables, and the pipeline runs it with every request.
+
+**Owner:** Team
+
+**Needed before:** PLAN-42
+
+**Status:** Open
+
+### Q-102 — The pause of a release
+
+**Question:** May a release of production have a pause?
+
+**Why it matters:** The server stops before the migrations, and nobody gets an answer for about ten seconds. The apps try again by themselves. A second server without a pause needs more memory, and Q-101 answered with yes.
+
+**Proposed default:** Yes, at an hour with few trips, while the pause stays below 30 seconds. PLAN-43 measures it with the load of a whole fleet.
+
+**Owner:** Team
+
+**Needed before:** PLAN-42
+
+**Status:** Open
+
+### Q-103 — The registry of the company
+
+**Question:** Where does the registry of the images stay once production exists?
+
+**Why it matters:** Each environment has one of its own on its host now. When the host is gone, its images are gone too, and production needs them for the way back.
+
+**Proposed default:** Each environment keeps its own. The backups of PLAN-42 take the images that run and the ones before them to a second place. What production gets is what the test environment ran, with the same digests.
+
+**Owner:** Team
+
+**Needed before:** PLAN-42
+
+**Status:** Open
+
+### Q-104 — The certificate of production
+
+**Question:** Which authority gives the certificate of production, and what happens when it refuses?
+
+**Why it matters:** The large authorities belong to companies of other countries, and one can end its service for an address here from one day to the next. Without a certificate both apps and the panel stop.
+
+**Proposed default:** A public authority through ACME, and a second one of another company in the settings. The proxy asks the second one when the first refuses. An alarm comes 20 days before the end of a certificate. Somebody tried the way with two files once.
+
+**Owner:** Team
+
+**Needed before:** PLAN-42
+
+**Status:** Open
+
+### Q-105 — A line of the proxy for a request
+
+**Question:** Does the security work need a line of the proxy for each request, and in which form?
+
+**Why it matters:** The proxy writes none, so nobody sees an attack at the door afterwards. A line with an address and a tile says where a person looked. A rule of the authority can ask for the address of a sign-in.
+
+**Proposed default:** One line for each answer of the kind 4xx or 5xx, without a path below `/tiles` and without a query, with the group of the path in its place. The address of the client is kept for a short time that Q-67 gives, and in no other log.
+
+**Owner:** Team
+
+**Needed before:** PLAN-41
+
+**Status:** Open
+
+### Q-106 — The way of a test app to a phone
+
+**Question:** How does a test app reach the phone of a driver?
+
+**Why it matters:** The pipeline keeps both test apps with its run for seven days, and only who can read the repository gets them. A driver of the field trial has no account there, and each new version has to reach them.
+
+**Proposed default:** The company hands the first one over by itself. Later versions come from a page of the test environment behind the door of the team, with the hash beside each file. PLAN-44 gives the test apps a key of their own.
+
+**Owner:** Team
+
+**Needed before:** PLAN-44
+
+**Status:** Open
+
+### Q-107 — The rights of an environment on its host
+
+**Question:** With which rights does the account of a production host work?
+
+**Why it matters:** An account that starts containers has all rights of its host. Whoever has the key of a person, or can bring an image with the key of the pipeline, can do everything there. For a test environment without real people that is enough.
+
+**Proposed default:** An engine without the rights of the root for production, with an account of its own. A release needs the approval of a person, and the host takes only an image that the test environment ran.
+
+**Owner:** Team
+
+**Needed before:** PLAN-42
 
 **Status:** Open
