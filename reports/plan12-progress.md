@@ -1,0 +1,67 @@
+# PLAN-12 — Progress log
+
+| | |
+| --- | --- |
+| Start | 2026-12-24 18:50, Damascus time |
+| Branch | `plan-12-maps-in-clients`, from `23dfcbb` |
+| Input commit (AC-12-b) | `c18f9ae` |
+
+## Steps
+
+| Step | State |
+| --- | --- |
+| P-0 | Done |
+| P-1 | Done |
+| P-2 | Done |
+
+## P-0 Preflight (AC-12-a)
+
+- `main` equals `origin/main` at `23dfcbb`, the merge of PLAN-11. `git status` showed only the two input files. There is no branch `owner-decisions-before-plan-12`, here or on the host.
+- The run of `23dfcbb` is green in all five jobs, with `apk`: <https://github.com/omardefdev/taxi/actions/runs/51609809381>. `server` took 9:39 there, `apps` 3:54, `apk` 10:09.
+- Python 3.15.3, `gh` signed in, the pinned Flutter 3.50.3, .NET SDK 10.0.405.
+- The Java that builds the apps is the one of Android Studio, 21.0.13.1.
+- Docker 29.9.3 runs. About ten containers of another project of the owner run too. This plan leaves them alone.
+- `maps.py list`: `syria-2026-12-22` is live, `syria-2026-12-22-2` stands beside it, both with three parts. `maps.py start` and `maps.py ask` passed.
+- **Device:** the owner named no phone, and none is connected. The emulator `Medium_Phone` started without a window and with `-read-only`: `emulator-5554`, Android 17, x86_64, 1080 by 2400, 2 GB of memory. The program of the emulator is 37.3.10.
+- **Browsers of the computer:** Google Chrome 159.0.8154.113 and Microsoft Edge 159.0.4402.78. No Firefox.
+- The three stages of `tools/ci.py all` passed before any change, side by side as three processes: `spec` 1 s, `apps` 65 s, `server` 222 s.
+
+## P-1 Branch and input commit (AC-12-b)
+
+`c18f9ae` holds the plan and the prompt, unmodified, as the first commit of the branch.
+
+## P-2 First try of the two libraries (AC-12-c)
+
+Both were tried in scratch folders outside the repository. The folders and the app on the device are gone.
+
+### Versions
+
+| Library | Version | Licence | From |
+| --- | --- | --- | --- |
+| `maplibre_gl` | 0.28.1, the newest on 2026-12-24. It draws with MapLibre Native Android 13.7.1 | BSD-3-Clause | pub.dev, publisher maplibre.org |
+| MapLibre GL JS | 6.23.1, the newest stable one, of 2026-12-21 | BSD-3-Clause | The registry of npm. The package equals the SHA-512 that the registry publishes |
+
+Every fact of PLAN-12 section 2 about the two libraries was right, except one that is incomplete: the package brings five permissions, and not only those of the location.
+
+### `maplibre_gl` on the device
+
+- **Drawing.** With the software renderer of the emulator, which it takes by itself without a window (`-gpu auto`, SwiftShader), areas and roads are there, but no name, no dashed line and no picture. The names had arrived: the app had asked for the glyphs, also for the joined forms. The same app with `-gpu host`, the graphics card of the computer, draws everything. So the emulator of the trials starts with `-gpu host`.
+- **Ways of drawing.** With `-gpu host` these work: `surfaceView` and `textureView`, each with the composition `flutter` and with `hybridComposition`. The package takes `surfaceView` with `flutter` by default, and this plan keeps that.
+- **Pictures that I looked at.** The first view in Arabic (دمشق, الميدان, ركن الدين, المزة), a street of the old city (الجامع الأموي, سوق البهارات, شارع حسن الخراط), and the same in English. The Arabic names are joined and run from right to left, also along a bent street.
+- **Own line and picture** below the first layer with `name-` (`name-other-place`): the names stay above both. After a new style both are gone, so the package has to give them again.
+- **Permissions.** The package brings `ACCESS_NETWORK_STATE`, `ACCESS_WIFI_STATE`, `ACCESS_COARSE_LOCATION`, `ACCESS_FINE_LOCATION`, with its property and without it. The app without the last three draws the map. Without `ACCESS_NETWORK_STATE` it dies: the library asks for the state of the network when Android says that the network changed (`ConnectivityReceiver`, a `SecurityException`). So this one stays, as the table of PLAN-12 section 3.3 allows.
+- **Parts.** With `maplibre_gl.playServicesLocation=false` no part of Google Play services is there. Without it: `GoogleApiActivity`, `com.google.android.gms.version` and four libraries `play-services-*`. In both cases one more entry of `androidx.startup` for `okhttp3`. No service, no receiver.
+- **Oldest Android.** 24 for the package, below the 26 of the apps.
+- **Size.** `libmaplibre.so` has 11.0 MB for arm64, 8.1 MB for arm and 11.4 MB for x86_64, before the compression.
+- **Loaded, at rest, failed.** `onStyleLoadedCallback` comes after each style, `onMapIdle` when everything is drawn, `onCameraIdle` after each movement. A style that does not arrive says nothing to Dart, and the library does not ask again. `setStyle` with the same address asks again, and the map came. So the package needs its own limit of time. With tiles that do not arrive, `onMapIdle` does not come.
+- **The log of the phone.** While everything arrives: no place and no address. When something fails, the library writes `Failed to load tile 14/9882/6422`, and the number of a tile is a place. The plugin sets this level itself when it starts. `Logger.setVerbosity(Logger.NONE)` in the activity, after the plugins have started, ends it: the same outage left no line.
+- **Kept on the phone.** One file, `files/mbgl-offline.db`, with styles, tiles and glyphs: 0.4 MB after the first view, 1.1 MB after the whole try. The library keeps at most 50 MB unless the app says another number. With this file the map also comes without the service, for a view that was there before.
+- **What it asks.** The style, the description, tiles and glyphs, all of the one address. The headers name the app, its version, the library and the version of Android, and nothing of a person.
+
+### MapLibre GL JS in a browser
+
+- **Files.** `maplibre-gl.mjs`, `maplibre-gl-worker.mjs`, `maplibre-gl.css`, and the licence. The module starts the worker from its own folder.
+- **Words of the content policy.** One after the other, from the policy of PLAN-06: `script-src 'self'`, `connect-src` with the address of the map service, and `img-src data:` for the signs of the buttons. `worker-src` is not needed, because a browser takes `script-src` for a worker. `blob:` is not needed either: no picture of the style is one.
+- **Drawing.** Chrome and Edge without a window draw the Arabic and the English style, with joined names from right to left, with a line below the names and with markers. No part of another site was asked for by the page.
+- **Driving.** Both browsers can be driven without a new program: `--remote-debugging-port=0` with a profile of its own, and a small client of the standard library of Python for the protocol. Open, wait, read a value, list the requests, take a picture: all of it worked. The profile was removed.
+- **The security program of this computer** puts a script of its own into every page that a browser of this computer loads, and its host into the content policy, also from `localhost`. The page as the server sends it has neither. The browser trial has to tell the two apart.
