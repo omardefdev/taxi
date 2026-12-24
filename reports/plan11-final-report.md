@@ -27,9 +27,8 @@
 
 | ID | Result | Evidence |
 | --- | --- | --- |
-| AC-11-a | Pass | Progress log, P-0 |
 | AC-11-b | Pass | `c793b5e`, and the diff of the two files against it is empty |
-| AC-11-c | Pass | Progress log, P-2 |
+| AC-11-a, AC-11-c | Pass | Progress log, P-0 and P-2 |
 | AC-11-d | Pass | `test_map_sources.py`. A second `fetch` fetched nothing |
 | AC-11-e | Pass | The record of `syria-2026-12-22`. Another file under the name of the extract was refused |
 | AC-11-f | Pass | The record. Section 7 has the measure with and without the filter |
@@ -41,14 +40,12 @@
 | AC-11-l | Pass | `MapServiceTests`, under both cultures |
 | AC-11-m | Pass | `RouteTests`, `RouteLineTests` |
 | AC-11-n | Pass | `PlaceTableTests`, `PlaceCommandTests`, `db/catalog.sql` |
-| AC-11-o | Pass | `PlaceTextTests`, `PlaceMemoryTests` |
-| AC-11-p | Pass | `PlaceSearchTests` |
+| AC-11-o, AC-11-p | Pass | `PlaceTextTests` and `PlaceMemoryTests`, `PlaceSearchTests` |
 | AC-11-q | Pass | `MapPathTests`, `DescriptionTests`, `test_client.py`, `api_base_test.dart` |
 | AC-11-r | Pass | `MapPathTests` and `MapServiceTests`, with the log at its finest level |
 | AC-11-s | Pass | `SettingTests`, `MapPathTests`, job `spec` |
 | AC-11-t | Pass | Section 10 |
-| AC-11-u | Pass | Sections 7 and 10, guide section 10 |
-| AC-11-v | Pass | Section 5 |
+| AC-11-u, AC-11-v | Pass | Sections 7 and 10 with guide section 10, and section 5 |
 | AC-11-w | Pass | 24 of 24. The tests of ARCH and APP are unchanged |
 | AC-11-x | Pass once merged | The run on `main` and the state of the tree are checked after this file is committed, and are in the answer to the owner |
 
@@ -79,7 +76,7 @@ This report is a commit of its own. Its run, the merge and the run on `main` com
 | `photon-dump-syria-release-261220.jsonl.zst`, from `download1.graphhopper.com` | 2026-12-19 | MD5 `6ab7e467b846600ca5f31b31a14cbdb7` | 6.4 MB | ODbL 1.0 |
 | Extract of Syria, Geofabrik, as in PLAN-10 | 2026-12-22 | MD5 `ba3e27759f100fefbfb8f7ec0b440882` | 85 MB | ODbL 1.0 |
 
-The images and the sources of the tiles are those of the report of PLAN-10, section 5.
+The images and the sources of the tiles are in the report of PLAN-10, section 5.
 
 ## 6. Choices of PLAN-11 section 7, and the first try
 
