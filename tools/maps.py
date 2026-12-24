@@ -768,7 +768,7 @@ def ask_for_the_server(build):
     for language in known["languages"]:
         found = map_services.search(SEARCH_SERVICE, known, case["text"], language)
         require(found, "the search service finds nothing for the first case of the list")
-        near = map_services.reverse(SEARCH_SERVICE, found[0][1:], language)
+        near = map_services.reverse(SEARCH_SERVICE, known, found[0][1:], language)
         require(near, "the search service has no address for a place that it found itself")
         print("  search: {} places for a text in `{}`, and the address of the first one".format(len(found), language))
 
@@ -789,7 +789,7 @@ def ask_the_logs():
                 map_services.search(SEARCH_SERVICE, known, PLANTED_TEXT, language, position=PLANTED)
             else:
                 map_services.travel_times(ROUTE_SERVICE, [PLANTED, nowhere], PLANTED)
-                map_services.reverse(SEARCH_SERVICE, PLANTED, language)
+                map_services.reverse(SEARCH_SERVICE, known, PLANTED, language)
         except map_services.Refused:
             require(language == "xx", "a request with planted values has no answer")
     log = {"routes": compose("logs", "--no-color", "routes", quiet=True),
@@ -887,7 +887,7 @@ def measure():
                 ROUTE_SERVICE, [near(trips[number % len(trips)], side) for side in ("from_", "to_")])),
             ("travel times from 100 places", table), ("a search", text_of),
             ("the address of a point", lambda number: map_services.reverse(
-                SEARCH_SERVICE, near(trips[number % len(trips)], "to_"), "ar"))):
+                SEARCH_SERVICE, known, near(trips[number % len(trips)], "to_"), "ar"))):
         print("  1,000 requests for {}: the middle one {:.1f} ms, 95 of 100 below {:.1f} ms".format(
             title, *times_of(question)))
     for service in ("routes", "search"):
@@ -988,7 +988,7 @@ def trial(other):
         while not over.is_set():
             asked("tile", "{}/{}/{}".format(SERVICE, build, tile))
 
-    heard, starts = {"routes": [], "search": []}, []
+    heard, starts, known = {"routes": [], "search": []}, [], search_settings()
     trip = map_cases.read(MAPS / "route-cases.csv").rows[0]
     start, end = (trip["from_lat"], trip["from_lng"]), (trip["to_lat"], trip["to_lng"])
 
@@ -999,7 +999,7 @@ def trial(other):
                 if service == "routes":
                     map_services.route(ROUTE_SERVICE, [start, end], seconds=1)
                 else:
-                    map_services.reverse(SEARCH_SERVICE, start, "ar", seconds=1)
+                    map_services.reverse(SEARCH_SERVICE, known, start, "ar", seconds=1)
                 heard[service].append(time.monotonic())
             except map_services.Refused:
                 pass

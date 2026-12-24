@@ -17,6 +17,7 @@
 | P-8 | Done |
 | P-9, P-10 | Done, in one commit, because the tests of a call ask through the routes |
 | P-11 | Done |
+| P-12 | Done |
 
 ## P-0 Preflight (AC-11-a)
 
@@ -177,3 +178,12 @@
 - `IPlaces` in `Taxi.Shared/Maps` lists, adds, changes and removes. A change locks the table for other changes, so three adds at once for the last two places gave two new places and one `catalog.place_limit_reached`.
 - `add-places` reads the CSV of a spreadsheet: comma, semicolon or tab, with or without the mark at its start, with quotes, and with digits of both kinds. It names each wrong line with its number and then adds nothing.
 - The three commands ran as processes in the environment `Production`.
+
+## P-12 The server: the search and the address of a point
+
+- The form of a text, the ranks and the order as in PLAN-11 section 3.10. `PlaceTextTests` has a case for each row of both tables.
+- The question to Photon is the one of `maps/search.json`. A test compares the constants of the server with that file. The path `/reverse` takes the same `layer` and `exclude`, so a point is never named after a governorate or a river. The tool of the maps asks so too.
+- The name of a result is its name in the data, or its street with the number. The description is the street, the quarter, the town and the governorate, without repeats. The governorate is in it because two villages of one name look the same without it.
+- A result of the map is left out when a place of the table **in this answer** has its name within 50 metres. When the table's place is not in the answer, leaving out the one of the map would lose the place.
+- When the table alone fills the answer, the map is not asked.
+- Six more played answers, all recorded from the live service of P-8.

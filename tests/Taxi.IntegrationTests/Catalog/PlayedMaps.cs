@@ -34,11 +34,12 @@ internal sealed class PlayedMaps : IAsyncDisposable
     }
 
     /// <summary>A server without a database, for a question that needs none.</summary>
-    public TaxiHost Host() => new(TaxiHost.NoDatabase, builder =>
+    public TaxiHost Host(Action<IServiceCollection>? configure = null) => new(TaxiHost.NoDatabase, builder =>
     {
         AddTo(builder);
         DefaultSettings.AddTo(builder);
         builder.ConfigureServices(services => services.AddSingleton<TimeProvider>(Clock));
+        builder.ConfigureServices(services => configure?.Invoke(services));
     });
 
     /// <summary>The warnings about the services, as <c>service failure status failures</c>.</summary>

@@ -89,22 +89,27 @@ def as_asked(text, spellings):
     return text.translate(SPELLINGS) if spellings else text
 
 
-def search(address, known, text, language, limit=10, position=None):
-    """The features for a text. `known` is maps/search.json."""
+def kinds(known):
+    """The kinds of places that the server asks for. `known` is maps/search.json."""
     question = known["question"]
-    words = [("q", as_asked(text, known["arabic_spellings"])), ("lang", language), ("limit", limit)]
-    words += [("layer", layer) for layer in question["layer"]] + [("exclude", kind) for kind in question["exclude"]]
+    return [("layer", layer) for layer in question["layer"]] + [("exclude", kind) for kind in question["exclude"]]
+
+
+def search(address, known, text, language, limit=10, position=None):
+    """The features for a text."""
+    question = known["question"]
+    words = [("q", as_asked(text, known["arabic_spellings"])), ("lang", language), ("limit", limit)] + kinds(known)
     if position:
         words += [("lat", "{:.6f}".format(position[0])), ("lon", "{:.6f}".format(position[1])),
                   ("zoom", question["zoom"]), ("location_bias_scale", question["location_bias_scale"])]
     return features(ask(address, "/api", urllib.parse.urlencode(words)))
 
 
-def reverse(address, place, language, limit=1, seconds=10):
+def reverse(address, known, place, language, limit=1, seconds=10):
     """What the service knows within 100 metres of a place."""
     return features(ask(address, "/reverse", urllib.parse.urlencode([
         ("lat", "{:.6f}".format(place[0])), ("lon", "{:.6f}".format(place[1])), ("lang", language),
-        ("radius", "0.1"), ("limit", limit)]), seconds))
+        ("radius", "0.1"), ("limit", limit)] + kinds(known)), seconds))
 
 
 def features(found):

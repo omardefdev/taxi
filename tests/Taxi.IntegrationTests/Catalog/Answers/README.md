@@ -15,3 +15,9 @@ The tests of the server play the route service and the search service with these
 | `table.json` | 200 | Recorded. OSRM, three departures, the third one in the desert |
 | `table-with-a-gap.json` | 200 | Written. `table.json` with a second departure that no road connects |
 | `table-of-100.json` | 200 | Recorded. OSRM, 100 departures around Damascus |
+| `search.json` | 200 | Recorded. Photon, `ساحة الأمويين` in Arabic, from a position in Damascus |
+| `search-in-english.json` | 200 | Recorded. Photon, `Umayyad` in English, from the same position |
+| `search-of-nothing.json` | 200 | Recorded. Photon, a text that nothing has |
+| `reverse.json` | 200 | Recorded. Photon, a point on a street of Damascus. Its name has invisible marks of the direction |
+| `reverse-of-a-house.json` | 200 | Recorded. Photon, a house that has a street and a number and no name |
+| `reverse-in-the-desert.json` | 200 | Recorded. Photon, a point far from everything |

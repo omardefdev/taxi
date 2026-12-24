@@ -150,6 +150,10 @@ class ServicesTest(unittest.TestCase):
         self.assertEqual((words["q"], words["lang"], words["lat"], words["lon"]),
                          (["جامعه"], ["ar"], ["33.500000"], ["36.250000"]))
         self.assertIn("street", words["layer"])
+        self.assertEqual(map_services.reverse(self.address, maps.search_settings(), (33.5, 36.25), "en"), [("5", 33.5, 36.5)])
+        asked = urllib.parse.parse_qs(self.server.asked[1].partition("?")[2])
+        self.assertEqual((asked["lat"], asked["lon"], asked["lang"], asked["radius"]), (["33.500000"], ["36.250000"], ["en"], ["0.1"]))
+        self.assertEqual((asked["layer"], asked["exclude"]), (words["layer"], words["exclude"]))
 
     def test_one_time_in_two_forms_is_one_time(self):
         self.assertTrue(map_services.same_time("2026-12-19T23:59:17Z", "2026-12-19T23:59:17+00:00"))
