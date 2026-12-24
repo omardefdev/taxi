@@ -24,6 +24,7 @@
 | P-11 | Done |
 | P-12 | Done |
 | P-13 | Done |
+| P-14 | Done |
 
 ## P-0 Preflight (AC-12-a)
 
@@ -197,3 +198,34 @@ What I saw in the pictures, for both apps:
 - Found by a test: `<partial>` stayed a word in the page, because the panel uses no tag helpers. The pages call the part from code.
 - Seen to fail in a copy: the trial page in another environment.
 - 83 tests of the panel pass under `ar-SA` and under `en-US`.
+
+## P-14 The browser trial (AC-12-r)
+
+`python tools/browser_trial.py` with Chrome 159.0.8154.113 of this computer, without a window, with a profile of its own that is gone afterwards. It passed in 66 seconds. `add-staff` made the staff member, who set the password and the second step and signed in through the pages.
+
+Requests of the pages and of their workers: 218.
+
+| Who | What | Requests |
+| --- | --- | --- |
+| This server | the pages: map 4, trial 5, language 3 | 12 |
+| This server | `map.mjs`, `maplibre-gl.mjs`, `maplibre-gl-worker.mjs`, `maplibre-gl.css`, `panel.css`, each 9 | 45 |
+| The map service | style 9, description 9, tiles 89, glyphs 27 | 134 |
+| Inside a file of the library | the signs of the buttons, as `data:` | 18 |
+| Not of this system | the security program of this computer puts a script of its own into every page of a browser. The same pages, asked for without a browser, have neither this script nor its address | 9 |
+
+- No breach of the content policy. Seen the other way round in a copy: without `img-src data:` the trial fails and names the breach.
+- The policy of these pages: `default-src 'none'; style-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'; script-src 'self'; connect-src http://localhost:3200/; img-src data:`.
+- A click filled both fields with six decimals, on the side of the click, and the form brought the same place to the server.
+- Without scripts and without WebGL 2 the page says that the map cannot be shown.
+
+What I saw in the pictures (`build/browser_trial`):
+
+| Picture | Seen |
+| --- | --- |
+| `map-ar`, `map-en` | Damascus with its surroundings. The Arabic names joined, from right to left. The buttons at the left in Arabic and at the right in English, the credit below them |
+| `abilities-ar`, `abilities-en` | The route of the server from the start to the end, below the names, with both markers and their words |
+| `pick-ar`, `pick-en` | A third marker, "The picked place", where the click was, and the latitude in its field |
+| `sent-ar`, `sent-en` | The page after the form: the map with the picked place, and the latitude still in its field |
+| `without-scripts`, `without-webgl` | The notice in red above an empty area |
+
+Found in the first pictures, and corrected: in Arabic the first sign of the credit stood at its end, the words of the markers had the font of the library, and the card touched the edge of the window. The trial now also looks at the direction of the credit.
