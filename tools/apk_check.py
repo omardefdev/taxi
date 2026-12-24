@@ -14,6 +14,7 @@ that Gradle wrote beside it:
   the release         no connection without TLS, and no debugging
   the services        the driver app has one foreground service, of the type location. The rider app
                       has none (PLAN-09)
+  Google Play services  the rider app holds no part of them (PLAN-12)
 
 Standard library only, Python 3.8 or later, Windows and Linux.
 """
@@ -21,9 +22,11 @@ Standard library only, Python 3.8 or later, Windows and Linux.
 import json
 import os
 import re
+import struct
 import subprocess
 import sys
 import xml.etree.ElementTree as ElementTree
+import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -36,6 +39,10 @@ NAMES = {"rider": "appOfRider", "driver": "appOfDriver"}
 OFF = {"allowBackup": "false", "fullBackupContent": "false"}
 # The type of each foreground service. Since version 14 Android starts none without a type.
 SERVICES = {"rider": [], "driver": ["location"]}
+# The apps that hold no part of Google Play services. In the driver app the package of the location
+# brings them.
+WITHOUT_PLAY = ("rider",)
+PLAY = "com.google.android.gms"
 
 
 def compare_permissions(found, allowed, where):
@@ -95,6 +102,38 @@ def check_manifest(text, allowed, services, where):
     return problems
 
 
+def classes_of(dex):
+    """The names of the classes that a file `classes.dex` holds. A class that it only names is not
+    among them. The form is the one of source.android.com/docs/core/runtime/dex-format."""
+    def number(place):
+        return struct.unpack_from("<I", dex, place)[0]
+
+    strings, types, count, definitions = number(0x3C), number(0x44), number(0x60), number(0x64)
+    for index in range(count):
+        descriptor = number(types + 4 * number(definitions + 32 * index))
+        start = number(strings + 4 * descriptor)
+        # The length of the text stands before it, with seven bits in a byte.
+        while dex[start] & 0x80:
+            start += 1
+        end = dex.index(0, start + 1)
+        yield dex[start + 1:end].decode("utf-8", "replace").strip("L;").replace("/", ".")
+
+
+def check_play_services(apk, where):
+    """Checks that an APK has neither a class nor an entry of the manifest of Google Play services.
+    `apk` is a ZipFile. aapt2 has no part in it, so the names in the manifest are read as bytes."""
+    classes = [name for entry in apk.namelist() if re.fullmatch(r"classes\d*\.dex", entry)
+               for name in classes_of(apk.read(entry))]
+    if not classes:
+        yield "{}: no class was found, so nothing is known about Google Play services".format(where)
+    play = [name for name in classes if name.startswith(PLAY + ".")]
+    if play:
+        yield "{}: {} classes of Google Play services, for example {}".format(where, len(play), min(play))
+    manifest = apk.read("AndroidManifest.xml")
+    if any(PLAY.encode(form) in manifest for form in ("utf-8", "utf-16-le")):
+        yield "{}: the manifest names {}".format(where, PLAY)
+
+
 def sdk_of(app):
     """The Android SDK that built the app. Flutter writes it into local.properties."""
     path = ROOT / "apps" / app / "android" / "local.properties"
@@ -141,12 +180,16 @@ def main():
         names = {language: texts[language][key] for language in texts}
         problems += check_badging(badging.replace("\r\n", "\n"), allowed[app], names,
                                   "the debug APK of apps/" + app)
+        if app in WITHOUT_PLAY:
+            with zipfile.ZipFile(apk) as archive:
+                problems += check_play_services(archive, "the debug APK of apps/" + app)
         manifest = built(app, "intermediates/merged_manifests/release/*/AndroidManifest.xml")
         problems += check_manifest(manifest.read_text(encoding="utf-8"), allowed[app],
                                    SERVICES[app], "the release of apps/" + app)
     if problems:
         sys.exit("\n".join(["apk_check.py:"] + problems))
-    print("apk_check.py: permissions, minSdk, names, backup, TLS and services of both apps are right")
+    print("apk_check.py: permissions, minSdk, names, backup, TLS and services of both apps are right, and "
+          "the rider app has no Google Play services")
 
 
 if __name__ == "__main__":

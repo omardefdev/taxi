@@ -19,6 +19,7 @@
 | P-6 | Done |
 | P-7 | Done |
 | P-8 | Done |
+| P-9 | Done |
 
 ## P-0 Preflight (AC-12-a)
 
@@ -119,3 +120,19 @@ Every fact of PLAN-12 section 2 about the two libraries was right, except one th
 - Found in the pictures: the notice "The map cannot be shown" filled the whole area. It is now as high as its words, and a test holds it.
 - `python tools/pictures.py`: 100 pictures, 28 of them of the map screen. Looked at by the agent in both languages: home, loading, not shown, start, route, no road, service down.
 - Tests: rider 96, driver 117, maps 25, core 146, ui 59, all pass.
+
+## P-9 The built apps (AC-12-k)
+
+- Both apps build the package with `maplibre_gl.playServicesLocation=false`. Removed in the manifests: `ACCESS_WIFI_STATE` in both, and both permissions of the location in the rider app. The driver keeps its own.
+- `ACCESS_NETWORK_STATE` stays, with its reason in `apps/permissions.json`: without it the library ends the app (P-2).
+- `MainActivity` of both apps switches the log of the library off, because it writes the tiles that it could not load. For that the build names the library once more, `compileOnly`.
+- `tools/apk_check.py` reads the classes of the dex files and the manifest of the rider app. Seen to fail with a rider app built with the property set to true: 1,134 classes and the entry of the manifest.
+- `python tools/ci.py apk`: builds rider 56.5 s and driver 42.3 s, checks pass. minSdk 26.
+- Sizes of the debug APK, with three processors in one file:
+
+| App | Before, bytes | After, bytes | More |
+| --- | --- | --- | --- |
+| Rider | 208,149,641 | 247,588,086 | 39.4 MB |
+| Driver | 209,672,693 | 249,116,747 | 39.4 MB |
+
+- Of that `libmaplibre.so` is 30.5 MB: 11.0 for arm64, 8.1 for arm and 11.4 for x86_64. A phone needs one of the three.
