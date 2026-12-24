@@ -113,7 +113,10 @@ The identifier is the name to use in code. The Arabic term is the one to use on 
 | `MapTiles` | Map tiles | بلاطات الخريطة | The map data, cut into small pieces for each zoom, as the map service gives them |
 | `MapStyle` | Map style | نمط الخريطة | How a map draws the tiles: colours, lines and names. One for each language |
 | `CreditLine` | Credit line | سطر النسبة | The line on every map that names the sources of its data |
-| `MapBuild` | Map build | بناء الخريطة | One file with the tiles of the whole map, made from the map data of one day |
+| `MapBuild` | Map build | بناء الخريطة | The tiles, the route data and the search data of the whole map, made together and exchanged together |
+| `Route` | Route | المسار | The way by car from one place to another: its line, its length and its time without traffic |
+| `RouteService` | Route service | خدمة المسارات | The program that finds a route and the travel times. Only the server asks it |
+| `SearchService` | Search service | خدمة البحث | The program that finds a place of the map by its name, and the name of a point. Only the server asks it |
 | `LocationTrack` | Location track | المسار المضغوط | Compressed locations of one driver in one hour |
 
 ## Money terms

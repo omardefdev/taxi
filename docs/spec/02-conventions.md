@@ -18,7 +18,7 @@ These rules hold for every interface of the system. What BUILD-PLAN decides is m
 | `/driver` | The signed-in driver | `GET /driver/offers/current` |
 | `/trips` | A party of the trip | `GET /trips/{id}` |
 | `/complaints` | The signed-in rider or driver who sent the complaint | `POST /complaints` |
-| `/catalog`, `/maps` | Signed-in apps | `GET /catalog/service-types` |
+| `/catalog`, `/maps` | Signed-in apps | `GET /catalog/service-types`, `GET /maps/search`, `GET /maps/reverse`, `GET /maps/route` |
 | `/public` | Anyone, without a session | `GET /public/prices` |
 | `/webhooks` | External providers | `POST /webhooks/payments/{gateway}` |
 
@@ -210,6 +210,7 @@ The checker reads these three forms. Areas, modules, resources, names and events
 - `[decided]` Phone numbers and names are masked in logs, and no external log service is used.
 - `[proposed]` A phone number shows its first five characters and its last two: `+9639*****12`. A name shows only its first letter.
 - `[proposed]` Verification codes, trip codes, tokens, passwords, card data, message texts and coordinates are never written to a log.
+- `[proposed]` The text of a search and the places of a request for a route are in no log: not of the server, not of the route service, not of the search service, and not of the reverse proxy. The text of a search is stored nowhere.
 - `[proposed]` Every request has a `traceId` that connects the error, the log lines and the audit record.
 
 ## 14. Pages of the panel
@@ -242,3 +243,21 @@ The checker reads these three forms. Areas, modules, resources, names and events
 - `[proposed]` The style names everything else as a whole address: the description of the tiles at `<map service>/<build>`, and the glyphs at `<map service>/font/<font>/<range>`. The description names the tiles, `<map service>/<build>/{z}/{x}/{y}`, and carries the credit line. A client builds none of these addresses itself and stores none of them, because each exchange of the build changes them.
 - `[proposed]` The two styles differ in the names that they show, and in nothing else. A name that is missing in the language of the style is shown as the map data have it.
 - `[proposed]` The map is public data. The service asks for no sign-in, and a request to it carries no token and nothing about a person.
+
+## 17. Places and routes
+
+- `[proposed]` The apps ask the server alone. The route service and the search service have no address that a client knows (N-16).
+
+| Path | Query | Answer |
+| --- | --- | --- |
+| `GET /maps/search` | `q` with at most 100 characters. `lat` with `lng`, or neither | `items` and `complete`. An item has `name`, `description` and `place` |
+| `GET /maps/reverse` | `lat`, `lng` | `name`, `description` and `complete` |
+| `GET /maps/route` | `fromLat`, `fromLng`, `toLat`, `toLng` | `distanceMetres`, `durationSeconds` and `line` |
+
+- `[proposed]` An answer whose `complete` is false came without the search service. It has what the server knows by itself: the entries of the places table. It is a success and no error, and the app says that the search is not available.
+- `[proposed]` `name` and `description` are texts for a person, in the language of the request when the data have it. `description` says where the place is: the street, the quarter, the town and the governorate. What is not known is left out of the answer.
+- `[proposed]` The items stand in the order in which the app shows them. An empty list is an answer.
+- `[proposed]` A text with fewer letters and digits than `cfg.maps.search_min_chars` gets an empty list.
+- `[proposed]` A `line` is one text, an encoded polyline with six decimals, from the start to the end. A reader that expects five decimals gets places that are ten times too large.
+- `[proposed]` A distance is in whole metres and a duration in whole seconds, both rounded up. The duration knows no traffic.
+- `[proposed]` A route that does not exist is `catalog.route_not_found`: no road connects the places, or one of them is more than 1,000 metres from every road. While the route service is down the answer is `common.temporarily_unavailable`.
