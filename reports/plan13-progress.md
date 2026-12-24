@@ -23,6 +23,7 @@
 | P-10 | Done |
 | P-11 | Done |
 | P-12 | Done |
+| P-13 | Done |
 
 ## P-0 (AC-13-a)
 
@@ -169,3 +170,13 @@ The scratch folders, the containers, the networks and the images with the prefix
 - The library `androidx.core` declares one permission with the identifier of the app, so a test app has it under its own name. The first run found that, and the check knows it.
 - On the emulator all four apps stood side by side. The list of the apps shows "Taxi Driver" and "Taxi Driver Test", "Taxi Rider" and "Taxi Rider Test", each pair with two icons.
 - Both test apps are 82 MB, because each has the code of three kinds of processors.
+
+## P-13 The trials against an environment (AC-13-s, AC-13-u)
+
+| Trial | At the box |
+| --- | --- |
+| `live_trial.py --environment box apps sending maps` | Passed in 67 s: the sign-ins with codes from the door of the team, an event of the channel, the locations with `location-report`, and both lists of the maps |
+| `browser_trial.py --environment box` | Passed in 14 s with Chrome: the setup of an account, the sign-in, `/admin/map` in both languages, 50 requests, no breach of the content policy |
+| `device_trial.py` and `map_trial.py --environment` | Their parts have eight tests. They wait for the mobile network of a phone, and change no setting of it. No phone was there, so nobody has run them as a whole |
+
+- The root of the certificate of the box reaches the two trials alone, as a file of their run. No app and no image has it.

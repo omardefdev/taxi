@@ -14,6 +14,11 @@ Usage, from any folder:
                                        cases, 1,000 requests for the time of each path, and what the
                                        app gets while a map service is stopped (AC-11-t). It needs the
                                        running map services: `python tools/maps.py start`
+  python tools/live_trial.py --environment <name> [apps] [sending] [maps]
+                                       the same against an environment (docs/dev/README.md section 11):
+                                       through its proxy, with the codes from the page behind the door of
+                                       the team, and with a driver whom tools/deploy.py makes. Nothing
+                                       there stops or starts for a trial, and no time is measured
   python tools/live_trial.py serve     only starts the server at http://localhost:5135, for an app on
                                        an emulator, until Ctrl+C
 
@@ -126,6 +131,14 @@ class Server:
         # The log of the host may stand before it.
         return shown[shown.index("Measured from"):].replace("\r\n", "\n")
 
+    @staticmethod
+    def search_log(texts):
+        search_log(texts)
+
+    def code_for(self, phone):
+        with urllib.request.urlopen(self.url + "/dev/sms", timeout=10) as answer:
+            return code_on(answer.read().decode("utf-8"), phone)
+
     def start(self):
         self._process = subprocess.Popen(self._command, **self._options)
         wait_until(lambda: self._process.poll() is not None or is_healthy(self.url), "the server")
@@ -148,16 +161,27 @@ def search_log(texts):
         sys.exit("live_trial.py: a secret is in {}".format(LOG))
 
 
+def code_on(page, phone):
+    """The newest code of a phone number on the page of the codes."""
+    for row in page.split("<tr>"):
+        code = re.search(r"\b\d{6}\b", row.split("<td")[-1])
+        if phone.lstrip("+0")[-9:] in row and code:
+            return code.group()
+    return None
+
+
 class Maps:
     """The map services beside the server, and the two lists of cases."""
 
-    def __init__(self):
+    def __init__(self, are_here=True):
         # Only this trial needs them.
         import map_cases
         import maps
         self._cases, self._maps = map_cases, maps
-        self._build = maps.live()[0]
         self._lists = [map_cases.read(maps.MAPS / name) for name in ("search-cases.csv", "route-cases.csv")]
+        if not are_here:
+            return
+        self._build = maps.live()[0]
         for service, address in (("routes", maps.ROUTE_SERVICE), ("search", maps.SEARCH_SERVICE)):
             if maps.day_of(service, address) is None:
                 sys.exit("live_trial.py: the map service `{}` does not answer. Run: python tools/maps.py start"
@@ -208,9 +232,10 @@ def control(server, maps=None):
             words = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
             try:
                 text = {
-                    "start": server.start,
-                    "stop": server.stop,
-                    "search": lambda: search_log(words[1:]),
+                    "start": lambda: server.start(),
+                    "stop": lambda: server.stop(),
+                    "search": lambda: server.search_log(words[1:]),
+                    "code": lambda: server.code_for(words[1]),
                     "location-report": lambda: server.report(*words[1:]),
                     "map-cases": lambda: maps.cases(),
                     "map-results": lambda: maps.results(words[1]),
@@ -295,23 +320,45 @@ def services_again(maps):
             maps.start()
 
 
+def run_files(names, server, maps, *values):
+    address = control(server, maps)
+    for name in names:
+        folder, file = TRIALS[name]
+        run("flutter", "test", "--no-pub", "--reporter=expanded", file,
+            *("--dart-define=" + value for value in (
+                "TAXI_SERVER_URL=" + server.url, "TRIAL_CONTROL=" + address, "DRIVER_NAME=" + DRIVER_NAME, *values)),
+            cwd=str(ROOT / folder))
+
+
 def try_code(names):
     started = time.monotonic()
     maps = Maps() if "maps" in names else None
     with server_on(free_port()) as server, services_again(maps):
-        address = control(server, maps)
-        for name in names:
-            folder, file = TRIALS[name]
-            run("flutter", "test", "--no-pub", "--reporter=expanded", file,
-                "--dart-define=TAXI_SERVER_URL=" + server.url,
-                "--dart-define=TRIAL_CONTROL=" + address,
-                "--dart-define=DRIVER_PHONE=" + DRIVER_PHONE,
-                "--dart-define=DRIVER_NAME=" + DRIVER_NAME, cwd=str(ROOT / folder))
+        run_files(names, server, maps, "DRIVER_PHONE=" + DRIVER_PHONE)
         print("live_trial.py: passed in {:.0f} s".format(time.monotonic() - started))
 
 
+def try_environment(name, names):
+    from deploy_trial import Environment
+    started = time.monotonic()
+    server = Environment(name)
+    phone = server.number(DRIVER_PHONE)
+    if "apps" in names:
+        server.run("add-driver", phone, DRIVER_NAME)
+    run_files(names, server, Maps(are_here=False) if "maps" in names else None, "DRIVER_PHONE=" + phone,
+              "TRIAL_AT_ENVIRONMENT=true", "TRIAL_SHIFT={}".format(server.shift),
+              *(["TRIAL_ROOT=" + server.root.as_posix()] if server.root else []))
+    print("live_trial.py: passed at {} in {:.0f} s".format(server.url, time.monotonic() - started))
+
+
 def main(arguments):
-    if arguments == ["serve"]:
+    if len(arguments) >= 2 and arguments[0] == "--environment" and set(arguments[2:]) <= set(TRIALS):
+        import deploy_host
+        try:
+            try_environment(arguments[1], arguments[2:] or ["apps", "sending"])
+        except (deploy_host.HostError, subprocess.CalledProcessError) as problem:
+            sys.exit("live_trial.py: {}".format(problem))
+    elif arguments == ["serve"]:
         serve()
     elif not arguments or (len(arguments) == 1 and arguments[0] in TRIALS):
         try_code(arguments or ["apps", "sending"])

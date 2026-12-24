@@ -5,6 +5,7 @@
 Usage, from any folder, after `python tools/maps.py start`, with one emulator or one phone on a cable:
 
   python tools/map_trial.py [--device <serial>] [rider] [driver]
+  python tools/map_trial.py --environment <name> [--device <serial>] [--keep] [rider] [driver]
 
 An emulator without a window draws the names only with the graphics card: start it with `-gpu host`.
 
@@ -20,6 +21,10 @@ screen. It takes nine minutes for both, and does this:
   stopped     the map service stops, and the screen says so. It starts again, and the map is there
   exchanged   the other build goes live, and a map that is opened then draws it. Then the way back
   logs        no place of the route is in the log of the device or of the server
+
+With --environment it takes the test apps to an environment (docs/dev/README.md section 11), for a phone on
+the mobile network (gate G0): a person of the trial signs in, and the first view and a street are pictures.
+The phone reaches the public address by itself, and nothing goes through the cable.
 
 A phone keeps nothing of the trial. The tool prints no code, no token and no place.
 
@@ -40,6 +45,7 @@ import threading
 import time
 from urllib.parse import unquote
 
+import apk_check
 import device_trial
 import live_trial
 import map_style
@@ -47,7 +53,7 @@ import maps
 from device_trial import Failed
 
 FOLDER = live_trial.ROOT / "build" / "map_trial"
-APPS = {"rider": "dev.taxi.rider", "driver": "dev.taxi.driver"}
+APPS = apk_check.IDENTIFIERS
 PHONES = {"rider": "0955000404", "driver": live_trial.DRIVER_PHONE}
 TEXTS = {language: json.loads((live_trial.ROOT / "packages/ui/lib/src/l10n/texts_{}.arb".format(language))
                               .read_text(encoding="utf-8")) for language in ("ar", "en")}
@@ -152,7 +158,7 @@ class Device(device_trial.Device):
 
 class Trial:
     def __init__(self, app, device, server, service, builds):
-        self._app, self._package = app, APPS[app]
+        self._app, self._package, self._phone = app, device.app, PHONES[app]
         self._device, self._server, self._service, self._builds = device, server, service, builds
         self._language = "ar"
         # Everything that this app asked of the map service, and the numbers of its places.
@@ -190,8 +196,18 @@ class Trial:
         self._nothing_else()
         self._search_logs()
 
+    def run_at_environment(self, phone):
+        """What the gate needs of a phone: the sign-in with a code, the first view and a street."""
+        self._phone = phone
+        self._sign_in()
+        self._say("signed in with a code from the page behind the door of the team")
+        self._open()
+        self._picture("first")
+        self._street()
+        self._close()
+
     def _sign_in(self):
-        device, phone = self._device, PHONES[self._app]
+        device, phone = self._device, self._phone
         device.shell("input keyevent KEYCODE_WAKEUP")
         device.shell("wm dismiss-keyguard")
         device.show()
@@ -389,12 +405,47 @@ def stopped_service():
         maps.compose("up", "--detach", "--wait", "service", quiet=True)
 
 
+def at_environment(arguments, apps):
+    from deploy_trial import Environment
+    server, results = Environment(arguments.environment), {}
+    for app in apps:
+        device = Device(arguments.device, app=APPS[app] + apk_check.TEST_IDENTIFIER, folder=FOLDER)
+        apk, phone = device_trial.build_test_app(app, server.url, FOLDER), server.number(PHONES[app])
+        if app == "driver":
+            server.run("add-driver", phone, live_trial.DRIVER_NAME)
+        print("{}: a {} with Android {}, at {}".format(app, device.shell("getprop ro.product.model").strip(),
+                                                       device.shell("getprop ro.build.version.release").strip(), server.url), flush=True)
+        device.adb("uninstall", device.app, must=False)
+        try:
+            device.adb("install", "-r", str(apk))
+            device_trial.wait_for_the_mobile_network(device)
+            Trial(app, device, server, None, []).run_at_environment(phone)
+            results[app] = "passed"
+        except (Failed, SystemExit) as failure:
+            device.picture("failed-" + app)
+            results[app] = "FAILED, {}".format(failure)
+        finally:
+            if not arguments.keep:
+                device.adb("uninstall", device.app, must=False)
+            device.shell("rm -f /sdcard/device_trial.xml")
+        print("  {:<8} {}".format(app, results[app]), flush=True)
+    print("  Look at the pictures in build/map_trial.")
+    if any(result != "passed" for result in results.values()):
+        sys.exit(1)
+
+
 def main():
     parser = argparse.ArgumentParser(usage=__doc__)
     parser.add_argument("--device")
+    parser.add_argument("--environment")
+    parser.add_argument("--keep", action="store_true")
     parser.add_argument("apps", nargs="*", choices=[*APPS, []])
     arguments = parser.parse_args()
     apps = [app for app in APPS if app in (arguments.apps or APPS)]
+    if arguments.environment:
+        FOLDER.mkdir(parents=True, exist_ok=True)
+        at_environment(arguments, apps)
+        return
     live = maps.live()[0]
     if live is None or not maps.answers(maps.SERVICE + "/health"):
         sys.exit("map_trial.py: the map service does not answer. Run: python tools/maps.py start")

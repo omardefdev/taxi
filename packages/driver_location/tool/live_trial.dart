@@ -17,11 +17,10 @@ import 'package:taxi_driver_location/testing.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   sqfliteFfiInit();
-  // The binding of the tests refuses every connection, and this one wants a real server.
-  HttpOverrides.global = null;
+  LiveServer.open();
 
   test('the sending', () async {
-    const typed = '0955000606';
+    final typed = LiveServer.number('0955000606');
     final number = PhoneNumber.tryParse(
       typed,
       prefix: Settings.phonePrefix.fallback,
@@ -65,13 +64,17 @@ void main() {
     await first.waitForSent(12);
     expect(_numberIn(await report(), 'points'), 12);
 
-    // The server is away
-    await LiveServer.ask(['stop']);
-    await drive(first, 36);
-    await until(() => first.status.recorded == 48);
-    expect(first.status.waiting, 36);
-    first.say('the server stopped, and 36 points wait in the queue');
-    await LiveServer.ask(['start']);
+    // The server is away. An environment never stops for a trial.
+    if (LiveServer.isEnvironment) {
+      await drive(first, 36);
+    } else {
+      await LiveServer.ask(['stop']);
+      await drive(first, 36);
+      await until(() => first.status.recorded == 48);
+      expect(first.status.waiting, 36);
+      first.say('the server stopped, and 36 points wait in the queue');
+      await LiveServer.ask(['start']);
+    }
     await first.waitForSent(48);
     expect(first.status.waiting, 0);
     final after = await report();
