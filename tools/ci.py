@@ -137,6 +137,8 @@ def apk():
 
 
 def deploy():
+    version = subprocess.run([sys.executable, "tools/deploy.py", "version"], cwd=str(ROOT), stdout=subprocess.PIPE, check=True)
+    ENVIRONMENT["TAXI_STAGE_VERSION"] = version.stdout.decode().strip()
     run(sys.executable, "tools/deploy.py", "build")
     # Each one has containers and networks of its own.
     run_together(*(("deploy/tests", (sys.executable, "-m", "unittest", "--verbose", path.stem))

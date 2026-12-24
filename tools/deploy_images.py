@@ -90,7 +90,7 @@ def build(image, made, say=print):
 
 # --- The pins
 
-PIN = re.compile(r"(?:^\s*image:\s*|^FROM\s+(?:--platform=\S+\s+)?)[\"']?([^\s\"'$]+)", re.M)
+PIN = re.compile(r"(?:^\s*image:\s*|^FROM\s+(?:--platform=\S+\s+)?)[\"']?(?:\$\{TAXI_REGISTRY\?\})?([^\s\"'$]+)", re.M)
 
 
 def pins(files):

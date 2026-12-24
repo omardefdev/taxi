@@ -4,6 +4,7 @@ Everything carries one label, so the end of a test removes exactly what it start
 """
 
 import json
+import os
 import re
 import subprocess
 import sys
@@ -16,6 +17,8 @@ sys.path.insert(0, str(ROOT / "tools"))
 
 import deploy_images  # noqa: E402
 
+# The stage names what it built, so that a file that changes meanwhile does not matter.
+VERSION = os.environ.get("TAXI_STAGE_VERSION") or deploy_images.version().name
 # Plays the services and the clients. An image of the tests: nothing of it reaches an environment.
 PYTHON = "python:3.14-alpine@sha256:9d944bbbe74e157fd2489f44c5217fdf29c5edde90a11f1a99626570ae0ce193"
 RIGHTS = ("--read-only", "--cap-drop", "ALL", "--security-opt", "no-new-privileges")
@@ -170,7 +173,7 @@ class Stage:
 
 def image_of(name):
     """Our image of this tree. The stage has built it before the tests."""
-    full = deploy_images.tag(name, deploy_images.version().name)
+    full = deploy_images.tag(name, VERSION)
     if not docker("image", "ls", "--quiet", full):
         raise AssertionError("{} is not built. Run: python tools/ci.py deploy".format(full))
     return full

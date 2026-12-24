@@ -60,7 +60,8 @@ class Versions(unittest.TestCase):
 class Pins(unittest.TestCase):
     def test_every_image_has_one_digest(self):
         files = {"one/Dockerfile": "FROM golang:1.26@{} AS build\nFROM build\nFROM scratch\n".format(A),
-                 "two/compose.yaml": "services:\n  a:\n    image: golang:1.26@{}\n  b:\n    image: ${{SERVER}}\n".format(A)}
+                 "two/compose.yaml": "services:\n  a:\n    image: ${{TAXI_REGISTRY?}}golang:1.26@{}\n  b:\n    image: ${{SERVER}}\n".format(A)}
+        self.assertEqual([name for _, name, _ in deploy_images.pins(files)], ["golang:1.26", "golang:1.26"])
         self.assertEqual(deploy_images.pin_problems(files), [])
 
     def test_two_digests_of_one_image_and_none_at_all_are_refused(self):
@@ -71,7 +72,7 @@ class Pins(unittest.TestCase):
 
     def test_the_repository_keeps_the_rule(self):
         files = deploy_images.pin_files()
-        self.assertLessEqual({"compose.dev.yaml", "maps/compose.yaml", "deploy/server/Dockerfile"}, set(files))
+        self.assertLessEqual({"compose.dev.yaml", "maps/compose.yaml", "deploy/compose.yaml", "deploy/server/Dockerfile"}, set(files))
         self.assertGreater(len(deploy_images.pins(files)), 5)
         self.assertEqual(deploy_images.pin_problems(files), [])
 

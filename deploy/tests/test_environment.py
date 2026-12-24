@@ -1,0 +1,177 @@
+"""The proxy, the server and the database together, as deploy/compose.yaml starts them, without the maps
+(AC-13-j, AC-13-l). The next step brings the same file to a host.
+"""
+
+import base64
+import json
+import random
+import secrets
+import socket
+import tempfile
+import unittest
+from pathlib import Path
+
+from stage import PYTHON, ROOT, ROOT_FILE, Stage, deploy_images, docker, image_of, sign_in, wait_until
+
+NAME = "taxi.example.test"
+SITE = "https://" + NAME
+
+
+def free_port():
+    with socket.socket() as one:
+        one.bind(("127.0.0.1", 0))
+        return one.getsockname()[1]
+
+
+class Environment(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.stage = Stage("environment")
+        cls.addClassCleanup(cls.stage.close)
+        folder = tempfile.TemporaryDirectory()
+        cls.addClassCleanup(folder.cleanup)
+        cls.folder = Path(folder.name)
+        cls.secrets = {
+            "database/administrator": secrets.token_hex(24), "database/application": secrets.token_hex(24),
+            "server/Identity__SigningKeys__Current": base64.b64encode(secrets.token_bytes(32)).decode(),
+            "server/Identity__PanelKeys__Current": base64.b64encode(secrets.token_bytes(32)).decode()}
+        cls.secrets["server/ConnectionStrings__Taxi"] = \
+            "Host=database;Database=taxi;Username=taxi_app;Password={};GSS Encryption Mode=Disable".format(cls.secrets["database/application"])
+        cls.password = secrets.token_urlsafe(24)
+        hashed = docker("run", "--rm", "--interactive", "--network", "none", image_of("proxy"), "hash-password", "--bcrypt-cost", "10",
+                        text=(cls.password + "\n").encode())
+        for name, value in {**cls.secrets, "team/hash": hashed}.items():
+            (cls.folder / "secrets" / name).parent.mkdir(parents=True, exist_ok=True)
+            (cls.folder / "secrets" / name).write_text(value, encoding="utf-8")
+        for name in ("secrets/certificate", "files", "copies"):
+            (cls.folder / name).mkdir()
+        for path in (cls.folder, *cls.folder.rglob("*")):
+            path.chmod(0o755 if path.is_dir() else 0o644)
+        (cls.folder / "copies").chmod(0o777)
+        inner = "10.{}.{}.".format(random.randrange(64, 255), random.randrange(255))
+        cls.ports = {"80/tcp": free_port(), "443/tcp": free_port()}
+        settings = {
+            "TAXI_PROJECT": cls.stage.name, "TAXI_FOLDER": cls.folder.as_posix(), "TAXI_REGISTRY": "",
+            "TAXI_PROXY_IMAGE": image_of("proxy"), "TAXI_SERVER_IMAGE": image_of("server"), "TAXI_PUBLIC_NAME": NAME,
+            "TAXI_PUBLIC_ADDRESS": SITE, "TAXI_CERTIFICATE": "own", "TAXI_LISTEN": "127.0.0.1",
+            "TAXI_HTTP_PORT": cls.ports["80/tcp"], "TAXI_HTTPS_PORT": cls.ports["443/tcp"],
+            "TAXI_INNER_NETWORK": inner + "0/24", "TAXI_INNER_RANGE": inner + "128/25", "TAXI_INNER_PROXY": inner + "2"}
+        (cls.folder / "host.env").write_text("".join("{}={}\n".format(*pair) for pair in settings.items()), encoding="utf-8")
+        cls.addClassCleanup(cls.compose, "--profile", "*", "down", "--volumes", "--timeout", "5")
+        # As a release does it: the database, the migrations, and then the rest.
+        cls.compose("up", "--detach", "--wait", "database")
+        cls.compose("run", "--rm", "--no-TTY", "command", "migrate")
+        cls.compose("up", "--detach", "--wait", "proxy", "server")
+        outer = cls.stage.name + "_outer"
+        # The world: it stands on the network that leads outside, and knows the public name.
+        cls.world = cls.stage.client("world", options=("--network", outer, "--add-host", "{}:{}".format(NAME, cls.address("proxy", outer))))
+        cls.stage.python("elsewhere", "/tests/played.py", "elsewhere", "8080", options=("--network", outer))
+        cls.elsewhere = cls.stage.address("elsewhere", outer)
+        root = docker("exec", cls.container("proxy"), "cat", "/data/caddy/pki/authorities/local/root.crt") + "\n"
+        docker("exec", "--interactive", cls.stage.full("world"), "sh", "-c", "cat > " + ROOT_FILE, text=root.encode())
+        wait_until(lambda: cls.world.ask("GET", SITE + "/admin/sign-in", root=ROOT_FILE).status == 200, "the environment")
+
+    @classmethod
+    def compose(cls, *words):
+        return docker("compose", "--file", ROOT / "deploy/compose.yaml", "--env-file", ROOT / "deploy/environments/test.env",
+                      "--env-file", cls.folder / "host.env", *words)
+
+    @classmethod
+    def container(cls, service):
+        return cls.compose("ps", "--quiet", service)
+
+    @classmethod
+    def address(cls, service, network):
+        return docker("inspect", "--format", '{{(index .NetworkSettings.Networks "%s").IPAddress}}' % network, cls.container(service))
+
+    @classmethod
+    def containers(cls):
+        return {one["Config"]["Labels"]["com.docker.compose.service"]: one
+                for one in json.loads(docker("inspect", *cls.compose("ps", "--quiet").split()))}
+
+    def test_a_rider_signs_in_with_the_code_of_the_page_of_the_team(self):
+        class Rooted:
+            """The client of the test, which trusts the authority of this proxy."""
+            @staticmethod
+            def ask(*args, **more):
+                return self.world.ask(*args, root=ROOT_FILE, **more)
+
+        self.assertEqual(Rooted.ask("GET", SITE + "/dev/sms").status, 401)
+        door = [["Authorization", "Basic " + base64.b64encode(("team:" + self.password).encode()).decode()]]
+        token = sign_in(Rooted, SITE, "+963944123456", door=door)
+        headers = [["X-App", "rider"], ["X-App-Version", "1.0.0"], ["X-App-Platform", "android"], ["Authorization", "Bearer " + token]]
+        profile = Rooted.ask("GET", SITE + "/api/v1/rider/profile", headers)
+        self.assertEqual((profile.status, profile.json["name"]), (200, "ليلى حداد"))
+        # Without the maps the server still answers, with the places of its own table.
+        self.assertEqual(Rooted.ask("GET", SITE + "/api/v1/maps/search?q=%D8%AD%D9%84%D8%A8", headers).json, {"items": [], "complete": False})
+        config = Rooted.ask("GET", SITE + "/api/v1/public/app-config", headers[:3])
+        self.assertEqual(config.json["map"]["address"], SITE + "/tiles")
+        socket_of = self.world.tell("websocket", url=SITE + "/hubs/rider", root=ROOT_FILE, headers=headers)
+        self.assertEqual(socket_of["status"], 101)
+
+    def test_only_the_proxy_has_a_port(self):
+        found = {service: {port: [one["HostPort"] for one in where] for port, where in one["NetworkSettings"]["Ports"].items() if where}
+                 for service, one in self.containers().items()}
+        self.assertEqual(found, {"database": {}, "server": {}, "proxy": {port: [str(number)] for port, number in self.ports.items()}})
+        bindings = [where["HostIp"] for one in self.containers().values()
+                    for ports in one["NetworkSettings"]["Ports"].values() for where in ports or []]
+        self.assertEqual(set(bindings), {"127.0.0.1"})
+        for port in (22, 2019, 2322, 3200, 5000, 5432, 8080):
+            self.assertFalse(self.world.tell("is_open", host=NAME, port=port, timeout=0.5)["open"], port)
+
+    def test_nothing_inside_reaches_the_outside(self):
+        inside = self.stage.client("inside", options=("--network", self.stage.name + "_inner"))
+        self.assertTrue(inside.tell("is_open", host="server", port=8080)["open"])
+        self.assertTrue(self.world.tell("is_open", host=self.elsewhere, port=8080)["open"])
+        self.assertFalse(inside.tell("is_open", host=self.elsewhere, port=8080)["open"])
+        for service in ("server", "database"):
+            networks = self.containers()[service]["NetworkSettings"]["Networks"]
+            self.assertEqual(list(networks), [self.stage.name + "_inner"])
+        routes = docker("run", "--rm", "--network", self.stage.name + "_inner", PYTHON, "ip", "route")
+        self.assertNotIn("default", routes)
+        self.assertEqual(len(routes.splitlines()), 1, routes)
+        # The computer itself has no address in there.
+        inner = json.loads(docker("network", "inspect", self.stage.name + "_inner"))[0]
+        self.assertTrue(inner["Internal"])
+        self.assertNotIn("Gateway", inner["IPAM"]["Config"][0])
+
+    def test_every_container_has_its_bounds_and_the_fewest_rights(self):
+        for service, one in self.containers().items():
+            host = one["HostConfig"]
+            self.assertTrue(host["ReadonlyRootfs"], service)
+            self.assertEqual(host["CapDrop"], ["ALL"], service)
+            self.assertFalse(host["CapAdd"], service)
+            self.assertFalse(host["Privileged"], service)
+            self.assertIn("no-new-privileges:true", host["SecurityOpt"], service)
+            self.assertGreater(host["Memory"], 0, service)
+            self.assertGreater(host["PidsLimit"], 0, service)
+            self.assertEqual(host["LogConfig"]["Config"], {"max-size": "10m", "max-file": "3"}, service)
+            self.assertEqual(host["RestartPolicy"]["Name"], "unless-stopped", service)
+            self.assertEqual(one["State"]["Health"]["Status"], "healthy", service)
+            users = {line.split()[0] for line in docker("top", one["Id"], "-o", "uid,pid").splitlines()[1:]}
+            self.assertNotIn("0", users, service)
+            self.assertRegex(one["Config"]["Image"], "@sha256:|^taxi/", service)
+
+    def test_no_listing_shows_a_secret(self):
+        listing = json.dumps(self.containers()) + self.compose("config") + "".join(
+            docker("logs", one["Id"]) for one in self.containers().values())
+        for name, value in self.secrets.items():
+            self.assertNotIn(value, listing, name)
+        self.assertNotIn(self.password, listing)
+
+    def test_a_container_that_ends_by_itself_comes_back(self):
+        server = self.container("server")
+        before = json.loads(docker("inspect", server))[0]
+        # A signal from beside it, of which Docker does not know.
+        docker("run", "--rm", "--network", "none", "--pid", "container:" + server, "--user", "1654", PYTHON, "kill", "-TERM", "1")
+        wait_until(lambda: json.loads(docker("inspect", server))[0]["RestartCount"] > before["RestartCount"], "the start of the server")
+        wait_until(lambda: self.world.ask("GET", SITE + "/admin/sign-in", root=ROOT_FILE).status == 200, "the server after its fault")
+
+    def test_every_image_of_others_is_pinned_once(self):
+        files = deploy_images.pin_files()
+        self.assertIn("deploy/compose.yaml", files)
+        self.assertEqual(deploy_images.pin_problems(files), [])
+
+
+if __name__ == "__main__":
+    unittest.main()

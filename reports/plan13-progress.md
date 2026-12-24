@@ -17,6 +17,7 @@
 | P-4 | Done |
 | P-5 | Done |
 | P-6 | Done |
+| P-7 | Done |
 
 ## P-0 (AC-13-a)
 
@@ -118,3 +119,11 @@ The scratch folders, the containers, the networks and the images with the prefix
 - **The certificate from an authority** is tested too, against an authority that the test plays with the same program. Nobody outside is asked. Then the same certificate is served from two files.
 - **The real map service** stands behind the proxy in a test, with a build of one tile and the styles and fonts of the repository: from the address of a style alone a client reaches the description, a tile and a glyph.
 - The limits run with the real rules and numbers, and with windows of 8 seconds. In no window more than the number passed. The whole stage took 122 s, and one minute of it is the quiet connection of a hub.
+
+## P-7 The containers of an environment (AC-13-l, first half)
+
+- `deploy/compose.yaml` has the proxy, the server, the database and the three services of the maps, and two networks. `deploy/environments/test.env` has what every test environment shares: the name, the limits, the first view and the bounds of memory. What one host alone knows stands on that host.
+- **An image of others** stands with its digest in the compose file, behind the address of the registry of the host. The check of the digests reads these files too. **Seen to fail** with one changed digest, which it named with both files.
+- **The network inside** is an internal one with an isolated gateway: a container in it has no way out, and the computer has no address in it. It needs Docker Engine 28. The proxy has a fixed address there, outside the range that the others get theirs from.
+- **The database** runs as its own user from the first moment and without a capability. Its passwords are files.
+- **The stage** starts the three together, as a release does: the database, the migrations, the server and the proxy. A made-up rider signs in with the code that the page of the team shows, over the proxy. Only the proxy has ports. No listing, no setting and no log holds one of the secrets. The server comes back after it ended by itself. The bounds and the rights of each container are read from the engine. 25 s.

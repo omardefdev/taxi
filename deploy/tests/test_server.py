@@ -9,7 +9,7 @@ import unittest
 from pathlib import Path
 from urllib.parse import quote
 
-from stage import RIGHTS, ROOT, Answer, Stage, deploy_images, docker, image_of, pinned, sign_in, wait_until
+from stage import RIGHTS, ROOT, VERSION, Answer, Stage, deploy_images, docker, image_of, pinned, sign_in, wait_until
 
 SERVER = "http://server:8080"
 # As an old keyboard or a copied text writes the same letters. Only a culture with its data folds them.
@@ -87,9 +87,8 @@ class ServerImage(unittest.TestCase):
             self.assertNotIn(value, self.stage.log("server"))
 
     def test_3_it_says_which_version_it_is(self):
-        version = deploy_images.version().name
-        self.assertEqual(self.client.ask("GET", SERVER + "/health").json, {"status": "ok", "version": version})
-        self.assertIn("The server starts with the version {}".format(version), self.stage.log("server"))
+        self.assertEqual(self.client.ask("GET", SERVER + "/health").json, {"status": "ok", "version": VERSION})
+        self.assertIn("The server starts with the version {}".format(VERSION), self.stage.log("server"))
 
     def test_4_it_speaks_arabic(self):
         missing = self.ask("/api/v1/nothing")
