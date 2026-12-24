@@ -45,9 +45,9 @@ def setup():
     asked = json.loads(sys.stdin.read())
     os.chmod(str(FOLDER), 0o700)
     for name in ("secrets/server", "secrets/database", "secrets/team", "secrets/certificate", "releases", "copies",
-                 "maps/tiles", "maps/styles", "maps/routes", "maps/search", "maps/sources", "files"):
+                 "maps/tiles", "maps/styles", "maps/routes", "maps/search", "maps/sources", "files", "registry/data"):
         (FOLDER / name).mkdir(parents=True, exist_ok=True)
-    write_settings(FOLDER / "host.env", {**asked["settings"], "TAXI_FOLDER": str(FOLDER)})
+    write_settings(FOLDER / "host.env", {**asked["settings"], "TAXI_FOLDER": str(FOLDER), "TAXI_ACCOUNT": "{}:{}".format(os.getuid(), os.getgid())})
     made = make_secrets(FOLDER / "secrets")
     environment = Environment(FOLDER)
     release.registry_compose(environment, "up", "--detach", "--wait", "registry")

@@ -302,5 +302,65 @@ class TheMaps(WithAFolder):
                          self.folder / "maps/routes/syria-2027-01-01/map.osrm.cells")
 
 
+class ThePipeline(unittest.TestCase):
+    CONFIGURATION = b"user somebody\nhostname 192.0.2.7\nport 2222\nuserknownhostsfile ~/.ssh/known_hosts ~/.ssh/known_hosts2\n"
+
+    def host(self):
+        return deploy_host.Host("test", deploy_host.describe("test", {**KNOWN, "host": "somebody@short", "certificate": "own"}), say=lambda _: None)
+
+    def played(self, lines):
+        def run(words, **_):
+            is_question = "-G" in words
+            if not is_question:
+                self.assertEqual(words[words.index("-F") + 1], "[192.0.2.7]:2222")
+            return mock.Mock(returncode=0, stdout=self.CONFIGURATION if is_question else lines)
+        return mock.patch.object(deploy_host.subprocess, "run", run)
+
+    def test_it_gets_the_address_behind_a_short_name(self):
+        with self.played(b"# Host found\n|1|abc= ssh-ed25519 AAAA\n"):
+            told = self.host().as_the_pipeline_sees_it()
+        self.assertEqual((told["SSH"], told["PORT"]), ("somebody@192.0.2.7", "2222"))
+        self.assertEqual(told["KNOWN_HOSTS"], "|1|abc= ssh-ed25519 AAAA\n" * 2)
+
+    def test_a_host_that_nobody_knows_is_refused(self):
+        with self.played(b""), self.assertRaises(deploy_host.HostError):
+            self.host().as_the_pipeline_sees_it()
+
+    def test_no_value_is_printed_or_stands_in_a_command(self):
+        import deploy
+        words, given, shown = [], [], io.StringIO()
+
+        def run(command, input=None, **_):
+            words.append(" ".join(command))
+            given.append(input.decode())
+            return mock.Mock(returncode=0)
+
+        def allow_key(_, folder):
+            (Path(folder) / "key").write_text("the private key", encoding="utf-8")
+            return Path(folder) / "key"
+
+        with mock.patch.object(deploy.shutil, "which", return_value="gh"), mock.patch.object(deploy.subprocess, "run", run), \
+                mock.patch.object(deploy, "Host", return_value=self.host()), mock.patch.object(deploy_host.Host, "allow_key", allow_key), \
+                mock.patch.object(deploy_host.Host, "as_the_pipeline_sees_it", return_value={"SSH": "the account", "PORT": "the port", "KNOWN_HOSTS": "the lines"}), \
+                mock.patch("sys.stdout", shown):
+            deploy.connect_pipeline("test")
+        self.assertEqual(words, ["gh secret set TAXI_TEST_" + name for name in ("SSH", "PORT", "KNOWN_HOSTS", "NAME", "KEY")] + ["gh variable set TAXI_TEST_RELEASES"])
+        self.assertEqual(given, ["the account", "the port", "the lines", "taxi.example.test", "the private key", "yes"])
+        for value in given[:-1]:
+            self.assertNotIn(value, shown.getvalue())
+            self.assertFalse(any(value in one for one in words))
+
+    def test_the_pipeline_finds_its_host_in_its_settings(self):
+        settings = {"TAXI_TEST_SSH": "somebody@192.0.2.7", "TAXI_TEST_NAME": "taxi.example.test", "TAXI_TEST_PORT": "2222",
+                    "TAXI_TEST_KEY_FILE": "/run/key", "TAXI_TEST_KNOWN_HOSTS_FILE": "/run/known"}
+        with mock.patch.dict(os.environ, settings), mock.patch.object(deploy_host, "ROOT", Path("nowhere")):
+            host = deploy_host.Host("test")
+        self.assertEqual(host.address, "https://taxi.example.test")
+        words = host.ssh()
+        self.assertEqual(words[-1], "somebody@192.0.2.7")
+        for expected in ("UserKnownHostsFile=/run/known", "StrictHostKeyChecking=yes", "/run/key", "2222"):
+            self.assertIn(expected, words)
+
+
 if __name__ == "__main__":
     unittest.main()

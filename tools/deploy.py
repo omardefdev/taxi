@@ -26,6 +26,10 @@ A release:
   log <name> <container> [lines] the last lines of a container
   clean <name>                   removes what no release names any more
 
+The pipeline, which releases `main` by itself in the test environment:
+  connect-pipeline <name>        makes its key, lets the host limit it, and puts it with the address of the host into
+                                 the secrets of the repository. A second time it exchanges the key. It needs `gh`
+
 The team, in the test environment:
   password <name>                a new password for the page of the codes. It goes into a file, and the path is shown
   server <name> <command> ...    add-driver, add-staff, send-test-event, location-report, add-places <file>,
@@ -37,13 +41,20 @@ The maps:
   use-map <name> <build>         makes it live, and measures the pause. With the build of before it is the way back
 
 The rehearsal:
+  rehearse [part ...]            everything that a host gets, in a box on this computer, from nothing. It takes a
+                                 quarter of an hour and leaves nothing. With parts: in the box that is there
   box start | box stop           a host in a box on this computer, with the name box
+  scan <name>                    the open ports and the hidden paths of a host, from this computer
 
-Standard library only, Python 3.8 or later, Windows and Linux. docs/dev/README.md section 13 is the guide.
+Standard library only, Python 3.8 or later, Windows and Linux. docs/dev/README.md section 11 is the guide.
 """
 
 import json
+import shutil
+import socket
+import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -52,6 +63,7 @@ import deploy_box  # noqa: E402
 import deploy_host  # noqa: E402
 import deploy_images  # noqa: E402
 import deploy_proxy  # noqa: E402
+import deploy_scan  # noqa: E402
 from deploy_host import Host, HostError  # noqa: E402
 
 
@@ -143,11 +155,51 @@ def log(name, container, lines="100"):
     sys.stdout.write(Host(name).tool("log", container, lines, quiet=True))
 
 
+# --- The pipeline
+
+def connect_pipeline(name):
+    """No value is printed, and none is an argument of a program: other programs of the computer see those."""
+    gh = shutil.which("gh")
+    if gh is None:
+        raise HostError("The program gh is not on the path")
+    host, start = Host(name), "TAXI_{}_".format(name.upper())
+
+    def put(kind, setting, value):
+        done = subprocess.run([gh, kind, "set", start + setting], input=value.encode("utf-8"), cwd=str(deploy_images.ROOT),
+                              stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+        if done.returncode != 0:
+            raise HostError("gh did not set {}: {}".format(start + setting, done.stderr.decode("utf-8", "replace").strip()))
+        print("The {} {} is set.".format(kind, start + setting))
+
+    known = host.as_the_pipeline_sees_it()
+    with tempfile.TemporaryDirectory() as folder:
+        for setting, value in {**known, "NAME": host.known["publicName"], "KEY": host.allow_key(folder).read_text(encoding="utf-8")}.items():
+            put("secret", setting, value)
+    # The last one, because the job of the release looks at it.
+    put("variable", "RELEASES", "yes")
+
+
 # --- The team and the maps
 
 def server(name, command, *words):
     file = words[0] if command == "add-places" and words else None
     sys.stdout.write(Host(name).server([command, *words], file))
+
+
+def scan(name):
+    host = Host(name)
+    if host.known["rehearsal"]:
+        raise HostError("The rehearsal scans the box from beside it")
+    told = deploy_scan.scan(socket.gethostbyname(host.known["publicName"]), host.known["httpsPort"], host.address, is_calm=True)
+    problems = deploy_scan.problems_of(told, sorted({host.known["port"], host.known["httpPort"], host.known["httpsPort"]}))
+    if problems:
+        raise HostError("The scan found:\n  " + "\n  ".join(problems))
+    print("Of {} ports {} answer, and {} hidden paths are 404.".format(told["ports"], told["open"], len(told["paths"])))
+
+
+def rehearse(*parts):
+    import deploy_rehearsal
+    deploy_rehearsal.rehearse(parts)
 
 
 def box(what):
@@ -159,12 +211,12 @@ def box(what):
 COMMANDS = {
     "version": (show_version, 0, 0), "build": (build, 0, 0), "answers": (deploy_proxy.write, 0, 0), "check": (check, 0, 0),
     "setup": (setup, 1, 1), "others": (lambda name: Host(name).bring_others(), 1, 1), "certificate": (certificate, 3, 3),
-    "take-off": (take_off, 2, 2), "bring": (bring, 1, 1), "release": (release, 1, 2), "back": (back, 1, 2), "state": (state, 1, 1),
+    "take-off": (take_off, 2, 2), "bring": (bring, 1, 1), "connect-pipeline": (connect_pipeline, 1, 1), "release": (release, 1, 2), "back": (back, 1, 2), "state": (state, 1, 1),
     "record": (record, 1, 1), "log": (log, 2, 3), "clean": (lambda name: Host(name).tool("clean"), 1, 1),
     "password": (lambda name: Host(name).password(), 1, 1), "server": (server, 2, 20),
     "reset": (lambda name, public_name: Host(name).tool("reset", public_name), 2, 2),
     "bring-map": (lambda name, build: Host(name).bring_map(build), 2, 2), "use-map": (lambda name, build: Host(name).tool("use-map", build), 2, 2),
-    "box": (box, 1, 1)}
+    "box": (box, 1, 1), "scan": (scan, 1, 1), "rehearse": (rehearse, 0, 20)}
 
 
 def main(arguments):

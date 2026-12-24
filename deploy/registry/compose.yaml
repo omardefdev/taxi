@@ -11,8 +11,9 @@ services:
       - "127.0.0.1:${TAXI_REGISTRY_PORT:?}:5000"
     volumes:
       - ./config.yml:/etc/distribution/config.yml:ro
-      - data:/var/lib/registry
-    # The data belong to root in the image. It has no capability, so it is nobody special.
+      - ./data:/var/lib/registry
+    # The account of the host, which owns the folder of the data.
+    user: ${TAXI_ACCOUNT:?}
     read_only: true
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
@@ -30,6 +31,3 @@ services:
       timeout: 3s
       start_period: 30s
       start_interval: 500ms
-
-volumes:
-  data:

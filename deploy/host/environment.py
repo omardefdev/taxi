@@ -78,7 +78,7 @@ def docker(*words, text=None, source=None, to=None, check=True, quiet=False):
     given = {"stdin": source} if source else {"input": text or b""}
     done = subprocess.run(["docker", *words], stdout=to or subprocess.PIPE, stderr=subprocess.PIPE, env=clean, **given)
     if check and done.returncode != 0:
-        said = done.stderr.decode("utf-8", "replace").strip().splitlines()
+        said = ((done.stdout or b"")[-3000:] + b"\n" + done.stderr).decode("utf-8", "replace").strip().splitlines()
         raise Trouble("docker {} ended with {}: {}".format(words[0], done.returncode, "\n".join(said[-15:])))
     return done.returncode if not check else (done.stdout or b"").decode("utf-8", "replace").strip()
 

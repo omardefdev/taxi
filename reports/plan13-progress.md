@@ -19,6 +19,7 @@
 | P-6 | Done |
 | P-7 | Done |
 | P-8 | Done |
+| P-9 | Done |
 
 ## P-0 (AC-13-a)
 
@@ -138,3 +139,10 @@ The scratch folders, the containers, the networks and the images with the prefix
 - **The key of the pipeline** has one line in the account that names one program. That program lets four commands pass: `missing`, `bring`, `release` and `record`. A test tries 24 others.
 - **The box** is `deploy/box/`, started with `python tools/deploy.py box start`. Its engine gives bounds of memory only when no process stands at the top of its tree of groups, so its start moves them.
 - 21 tests of the rules that need no host.
+
+## P-9 Release, way back, record (AC-13-o, AC-13-p)
+
+- **The seven steps** run on the host under one lock, and each prints its number. A connection that is lost breaks nothing. Every change writes one line into the record: when, what, by whom, the versions, the digests, the migrations, the copy, the pause, the end.
+- **A step that fails** brings the version of before back, and the database when the migrations had begun. A release that was killed leaves a mark, and `back` repairs it. Until then no other release begins.
+- **The reload of a database** missed one variable when the preparation ran through `docker compose exec`. The first drill found it, and `prepare.sh` has the default now.
+- **The key of the pipeline** brought, released and read the record. It was refused a shell, a file with `scp`, a port of the host, and nine commands of the tool.

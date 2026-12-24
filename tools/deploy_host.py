@@ -1,7 +1,7 @@
 """The way to a host of an environment: its description, SSH, and what travels there.
 
 A description is no tracked file, because it names a real host. On a person's computer it is
-deploy/<name>.local.json, and docs/dev/README.md section 13 shows one. In the pipeline it comes from the
+deploy/<name>.local.json, and docs/dev/README.md section 11 shows one. In the pipeline it comes from the
 variables and the secrets of the repository.
 """
 
@@ -22,7 +22,7 @@ import deploy_images
 from deploy_images import ROOT, images
 from environment import SERVICES  # noqa: F401  the trials name them too
 
-PARTS = ROOT / "build/deploy/parts"
+PARTS = Path(os.environ.get("TAXI_DEPLOY_PARTS") or ROOT / "build/deploy/parts")
 # Where the secrets lie that belong to a person: outside the repository.
 OWN = Path.home() / ".taxi"
 REGISTRY_IMAGE = "taxi/registry:3.1.5"
@@ -67,7 +67,7 @@ def description(name):
         "host": "SSH", "publicName": "NAME", "key": "KEY_FILE", "knownHosts": "KNOWN_HOSTS_FILE", "port": "PORT"}.items()}
     if given["host"]:
         return describe(name, {**{key: value for key, value in given.items() if value}, "certificate": "own"})
-    raise HostError("Nobody has described {}. Write deploy/{}.local.json, as docs/dev/README.md section 13 shows it".format(name, name))
+    raise HostError("Nobody has described {}. Write deploy/{}.local.json, as docs/dev/README.md section 11 shows it".format(name, name))
 
 
 class Host:
@@ -106,7 +106,8 @@ class Host:
         if code == 255:
             raise HostError("SSH does not reach the host of {}".format(self.name))
         if code != 0:
-            raise HostError("The host of {} refused: {}".format(self.name, command))
+            # A command that failed has given no secret, and its last words say why.
+            raise HostError("The host of {} refused: {}\n{}".format(self.name, command, answer.decode("utf-8", "replace")[-1500:]).strip())
         return answer.decode("utf-8")
 
     def tool(self, *words, given=None, quiet=False):
@@ -179,6 +180,31 @@ class Host:
         entry = map_entry(build, store)
         self.send([entry], store)
         self.say("{} is in the registry of the host, with the digest {}.".format(build, entry.digest))
+
+    # --- The pipeline
+
+    def allow_key(self, folder):
+        """A new pair of keys for the pipeline. The host lets the public one do a few things, and the one before goes."""
+        key = private_key(Path(folder) / "key")
+        self.tool("allow-key", given=Path(str(key) + ".pub").read_bytes())
+        return key
+
+    def as_the_pipeline_sees_it(self):
+        """The account, the port, and the lines with the key of the host. The configuration of SSH of this person
+        may have a short name for the host, and the pipeline does not know it."""
+        words = self.ssh()
+        told = subprocess.run([words[0], "-G", "-T", *words[1:]], stdout=subprocess.PIPE, check=True).stdout.decode("utf-8", "replace")
+        settings = dict(line.partition(" ")[::2] for line in told.splitlines())
+        port, address = settings["port"], settings["hostname"]
+        shown = address if port == "22" else "[{}]:{}".format(address, port)
+        lines = []
+        for file in settings["userknownhostsfile"].split() if not self.known["knownHosts"] else [self.known["knownHosts"]]:
+            asked = subprocess.run([shutil.which("ssh-keygen") or "ssh-keygen", "-F", shown, "-f", os.path.expanduser(file)],
+                                   stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+            lines += [line for line in asked.stdout.decode("utf-8", "replace").splitlines() if line and not line.startswith("#")]
+        if not lines:
+            raise HostError("No file of SSH knows the key of the host under its address. Connect once with its address and compare the key")
+        return {"SSH": "{}@{}".format(settings["user"], address), "PORT": port, "KNOWN_HOSTS": "\n".join(lines) + "\n"}
 
     # --- The team
 
