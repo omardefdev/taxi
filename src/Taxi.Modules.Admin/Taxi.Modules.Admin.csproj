@@ -19,6 +19,8 @@
     <!-- Both languages stand beside each other in this assembly, so a missing text never becomes the other language. -->
     <EmbeddedResource Update="Api/Panel/PanelTexts.*.resx" WithCulture="false" LogicalName="%(Filename).resources" />
     <EmbeddedResource Include="Api/Panel/panel.css" LogicalName="panel.css" />
+    <EmbeddedResource Include="Api/Panel/map.mjs" LogicalName="map.mjs" />
+    <EmbeddedResource Include="Api/Panel/MapLibre/*" LogicalName="MapLibre/%(Filename)%(Extension)" />
   </ItemGroup>
 
   <ItemGroup>

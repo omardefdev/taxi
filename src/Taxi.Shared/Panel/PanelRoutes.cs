@@ -23,6 +23,15 @@ public static class PanelRoutes
     /// <summary>The style of the pages.</summary>
     public const string Style = Prefix + "/panel.css";
 
+    /// <summary>The map, until PLAN-31 brings the live one.</summary>
+    public const string Map = Prefix + "/map";
+
+    /// <summary>
+    /// A file that a page with a map loads. The folder has the version of the file in its name, so what
+    /// stands under one address never changes, and a browser keeps it.
+    /// </summary>
+    public const string File = Prefix + "/files/{folder}/{name}";
+
     public static bool Contains(PathString path) => path.StartsWithSegments(Prefix, StringComparison.OrdinalIgnoreCase);
 }
 

@@ -33,11 +33,11 @@ public static class PanelRules
 {
     /// <summary>Open without a session.</summary>
     public static IReadOnlyList<string> WithoutSession { get; } =
-        [PanelRoutes.SignIn, PanelRoutes.Setup, PanelRoutes.Language, PanelRoutes.Style];
+        [PanelRoutes.SignIn, PanelRoutes.Setup, PanelRoutes.Language, PanelRoutes.Style, PanelRoutes.File];
 
     /// <summary>Open with any session.</summary>
     public static IReadOnlyList<string> WithAnySession { get; } =
-        [PanelRoutes.Home, PanelRoutes.SignOut, PanelRoutes.AccessDenied, PanelRoutes.Hub];
+        [PanelRoutes.Home, PanelRoutes.SignOut, PanelRoutes.AccessDenied, PanelRoutes.Hub, PanelRoutes.Map];
 
     /// <summary>The rule of a page, or null when it names nothing that the system knows. Such a page stays closed.</summary>
     /// <param name="page">The template of the route, and not the address of a request.</param>

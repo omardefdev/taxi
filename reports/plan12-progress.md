@@ -21,6 +21,7 @@
 | P-8 | Done |
 | P-9 | Done |
 | P-10 | Done |
+| P-11 | Done |
 
 ## P-0 Preflight (AC-12-a)
 
@@ -171,3 +172,10 @@ What I saw in the pictures, for both apps:
 | `en-first`, `en-street`, `en-route` | The same with English names. A street without an English name has its Arabic one, joined |
 | `en-not-shown` | The notice with its button at the top. The credit stays |
 | `en-again`, `en-exchanged` | The same map as `en-first` |
+
+## P-11 The panel: the files of the library (AC-12-o)
+
+- `src/Taxi.Modules.Admin/Api/Panel/MapLibre` holds the module, the worker, the style and the licence of MapLibre GL JS 6.23.1 from the npm registry. The package equals the SHA-512 that the registry publishes. `files.json` has the version, the place, the sizes and a SHA-256 for each file. `.gitattributes` keeps git from changing a byte.
+- The server gives them under `/admin/files/maplibre-gl-6.23.1/…`, and our own script under `/admin/files/map-<hash>/map.mjs`, with the type of each kind. A browser may keep them for a year. A page stays `no-store`, and so does an unknown file.
+- The check of the hashes is a test, so it runs in the stage `server`. Seen to fail in a copy with one changed byte (`12px` to `13px` in the style).
+- Steps P-11 to P-13 were built together. Their commits divide the files, and only the third one is whole.
