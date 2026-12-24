@@ -18,6 +18,7 @@
 | P-9, P-10 | Done, in one commit, because the tests of a call ask through the routes |
 | P-11 | Done |
 | P-12 | Done |
+| P-13 | Done |
 
 ## P-0 Preflight (AC-11-a)
 
@@ -187,3 +188,10 @@
 - A result of the map is left out when a place of the table **in this answer** has its name within 50 metres. When the table's place is not in the answer, leaving out the one of the map would lose the place.
 - When the table alone fills the answer, the map is not asked.
 - Six more played answers, all recorded from the live service of P-8.
+
+## P-13 The server: the three paths
+
+- `GET /maps/search`, `/maps/reverse` and `/maps/route` for a rider or a driver with a session. A number outside the earth is named with its field. A value that is missing or no number is `common.validation_failed` without a field, as for every request that the framework cannot read.
+- The generator of the Dart client needed no change for the first parameters of a query. `tools/tests/test_client.py` and `api_base_test.dart` prove the Arabic text and the numbers, also `-1e-7`.
+- `cfg.maps.search_min_chars` goes to the rider app, `cfg.maps.search_results` to no app. No app reads the first one yet.
+- The test of the leaks plants a text in both alphabets and digits of places, and asks every path with an answer, with every kind of failure, with wrong values and without a session. The log at its finest level has none of them.

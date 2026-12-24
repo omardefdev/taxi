@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Taxi.Modules.Catalog.Api;
 using Taxi.Modules.Catalog.Application;
 using Taxi.Modules.Catalog.Application.Places;
 using Taxi.Modules.Catalog.Application.Search;
@@ -39,7 +40,5 @@ public sealed class CatalogModule : IModule
     }
 
     /// <inheritdoc />
-    public void MapEndpoints(IEndpointRouteBuilder endpoints)
-    {
-    }
+    public void MapEndpoints(IEndpointRouteBuilder endpoints) => endpoints.MapMaps();
 }

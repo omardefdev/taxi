@@ -81,7 +81,7 @@ public sealed class DescriptionTests(PostgresServer server)
 
         Assert.Equal(
             [
-                "get /driver/profile", "get /rider/profile", "patch /driver/profile", "patch /rider/profile",
+                "get /driver/profile", "get /maps/reverse", "get /maps/route", "get /maps/search", "get /rider/profile", "patch /driver/profile", "patch /rider/profile",
                 "post /auth/sign-out", "post /driver/locations", "post /rider/registration",
             ],
             withSession.Order(StringComparer.Ordinal));

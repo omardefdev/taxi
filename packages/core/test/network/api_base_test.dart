@@ -63,6 +63,47 @@ void main() {
     ]);
   });
 
+  test('a text and a number of a query arrive as they were sent', () async {
+    server
+      ..name = 'ليلى'
+      ..startSession();
+    server.instead[Operations.searchPlaces] = (_) => PlayedAnswer.json(
+      const PlacesFound(
+        items: [
+          PlaceFound(
+            name: 'ساحة الأمويين',
+            place: GeoPoint(lat: 33.513807, lng: 36.276528),
+          ),
+        ],
+        complete: true,
+      ),
+    );
+    const typed = 'ساحة الأمويين & 5+1? 50% #دمشق=';
+
+    final found = await client.searchPlaces(
+      q: typed,
+      lat: 33.513807,
+      lng: -0.0000001,
+    );
+    await client.searchPlaces(q: '');
+
+    expect(found.items.single.name, 'ساحة الأمويين');
+    expect(found.items.single.description, isNull);
+    final [first, second] = server.requests;
+    expect(first.uri.queryParameters, {
+      'q': typed,
+      'lat': '33.513807',
+      'lng': '-1e-7',
+    });
+    expect(first.uri.query, isNot(matches(RegExp('[^!-~]'))));
+    expect(second.uri.queryParameters, {'q': ''});
+    // Neither the text nor the place is in the log.
+    expect(
+      log.lines,
+      everyElement(matches(r'^taxi: SearchPlaces 200 \d+ ms$')),
+    );
+  });
+
   test('the platform of the headers is the one of the phone', () async {
     debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
     try {
