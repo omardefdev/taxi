@@ -16,6 +16,7 @@
 | P-3 | Done |
 | P-4 | Done |
 | P-5 | Done |
+| P-6 | Done |
 
 ## P-0 (AC-13-a)
 
@@ -106,3 +107,14 @@ The scratch folders, the containers, the networks and the images with the prefix
 - **An image has one digest** in the whole repository: `python tools/deploy.py check`.
 - **The new stage** is `python tools/ci.py deploy`. It starts the image beside a database, with a file system that it cannot write, without a capability and on a network without a way out. It asks a 404 and the sign-in page in Arabic, and a search with letters in another form than those of the table. Here: 127 s with the build, 40 s of it for the tests.
 - **A fault that the stage found:** a request whose body was still on its way when the stop began got a 500, which an app does not send again. It is now `common.temporarily_unavailable` with `Retry-After`. A test holds it on a real port, and the stage holds it with the image.
+
+## P-6 The proxy (AC-13-f to AC-13-j)
+
+- **The image** is Caddy 2.11.9 with its standard modules and the module for the limits, built from a `go.mod` and a `go.sum` of our own. The licence of every module lies in it, and a module without one stops the build. It runs as a user that is not root, on a file system that it cannot write.
+- **The settings** are one file in the image, `deploy/proxy/Caddyfile`. What differs between environments comes as a setting, and a setting that is missing stops the start. The door of the team follows from the name of the environment: only `Staging` has one, and no setting opens it elsewhere.
+- **Its own answers** are written by `python tools/deploy.py answers` from the texts of the server, and a test refuses a difference. A test of `taxi_core` reads all eight documents as an app does.
+- **Three things the tests found:** a failure of the map must not carry the long lifetime of a tile, or a phone keeps it for a month. The path of a limit must also hold for the ways to write it that the server takes: a slash at the end, other letters, a percent sign. The library of the certificates writes the address of contact into the log, so a filter takes it out.
+- **Seen to fail:** without the rules all four limits; with one more open path the list of closed ones; with a believed header the table of the paths.
+- **The certificate from an authority** is tested too, against an authority that the test plays with the same program. Nobody outside is asked. Then the same certificate is served from two files.
+- **The real map service** stands behind the proxy in a test, with a build of one tile and the styles and fonts of the repository: from the address of a style alone a client reaches the description, a tile and a glyph.
+- The limits run with the real rules and numbers, and with windows of 8 seconds. In no window more than the number passed. The whole stage took 122 s, and one minute of it is the quiet connection of a hub.

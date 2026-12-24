@@ -1,0 +1,8 @@
+# Only what the proxy is built from.
+**
+!go.mod
+!go.sum
+!main.go
+!licenses.sh
+!Caddyfile
+!answers.caddy

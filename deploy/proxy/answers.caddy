@@ -1,0 +1,139 @@
+# Written by: python tools/deploy.py answers
+# What the proxy answers by itself (PLAN-13 section 3.5). The words are those of the server, in
+# src/Taxi.Shared/Errors/CommonErrors.cs. Change them there: a check refuses a difference.
+
+(answers) {
+	handle_errors 404 {
+		route {
+			header -Server
+			@api path /api/* /hubs/*
+			handle @api {
+				header Content-Type application/problem+json
+				@english header_regexp Accept-Language "(?i)^\s*(?:(?:[^a,\s][^,]*|a[^r,][^,]*),\s*)*en\s*(?:[-;,]|$)"
+				respond @english `{"type":"urn:taxi:error:common.not_found","title":"Not found","status":404,"detail":"Nothing is at this address, or it is not available to you.","code":"common.not_found","traceId":"{http.request.uuid}"}` 404
+				respond `{"type":"urn:taxi:error:common.not_found","title":"غير موجود","status":404,"detail":"لا يوجد شيء على هذا العنوان، أو أنه غير متاح لك.","code":"common.not_found","traceId":"{http.request.uuid}"}` 404
+			}
+			@panel path /admin /admin/*
+			handle @panel {
+				header {
+					Content-Type "text/html; charset=utf-8"
+					Content-Security-Policy "default-src 'none'; frame-ancestors 'none'"
+					X-Content-Type-Options nosniff
+					Cache-Control no-store
+				}
+				respond `<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head><meta charset="utf-8"><title>غير موجود</title></head>
+<body>
+<h1>غير موجود</h1><p>لا يوجد شيء على هذا العنوان، أو أنه غير متاح لك.</p>
+<div lang="en" dir="ltr"><h1>Not found</h1><p>Nothing is at this address, or it is not available to you.</p></div>
+<p><code>{http.request.uuid}</code></p>
+</body>
+</html>
+` 404
+			}
+			respond 404
+		}
+	}
+	handle_errors 413 {
+		route {
+			header -Server
+			@api path /api/* /hubs/*
+			handle @api {
+				header Content-Type application/problem+json
+				@english header_regexp Accept-Language "(?i)^\s*(?:(?:[^a,\s][^,]*|a[^r,][^,]*),\s*)*en\s*(?:[-;,]|$)"
+				respond @english `{"type":"urn:taxi:error:common.payload_too_large","title":"The request is too large","status":413,"detail":"The content of the request is larger than the limit.","code":"common.payload_too_large","traceId":"{http.request.uuid}"}` 413
+				respond `{"type":"urn:taxi:error:common.payload_too_large","title":"الطلب أكبر من المسموح","status":413,"detail":"حجم محتوى الطلب يتجاوز الحد المسموح.","code":"common.payload_too_large","traceId":"{http.request.uuid}"}` 413
+			}
+			@panel path /admin /admin/*
+			handle @panel {
+				header {
+					Content-Type "text/html; charset=utf-8"
+					Content-Security-Policy "default-src 'none'; frame-ancestors 'none'"
+					X-Content-Type-Options nosniff
+					Cache-Control no-store
+				}
+				respond `<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head><meta charset="utf-8"><title>الطلب أكبر من المسموح</title></head>
+<body>
+<h1>الطلب أكبر من المسموح</h1><p>حجم محتوى الطلب يتجاوز الحد المسموح.</p>
+<div lang="en" dir="ltr"><h1>The request is too large</h1><p>The content of the request is larger than the limit.</p></div>
+<p><code>{http.request.uuid}</code></p>
+</body>
+</html>
+` 413
+			}
+			respond 413
+		}
+	}
+	handle_errors 429 {
+		route {
+			header -Server
+			@api path /api/* /hubs/*
+			handle @api {
+				header Content-Type application/problem+json
+				@english header_regexp Accept-Language "(?i)^\s*(?:(?:[^a,\s][^,]*|a[^r,][^,]*),\s*)*en\s*(?:[-;,]|$)"
+				respond @english `{"type":"urn:taxi:error:common.rate_limited","title":"Too many requests","status":429,"detail":"You sent too many requests in a short time. Wait a little, then try again.","code":"common.rate_limited","traceId":"{http.request.uuid}"}` 429
+				respond `{"type":"urn:taxi:error:common.rate_limited","title":"طلبات كثيرة","status":429,"detail":"أرسلت طلبات كثيرة خلال وقت قصير. انتظر قليلاً ثم أعد المحاولة.","code":"common.rate_limited","traceId":"{http.request.uuid}"}` 429
+			}
+			@panel path /admin /admin/*
+			handle @panel {
+				header {
+					Content-Type "text/html; charset=utf-8"
+					Content-Security-Policy "default-src 'none'; frame-ancestors 'none'"
+					X-Content-Type-Options nosniff
+					Cache-Control no-store
+				}
+				respond `<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head><meta charset="utf-8"><title>طلبات كثيرة</title></head>
+<body>
+<h1>طلبات كثيرة</h1><p>أرسلت طلبات كثيرة خلال وقت قصير. انتظر قليلاً ثم أعد المحاولة.</p>
+<div lang="en" dir="ltr"><h1>Too many requests</h1><p>You sent too many requests in a short time. Wait a little, then try again.</p></div>
+<p><code>{http.request.uuid}</code></p>
+</body>
+</html>
+` 429
+			}
+			respond 429
+		}
+	}
+	handle_errors 5xx {
+		route {
+			header -Server
+			header Retry-After 5
+			@api path /api/* /hubs/*
+			handle @api {
+				header Content-Type application/problem+json
+				@english header_regexp Accept-Language "(?i)^\s*(?:(?:[^a,\s][^,]*|a[^r,][^,]*),\s*)*en\s*(?:[-;,]|$)"
+				respond @english `{"type":"urn:taxi:error:common.temporarily_unavailable","title":"The service is not available at the moment","status":503,"detail":"Try again in a moment.","code":"common.temporarily_unavailable","traceId":"{http.request.uuid}"}` 503
+				respond `{"type":"urn:taxi:error:common.temporarily_unavailable","title":"الخدمة غير متاحة مؤقتاً","status":503,"detail":"أعد المحاولة بعد قليل.","code":"common.temporarily_unavailable","traceId":"{http.request.uuid}"}` 503
+			}
+			@panel path /admin /admin/*
+			handle @panel {
+				header {
+					Content-Type "text/html; charset=utf-8"
+					Content-Security-Policy "default-src 'none'; frame-ancestors 'none'"
+					X-Content-Type-Options nosniff
+					Cache-Control no-store
+				}
+				respond `<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head><meta charset="utf-8"><title>الخدمة غير متاحة مؤقتاً</title></head>
+<body>
+<h1>الخدمة غير متاحة مؤقتاً</h1><p>أعد المحاولة بعد قليل.</p>
+<div lang="en" dir="ltr"><h1>The service is not available at the moment</h1><p>Try again in a moment.</p></div>
+<p><code>{http.request.uuid}</code></p>
+</body>
+</html>
+` 503
+			}
+			respond 503
+		}
+	}
+	handle_errors {
+		header -Server
+		respond {err.status_code}
+	}
+}

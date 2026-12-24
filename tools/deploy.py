@@ -5,7 +5,9 @@ Usage, from any folder:  python tools/deploy.py <command>
 
   version          prints the version of this tree: the commit, and a mark when something changed
   build            builds our images with that version, and checks what is inside
-  check            checks that every image of others has one digest in the whole repository
+  answers          writes what the proxy answers by itself, from the texts of the server
+  check            checks that every image of others has one digest in the whole repository, and that the
+                   proxy speaks with the words of the server
 
 Standard library only, Python 3.8 or later, Windows and Linux. docs/dev/README.md section 13 is the guide.
 """
@@ -16,6 +18,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import deploy_images  # noqa: E402
+import deploy_proxy  # noqa: E402
 
 
 class DeployError(Exception):
@@ -28,9 +31,11 @@ def show_version():
 
 def check():
     problems = deploy_images.pin_problems(deploy_images.pin_files())
+    if deploy_proxy.written() != deploy_proxy.expected():
+        problems.append("The proxy has other words than the server. Run: python tools/deploy.py answers")
     if problems:
         raise DeployError("\n".join(problems))
-    print("Every image of others has one digest.")
+    print("Every image of others has one digest, and the proxy speaks with the words of the server.")
 
 
 def build():
@@ -44,7 +49,7 @@ def build():
         print("{} holds its program and nothing else.".format(deploy_images.tag(image, made.name)))
 
 
-COMMANDS = {"version": (show_version, 0, 0), "build": (build, 0, 0), "check": (check, 0, 0)}
+COMMANDS = {"version": (show_version, 0, 0), "answers": (deploy_proxy.write, 0, 0), "build": (build, 0, 0), "check": (check, 0, 0)}
 
 
 def main(arguments):

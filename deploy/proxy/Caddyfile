@@ -1,0 +1,221 @@
+# The only door of an environment (PLAN-13 section 3.5). This file is in the image, and every environment
+# has the same one. What differs comes as a setting, from deploy/environments/ and from the host:
+#   TAXI_ENVIRONMENT      Staging or Production. Only Staging has the door of the team
+#   TAXI_PUBLIC_NAME      the name of the environment, without a scheme and without a port
+#   TAXI_PUBLIC_ADDRESS   https:// and the name, and the port where it is not 443
+#   TAXI_CERTIFICATE      authority, files or own
+#   TAXI_AUTHORITY        the address of the authority, for the protocol ACME. Only with "authority"
+#   TAXI_CONTACT          the address of contact that the authority gets. Only with "authority"
+#   TAXI_LIMIT_<name> and TAXI_WINDOW_<name>, for CODES, HUBS, STAFF and TEAM
+# A setting that is missing stops the start.
+{
+	# Nothing changes a running proxy.
+	admin off
+	persist_config off
+	skip_install_trust
+	auto_https disable_redirects
+	grace_period 10s
+	log default {
+		output stderr
+		# Without the address of contact that the authority of the certificates gets.
+		format filter {
+			wrap json
+			email delete
+			contact delete
+			account delete
+			account_contact delete
+			error regexp users/[^\s"]+ users/contact
+		}
+		level INFO
+		# These parts write the address of a client or the path of a request.
+		exclude http.log http.stdlib http.handlers
+	}
+	# Except for this one: whether a service behind the proxy answers.
+	log services {
+		output stderr
+		format json
+		level INFO
+		include http.handlers.reverse_proxy.health_checker
+	}
+	servers {
+		# Without HTTP/3: an environment has no port over UDP.
+		protocols h1 h2
+		timeouts {
+			read_header 10s
+			# A phone with a weak connection sends the largest list of locations in this time.
+			read_body 60s
+			idle 2m
+		}
+	}
+}
+
+import answers.caddy
+
+# The three ways of the certificate.
+(certificate-authority) {
+	tls {
+		protocols tls1.2 tls1.3
+		issuer acme {
+			dir {$TAXI_AUTHORITY}
+			email {$TAXI_CONTACT}
+		}
+	}
+}
+
+(certificate-files) {
+	tls /run/secrets/certificate/chain.pem /run/secrets/certificate/key.pem {
+		protocols tls1.2 tls1.3
+	}
+}
+
+(certificate-own) {
+	tls {
+		protocols tls1.2 tls1.3
+		issuer internal
+	}
+}
+
+# The page with the codes of the test environment. No setting opens it in another environment.
+(team-Staging) {
+	handle /dev/sms {
+		basic_auth {
+			team {file./run/secrets/team/hash}
+		}
+		reverse_proxy server:8080 {
+			import to-server
+			header_up -Authorization
+		}
+	}
+}
+
+(team-Production) {
+}
+
+(to-server) {
+	# Caddy itself replaces X-Forwarded-For, X-Forwarded-Proto and X-Forwarded-Host.
+	header_up -Forwarded
+	transport http {
+		dial_timeout 3s
+		response_header_timeout 60s
+	}
+}
+
+http:// {
+	redir {$TAXI_PUBLIC_ADDRESS}{uri} 308
+}
+
+https://{$TAXI_PUBLIC_NAME} {
+	import certificate-{$TAXI_CERTIFICATE}
+	header Strict-Transport-Security "max-age=31536000"
+	header {
+		-Server
+		-Via
+	}
+	import answers
+
+	route {
+		# Per address of a connection, in a window that slides. The paths end with a star, because the
+		# server also takes them with a slash at the end.
+		rate_limit {
+			zone codes {
+				match {
+					method POST
+					path /api/v1/auth/otp/request*
+				}
+				key {remote_host}
+				events {$TAXI_LIMIT_CODES}
+				window {$TAXI_WINDOW_CODES}
+			}
+			zone hubs {
+				match {
+					path /hubs/*
+				}
+				key {remote_host}
+				events {$TAXI_LIMIT_HUBS}
+				window {$TAXI_WINDOW_HUBS}
+			}
+			zone staff {
+				match {
+					method POST
+					path /admin/sign-in* /admin/setup*
+				}
+				key {remote_host}
+				events {$TAXI_LIMIT_STAFF}
+				window {$TAXI_WINDOW_STAFF}
+			}
+			zone team {
+				match {
+					path /dev/sms*
+				}
+				key {remote_host}
+				events {$TAXI_LIMIT_TEAM}
+				window {$TAXI_WINDOW_TEAM}
+			}
+		}
+
+		request_body {
+			max_size 1MiB
+		}
+
+		@server path /api/v1/* /hubs/* /admin /admin/*
+		handle @server {
+			reverse_proxy server:8080 {
+				import to-server
+				health_uri /health
+				health_interval 2s
+				health_timeout 3s
+			}
+		}
+
+		import team-{$TAXI_ENVIRONMENT}
+
+		# What an app needs of a map, and no other path of the map service.
+		@tiles path_regexp tiles "^/tiles/(style/taxi-(?:ar|en)|font/[A-Za-z0-9 ,-]+/[0-9]+-[0-9]+|[a-z]+-[0-9]{4}-[0-9]{2}-[0-9]{2}(?:-[0-9]+)?(?:/[0-9]+/[0-9]+/[0-9]+)?)$"
+		handle @tiles {
+			route {
+				@others not method GET HEAD
+				error @others 405
+				rewrite * /{re.tiles.1}?
+				# The app asks at every start whether a style is still the newest one. The address of the tiles
+				# in the description of a build can change. The name of a build is never used twice, so its
+				# tiles stay, and so do the fonts. A failure is not kept at all.
+				@style path /style/*
+				header @style {
+					match status 200 204 304
+					Cache-Control must-revalidate
+				}
+				@description path_regexp ^/[^/]+$
+				header @description {
+					match status 200 204 304
+					Cache-Control "public, max-age=3600"
+				}
+				@kept path_regexp ^/(font/|[^/]+/[0-9]+/)
+				header @kept {
+					match status 200 204 304
+					Cache-Control "public, max-age=2592000"
+				}
+				reverse_proxy maps:3200 {
+					header_up -Forwarded
+					# The map service writes the address of the tiles from it.
+					header_up X-Rewrite-URL /tiles/{re.tiles.1}
+					header_down -Cache-Control
+					health_uri /health
+					health_interval 5s
+					health_timeout 3s
+					transport http {
+						dial_timeout 3s
+						response_header_timeout 30s
+					}
+				}
+			}
+		}
+
+		error 404
+	}
+}
+
+# A name that is not the name of this environment.
+https:// {
+	import certificate-{$TAXI_CERTIFICATE}
+	respond 404
+}

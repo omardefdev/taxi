@@ -22,7 +22,7 @@ sys.path.insert(0, str(ROOT / "deploy/host"))
 import images  # noqa: E402  the part that the host has too
 
 # Our own images: the file that builds each one, and the folder that the build sees.
-OURS = {"server": ("deploy/server/Dockerfile", ".")}
+OURS = {"server": ("deploy/server/Dockerfile", "."), "proxy": ("deploy/proxy/Dockerfile", "deploy/proxy")}
 LABELS = {"version": "org.opencontainers.image.version", "commit": "org.opencontainers.image.revision",
           "time": "org.opencontainers.image.created"}
 
@@ -133,7 +133,8 @@ Content = namedtuple("Content", "user env labels entry files")
 Content.__doc__ = "`files` has every file of every layer, also one that a later layer hides: name to (size, first bytes)."
 
 # The settings that the images of Microsoft and of the language of the proxy bring.
-SETTINGS = {"PATH", "APP_UID", "ASPNETCORE_HTTP_PORTS", "DOTNET_RUNNING_IN_CONTAINER", "DOTNET_VERSION", "ASPNET_VERSION"}
+SETTINGS = {"PATH", "APP_UID", "ASPNETCORE_HTTP_PORTS", "DOTNET_RUNNING_IN_CONTAINER", "DOTNET_VERSION", "ASPNET_VERSION",
+            "XDG_DATA_HOME", "XDG_CONFIG_HOME"}
 # Of the program and nothing else. A new kind of file needs a look first.
 PROGRAM = {
     "server": ("app/*.dll", "app/*.pdb", "app/Taxi.Host.deps.json", "app/Taxi.Host.runtimeconfig.json",
@@ -141,13 +142,13 @@ PROGRAM = {
     "proxy": ("usr/bin/taxi-proxy", "usr/share/licenses/*", "etc/taxi-proxy/*"),
 }
 # Where our own files lie. The rest belongs to the images below, which a digest holds.
-PLACES = {"server": ("app/",), "proxy": ("usr/bin/taxi", "usr/share/licenses/", "etc/taxi", "data/", "config/")}
+PLACES = {"server": ("app/",), "proxy": ("usr/bin/taxi", "usr/share/licenses/", "etc/taxi", "data/")}
 REFUSED = {
     "a source file": r"\.(cs|csproj|cshtml|sln|slnx|go|dart|py)$|(^|/)go\.(mod|sum)$",
     "a test": r"[Tt]ests?\b|xunit|testhost|Testcontainers",
     "a setting of Development": r"appsettings\.(?!json$)|launchSettings|\.env($|\.)|local\.json$",
     "a key": r"\.(pem|key|pfx|p12|jks|keystore|snk)$|(^|/)id_[a-z0-9]+$|signing-key|panel-key",
-    "a file of the repository": r"(^|/)(\.git|bin|obj|docs|reports)/",
+    "a file of the repository": r"^(app/|etc/[^/]+/)?(\.git|bin|obj|docs|reports)/",
 }
 SECRETS = {"a private key": rb"-----BEGIN [A-Z ]*PRIVATE KEY-----",
            "the password of the local database": rb"[Pp]assword=local-dev",

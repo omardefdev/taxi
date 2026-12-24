@@ -19,6 +19,8 @@ import deploy_images  # noqa: E402
 # Plays the services and the clients. An image of the tests: nothing of it reaches an environment.
 PYTHON = "python:3.14-alpine@sha256:9d944bbbe74e157fd2489f44c5217fdf29c5edde90a11f1a99626570ae0ce193"
 RIGHTS = ("--read-only", "--cap-drop", "ALL", "--security-opt", "no-new-privileges")
+# Where a client keeps the authorities that it trusts.
+ROOT_FILE = "/tmp/root.crt"
 RIDER = [["X-App", "rider"], ["X-App-Version", "1.0.0"], ["X-App-Platform", "android"]]
 
 
@@ -36,7 +38,13 @@ def pinned(file, name):
                 deploy_images.pins({file: (ROOT / file).read_text(encoding="utf-8")}) if image.split(":")[0].endswith(name))
 
 
-def wait_until(is_true, what, seconds=60):
+def settings_of(environment):
+    """The tracked settings of an environment."""
+    lines = (ROOT / "deploy/environments" / (environment + ".env")).read_text(encoding="utf-8").splitlines()
+    return dict(line.split("=", 1) for line in lines if line and not line.startswith("#"))
+
+
+def wait_until(is_true, what, seconds=30):
     end = time.monotonic() + seconds
     while time.monotonic() < end:
         if is_true():
@@ -120,6 +128,25 @@ class Stage:
         client = Client(self.python(name, "-c", "import time; time.sleep(3600)", options=options))
         self._clients.append(client)
         return client
+
+    def proxy(self, name, public_name, outer, inner, changed=(), options=()):
+        """Our proxy with the settings of the test environment, and with what a test needs otherwise."""
+        values = {**settings_of("test"), "TAXI_PUBLIC_NAME": public_name, "TAXI_PUBLIC_ADDRESS": "https://" + public_name,
+                  "TAXI_CERTIFICATE": "own", **dict(changed)}
+        docker("create", "--name", self.full(name), "--label", "taxi-stage=" + self.name, "--network", outer,
+               "--network-alias", public_name, *RIGHTS, "--volume", "/data", *options,
+               *(word for setting in values.items() for word in ("--env", "{}={}".format(*setting))), image_of("proxy"))
+        docker("network", "connect", inner, self.full(name))
+        docker("start", self.full(name))
+
+    def trust(self, name, *clients):
+        """The clients trust the authority of this proxy, and no other one."""
+        path = "/data/caddy/pki/authorities/local/root.crt"
+        wait_until(lambda: "BEGIN" in docker("exec", self.full(name), "cat", path, check=False), "the root of " + name)
+        root = docker("exec", self.full(name), "cat", path) + "\n"
+        for client in clients:
+            docker("exec", "--interactive", self.full(client), "sh", "-c", "cat >> " + ROOT_FILE, text=root.encode())
+        return root
 
     def address(self, name, network):
         return docker("inspect", "--format", '{{(index .NetworkSettings.Networks "%s").IPAddress}}' % network, self.full(name))

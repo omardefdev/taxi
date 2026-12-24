@@ -20,6 +20,7 @@ PLACE = {"type": "FeatureCollection", "features": [{
 
 class Played(http.server.BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
+    disable_nagle_algorithm = True
 
     def do_GET(self):
         path, _, query = self.path.partition("?")
@@ -34,9 +35,13 @@ class Played(http.server.BaseHTTPRequestHandler):
             seen = {"who": sys.argv[1], "method": self.command, "path": self.path, "length": len(body),
                     "address": self.client_address[0], "headers": [[name.lower(), value] for name, value in self.headers.items()]}
         text = json.dumps(seen).encode("utf-8")
-        self.send_response(int(words.get("status", ["200"])[0]))
+        if "die" in words:  # In the middle of its answer.
+            self.wfile.write(b"HTTP/1.1 200 OK\r\nContent-Length: 1000\r\n\r\nhalf")
+            self.close_connection = True
+            return
+        self.send_response(404 if path.startswith("/none-") else int(words.get("status", ["200"])[0]))
         self.send_header("Content-Type", "application/json")
-        for name in ("Cache-Control", "Access-Control-Allow-Origin"):
+        for name in ("Cache-Control", "Retry-After"):
             for value in words.get(name, []):
                 self.send_header(name, value)
         self.send_header("Content-Length", str(len(text)))

@@ -13,6 +13,7 @@ import ssl
 import sys
 import time
 import urllib.parse
+import warnings
 
 open_requests = {}
 
@@ -24,6 +25,8 @@ def connect(address, root=None, timeout=20, tls=None):
         return http.client.HTTPConnection(parts.hostname, parts.port or 80, timeout=timeout), parts
     context = ssl.create_default_context(cafile=root)
     if tls:
+        # The old versions are here on purpose, and Python warns of them.
+        warnings.simplefilter("ignore", DeprecationWarning)
         context.minimum_version = context.maximum_version = getattr(ssl.TLSVersion, tls)
         context.set_ciphers("DEFAULT@SECLEVEL=0")
     return http.client.HTTPSConnection(parts.hostname, parts.port or 443, context=context, timeout=timeout), parts
@@ -64,6 +67,21 @@ def ask(question):
         return {**answer_of(answer, answer.read()), "tls": getattr(connection.sock, "version", lambda: None)() if connection.sock else None}
     finally:
         connection.close()
+
+
+def burst(question):
+    """The same request again and again, over one connection: `count` times, or for `seconds`."""
+    connection, parts = connect(question["url"], question.get("root"))
+    body, told, begun = content(question), [], time.monotonic()
+    while len(told) < question.get("count", 1 << 30) and time.monotonic() - begun < question.get("seconds", 60):
+        sent = time.monotonic()
+        connection.request(question.get("method", "GET"), path_of(parts), body or None, dict(question.get("headers", [])))
+        answer = connection.getresponse()
+        answer.read()
+        told.append([answer.status, sent, time.monotonic(), answer.getheader("Retry-After")])
+        time.sleep(question.get("pause", 0))
+    connection.close()
+    return {"answers": told}
 
 
 def begin(question):
@@ -127,7 +145,7 @@ def is_open(question):
         return {"open": False, "why": type(failure).__name__}
 
 
-KINDS = {"ask": ask, "begin": begin, "finish": finish, "websocket": websocket, "is_open": is_open}
+KINDS = {"ask": ask, "burst": burst, "begin": begin, "finish": finish, "websocket": websocket, "is_open": is_open}
 
 if __name__ == "__main__":
     for line in sys.stdin:
