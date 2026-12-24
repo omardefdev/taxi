@@ -1,6 +1,6 @@
 # Developer guide
 
-How to build, test and change the system. The rules come from [PLAN-03](../plans/PLAN-03-repository-solution-ci.md), [PLAN-04](../plans/PLAN-04-server-base.md), [PLAN-05](../plans/PLAN-05-identity-code-sessions.md), for the apps [PLAN-07](../plans/PLAN-07-flutter-base.md) and for the maps [PLAN-10](../plans/PLAN-10-map-tiles-style.md), and what the system does is in the [specification](../spec/00-overview.md).
+How to build, test and change the system. The rules come from [PLAN-03](../plans/PLAN-03-repository-solution-ci.md), [PLAN-04](../plans/PLAN-04-server-base.md), [PLAN-05](../plans/PLAN-05-identity-code-sessions.md), for the apps [PLAN-07](../plans/PLAN-07-flutter-base.md) for the maps [PLAN-10](../plans/PLAN-10-map-tiles-style.md), and for the maps in the apps and in the panel [PLAN-12](../plans/PLAN-12-maps-in-clients.md), and what the system does is in the [specification](../spec/00-overview.md).
 
 ## 1. What to install
 
@@ -10,7 +10,7 @@ How to build, test and change the system. The rules come from [PLAN-03](../plans
 | Flutter, with its Dart | Exactly the version in the file. `flutter pub get` refuses another one | `environment` in the root [pubspec.yaml](../../pubspec.yaml), and nowhere else |
 | Docker, running | Any version with Compose | The images, with their digests: [compose.dev.yaml](../../compose.dev.yaml) for the database, [maps/compose.yaml](../../maps/compose.yaml) for the maps |
 | Python | 3.8 or later, standard library only | [tools/ci.py](../../tools/ci.py) |
-| Java, only for an APK | 17 or later. The one of Android Studio is enough. CI uses 21 | [ci.yml](../../.github/workflows/ci.yml) |
+| Java, only for an APK | 21 or later, because the map library asks for it. The one of Android Studio is enough | [ci.yml](../../.github/workflows/ci.yml) |
 | Android SDK, only for an APK | The platform and the NDK that Flutter asks for. Gradle downloads what is missing | the Flutter version |
 
 `flutter doctor -v` shows which Java Flutter uses. The Java on the path does not matter when Flutter has its own: `flutter config --jdk-dir=<folder>`.
@@ -55,8 +55,10 @@ Run them in the root folder.
 | Run a list of addresses or of trips against the running map services | `python tools/maps.py cases [<file>]` |
 | Try places, addresses and routes through a real server, beside the running map services | `python tools/live_trial.py maps` |
 | Add places of the company, list them, remove one | `dotnet run --project src/Taxi.Host -- add-places <file>`, `list-places`, `remove-place <identifier>`. See section 7 |
-| Check the letters, the styles, the pins, the lists and the credit of the maps, and that no output of them is in git | `python tools/maps.py check` |
+| Check the letters, the styles with the order of their names, the pins, the lists and the credit of the maps, and that no output of them is in git | `python tools/maps.py check` |
 | Try the sending of the location on an emulator or on a phone with a cable, for half an hour | `python tools/device_trial.py`. See section 6 |
+| Try the map of both apps on an emulator or on a phone with a cable, in nine minutes | `python tools/map_trial.py`, or one app with `rider` or `driver`. See section 6 |
+| Try the map of the panel in a browser of this computer, in one minute | `python tools/browser_trial.py`. See section 6 |
 
 `tools/ci.py` prints every command before it runs, so a failed step can be repeated alone.
 
@@ -70,6 +72,7 @@ Run them in the root folder.
 | `src/Taxi.Persistence` | What the `Infrastructure` of every module uses to store data: conventions, migrations, outbox, inbox and dispatcher |
 | `src/Taxi.Modules.<Name>` | One module. There are nine |
 | `src/Taxi.Modules.Admin/Api/` | The pages of the panel. `Panel/` has the layout, the texts and what all pages share, and each other folder has the pages for the work of one module |
+| `src/Taxi.Modules.Admin/Api/Panel/MapLibre` | The files of MapLibre GL JS as its project publishes them, with their licence, and `files.json` with the version and the hashes |
 | `tests/Taxi.UnitTests` | Logic without a host |
 | `tests/Taxi.IntegrationTests` | Tests that start the host in memory, with a real database in a container |
 | `tests/Taxi.ArchitectureTests` | The rules of section 5 |
@@ -78,7 +81,7 @@ Run them in the root folder.
 | `packages/core` | `taxi_core`: the client of the interface, the realtime channel, the session, the settings, the errors, the log of the phone. No screen |
 | `packages/ui` | `taxi_ui`: the theme, the components, the texts of both apps, the screens that both share, the start and the navigation |
 | `packages/driver_location` | `taxi_driver_location`: records the location of the driver, keeps the points on the phone and sends them, also while the app is hidden. Only the driver app names it. No screen |
-| `packages/maps` | `taxi_maps`: the credit line. The rest waits for PLAN-12 |
+| `packages/maps` | `taxi_maps`: the map of both apps with markers, a line, a pin and its credit line. One file of it, `lib/src/library/maplibre.dart`, names the map library |
 | `maps/` | The sources of the maps: the area, the list of the downloads, the source of the styles, the layers that a build has, the version of the search program and its data, the two lists of cases, the configuration of the service and the compose file of all three. `maps/out/` holds what the tool makes, and git ignores it |
 | `apps/permissions.json` | Every permission of each app, with its reason |
 | `db/` | `bootstrap.sql` prepares an empty database. `<schema>.sql` is what the migrations of a module do, for the review |
@@ -90,7 +93,7 @@ Run them in the root folder.
 | `tools/client.py`, `tools/texts.py` | The files that a tool writes for the apps: the client, the types of the events, the class of the texts |
 | `tools/app_rules.py`, `tools/apk_check.py` | The rules of the apps, and the check of the built apps |
 | `tools/maps.py` | The maps. `map_sources.py`, `map_tiles.py`, `map_fonts.py`, `map_style.py`, `map_services.py` and `map_cases.py` are its parts |
-| `tools/pictures.py`, `tools/live_trial.py`, `tools/device_trial.py` | Three trials that no stage runs |
+| `tools/pictures.py`, `tools/live_trial.py`, `tools/device_trial.py`, `tools/map_trial.py`, `tools/browser_trial.py` | Five trials that no stage runs |
 | `.github/` | The CI jobs, and how CI installs Flutter |
 | `docs/`, `reports/` | Specification, plans, decisions and reports. See the [documentation map](../README.md) |
 
@@ -166,7 +169,7 @@ They are tests, so a change that breaks a module border fails the job `server`. 
 
 | Rule | Says | Exception |
 | --- | --- | --- |
-| APP-1 | A member names only the packages of its line in `MEMBERS`. Only `taxi_core` names a package of the network or of the storage. Only `taxi_driver_location` names the package of the location and the package of its queue, and only the driver app names `taxi_driver_location`. An app never names the other app, and nobody imports `testing.dart` or the inside of another member. Nothing loads a picture or a font from another site | None |
+| APP-1 | A member names only the packages of its line in `MEMBERS`. Only `taxi_core` names a package of the network or of the storage. Only `taxi_driver_location` names the package of the location and the package of its queue, and only the driver app names `taxi_driver_location`. Only `taxi_maps` names the map library, and only its file `lib/src/library/maplibre.dart` imports it. An app never names the other app, and nobody imports `testing.dart` or the inside of another member. Nothing loads a picture or a font from another site | None |
 | APP-2 | No side has a fixed name, so every screen turns with its language: `start` and `end`, never `left` and `right` | None |
 | APP-3 | No text for a person stands in the code. Both ARB files have the same keys and the same placeholders | The credit line of the map in `taxi_maps`, which its licence fixes |
 | APP-4 | A colour, a text style and a font size stand only in `packages/ui/lib/src/theme/` | None |
@@ -209,6 +212,7 @@ The address of the server is the build value `TAXI_SERVER_URL`. Only a debug bui
 | Phone in the same network | `dotnet run --project src/Taxi.Host -- --urls http://0.0.0.0:5135`. Allow it in the firewall for private networks only | `flutter run --dart-define=TAXI_SERVER_URL=http://<address of this computer>:5135` |
 
 - In the third case everybody in the network reaches the server, and also `/dev/sms` with the codes. Use a network that you trust, and prefer the cable.
+- **The map** comes from the map service and not from the server. Start it with `python tools/maps.py start`, and run `adb reverse tcp:3200 tcp:3200` for an emulator and for a phone on a cable: the style carries the address `http://localhost:3200`. A phone in the same network without a cable has no map.
 - `adb` is in the folder `platform-tools` of the Android SDK. The phone needs the developer options with USB debugging. The oldest Android is 8.0.
 - `python tools/live_trial.py serve` starts a server with an empty database of its own and a known driver, for the emulator. Everything is gone after Ctrl+C.
 
@@ -230,6 +234,25 @@ The address of the server is the build value `TAXI_SERVER_URL`. Only a debug bui
 - The tool removes the app at the end and changes nothing else on a phone. Its pictures are in `build/device_trial`.
 
 By hand: start the server and the driver app as above, sign in, switch "إرسال الموقع" on, hide the app, and run `location-report` for the number of the driver.
+
+### The map on a device
+
+By hand: start the server, the map services and an app as above, sign in, and press "الخريطة" on the home. Move the map, and set the start and the end under the pin.
+
+`python tools/map_trial.py` does it for both apps in both languages, with a server of its own:
+
+- It takes pictures of the first view, of a street and of a route, into `build/map_trial`. **Look at each:** the Arabic names are joined and run from right to left, the line lies below the names, and both markers and the credit are there.
+- It counts what the app asks of the map service, and reads from Android how many bytes of the app left the device by a way of their own. That number has to be 0.
+- It stops the map service and starts it, and exchanges the build and goes back. So the trial needs two builds, and nobody else may use the map services meanwhile.
+- **Emulator:** start it with `-gpu host`. With the drawing by software, which an emulator without a window takes by itself, the map has no names.
+
+### The map of the panel in a browser
+
+`python tools/browser_trial.py` takes Chrome, Edge or Chromium of this computer, without a window and with a profile of its own that is gone afterwards. A staff member of the trial sets the account up, signs in, opens `/admin/map` and the trial page in both languages, and picks a place. The tool lists every request, stops at a breach of the content policy, and puts the pictures into `build/browser_trial`. Look at each.
+
+By hand: sign in to the panel, press "الخريطة" on the home, or open `http://localhost:5135/admin/map/trial`, which exists in `Development` only. Its query shows each ability: `?place=33.51,36.28&zoom=13&marker=start,33.51,36.28,Here&line=<line of a route>`.
+
+A security program can put a script of its own into every page of a browser of its computer, and widen the content policy for it. The trial lists such requests apart.
 
 ### The first sign-in to the panel
 
@@ -350,6 +373,35 @@ The rules are in `src/Taxi.Shared/Api/CallerRules.cs`. To end every session of a
 
 Test it with `PanelServer` and `Browser` in `tests/Taxi.IntegrationTests/Panel/`. `SignInAsync("Accountant")` gives somebody with this role and an open session.
 
+### A page of the panel with a map
+
+`Api/Panel/MapTrialPages.cs` with `Views/MapTrial.cshtml` in the module `Admin` shows every ability.
+
+1. Put `[ShowsMap]` on the action. Only then the page gets the content policy with which a browser loads a map. An action without a map never has it.
+2. Give the view a `PanelMap`, and call the part from code: `await Html.RenderPartialAsync("_Map", map);`. The panel has no tag helpers, so `<partial>` stays a word in the page.
+3. A `PanelMap` has the place and the zoom of its first view, or takes those of the configuration. `Markers` have a kind, a place and a text in the language of the page. `Line` is the text of a route as the server stores it.
+4. **To pick a place**, put two inputs with the type `number` into a form of the page, and give their identifiers as `Pick`. A click fills them with six decimals. They take numbers by hand too, so the form works without the map. The server checks the numbers as every other field.
+5. The page itself says that the map cannot be shown, and the script takes the words away. Write no words of your own for that.
+6. `python tools/browser_trial.py` shows whether a browser still draws it.
+
+### A script of the panel
+
+The panel has one, `Api/Panel/map.mjs`. A second one follows the same rules:
+
+1. It is a file of this server and a module, `<script type="module" src="…">`. No view holds the text of a script or of a style, a `style=` or a handler such as `onclick=`. A test reads every view, and the browser refuses them too.
+2. It asks nothing of another site, and it has no address in its code. Values come through `data-` attributes of an element, and words through them from `PanelText`.
+3. It writes nothing to the console, and no value of a person into an address.
+4. Add it to `PanelFiles`, and embed it in the project file. Its address then carries its hash, so a browser may keep it and still gets the next one.
+5. A page works without it as far as it can: a form can be sent, and the page says what is missing.
+6. A page that needs more than its map takes, such as the realtime channel, needs words of its own in `PanelHeadersMiddleware` and a decision in the [register](../DECISIONS.md).
+
+### A new version of the library of the panel
+
+1. Take the newest version from the page of `maplibre-gl` at the registry of npm, and read its changes. It has to be maintained and under BSD-3-Clause as before.
+2. Download the package from the address of the registry, and compare it with the `integrity` that the registry shows.
+3. Copy the files that `files.json` names, unchanged, and write the new version, address, integrity, sizes and SHA-256 into it. A worker or a style with another name has to be named there.
+4. Run the tests of the panel and `python tools/browser_trial.py`, and look at its pictures.
+
 ### A permission
 
 1. Add the row to [04-roles-permissions.md](../spec/04-roles-permissions.md), and the constant to `src/Taxi.Shared/Staff/Permissions.cs`. A test compares the two.
@@ -421,6 +473,21 @@ The table takes 2,000 places. A running server finds a new place after 30 second
 5. Add each of its states to `playedScreens` in `packages/ui/lib/src/testing/played_screens.dart`. From then on the tests try it in both languages at 130 percent on 360 by 640 and search it for leaks.
 6. Run `python tools/pictures.py` and look at it in both languages.
 
+### A map on a screen
+
+`packages/maps/lib/src/temporary/map_screen.dart` is the example. PLAN-23 and PLAN-27 replace it.
+
+1. Put `TaxiMap` where the map stands, and give it what it shows: `markers`, `line`, `hasPin`, and with `covered` the part that a sheet lies on. Give the whole set again when it changes. The map finds what is new, and a marker with the same `id` stays.
+2. The line of the server becomes places with `readRouteLine`. Null means that the text is no line.
+3. `onRest` gives the place in the middle each time that the map comes to rest, also the first time.
+4. Move the map with a `TaxiMapController`: `show(MapView.place(…))` or `show(MapView.whole(…))`. Close it in `dispose`.
+5. The style, its language, the credit, the loading and "تعذّر عرض الخريطة" belong to the map. The rest of the screen works without it.
+6. The map asks for no location and shows none. A screen that knows a position gives it as a marker. A new permission needs a decision.
+7. Never write a place into a log. The log of the library is off, because it names the tiles that it could not load (`MainActivity.kt`).
+8. Test it with `PlayedMapApp` in `package:taxi_maps/testing.dart`. Its `map` tells what was asked, and sends loaded, at rest and failed. The pictures of `tools/pictures.py` have a plain area in its place.
+
+A new version of `maplibre_gl` changes one line in `packages/maps/pubspec.yaml` and the version of the library of Android in both `build.gradle.kts`. Then run the stage `apk` and `python tools/map_trial.py`.
+
 ### A text of an app
 
 1. Add the key to `texts_ar.arb` and `texts_en.arb` in `packages/ui/lib/src/l10n/`. A text with a placeholder also needs its `@` entry in the Arabic file. Take the word from the [glossary](../spec/01-glossary.md).
@@ -491,6 +558,13 @@ Nobody has built the apps for iOS (D-053, `Q-14`). The code of the member alread
 
 The question about notifications and the back button of `MainActivity.kt` have no part there.
 
+For the map, in both apps:
+
+- iOS 15.5 or newer as the oldest one, which `maplibre_gl` asks for (`Q-100`);
+- a way to switch the log of the library off, as `MainActivity.kt` does it on Android, and a search of the log of the phone for a tile;
+- no text for a question about the location in the rider app, as long as the map shows none. The library holds code for it, so look whether the store asks for a text all the same;
+- the pictures of `tools/map_trial.py` by hand, because the tool drives Android only.
+
 ### A permission of an app
 
 1. R-08 allows location, phone and storage. Another one needs a decision of the owner first.
@@ -506,7 +580,7 @@ The question about notifications and the back button of `MainActivity.kt` have n
 | `server` | The same | `python tools/ci.py server` |
 | `apps` | The same | `python tools/ci.py apps` |
 | `secrets` | The same. It scans the whole history with gitleaks | `gitleaks git --redact .`, when it is installed |
-| `apk` | Every push to `main`, and on demand. It also checks the permissions, the oldest Android, the names, the backup and TLS. The two debug APKs stay for 7 days as an artifact of the run | `python tools/ci.py apk` |
+| `apk` | Every push to `main`, and on demand. It also checks the permissions, the oldest Android, the names, the backup and TLS, and that the rider app holds no part of Google Play services. The two debug APKs stay for 7 days as an artifact of the run | `python tools/ci.py apk` |
 
 How to read a failure: open the failed job and go to the last line that begins with `ci.py:`. It names the command that failed, and its output is above it.
 
@@ -532,10 +606,13 @@ How to read a failure: open the failed job and go to the last line that begins w
 | `client.py: … Teach it to tools/client.py` | The description has a form that the tool does not know. Add it there, with a test |
 | `texts.py: … does not follow from the ARB files` | Run `python tools/texts.py write` and commit the result |
 | `APP-1 …` to `APP-5 …` | A rule of the apps, see section 5. The line names the file and the place |
+| `APP-1 …: only packages/maps/lib/src/library/maplibre.dart may import …` | Take the map from `taxi_maps`. What it lacks goes into `MapLibrary`, so that the tests can play it |
+| `Asked before a style`, `Twice: …`, `This was never added` or `No picture: …` in a test | `taxi_maps` asked the played map for something that a real map refuses |
 | `APP-3 …: the text … is missing` | One of the two ARB files lacks the key |
 | `In the log of the phone`, `In the plain store as …` | A test found a phone number, a code, a name, a token, a coordinate or the data of an event there. Never write one down |
 | `apk_check.py: … the permission … is not in apps/permissions.json` | The app or a package asks for a new permission. See "A permission of an app" in section 7 |
 | `apk_check.py: … the types of the foreground services are …` | The driver app has one, of the type `location`, and the rider app has none. A package brought another one, or its service is gone |
+| `apk_check.py: … classes of Google Play services …` or `… the manifest names com.google.android.gms` | The rider app has a part of Google Play services. `maplibre_gl.playServicesLocation=false` in `gradle.properties` is gone, or another package brought it |
 | `APP-3 packages/driver_location/…` for a statement of SQL | It belongs into `lib/src/queue.sql` of the member, under a name of its own |
 | `Android refuses the service while the app is hidden` in a test | The code asks the phone for the location while the app is hidden. Wait until it is in front |
 | `The search sees what is there` or `Expected: empty` in `queue_file_test.dart` | A point is still in the file of the queue after the sign-out |
@@ -545,6 +622,7 @@ How to read a failure: open the failed job and go to the last line that begins w
 | `maps.py: … reads the layer …` or `… reads the field …` | The tiles do not have it. `maps/layers.json` lists what they have |
 | `maps.py: … the checks do not know the operator …` | Add it to `evaluate` in `tools/map_style.py`, with a test |
 | `maps.py: … names an address outside the service` | A style leads a client to nobody else (N-15) |
+| `maps.py: … writes a name, and does not begin with name-` or `… stands above …, which writes a name` | The layers that write a name stand last in `maps/style.json`, and their names begin with `name-`. The line of a route goes below the first of them |
 | `maps.py: … is tracked, but …` | An output of the maps was added to git. Take it out with `git rm --cached <file>` before the commit |
 | `maps.py: … has another credit than the tiles` | The line in `taxi_maps` and the one of the tiles must be the same |
 | `maps.py: … does not pin the program of the search` or `… does not have its version …` | `maps/search.json` names a new program. Take the version, the address and the SHA-256 from its page together |
@@ -552,6 +630,12 @@ How to read a failure: open the failed job and go to the last line that begins w
 | `maps.py: the list of cases does not pass, so the part is no part yet` | The new route data or search data are worse than the first ones. The lines below name the cases. The live build is untouched |
 | `maps.py: … does not answer with the data of …` | A service runs, and has no data or another build. The command in the message shows its log |
 | `The setting Maps:RouteService is missing` or `Maps:SearchService` at the start | The server runs outside `Development` without the address of a map service. See section 10 |
+| `The setting Maps:MapService is missing` or `Maps:FirstView` at the start | The same for the map of the apps and of the panel. See section 10 |
+| `The_files_of_the_library_are_byte_for_byte_the_published_ones` | A file of MapLibre GL JS changed, or one came without its entry in `files.json`. Nobody changes such a file. See "A new version of the library of the panel" |
+| `No_view_holds_a_script_or_a_style_or_a_handler` | See "A script of the panel" in section 7 |
+| `Every_page_without_a_map_has_the_policy_of_before…` | A page got the content policy of a map without `[ShowsMap]`, or a new page has the mark. Then add it to the test |
+| A map without names in the pictures of `map_trial.py` | The emulator draws by software. Start it with `-gpu host` |
+| `browser_trial.py: … a breach of the content policy` | The message has the word of the policy and the address. A script or a style asks for something that no page may load |
 | `The map service … failed: …` in the log of the server | The service gave no answer, or one that nobody can read. The line has the kind and how many failures came in a row. From the fifth on the server leaves the service alone for 10 seconds |
 | `Nothing was added. The file is wrong:` from `add-places` | The lines below name each wrong line of the file. Correct them and run it again |
 | `live_trial.py: the map service … does not answer` | Run `python tools/maps.py start` first |
@@ -604,7 +688,8 @@ When the network does not carry a file, the message names its address and its pl
 
 - **In a browser:** open `http://localhost:3200/?tab=styles&style=taxi-ar#map=13/33.5138/36.2765`. The numbers are the zoom, the latitude and the longitude. After some seconds the map is in the middle. `taxi-en` in the address shows the other style.
 - **As pictures:** `python tools/maps.py pictures` draws 13 views in both styles into `maps/out/pictures/<build>/`. A warning of the service fails the command. What a name lost to its neighbour only your eyes find, so look at each picture after a change of the style.
-- **On an emulator or a phone with a cable:** `adb reverse tcp:3200 tcp:3200` lets the phone reach the service at the same address. PLAN-12 is the first to use it.
+- **On an emulator or a phone with a cable:** `adb reverse tcp:3200 tcp:3200` lets the phone reach the service at the same address. See "The map on a device" in section 6.
+- **In the panel:** `http://localhost:5135/admin/map`, for everybody who is signed in.
 
 ### Change the style
 
@@ -615,6 +700,7 @@ When the network does not carry a file, the message names its address and its pl
 1. `python tools/maps.py fetch newest`, then `python tools/maps.py build`. `newest` renews the map data and the search data. To renew another source, delete its file and its `.md5` file first. The new build stands beside the live one, and clients notice nothing. **The build before the live one is removed now.** So at most two are there.
 2. Look at it: `python tools/maps.py pictures <new build>`. Read the shares of the two lists in the output.
 3. `python tools/maps.py use <new build>` is the exchange. The next client that reads a style gets the new tiles, and an open map goes on with its own. **The route service and the search service start again, and give no answer for 5 and for 15 seconds.** The server answers meanwhile as for a service that is down.
+   A phone draws the first map after the exchange from the style that it kept, and the second one from the new build. The build before the live one is still there, so both have their tiles.
 4. The way back is `python tools/maps.py use <old build>`, with the same pause. `python tools/maps.py list` shows both names and their parts.
 
 `python tools/maps.py trial <other build>` goes there and back, while clients ask without a pause. It counts the requests for tiles that fail, and measures the pause of the two services.
@@ -659,6 +745,8 @@ Measured with the extract of 2026-12-22 on a computer with 32 processors. PLAN-1
 - The route service needs the folder `routes`, the search service the folder `search` and the program in `sources`. Both only read them, and neither needs a port that others reach. `Maps__RouteService` and `Maps__SearchService` give the server their addresses. A server outside `Development` does not start without them.
 - The map service needs the folders `tiles` and `styles`, `maps/martin.yaml` and the two font files, and only reads them. `TAXI_MAPS_OUT` moves the outputs to another folder.
 - Give the public address once: `python tools/maps.py use <build> https://<name>/<path>`. Later exchanges keep it.
+- The apps and the panel learn the same address from the server: `Maps__MapService=https://<name>/<path>`, without a slash at its end. `Maps__FirstView=33.5138,36.2765,11` is how a map opens: latitude, longitude, zoom. A server outside `Development` does not start without both.
+- A page of the panel asks the map service from another address than its own. The service allows that, and a proxy before it has to leave this header, `Access-Control-Allow-Origin`, as it is.
 - On Windows only a container may move a file into `tiles` or remove it, or the service does not see it. The tool does that. Do not do it by hand while the service runs.
 
 ### Sources, licences and credits
@@ -677,6 +765,9 @@ Measured with the extract of 2026-12-22 on a computer with 32 processors. PLAN-1
 | OSRM, with its profile for cars | Its container image | BSD-2-Clause | Nothing on the map |
 | Photon | The release on its page at GitHub. `maps/search.json` has its SHA-256 | Apache-2.0 | Nothing on the map |
 | Java for Photon | The image `eclipse-temurin` | GPL-2.0 with the Classpath Exception | Nothing on the map |
+| `maplibre_gl`, in the apps | pub.dev | BSD-3-Clause | Its licence. Flutter puts it into the app |
+| MapLibre Native for Android, in the apps | Maven Central, through Gradle | BSD-2-Clause, and Apache-2.0 for two of its parts | Its licence. Nothing puts it into the app yet: PLAN-45 needs it |
+| MapLibre GL JS, in the panel | The registry of npm. `files.json` has its hashes | BSD-3-Clause | Its licence, which stands beside it |
 | Font | IBM Plex Sans Arabic, in `packages/ui/fonts` | OFL 1.1 | Its licence, which the apps carry |
 
 ### Remove what the maps left on a computer

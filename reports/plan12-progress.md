@@ -25,6 +25,7 @@
 | P-12 | Done |
 | P-13 | Done |
 | P-14 | Done |
+| P-15 | Done |
 
 ## P-0 Preflight (AC-12-a)
 
@@ -144,7 +145,7 @@ Every fact of PLAN-12 section 2 about the two libraries was right, except one th
 
 ## P-10 The device trial (AC-12-m, AC-12-n, AC-12-w)
 
-`python tools/map_trial.py` on the emulator (Android 16 picture of the owner, `-read-only`, `-gpu host`), with a server of its own and the three running services. Both apps passed. The pictures are in `build/map_trial`.
+`python tools/map_trial.py` on the emulator `Medium_Phone` of the owner (Android 17, `-read-only`, `-gpu host`), with a server of its own and the three running services. Both apps passed. The pictures are in `build/map_trial`.
 
 | | Rider | Driver |
 | --- | --- | --- |
@@ -229,3 +230,12 @@ What I saw in the pictures (`build/browser_trial`):
 | `without-scripts`, `without-webgl` | The notice in red above an empty area |
 
 Found in the first pictures, and corrected: in Arabic the first sign of the credit stood at its end, the words of the markers had the font of the library, and the card touched the edge of the window. The trial now also looks at the direction of the credit.
+
+## P-15 Guide, specification, decisions, questions (AC-12-s, AC-12-v)
+
+- `docs/dev/README.md`: APP-1, the map on a device and in a browser with both trials, how a screen and a page show a map, the rules of a script of the panel, a new version of its library, what iOS needs, the commands, the new paths, the messages of the new checks, the two new values, the licences. The Java for an APK is 21 or later now, because the map library asks for it.
+- Glossary: the map, the marker, "The map cannot be shown". Conventions: sections 14, 15 and 16. N-15 says what the two lists prove, and that a public page with a map repeats them. N-38 has a first number.
+- Decisions D-209 to D-227, `Proposed (PLAN-12)`. D-103 names its successor, because it said "no script".
+- Questions Q-98, Q-99 and Q-100. `Q-93` stays as it was.
+- `python tools/spec_check.py`: 24 of 24.
+- The scan for secrets ran over the whole history with gitleaks 8.30.1, from an image that was on this computer already: nothing found. So the files of the library need no exception.
