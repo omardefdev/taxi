@@ -2,6 +2,7 @@
 
 - `Approved`: decided by the owner. PLAN-01 only copies such a decision from BUILD-PLAN.
 - `Proposed`: chosen by a plan and used in the specs. The owner approves it or changes it.
+- `Proposed (left to the agent by the owner, …)`: the owner answered that the agent chooses. It closes the question, and the owner can change the choice at any time.
 - `Pending`: an open question. The default in [spec/11-open-questions.md](spec/11-open-questions.md) is used until the answer.
 
 Nobody except the owner changes a status to `Approved`. A decision that is replaced stays in the table and names its successor.
@@ -308,7 +309,23 @@ Nobody except the owner changes a status to `Approved`. A decision that is repla
 | D-226 | Trial of the map on a device | `tools/map_trial.py`, beside `device_trial.py` and with its parts. A proxy of the trial counts what the app asks of the map service. The kernel of Android counts every byte of the app, and the two services are reached only through the cable, so one byte by another way shows | It sees the part of the app that is not Dart, and needs no right of an administrator on the phone | Proposed (PLAN-12) |
 | D-227 | Trial of the map in a browser | `tools/browser_trial.py` takes Chrome, Edge or Chromium of the computer, without a window and with a profile of its own, and speaks its protocol for tools with the standard library. The staff member of the trial comes from `add-staff` and signs in through the pages. What a security program adds to a page is found by asking for the page without a browser, and listed apart | No driver and no browser is installed. The list has the requests of the workers too | Proposed (PLAN-12) |
 
-## 16. Pending decisions
+## 16. Decisions of the owner before PLAN-13
+
+On 2026-12-24 the owner named the governorate and left the other answers to the agent. The agent took the proposed default of each question.
+
+| ID | Subject | Decision | Reason | Status |
+| --- | --- | --- | --- | --- |
+| D-228 | Governorate | The company works in the governorate of Aleppo | The answer of the owner. The first view, the list of addresses (N-12) and the test environment depend on it | Approved (owner, 2026-12-24) |
+| D-229 | First view of a map | The middle of the city of Aleppo at zoom 11, `36.2021,37.1343,11`, in `Development`, in the test environment and in production. When the zones exist (PLAN-14), the middle of the service area | The largest city of the governorate with its surroundings. Closes Q-98 | Proposed (left to the agent by the owner, 2026-12-24) |
+| D-230 | Phone of the gate G0 | The cheapest Android phone that a driver of the company really uses, with Android 8 to 10 and 3 GB of memory. First on a cable with `python tools/map_trial.py`, then against the test environment over the mobile network. The owner brings the phone | A cheap phone shows what an emulator hides: another graphics chip, less memory and a slower network. Closes Q-99 | Proposed (left to the agent by the owner, 2026-12-24) |
+| D-231 | Code requests from one address | The reverse proxy limits `POST /auth/otp/request` to 30 requests per address in 10 minutes. PLAN-41 adds an alarm for an unusual number of messages, and a limit for the whole system that staff can raise | Every message costs money, and many phones share one address of a mobile network. Closes Q-73 | Proposed (left to the agent by the owner, 2026-12-24) |
+| D-232 | Verification codes in the test environment | The page `/dev/sms`, behind the access control of the reverse proxy, for the team only. The test environment has no data of real people. `Production` never has the page | Nobody could sign in there before the provider of PLAN-37. A page that is open to everybody would open every account. Closes Q-74 | Proposed (left to the agent by the owner, 2026-12-24) |
+| D-233 | App of the test environment | The pipeline gives the address of its environment to the build. The test app has an identifier with the ending `.test`, a name with the word for test, and an icon of its own | Both apps can stand on one phone, and nobody takes one for the other. Closes Q-83 | Proposed (left to the agent by the owner, 2026-12-24) |
+| D-234 | New connections from one address | The reverse proxy allows 300 new connections to the hubs in a minute from one address, and answers 429 above that. PLAN-41 measures it again with the load test | After a stop of the server all phones behind one address come back at once. The apps take 429 for a loss and try again with growing pauses. Closes Q-86 | Proposed (left to the agent by the owner, 2026-12-24) |
+
+`Q-12`, `Q-29`, `Q-37` and `Q-93` stay open. They ask what the company does and which border it may show, and the agent cannot know that. Their proposed defaults hold until the company answers.
+
+## 17. Pending decisions
 
 One row per plan that needs an answer. The questions are in [spec/11-open-questions.md](spec/11-open-questions.md).
 
@@ -320,7 +337,6 @@ One row per plan that needs an answer. The questions are in [spec/11-open-questi
 | PLAN-09 | Q-45 | Company | Pending |
 | PLAN-11 | Q-01 | Team | Pending |
 | PLAN-12 | Q-93 | Team | Pending |
-| PLAN-13 | Q-73, Q-74, Q-83, Q-86, Q-98, Q-99 | Team | Pending |
 | PLAN-14 | Q-12, Q-29, Q-37 | Company | Pending |
 | PLAN-15 | Q-05, Q-06 | Company | Pending |
 | PLAN-16 | Q-02, Q-03, Q-04, Q-33 | Company | Pending |
