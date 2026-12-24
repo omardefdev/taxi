@@ -25,8 +25,8 @@ public sealed class AuditLogTests(TestDatabase database) : IClassFixture<TestDat
 
     public async ValueTask InitializeAsync()
     {
+        await database.MigrateOnceAsync();
         _host = Start();
-        await _host.MigrateAsync();
     }
 
     public ValueTask DisposeAsync() => _host.DisposeAsync();

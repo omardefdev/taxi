@@ -32,11 +32,7 @@ public sealed class SettingTests(TestDatabase database) : IClassFixture<TestData
 
     public async ValueTask InitializeAsync()
     {
-        await using (var before = new TaxiHost(database.Connection))
-        {
-            await before.MigrateAsync();
-        }
-
+        await database.MigrateOnceAsync();
         await database.ExecuteAsync("TRUNCATE admin.settings, admin.outbox_events, admin.inbox_events");
         _host = Start();
     }
