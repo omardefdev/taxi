@@ -43,11 +43,10 @@ class Environment(unittest.TestCase):
         for name, value in {**cls.secrets, "team/hash": hashed}.items():
             (cls.folder / "secrets" / name).parent.mkdir(parents=True, exist_ok=True)
             (cls.folder / "secrets" / name).write_text(value, encoding="utf-8")
-        for name in ("secrets/certificate", "files", "copies"):
+        for name in ("secrets/certificate", "files"):
             (cls.folder / name).mkdir()
         for path in (cls.folder, *cls.folder.rglob("*")):
             path.chmod(0o755 if path.is_dir() else 0o644)
-        (cls.folder / "copies").chmod(0o777)
         inner = "10.{}.{}.".format(random.randrange(64, 255), random.randrange(255))
         cls.ports = {"80/tcp": free_port(), "443/tcp": free_port()}
         settings = {

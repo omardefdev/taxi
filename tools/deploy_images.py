@@ -75,7 +75,7 @@ def tag(image, version_name):
     return "taxi/{}:{}".format(image, version_name)
 
 
-def build(image, made, say=print):
+def build(image, made, folder=ROOT, say=print):
     """Builds one of our images. The layers that did not change come from the cache of Docker."""
     file, context = OURS[image]
     say("Building {} ...".format(tag(image, made.name)))
@@ -83,14 +83,14 @@ def build(image, made, say=print):
                            *(word for name, value in zip(("VERSION", "COMMIT", "TIME"), made)
                              for word in ("--build-arg", "TAXI_{}={}".format(name, value))),
                            "--tag", tag(image, made.name), context],
-                          cwd=str(ROOT), stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+                          cwd=str(folder), stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
     if done.returncode != 0:
         raise ImageError("The build of {} failed:\n{}".format(image, done.stdout.decode("utf-8", "replace")[-6000:]))
 
 
 # --- The pins
 
-PIN = re.compile(r"(?:^\s*image:\s*|^FROM\s+(?:--platform=\S+\s+)?)[\"']?(?:\$\{TAXI_REGISTRY\?\})?([^\s\"'$]+)", re.M)
+PIN = re.compile(r"(?:^\s*image:\s*|^FROM\s+(?:--platform=\S+\s+)?)[\"']?(?:\$\{TAXI_REGISTRY\?\}|\$\{TAXI_REGISTRY_IMAGE:-)?([^\s\"'$}]+)", re.M)
 
 
 def pins(files):
@@ -119,12 +119,18 @@ def pin_problems(files):
     return problems
 
 
-def pin_files():
+def pin_files(folder=ROOT):
     """The tracked files that name an image."""
-    names = git("ls-files", "--cached", "--others", "--exclude-standard").decode().split("\n")
-    return {name: (ROOT / name).read_text(encoding="utf-8") for name in names
+    names = git("ls-files", "--cached", "--others", "--exclude-standard", folder=folder).decode().split("\n")
+    return {name: (Path(folder) / name).read_text(encoding="utf-8") for name in names
             if re.search(r"(^|/)(Dockerfile[^/]*|[^/]*\.ya?ml)$", name) and not name.endswith(".dockerignore")
-            and (ROOT / name).is_file()}
+            and (Path(folder) / name).is_file()}
+
+
+def others(folder=ROOT, file="deploy/compose.yaml"):
+    """The images of others that a file of an environment runs, each with its tag and its digest."""
+    text = (Path(folder) / file).read_text(encoding="utf-8")
+    return sorted({"{}@{}".format(name, digest) for _, name, digest in pins({file: text})})
 
 
 # --- What an image holds

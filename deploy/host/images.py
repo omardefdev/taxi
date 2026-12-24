@@ -133,6 +133,25 @@ class Registry:
             if answer.status != 201:
                 raise Trouble("the registry did not share {} with {}".format(digest, repository))
 
+    def repositories(self):
+        with self._ask("GET", "/v2/_catalog?n=1000", "") as answer:
+            return json.loads(answer.read().decode("utf-8"))["repositories"] or []
+
+    def tags(self, repository):
+        try:
+            with self._ask("GET", "/v2/{}/tags/list".format(repository), repository) as answer:
+                return json.loads(answer.read().decode("utf-8"))["tags"] or []
+        except urllib.error.HTTPError as refusal:
+            if refusal.code == 404:
+                return []
+            raise
+
+    def remove(self, repository, tag):
+        """The entry itself and not only its name. The next collection frees its parts."""
+        found = self.manifest(repository, tag)
+        if found is not None:
+            self._ask("DELETE", "/v2/{}/manifests/{}".format(repository, digest_of(found[0])), repository).close()
+
     def push_manifest(self, repository, reference, content, kind):
         self._ask("PUT", "/v2/{}/manifests/{}".format(repository, reference), repository, body=content,
                   headers={"Content-Type": kind}).close()
@@ -199,12 +218,23 @@ def fetch(name, repository, store, say=print):
     if not digest:
         raise Trouble("{} has no digest".format(name))
     registry, image = Registry.of(host), Image(repository)
-    found = registry.manifest(theirs, digest)
-    if found is None:
-        raise Trouble("{} is not there".format(name))
-    content, kind = found
-    if digest_of(content) != digest:
-        raise Trouble("{} arrived as {}".format(name, digest_of(content)))
+
+    def manifest(wanted):
+        """Read once. Later it comes from the disk, and its hash is compared again."""
+        kept = store.path(wanted).with_suffix(".manifest")
+        if kept.is_file():
+            kind, _, content = kept.read_bytes().partition(b"\n")
+            if digest_of(content) == wanted:
+                return content, kind.decode()
+        found = registry.manifest(theirs, wanted)
+        if found is None:
+            raise Trouble("{} of {} is not there".format(wanted, name))
+        if digest_of(found[0]) != wanted:
+            raise Trouble("{} of {} arrived as {}".format(wanted, name, digest_of(found[0])))
+        kept.write_bytes(found[1].encode() + b"\n" + found[0])
+        return found
+
+    content, kind = manifest(digest)
     if kind in INDEXES:
         fitting = [entry for entry in json.loads(content.decode("utf-8"))["manifests"]
                    if {key: entry.get("platform", {}).get(key) for key in PLATFORM} == PLATFORM]
@@ -214,10 +244,7 @@ def fetch(name, repository, store, say=print):
         fitting += [entry for entry in json.loads(content.decode("utf-8"))["manifests"]
                     if (entry.get("annotations") or {}).get("vnd.docker.reference.digest") == fitting[0]["digest"]]
         for entry in fitting:
-            inner, inner_kind = registry.manifest(theirs, entry["digest"])
-            if digest_of(inner) != entry["digest"]:
-                raise Trouble("{} arrived as {}".format(entry["digest"], digest_of(inner)))
-            image.add(inner, inner_kind)
+            image.add(*manifest(entry["digest"]))
     image.add(content, kind)
     for blob, size in image.blobs.items():
         if store.path(blob).is_file():

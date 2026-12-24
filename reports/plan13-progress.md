@@ -18,6 +18,7 @@
 | P-5 | Done |
 | P-6 | Done |
 | P-7 | Done |
+| P-8 | Done |
 
 ## P-0 (AC-13-a)
 
@@ -127,3 +128,13 @@ The scratch folders, the containers, the networks and the images with the prefix
 - **The network inside** is an internal one with an isolated gateway: a container in it has no way out, and the computer has no address in it. It needs Docker Engine 28. The proxy has a fixed address there, outside the range that the others get theirs from.
 - **The database** runs as its own user from the first moment and without a capability. Its passwords are files.
 - **The stage** starts the three together, as a release does: the database, the migrations, the server and the proxy. A made-up rider signs in with the code that the page of the team shows, over the proxy. Only the proxy has ports. No listing, no setting and no log holds one of the secrets. The server comes back after it ended by itself. The bounds and the rights of each container are read from the engine. 25 s.
+
+## P-8 The host in a box: registry, images, secrets
+
+- **The host** gets one folder, closed to every other account, with everything in it: the settings of this host, the secrets, the programs, the registry, the releases, the copies of the database, the maps, the state and the record. `deploy/host/` has the programs. They run there with Python alone, and `tools/deploy.py` calls them over the SSH of this computer. It prints each command before it runs.
+- **The setup** reads the host first and changes nothing when something is missing: Linux on x86-64, Docker Engine 28 without root, Compose 2.24, Python 3.8, two cores, 4 GB, 20 GB of disk, a right clock, free ports, and no other work unless the owner says that ours may stand beside it. Each of these has a test. Then it makes the folder and five secrets, brings the registry as a file, and brings the images of others. A second run makes no secret and starts nothing anew.
+- **The registry** listens on the loopback of the host. Everything travels through one SSH connection: the host says which parts it lacks, and one stream brings those alone. The registry compares each part with its hash. Four images of others with 522 MB took 93 s from Docker of this computer into the box, and a second run sent nothing.
+- **The password of the team** is made on the host. The host keeps the hash alone. The text goes into a file outside the repository, and the tool prints its path.
+- **The key of the pipeline** has one line in the account that names one program. That program lets four commands pass: `missing`, `bring`, `release` and `record`. A test tries 24 others.
+- **The box** is `deploy/box/`, started with `python tools/deploy.py box start`. Its engine gives bounds of memory only when no process stands at the top of its tree of groups, so its start moves them.
+- 21 tests of the rules that need no host.

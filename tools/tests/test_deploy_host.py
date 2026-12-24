@@ -1,0 +1,306 @@
+import io
+import json
+import os
+import sys
+import tempfile
+import unittest
+from pathlib import Path, PurePosixPath
+from unittest import mock
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+import deploy_host  # noqa: E402
+import environment as here  # noqa: E402
+import host as on_host  # noqa: E402
+import release  # noqa: E402
+from deploy_images import images  # noqa: E402
+
+A, B, C = ("sha256:" + letter * 64 for letter in "abc")
+FACTS = {"system": "Linux", "machine": "x86_64", "python": [3, 11, 2], "engine": "29.1.0", "engineProblem": None, "compose": "2.40.1",
+         "cores": 2, "memory": 3.9e9, "disk": 38e9, "time": 1000.0, "others": [], "ours": [], "registry": None, "taken": []}
+KNOWN = {"host": "somebody@host.example.test", "publicName": "taxi.example.test", "contact": "somebody@example.test"}
+
+
+class PlayedRegistry:
+    """The entries of a registry as {repository: {tag: bytes}}."""
+
+    def __init__(self, entries, blobs=()):
+        self.entries, self.blobs, self.removed = entries, dict(blobs), []
+
+    def manifest(self, repository, name):
+        content = self.entries.get(repository, {}).get(name)
+        return None if content is None else (content, "kind")
+
+    def blob(self, _, digest):
+        return io.BytesIO(self.blobs[digest])
+
+    def repositories(self):
+        return sorted(self.entries)
+
+    def tags(self, repository):
+        return sorted(self.entries[repository])
+
+    def remove(self, repository, tag):
+        self.removed.append("{}:{}".format(repository, tag))
+
+
+class WithAFolder(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.folder = Path(folder.name)
+        for name in ("releases", "copies", "maps/tiles"):
+            (self.folder / name).mkdir(parents=True)
+        here.write_settings(self.folder / "host.env", {
+            "TAXI_PROJECT": "taxi-test", "TAXI_KIND": "test", "TAXI_REGISTRY_PORT": "5000", "TAXI_PUBLIC_NAME": "taxi.example.test",
+            "TAXI_PUBLIC_ADDRESS": "https://taxi.example.test", "TAXI_REHEARSAL": "no"})
+        self.environment = here.Environment(self.folder)
+        silence = mock.patch.object(here, "say"), mock.patch.object(release, "say"), mock.patch.object(on_host, "say")
+        for one in silence:
+            one.start()
+            self.addCleanup(one.stop)
+
+
+class TheHost(unittest.TestCase):
+    def problems(self, known=None, **facts):
+        return deploy_host.problems_of({**FACTS, **facts}, deploy_host.describe("test", {**KNOWN, **(known or {})}), 1010.0)
+
+    def test_a_host_that_fits_has_no_problem(self):
+        self.assertEqual(self.problems(), [])
+        self.assertEqual(self.problems(ours=["taxi-test-proxy-1"], taken=[80, 443], disk=1e9), [])
+
+    def test_what_a_host_lacks_is_said(self):
+        for facts, word in ((dict(machine="aarch64"), "aarch64"), (dict(python=[3, 7, 9]), "3.7.9"), (dict(engine=None, engineProblem="denied"), "denied"),
+                            (dict(engine="27.5.1"), "27.5.1"), (dict(compose="2.23.3"), "2.23.3"), (dict(compose=None), "not there"), (dict(cores=1), "1 core"),
+                            (dict(memory=2e9), "2.0 GB"), (dict(disk=5e9), "5 GB"), (dict(time=1200.0), "190 s"), (dict(taken=[443]), "port 443")):
+            problems = self.problems(**facts)
+            self.assertEqual(len(problems), 1, problems)
+            self.assertIn(word, problems[0])
+
+    def test_other_work_stops_the_setup_until_its_owner_says_that_ours_may_stand_beside_it(self):
+        self.assertIn("shop-web-1", self.problems(others=["shop-web-1"])[0])
+        self.assertEqual(self.problems(known={"mayStandBeside": True}, others=["shop-web-1"]), [])
+
+    def test_a_wrong_description_is_refused(self):
+        for known, word in (({"host": None}, "no host"), ({"color": "red"}, "color"), ({"publicName": "taxi"}, "publicName"),
+                            ({"publicName": "a.b; rm"}, "publicName"), ({"folder": "../other"}, "folder"), ({"contact": ""}, "no contact"),
+                            ({"host": "-oProxyCommand=x@y"}, "wrong host")):
+            with self.assertRaises(deploy_host.HostError) as refused:
+                deploy_host.describe("test", {**KNOWN, **known})
+            self.assertIn(word, str(refused.exception))
+        self.assertEqual(deploy_host.describe("test", KNOWN)["folder"], "taxi-test")
+
+    def test_the_public_address_has_a_port_only_when_it_is_another_one(self):
+        self.assertEqual(deploy_host.Host("test", deploy_host.describe("test", KNOWN)).address, "https://taxi.example.test")
+        self.assertEqual(deploy_host.Host("box", deploy_host.describe("box", {**KNOWN, "publicPort": 18443})).address, "https://taxi.example.test:18443")
+
+    def test_the_password_of_the_team_does_not_go_into_the_repository(self):
+        host = deploy_host.Host("test", deploy_host.describe("test", {**KNOWN, "passwordFile": str(deploy_host.ROOT / "team.txt")}))
+        with mock.patch.object(host, "tool") as tool, self.assertRaises(deploy_host.HostError):
+            host.password()
+        tool.assert_not_called()
+
+    def test_the_password_goes_into_a_file_and_only_the_path_is_shown(self):
+        with tempfile.TemporaryDirectory() as folder:
+            said = []
+            host = deploy_host.Host("test", deploy_host.describe("test", {**KNOWN, "passwordFile": folder + "/one/team.txt"}), said.append)
+            with mock.patch.object(host, "tool", return_value="a-secret-word\n"):
+                host.password()
+            self.assertIn("a-secret-word", Path(folder, "one/team.txt").read_text(encoding="utf-8"))
+            self.assertNotIn("a-secret-word", "".join(said))
+
+
+class TheSecrets(WithAFolder):
+    def test_each_one_is_made_once(self):
+        made = on_host.make_secrets(self.make_folders())
+        self.assertEqual(len(made), 5)
+        before = self.read()
+        self.assertEqual(on_host.make_secrets(self.folder / "secrets"), [])
+        self.assertEqual(self.read(), before)
+        self.assertEqual(len(set(before.values())), 5)
+        self.assertIn(before["application"], before["ConnectionStrings__Taxi"])
+        self.assertNotIn(before["administrator"], before["ConnectionStrings__Taxi"])
+
+    def make_folders(self):
+        for name in ("server", "database"):
+            (self.folder / "secrets" / name).mkdir(parents=True)
+        return self.folder / "secrets"
+
+    def read(self):
+        return {path.name: path.read_text(encoding="utf-8") for path in (self.folder / "secrets").rglob("*") if path.is_file()}
+
+    def test_a_setting_that_compose_would_read_otherwise_is_refused(self):
+        for value in ("a b", "$HOME", 'a"b', "a\nB=c", "a'b", "a#b"):
+            with self.assertRaises(here.Trouble):
+                here.write_settings(self.folder / "x.env", {"NAME": value})
+
+
+class TheKeyOfThePipeline(WithAFolder):
+    def ask(self, words):
+        ran = []
+        commands = {name: (lambda *given, name=name: ran.append((name, *given)), *rest[1:]) for name, rest in on_host.COMMANDS.items()}
+        with mock.patch.dict(os.environ, {"SSH_ORIGINAL_COMMAND": words}), mock.patch.object(on_host, "COMMANDS", commands):
+            try:
+                on_host.pipeline()
+            except here.Trouble as refused:
+                self.assertEqual(ran, [])
+                return str(refused)
+            finally:
+                os.environ.pop("TAXI_BY_PIPELINE", None)
+        return ran
+
+    def test_it_brings_images_releases_and_reads_the_record(self):
+        tool = "python3 taxi-test/tool/host.py "
+        self.assertEqual(self.ask(tool + "missing"), [("missing",)])
+        self.assertEqual(self.ask(tool + "bring"), [("bring",)])
+        self.assertEqual(self.ask(tool + "release 0123456789ab"), [("release", "0123456789ab")])
+        self.assertEqual(self.ask("record"), [("record",)])
+
+    def test_everything_else_is_refused(self):
+        tool = "python3 taxi-test/tool/host.py "
+        for words in ("", "sh", "bash -i", "cat taxi-test/secrets/team/hash", tool, tool + "server", tool + "back", tool + "back with", tool + "reset x",
+                      tool + "password", tool + "setup", tool + "log server", tool + "state", tool + "take-off x", tool + "use-map x", tool + "pipeline",
+                      tool + "release", tool + "release a b", tool + "record; sh", "record && sh", tool + "record extra", "'", "python3 -", "scp -t x",
+                      "internal-sftp", tool + "release a; sh"):
+            self.assertIn("may ask for", self.ask(words), words)
+
+    def test_a_version_that_is_none_is_refused_before_anything_happens(self):
+        for version in ("$(sh)", "../x", "main", "0123456789AB", "0123456789ab-changed", "-x"):
+            with self.assertRaises(here.Trouble):
+                release.take_release(self.environment, version)
+
+    def test_its_line_limits_it_and_an_older_one_goes(self):
+        keys = self.folder / "home/.ssh/authorized_keys"
+        keys.parent.mkdir(parents=True)
+        keys.write_text("ssh-ed25519 AAAAother somebody@example\n", encoding="utf-8")
+        with mock.patch.object(on_host, "KEYS", keys), mock.patch.object(on_host, "FOLDER", PurePosixPath("/home/owner/taxi-test")):
+            for key in ("AAAAone", "AAAAtwo"):
+                with mock.patch.object(sys, "stdin", io.StringIO("ssh-ed25519 {}\n".format(key))):
+                    on_host.allow_key()
+            for wrong in ("ssh-rsa AAAA", "ssh-ed25519 A\"A", "", 'command="x" ssh-ed25519 AAAA'):
+                with mock.patch.object(sys, "stdin", io.StringIO(wrong)), self.assertRaises(here.Trouble):
+                    on_host.allow_key()
+        lines = keys.read_text(encoding="utf-8").splitlines()
+        self.assertEqual(lines[0], "ssh-ed25519 AAAAother somebody@example")
+        self.assertEqual(len(lines), 2)
+        self.assertRegex(lines[1], r'^restrict,command="python3 /home/owner/taxi-test/tool/host.py pipeline" ssh-ed25519 AAAAtwo pipeline-of-taxi-test$')
+
+
+class TheTeam(WithAFolder):
+    def test_only_its_commands_pass(self):
+        for words in ([], ["migrate"], ["add-staf"], ["sh"], ["--help"], ["add-driver", 5]):
+            with mock.patch.object(sys, "stdin", io.StringIO(json.dumps({"words": words}))), self.assertRaises(here.Trouble):
+                on_host.server()
+
+    def test_the_reset_names_the_environment_and_refuses_production(self):
+        with self.assertRaises(here.Trouble) as refused:
+            release.reset(self.environment, "other.example.test", "a person")
+        self.assertIn("taxi.example.test", str(refused.exception))
+        self.environment.write_state({"current": "0123456789ab"})
+        folder = self.folder / "releases/0123456789ab/deploy/environments"
+        folder.mkdir(parents=True)
+        for name in ("Production", "production", ""):
+            here.write_settings(folder / "test.env", {"TAXI_ENVIRONMENT": name})
+            here.write_settings(self.folder / "releases/0123456789ab/images.env", {})
+            with self.assertRaises(here.Trouble) as refused:
+                release.reset(self.environment, "taxi.example.test", "a person")
+            self.assertIn("production", str(refused.exception))
+
+
+class TheImages(WithAFolder):
+    def test_another_image_under_a_pinned_name_is_refused(self):
+        right = b"the image"
+        self.environment.registry = PlayedRegistry({"postgis/postgis": {"18": right}, "taxi/server": {"0123456789ab": right}})
+        about = {"version": "0123456789ab", "images": {"server": images.digest_of(right)}, "others": ["postgis/postgis:18@" + images.digest_of(right)]}
+        self.assertEqual(release.image_problems(self.environment, about), [])
+        self.environment.registry.entries["postgis/postgis"]["18"] = b"another image"
+        problems = release.image_problems(self.environment, about)
+        self.assertEqual(len(problems), 1)
+        self.assertIn("postgis/postgis:18", problems[0])
+        self.environment.registry.entries = {}
+        self.assertEqual(len(release.image_problems(self.environment, about)), 2)
+
+    def test_a_tree_with_changes_is_released_in_the_rehearsal_alone(self):
+        with self.assertRaises(here.Trouble) as refused:
+            release.take_release(self.environment, "0123456789ab-changed-01234567")
+        self.assertIn("rehearsal", str(refused.exception))
+
+    def test_a_file_outside_its_folder_is_refused(self):
+        import gzip
+        import tarfile
+        for name in ("../outside", "/outside", "a/../../outside"):
+            out = io.BytesIO()
+            with tarfile.open(fileobj=out, mode="w") as tar:
+                entry = tarfile.TarInfo(name)
+                entry.size = 1
+                tar.addfile(entry, io.BytesIO(b"x"))
+            self.environment.registry = PlayedRegistry({}, {A: gzip.compress(out.getvalue())})
+            with self.assertRaises(here.Trouble):
+                release.unpack(self.environment, "taxi/release", A, self.folder / "releases/new" / str(len(name)))
+
+    def test_the_cleaning_keeps_what_the_releases_name(self):
+        versions = ["{:012x}".format(number) for number in range(8)]
+        old, new = b"old image of others", b"new image of others"
+
+        def entry(version, other):
+            about = json.dumps({"version": version, "others": ["postgis/postgis:18@" + images.digest_of(other)]}).encode()
+            return about, json.dumps({"config": {"digest": images.digest_of(about)}}).encode()
+
+        made = {version: entry(version, new) for version in versions}
+        self.environment.registry = PlayedRegistry(
+            {"taxi/server": {version: b"s" for version in versions}, "taxi/proxy": {version: b"p" for version in versions},
+             "taxi/release": {version: manifest for version, (_, manifest) in made.items()}, "postgis/postgis": {"17": old, "18": new},
+             "taxi/map": {"syria-2027-01-01": b"m", "syria-2027-02-01": b"m", "syria-2027-02-01-2": b"m"}},
+            {images.digest_of(about): about for about, _ in made.values()})
+        self.environment.write_state({"current": versions[7], "before": versions[6:2:-1], "copies": {}, "running": None})
+        for version in versions:
+            (self.folder / "releases" / version).mkdir()
+            here.write_settings(self.folder / "releases" / version / "images.env", {"TAXI_SERVER_IMAGE": "x/taxi/server@" + A, "TAXI_PROXY_IMAGE": "x/taxi/proxy@" + B})
+        for number in range(5):
+            (self.folder / "copies" / "2027010{}-000000.dump".format(number)).touch()
+        # The live build, one before it, and one that the pipeline has brought.
+        for build in ("syria-2027-01-01", "syria-2027-02-01"):
+            (self.folder / "maps/tiles" / (build + ".mbtiles")).touch()
+        here.write_settings(self.folder / "maps/live.env", {"TAXI_MAPS_BUILD": "syria-2027-02-01"})
+        with mock.patch.object(release, "docker", return_value="127.0.0.1:5000/taxi/server@{}\n127.0.0.1:5000/taxi/server@{}\nshop/web@{}".format(A, C, C)) as docker, \
+                mock.patch.object(release, "collect") as collect:
+            release.clean(self.environment)
+        gone = {"{}:{}".format(name, version) for name in ("taxi/server", "taxi/proxy", "taxi/release") for version in versions[:3]}
+        self.assertEqual(set(self.environment.registry.removed), gone | {"postgis/postgis:17", "taxi/map:syria-2027-01-01"})
+        collect.assert_called_once()
+        self.assertEqual(sorted(path.name for path in (self.folder / "releases").iterdir()), versions[3:])
+        self.assertEqual(len(list((self.folder / "copies").iterdir())), 3)
+        self.assertEqual(release.builds_on_host(self.environment), ["syria-2027-02-01"])
+        removed = [call.args[2] for call in docker.call_args_list if call.args[:2] == ("image", "rm")]
+        self.assertEqual(removed, ["127.0.0.1:5000/taxi/server@" + C])
+
+
+class TheMaps(WithAFolder):
+    def bring(self, build):
+        about = json.dumps({"program": "photon.jar"}).encode()
+        content = build.encode()
+        manifest = json.dumps({"config": {"digest": images.digest_of(about)}, "layers": [
+            {"digest": images.digest_of(content), "size": len(content), "annotations": {"org.opencontainers.image.title": "tiles/{}.mbtiles".format(build)}}]}).encode()
+        self.environment.registry = PlayedRegistry({"taxi/map": {build: manifest}}, {images.digest_of(about): about, images.digest_of(content): content})
+        release.take_map(self.environment, build)
+        return release.builds_on_host(self.environment)
+
+    def test_at_most_two_builds_stay_and_the_live_one_is_one_of_them(self):
+        self.assertEqual(self.bring("syria-2027-01-01"), ["syria-2027-01-01"])
+        here.write_settings(self.folder / "maps/live.env", {"TAXI_MAPS_BUILD": "syria-2027-01-01"})
+        self.assertEqual(self.bring("syria-2027-01-01-2"), ["syria-2027-01-01", "syria-2027-01-01-2"])
+        self.assertEqual(self.bring("syria-2027-02-01"), ["syria-2027-01-01", "syria-2027-02-01"])
+        self.assertEqual(self.bring("syria-2027-01-01"), ["syria-2027-01-01", "syria-2027-02-01"])
+        self.assertFalse((self.folder / "maps/syria-2027-01-01-2.json").is_file())
+
+    def test_a_part_that_belongs_elsewhere_is_refused(self):
+        for title in ("tiles/other.mbtiles", "../host.env", "tiles/../../host.env", "styles/taxi-ar.json", "sources/x.sh", "routes/b/../x", "tiles", "live.env",
+                      "tiles/syria-2027-01-011.json"):
+            with self.assertRaises(here.Trouble):
+                release.map_path(self.environment, "syria-2027-01-01", title)
+        self.assertEqual(release.map_path(self.environment, "syria-2027-01-01", "routes/syria-2027-01-01/map.osrm.cells"),
+                         self.folder / "maps/routes/syria-2027-01-01/map.osrm.cells")
+
+
+if __name__ == "__main__":
+    unittest.main()

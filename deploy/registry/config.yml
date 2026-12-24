@@ -1,0 +1,19 @@
+version: 0.1
+log:
+  accesslog:
+    disabled: true
+  level: warn
+storage:
+  filesystem:
+    rootdirectory: /var/lib/registry
+  delete:
+    enabled: true
+http:
+  addr: 0.0.0.0:5000
+validation:
+  manifests:
+    indexes:
+      platforms: list
+      platformlist:
+        - os: linux
+          architecture: amd64

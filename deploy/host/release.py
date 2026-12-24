@@ -1,0 +1,494 @@
+"""What changes an environment: a release, the way back, the reset, and the exchange of the map
+(PLAN-13 sections 3.9 to 3.11). Every one of them holds the lock and leaves a line in the record.
+"""
+
+import gzip
+import http.client
+import importlib.util
+import json
+import os
+import shutil
+import ssl
+import tarfile
+import time
+import urllib.parse
+
+import images
+from environment import BUILD, SERVICES, VERSION, Trouble, docker, now, read_settings, say, write_file, write_settings
+
+RELEASES = "taxi/release"
+MAPS = "taxi/map"
+# The newest releases that stay on the host and in the registry, with the one that runs.
+KEPT_RELEASES = 5
+KEPT_COPIES = 3
+# How long a container has to say that it is ready.
+PATIENCE = "180"
+# A release ends within it, or it goes back. The way back has 15 minutes in all (N-33).
+CHECK_SECONDS = 90
+APP = {"X-App": "rider", "X-App-Version": "1.0.0", "X-App-Platform": "android", "Accept-Language": "ar"}
+
+
+# --- What the registry has
+
+def told_by(environment, repository, name):
+    """The manifest of an entry that our own tool made, and its description."""
+    found = environment.registry.manifest(repository, name)
+    if found is None:
+        raise Trouble("the registry of the host has no {}:{}".format(repository, name))
+    manifest = json.loads(found[0].decode("utf-8"))
+    with environment.registry.blob(repository, manifest["config"]["digest"]) as stream:
+        content = stream.read()
+    if images.digest_of(content) != manifest["config"]["digest"]:
+        raise Trouble("the description of {}:{} is damaged".format(repository, name))
+    return manifest, json.loads(content.decode("utf-8")), images.digest_of(found[0])
+
+
+def take_release(environment, version):
+    """Step 1: the files of the version, and every image of it, on the host. Nothing that runs changes."""
+    if not VERSION.fullmatch(version):
+        raise Trouble("{} is no version".format(version))
+    if "changed" in version and environment.settings.get("TAXI_REHEARSAL") != "yes":
+        raise Trouble("{} was built from a tree with changes. Only the rehearsal releases it".format(version))
+    manifest, about, digest = told_by(environment, RELEASES, version)
+    if about["version"] != version:
+        raise Trouble("the release {} says that it is {}".format(version, about["version"]))
+    folder = environment.release_folder(version)
+    if folder.is_dir():
+        shutil.rmtree(str(folder))
+    draft = folder.with_name(version + ".new")
+    if draft.is_dir():
+        shutil.rmtree(str(draft))
+    unpack(environment, RELEASES, manifest["layers"][0]["digest"], draft)
+    address = "127.0.0.1:{}/".format(environment.settings["TAXI_REGISTRY_PORT"])
+    write_settings(draft / "images.env", {
+        "TAXI_REGISTRY": address,
+        **{"TAXI_{}_IMAGE".format(name.upper()): "{}taxi/{}:{}@{}".format(address, name, version, image)
+           for name, image in about["images"].items()}})
+    os.replace(str(draft), str(folder))
+    wrong = image_problems(environment, about)
+    if wrong:
+        raise Trouble("\n".join(wrong))
+    environment.compose(version, "--profile", "maps", "pull", "--quiet")
+    return about, digest
+
+
+def image_problems(environment, about):
+    """Every image that a release names is in the registry with the digest that the repository or the build named."""
+    problems = []
+    wanted = [("taxi/" + name, about["version"], digest) for name, digest in about["images"].items()]
+    for name in about["others"]:
+        full, _, digest = name.partition("@")
+        repository, _, tag = full.rpartition(":")
+        wanted.append((repository, tag, digest))
+    for repository, tag, digest in wanted:
+        found = environment.registry.manifest(repository, tag)
+        if found is None:
+            problems.append("{}:{} is not in the registry of the host".format(repository, tag))
+        elif images.digest_of(found[0]) != digest:
+            problems.append("{}:{} is in the registry with the digest {}, and {} was named".format(repository, tag, images.digest_of(found[0]), digest))
+    return problems
+
+
+def unpack(environment, repository, digest, folder):
+    """The files of a release. Only files and folders below the folder."""
+    folder.mkdir(parents=True)
+    with environment.registry.blob(repository, digest) as stream, gzip.open(stream) as plain, tarfile.open(fileobj=plain, mode="r|") as tar:
+        for entry in tar:
+            parts = entry.name.split("/")
+            if not entry.isfile() or entry.name.startswith("/") or ".." in parts:
+                raise Trouble("the release holds {}, which is no file of it".format(entry.name))
+            path = folder.joinpath(*parts)
+            path.parent.mkdir(parents=True, exist_ok=True)
+            write_file(path, tar.extractfile(entry).read())
+
+
+# --- Starting and asking
+
+def start(environment, version):
+    """Everything of the version, in its order. A container that is right already stays as it is."""
+    for services in (["database"], ["server"], ["proxy", *(["maps", "routes", "search"] if environment.live_map() else [])]):
+        environment.compose(version, "up", "--detach", "--wait", "--wait-timeout", PATIENCE, "--no-build", *services)
+
+
+def ask_inside(environment, version):
+    """The server beside the proxy says its version there, where nobody outside can ask."""
+    told = environment.compose(version, "exec", "--no-TTY", "proxy", "wget", "-q", "-O", "-", "-T", "5", "http://server:8080/health", quiet=True)
+    found = json.loads(told)
+    if found != {"status": "ok", "version": version}:
+        raise Trouble("the server says {}, and {} was released".format(found, version))
+
+
+def trust(environment, version):
+    """The certificate of the environment is checked as a phone checks it. The box has an authority of its own."""
+    if environment.settings["TAXI_CERTIFICATE"] != "own":
+        return ssl.create_default_context()
+    root = environment.compose(version, "exec", "--no-TTY", "proxy", "cat", "/data/caddy/pki/authorities/local/root.crt", quiet=True)
+    return ssl.create_default_context(cadata=root)
+
+
+def ask_through(environment, context, path, headers=()):
+    """As a client asks, through the port of the host and with the public name."""
+    public = urllib.parse.urlsplit(environment.address)
+    listen, port = environment.settings["TAXI_LISTEN"], int(environment.settings["TAXI_HTTPS_PORT"])
+
+    class Here(http.client.HTTPSConnection):
+        def connect(self):
+            import socket
+            plain = socket.create_connection(("127.0.0.1" if listen == "0.0.0.0" else listen, port), timeout=10)
+            self.sock = context.wrap_socket(plain, server_hostname=public.hostname)
+
+    connection = Here(public.netloc, timeout=20)
+    try:
+        connection.request("GET", path, headers=dict(headers))
+        answer = connection.getresponse()
+        return answer.status, answer.read()
+    finally:
+        connection.close()
+
+
+def check(environment, version):
+    """Step 6: from inside, and through the proxy as a client does. A new certificate may need a minute."""
+    ask_inside(environment, version)
+    end, last = time.monotonic() + CHECK_SECONDS, None
+    while True:
+        try:
+            context = trust(environment, version)
+            status, body = ask_through(environment, context, "/api/v1/public/app-config", APP)
+            if status == 200:
+                break
+            last = "it answers {}".format(status)
+        except (OSError, http.client.HTTPException) as failure:
+            last = "{}: {}".format(type(failure).__name__, failure)
+        if time.monotonic() > end:
+            raise Trouble("the environment does not answer at its public address: {}".format(last))
+        time.sleep(0.5)
+    told = json.loads(body.decode("utf-8"))
+    if told["map"]["address"] != environment.address + "/tiles":
+        raise Trouble("the app gets the map from {}".format(told["map"]["address"]))
+    status, body = ask_through(environment, context, "/health", APP)
+    if status != 404:
+        raise Trouble("a path that the proxy must not open answers {}".format(status))
+
+
+# --- The release
+
+def release(environment, version, by):
+    with environment.lock():
+        state = environment.state()
+        refuse_unfinished(state)
+        before = state["current"]
+        if not (environment.folder / "secrets/team/hash").is_file():
+            raise Trouble("the page of the team has no password yet. Run: python tools/deploy.py password <environment>")
+        begun = time.monotonic()
+        say("1 of 7: the images of {}".format(version))
+        about, digest = take_release(environment, version)
+        line = {"what": "release", "version": version, "from": before, "by": by, "release": digest, "digests": about["images"]}
+
+        say("2 of 7: a copy of the database")
+        copy = environment.copy_database(before) if before else None
+        known = environment.migrations(before) if before else []
+        running = {"what": "release", "version": version, "copy": copy, "migrated": False}
+        environment.write_state({**state, "running": running})
+
+        say("3 of 7: the server stops")
+        stopped = time.monotonic()
+        try:
+            if before:
+                environment.compose(before, "stop", "server")
+            say("4 of 7: the migrations")
+            environment.compose(version, "up", "--detach", "--wait", "--wait-timeout", PATIENCE, "--no-build", "database")
+            environment.write_state({**state, "running": {**running, "migrated": True}})
+            environment.compose(version, "run", "--rm", "--no-TTY", "command", "migrate")
+            line["migrations"] = [name for name in environment.migrations(version) if name not in known]
+            say("5 of 7: the new server")
+            renew_styles(environment, version)
+            start(environment, version)
+            say("6 of 7: the check")
+            check(environment, version)
+        except (Trouble, OSError, ValueError, KeyError) as failure:
+            say("It failed: {}".format(failure))
+            go_back(environment, state, version, copy)
+            environment.add_record({**line, "copy": copy, "pauseSeconds": round(time.monotonic() - stopped, 1) if before else None,
+                                    "end": "failed, and went back" if before else "failed", "why": str(failure)[:500]})
+            environment.write_state({**state, "running": None})
+            raise Trouble("{} was not released. {}\n{}".format(
+                version, "{} runs again, with its database".format(before) if before else "Nothing runs, as before", failure))
+        pause = round(time.monotonic() - stopped, 1) if before else None
+
+        say("7 of 7: the record")
+        environment.write_state({
+            "current": version, "before": [name for name in [before, *state["before"]] if name and name != version][:KEPT_RELEASES - 1],
+            "copies": {**state["copies"], version: copy}, "running": None})
+        environment.add_record({**line, "copy": copy, "pauseSeconds": pause, "map": environment.live_map(), "end": "done"})
+        clean(environment)
+        say("{} runs. It took {:.0f} s, and the server was away for {} s.".format(version, time.monotonic() - begun, pause or 0))
+
+
+def refuse_unfinished(state):
+    if state["running"]:
+        raise Trouble("the release of {} ended in the middle. Run first: python tools/deploy.py back <environment>".format(state["running"]["version"]))
+
+
+def go_back(environment, state, version, copy):
+    """What a release does when it fails, and what `back` does for a release that ended in the middle."""
+    before = state["current"]
+    running = environment.state()["running"] or {}
+    environment.compose(version, "stop", *(["server"] if before else SERVICES[:2]))
+    if not before:
+        return
+    if running.get("migrated"):
+        say("The database of before comes back")
+        environment.bring_back_database(before, copy)
+    renew_styles(environment, before)
+    start(environment, before)
+    check(environment, before)
+
+
+def back(environment, with_copy, by):
+    """The way back: the images and the files of the release of before. The copy of the database when asked."""
+    with environment.lock():
+        begun, state = time.monotonic(), environment.state()
+        if state["running"]:
+            running = state["running"]
+            say("The release of {} ended in the middle. It goes back whole.".format(running["version"]))
+            go_back(environment, state, running["version"], running["copy"])
+            environment.write_state({**state, "running": None})
+            environment.add_record({"what": "back", "version": state["current"], "from": running["version"], "by": by,
+                                    "copy": running["copy"] if running["migrated"] else None, "seconds": round(time.monotonic() - begun, 1),
+                                    "end": "done"})
+            return
+        if not state["before"]:
+            raise Trouble("there is no release before {}".format(state["current"]))
+        now_there, before = state["current"], state["before"][0]
+        copy = state["copies"].get(now_there) if with_copy else None
+        if with_copy and not (copy and (environment.folder / "copies" / copy).is_file()):
+            raise Trouble("the copy of the database of before {} is not there any more".format(now_there))
+        environment.compose(now_there, "stop", "server")
+        if copy:
+            environment.bring_back_database(before, copy)
+        renew_styles(environment, before)
+        start(environment, before)
+        check(environment, before)
+        seconds = round(time.monotonic() - begun, 1)
+        environment.write_state({**state, "current": before, "before": state["before"][1:]})
+        environment.add_record({"what": "back", "version": before, "from": now_there, "by": by, "copy": copy, "seconds": seconds, "end": "done"})
+        say("{} runs again. It took {:.0f} s.".format(before, seconds))
+
+
+def reset(environment, name, by):
+    """Empties the database and makes it new. The secrets, the images and the maps stay."""
+    if environment.is_production:
+        raise Trouble("the database of production is never emptied")
+    if name != environment.settings["TAXI_PUBLIC_NAME"]:
+        raise Trouble("this is the environment {}. Its public name must stand in the command".format(environment.settings["TAXI_PUBLIC_NAME"]))
+    with environment.lock():
+        state = environment.state()
+        refuse_unfinished(state)
+        version = state["current"]
+        if not version:
+            raise Trouble("nothing runs yet")
+        environment.compose(version, "stop", "server")
+        environment.empty_database(version)
+        environment.prepare_database(version)
+        environment.compose(version, "run", "--rm", "--no-TTY", "command", "migrate")
+        start(environment, version)
+        check(environment, version)
+        # A copy holds what was in the database, and that is what had to go.
+        for path in (environment.folder / "copies").glob("*.dump"):
+            path.unlink()
+        environment.write_state({**state, "copies": {}})
+        environment.add_record({"what": "reset", "version": version, "by": by, "end": "done"})
+        say("The database of {} is empty and new.".format(name))
+
+
+# --- The maps
+
+def builds_on_host(environment):
+    folder = environment.folder / "maps/tiles"
+    return sorted(path.stem for path in folder.glob("*.mbtiles")) if folder.is_dir() else []
+
+
+def order_of(build):
+    """By the day, and then by the number of the build on that day."""
+    parts = build.split("-")
+    return parts[1:4], int(parts[4]) if len(parts) > 4 else 1
+
+
+def kept_maps(environment, wanted=None):
+    """At most two builds stay on a host: the live one, and the wanted one or else the newest other one."""
+    live = environment.live_map()
+    known = {*builds_on_host(environment), *environment.registry.tags(MAPS)} - {live}
+    others = [wanted] if wanted and wanted != live else sorted(known, key=order_of)[-1:]
+    return {build for build in [live, *others] if build}
+
+
+def take_map(environment, build):
+    """From the registry to the folder of the maps, where the services read it."""
+    manifest, about, digest = told_by(environment, MAPS, build)
+    kept = kept_maps(environment, build)
+    for other in builds_on_host(environment):
+        if other not in kept:
+            remove_map(environment, other)
+    store = images.Store(environment.folder / "maps/work")
+    for layer in manifest["layers"]:
+        path = map_path(environment, build, layer["annotations"]["org.opencontainers.image.title"])
+        if path.is_file() and path.stat().st_size == layer["size"]:
+            continue
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with environment.registry.blob(MAPS, layer["digest"]) as stream:
+            store.add(stream, layer["digest"])
+        os.chmod(str(store.path(layer["digest"])), 0o644)
+        os.replace(str(store.path(layer["digest"])), str(path))
+    write_file(environment.folder / "maps" / (build + ".json"), json.dumps({"program": about["program"], "digest": digest}) + "\n")
+    say("{} is on the host, with the digest {}.".format(build, digest))
+
+
+def map_path(environment, build, title):
+    """Where a part of a build lies. Its name says it, and a name that belongs to another place is refused."""
+    parts = title.split("/")
+    ours = parts[0] in ("tiles", "routes", "search") and (parts[1] == build or parts[1].startswith(build + ".")) if len(parts) > 1 else False
+    program = len(parts) == 2 and parts[0] == "sources" and parts[1].endswith(".jar")
+    if ".." in parts or "" in parts or not (ours or program):
+        raise Trouble("{} is no part of {}".format(title, build))
+    return environment.folder.joinpath("maps", *parts)
+
+
+def remove_map(environment, build):
+    say("  {} leaves the host".format(build))
+    folder = environment.folder / "maps"
+    for path in [folder / (build + ".json"), *folder.glob("tiles/{}.*".format(build)), *folder.glob("routes/{}.*".format(build)),
+                 *folder.glob("search/{}.*".format(build))]:
+        if path.is_file():
+            path.unlink()
+    if (folder / "routes" / build).is_dir():
+        shutil.rmtree(str(folder / "routes" / build))
+
+
+def write_styles(environment, version):
+    """Both styles, from the source of the release and with the public address. Says whether one changed."""
+    build = environment.live_map()
+    if not build:
+        return False
+    release = environment.release_folder(version)
+    known = importlib.util.spec_from_file_location("map_style", str(release / "tools/map_style.py"))
+    map_style = importlib.util.module_from_spec(known)
+    known.loader.exec_module(map_style)
+    source, changed = map_style.read_source(release / "maps/style.json"), False
+    for name in map_style.STYLES:
+        path = environment.folder / "maps/styles" / (name + ".json")
+        text = json.dumps(map_style.write(source, name, environment.address + "/tiles", build), ensure_ascii=False, indent=2) + "\n"
+        if not path.is_file() or path.read_text(encoding="utf-8") != text:
+            write_file(path, text)
+            changed = True
+    return changed
+
+
+def renew_styles(environment, version):
+    """The styles of this release. The map service reads them when it starts."""
+    if write_styles(environment, version) and environment.is_running(version, "maps"):
+        environment.compose(version, "restart", "maps")
+
+
+def use_map(environment, build, by):
+    """The exchange, and the way back of it: the same command with the build of before."""
+    if not BUILD.fullmatch(build):
+        raise Trouble("{} is no name of a build".format(build))
+    with environment.lock():
+        state = environment.state()
+        refuse_unfinished(state)
+        version, before = state["current"], environment.live_map()
+        if not version:
+            raise Trouble("nothing runs yet")
+        if not (environment.folder / "maps" / (build + ".json")).is_file():
+            take_map(environment, build)
+        try:
+            pause = exchange(environment, version, build)
+        except Trouble as failure:
+            if before:
+                say("It failed: {}. {} comes back".format(failure, before))
+                exchange(environment, version, before)
+            else:
+                (environment.folder / "maps/live.env").unlink()
+            environment.add_record({"what": "map", "map": build, "from": before, "by": by, "end": "failed, and went back", "why": str(failure)[:500]})
+            raise
+        environment.add_record({"what": "map", "map": build, "from": before, "by": by, "pauseSeconds": pause, "end": "done"})
+        say("{} is live. The routes and the search were away for {} s.".format(build, pause))
+
+
+def exchange(environment, version, build):
+    about = json.loads((environment.folder / "maps" / (build + ".json")).read_text(encoding="utf-8"))
+    write_settings(environment.folder / "maps/live.env", {"TAXI_MAPS_BUILD": build, "TAXI_MAPS_PROGRAM": about["program"]})
+    write_styles(environment, version)
+    # The map service reads its folders when it starts: the new build and the new styles at once.
+    environment.compose(version, "up", "--detach", "--wait", "--wait-timeout", PATIENCE, "--force-recreate", "maps")
+    begun = time.monotonic()
+    environment.compose(version, "up", "--detach", "--wait", "--wait-timeout", PATIENCE, "routes", "search")
+    pause = round(time.monotonic() - begun, 1)
+    status, body = ask_through(environment, trust(environment, version), "/tiles/" + build, APP)
+    if status != 200:
+        raise Trouble("the map service answers {} for {}".format(status, build))
+    address = json.loads(body.decode("utf-8"))["tiles"][0]
+    if not address.startswith("{}/tiles/{}/".format(environment.address, build)):
+        raise Trouble("the description of the build names {}".format(address))
+    return pause
+
+
+# --- The cleaning
+
+def kept_releases(state):
+    return [name for name in [state["current"], *state["before"]] if name][:KEPT_RELEASES]
+
+
+def clean(environment):
+    """Keeps what the releases of the state name, and the builds of the map on the host. Everything else goes."""
+    state, registry = environment.state(), environment.registry
+    kept = kept_releases(state)
+    others = {}
+    for version in kept:
+        for name in told_by(environment, RELEASES, version)[1]["others"]:
+            full, _, digest = name.partition("@")
+            others.setdefault(full.rpartition(":")[0], set()).add(digest)
+    builds, removed = kept_maps(environment), []
+    for build in builds_on_host(environment):
+        if build not in builds:
+            remove_map(environment, build)
+    for repository in registry.repositories():
+        for tag in registry.tags(repository):
+            if repository.startswith("taxi/"):
+                stays = tag in (builds if repository == MAPS else kept)
+            else:
+                stays = images.digest_of(registry.manifest(repository, tag)[0]) in others.get(repository, set())
+            if not stays:
+                registry.remove(repository, tag)
+                removed.append("{}:{}".format(repository, tag))
+    for path in (environment.folder / "releases").iterdir():
+        if path.name not in kept:
+            shutil.rmtree(str(path))
+    copies = sorted((environment.folder / "copies").glob("*.dump*"))
+    for path in copies[:-KEPT_COPIES]:
+        path.unlink()
+    if removed:
+        say("  leaves the registry: " + ", ".join(removed))
+        collect(environment)
+    prefix = "127.0.0.1:{}/".format(environment.settings["TAXI_REGISTRY_PORT"])
+    listed = docker("image", "ls", "--digests", "--format", "{{.Repository}}@{{.Digest}}", quiet=True).split()
+    ours = [read_settings(environment.release_folder(version) / "images.env") for version in kept]
+    used = {values["TAXI_{}_IMAGE".format(name)].split("@")[1] for values in ours for name in ("SERVER", "PROXY")}
+    used |= {digest for digests in others.values() for digest in digests}
+    for name in listed:
+        if name.startswith(prefix) and name.split("@")[1] not in used:
+            docker("image", "rm", name, check=False, quiet=True)
+
+
+def registry_compose(environment, *words, **options):
+    folder = environment.folder / "registry"
+    return docker("compose", "--file", folder / "compose.yaml", "--env-file", environment.folder / "host.env", *words, **options)
+
+
+def collect(environment):
+    """Frees what nothing names any more. The registry must not run while its files go."""
+    registry_compose(environment, "stop", "registry")
+    try:
+        registry_compose(environment, "run", "--rm", "--no-TTY", "registry", "garbage-collect", "/etc/distribution/config.yml", quiet=True)
+    finally:
+        registry_compose(environment, "up", "--detach", "--wait", "registry")
