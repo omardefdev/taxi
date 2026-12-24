@@ -156,6 +156,9 @@ final class TaxiCore {
     ]);
   }
 
+  /// Asks for the settings now, for a person who tries again. Without an answer they stay.
+  Future<void> readSettings() => _settings.read();
+
   /// The app is in front of the person: at its start, and each time it comes back.
   void comeToFront() {
     _isInFront.value = true;

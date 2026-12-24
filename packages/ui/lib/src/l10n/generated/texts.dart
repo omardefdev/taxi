@@ -400,6 +400,18 @@ abstract class Texts {
   /// **'تأتي الخريطة والرحلات في إصدار لاحق.'**
   String get homeText;
 
+  /// Names the map: the part of the home, the screen and the area
+  ///
+  /// In ar, this message translates to:
+  /// **'الخريطة'**
+  String get map;
+
+  /// The map did not arrive, or it failed
+  ///
+  /// In ar, this message translates to:
+  /// **'تعذّر عرض الخريطة'**
+  String get mapNotShown;
+
   /// Names the switch, and it is the title of the permanent notification
   ///
   /// In ar, this message translates to:

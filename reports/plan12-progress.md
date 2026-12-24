@@ -15,6 +15,7 @@
 | P-2 | Done |
 | P-3 | Done |
 | P-4 | Done |
+| P-5 | Done |
 
 ## P-0 Preflight (AC-12-a)
 
@@ -82,3 +83,13 @@ Every fact of PLAN-12 section 2 about the two libraries was right, except one th
 - A refusal of the version (`refusedBy`) keeps the map.
 - `ErrorCodes` knows `catalog.route_not_found`, and the played server gives a map and a route.
 - The 146 tests of `packages/core` pass.
+
+## P-5 The map package: borders, the played map, the map itself (AC-12-f, AC-12-i)
+
+- `taxi_maps` names `maplibre_gl` 0.28.1 (pinned), `taxi_core`, `taxi_ui`, `flutter_riverpod`, `go_router` and `material_ui`. Only `lib/src/library/maplibre.dart` imports the library. The lock file gained the packages of P-2 and no other version changed.
+- APP-1 knows both. Seen to fail in a copy: `packages/ui` with the library in its pubspec, and `map_keeper.dart` with its import.
+- The interface is `MapLibrary`, `DrawnMap` and `MapListener`. The played map throws when something is asked of a map without a style, when a layer comes twice, and when a marker has no picture.
+- `MapKeeper` holds what a screen wants and asks one question after the other. A new style brings everything again.
+- States: 15 seconds (`MapKeeper.patience`) until "not available". A map that comes later is shown all the same. "Try again" asks for the same style once more, makes a new area when none was made, and reads the settings when they have no map (`TaxiCore.readSettings`).
+- The bar of the loading and the notice stand at the top, so that the pin and the map stay free.
+- Found by a test: the first place under the pin came from nobody. The interface now says that a rest is told after each style.

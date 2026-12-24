@@ -28,17 +28,22 @@ MEMBERS = {
                      "shared_preferences", "signalr_netcore"},
     UI: FLUTTER | {"clock", "flutter_localizations", "flutter_riverpod", "go_router", "intl",
                    "material_ui", "taxi_core", "url_launcher"},
-    MAPS: FLUTTER,
+    # The one member with the package of the map.
+    MAPS: FLUTTER | {"flutter_riverpod", "go_router", "maplibre_gl", "material_ui", "taxi_core", "taxi_ui"},
     # The one member with the package of the location and the package of the queue. Only the driver
     # app names it, so nothing of them comes into the rider app.
     LOCATION: FLUTTER | {"clock", "fake_async", "geolocator", "sqflite", "sqflite_common_ffi", "taxi_core"},
-    APPS[0]: FLUTTER | {"flutter_riverpod", "go_router", "material_ui", "taxi_core", "taxi_ui"},
+    APPS[0]: FLUTTER | {"flutter_riverpod", "go_router", "material_ui", "taxi_core", "taxi_maps", "taxi_ui"},
     APPS[1]: FLUTTER | {"flutter_riverpod", "go_router", "material_ui", "taxi_core", "taxi_driver_location",
-                        "taxi_ui"},
+                        "taxi_maps", "taxi_ui"},
 }
 # Dart itself can open a connection or a file, and Flutter can load a picture from another site.
 OUTSIDE = re.compile(r"\b(?:NetworkImage|NetworkAssetBundle|Image\s*\.\s*network|FadeInImage)\b")
 OUTSIDE_LIBRARIES = ("dart:io", "dart:html", "dart:js_interop", "dart:ffi")
+
+# The one file that imports the package of the map. Everything else speaks to it through an interface,
+# which the tests play.
+MAP_LIBRARY = MAPS + "/lib/src/library/maplibre.dart"
 
 # APP-2. The names of a side that do not turn with the direction of the language.
 SIDES = r"(?:left|right|(?:top|center|bottom)(?:Left|Right))"
@@ -119,6 +124,8 @@ def member_rule(root, member, allowed):
             helper = re.search(r"/testing\.dart$|/src/testing/", library)
             if helper and not re.search(r"/testing\.dart$|/src/testing/", path):
                 yield "APP-1 {}:{}: {} is for tests only".format(path, literal.line, library)
+            if library.startswith("package:maplibre_gl") and path != MAP_LIBRARY:
+                yield "APP-1 {}:{}: only {} may import {}".format(path, literal.line, MAP_LIBRARY, library)
             if member != CORE and library in OUTSIDE_LIBRARIES:
                 yield "APP-1 {}:{}: only {} may use {}".format(path, literal.line, CORE, library)
         for match in OUTSIDE.finditer(code):

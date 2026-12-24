@@ -9,7 +9,16 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
-
-dev_dependencies:
+  flutter_riverpod: ^3.5.0
+  # Only lib/testing.dart uses it, which no app imports (APP-1).
   flutter_test:
     sdk: flutter
+  go_router: ^18.2.1
+  # Only lib/src/library/maplibre.dart imports it (APP-1). It is pinned, because the manifests of
+  # the apps and the stage apk know what this version brings.
+  maplibre_gl: 0.28.1
+  material_ui: ^1.14.0
+  taxi_core:
+    path: ../core
+  taxi_ui:
+    path: ../ui

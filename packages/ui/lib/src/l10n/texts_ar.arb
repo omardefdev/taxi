@@ -207,6 +207,14 @@
   "@homeText": {
     "description": "The temporary home"
   },
+  "map": "الخريطة",
+  "@map": {
+    "description": "Names the map: the part of the home, the screen and the area"
+  },
+  "mapNotShown": "تعذّر عرض الخريطة",
+  "@mapNotShown": {
+    "description": "The map did not arrive, or it failed"
+  },
   "locationSending": "إرسال الموقع",
   "@locationSending": {
     "description": "Names the switch, and it is the title of the permanent notification"

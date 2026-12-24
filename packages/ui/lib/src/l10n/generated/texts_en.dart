@@ -188,6 +188,12 @@ class TextsEn extends Texts {
   String get homeText => 'The map and the trips come in a later version.';
 
   @override
+  String get map => 'The map';
+
+  @override
+  String get mapNotShown => 'The map cannot be shown';
+
+  @override
   String get locationSending => 'Location sending';
 
   @override

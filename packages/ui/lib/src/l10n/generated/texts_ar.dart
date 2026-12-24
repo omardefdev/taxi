@@ -185,6 +185,12 @@ class TextsAr extends Texts {
   String get homeText => 'تأتي الخريطة والرحلات في إصدار لاحق.';
 
   @override
+  String get map => 'الخريطة';
+
+  @override
+  String get mapNotShown => 'تعذّر عرض الخريطة';
+
+  @override
   String get locationSending => 'إرسال الموقع';
 
   @override
