@@ -49,6 +49,14 @@ const playedTexts = {
     ),
     detail: ('أعد المحاولة بعد قليل.', 'Try again in a moment.'),
   ),
+  'catalog.route_not_found': PlayedText(
+    422,
+    title: ('لا يوجد طريق', 'There is no road'),
+    detail: (
+      'لا يوجد طريق يصل بين النقطتين. اختر نقطة أقرب إلى طريق.',
+      'No road connects the points. Choose a point closer to a road.',
+    ),
+  ),
   'identity.session_expired': PlayedText(
     401,
     title: ('انتهت الجلسة', 'The session has ended'),

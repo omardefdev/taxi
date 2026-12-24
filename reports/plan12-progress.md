@@ -14,6 +14,7 @@
 | P-1 | Done |
 | P-2 | Done |
 | P-3 | Done |
+| P-4 | Done |
 
 ## P-0 Preflight (AC-12-a)
 
@@ -73,3 +74,11 @@ Every fact of PLAN-12 section 2 about the two libraries was right, except one th
 - Another environment does not start without both, and the message names the missing one. A wrong form is refused too, and the message does not repeat it. A value `NaN` passed the first form of the check, and a test found it.
 - `GET /public/app-config` has `map` with `address`, `firstPlace` and `firstZoom`, the same for both apps. In the description the part may be missing, because a copy that a phone kept from before has none. The types are `AppMap` and `GeoPoint`.
 - 80 tests of the changed classes pass under `ar-SA` and under `en-US`.
+
+## P-4 The core of the apps: the map of the settings (AC-12-e)
+
+- `AppSettings.map` gives one value, `MapSettings`: the style of a language, the first place and the first zoom. It is null before the first answer, with a copy that the phone kept from before, and when the map is refused.
+- The check of the address is the one of the address of the server, in one function for both. The new line in the log of the app is `mapRefused`, without the address.
+- A refusal of the version (`refusedBy`) keeps the map.
+- `ErrorCodes` knows `catalog.route_not_found`, and the played server gives a map and a route.
+- The 146 tests of `packages/core` pass.

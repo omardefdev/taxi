@@ -8,6 +8,9 @@ enum AppEvent {
   plainStoreNotReadable,
   plainStoreNotWritten,
   settingNotReadable,
+
+  /// The server named a map whose address or first view this app does not take.
+  mapRefused,
   sessionOpened,
   sessionRefreshed,
   sessionEnded,

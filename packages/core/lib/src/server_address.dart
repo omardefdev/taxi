@@ -27,21 +27,7 @@ final class ServerAddress {
           ? const ServerAddress._(ofDeveloper)
           : throw ServerAddressProblem.missing;
     }
-    final uri = Uri.tryParse(text);
-    if (uri == null ||
-        uri.host.isEmpty ||
-        uri.userInfo.isNotEmpty ||
-        uri.hasQuery ||
-        uri.hasFragment ||
-        !(uri.isScheme('https') || uri.isScheme('http'))) {
-      throw ServerAddressProblem.malformed;
-    }
-    if (!uri.isScheme('https') && !isDebug) {
-      throw ServerAddressProblem.notSecure;
-    }
-    return ServerAddress._(
-      text.endsWith('/') ? text.substring(0, text.length - 1) : text,
-    );
+    return ServerAddress._(wholeAddress(text, isDebug: isDebug));
   }
 
   final String _base;
@@ -50,7 +36,25 @@ final class ServerAddress {
   String of(String path) => '$_base$path';
 }
 
-/// Why a build does not start.
+/// The address without a slash at its end, when it is whole: `http` or `https`, a host, no user, no
+/// query and no fragment. Only a debug build takes one without TLS. Throws a [ServerAddressProblem].
+String wholeAddress(String text, {required bool isDebug}) {
+  final uri = Uri.tryParse(text);
+  if (uri == null ||
+      uri.host.isEmpty ||
+      uri.userInfo.isNotEmpty ||
+      uri.hasQuery ||
+      uri.hasFragment ||
+      !(uri.isScheme('https') || uri.isScheme('http'))) {
+    throw ServerAddressProblem.malformed;
+  }
+  if (!uri.isScheme('https') && !isDebug) {
+    throw ServerAddressProblem.notSecure;
+  }
+  return text.endsWith('/') ? text.substring(0, text.length - 1) : text;
+}
+
+/// What is wrong with an address. A build with such an address of the server does not start.
 enum ServerAddressProblem implements Exception {
   /// A release build without an address.
   missing,
