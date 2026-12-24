@@ -134,6 +134,19 @@ def apk():
         run("flutter", "build", "apk", "--debug", "--no-pub",
             "--android-project-arg=releaseManifest=true", folder=folder)
     run(sys.executable, "tools/apk_check.py")
+    if os.environ.get("TAXI_TEST_NAME"):
+        test_apps("https://" + os.environ["TAXI_TEST_NAME"])
+
+
+def test_apps(address):
+    """The apps of the test environment (PLAN-13 section 3.12), into build/test_apps."""
+    target = ROOT / "build/test_apps"
+    target.mkdir(parents=True, exist_ok=True)
+    for folder in APPS:
+        run("flutter", "build", "apk", "--release", "--no-pub", "--android-project-arg=testApp=true",
+            "--dart-define=TAXI_SERVER_URL=" + address, folder=folder)
+        shutil.copyfile(ROOT / folder / "build/app/outputs/flutter-apk/app-release.apk", target / "taxi-{}-test.apk".format(Path(folder).name))
+    run(sys.executable, "tools/apk_check.py", "test", address)
 
 
 def deploy():

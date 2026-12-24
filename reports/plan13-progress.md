@@ -22,6 +22,7 @@
 | P-9 | Done |
 | P-10 | Done |
 | P-11 | Done |
+| P-12 | Done |
 
 ## P-0 (AC-13-a)
 
@@ -160,3 +161,11 @@ The scratch folders, the containers, the networks and the images with the prefix
 - Seven commands of the server pass through the tool. `migrate`, `ready`, a shell and a word with a semicolon were refused.
 - `add-staff` prints the link with the public address, once. The record and the log of the host do not have it.
 - `reset` wants the public name, empties the database, applies the migrations, and changes no other file. It refuses `Production` by the name that the server has.
+
+## P-12 The test apps (AC-13-r)
+
+- The Gradle property `testApp` adds `.test` to the identifier and the folder `src/testApp/res` to the release build: a name in each language and a drawn icon, a flask on orange for the rider and on violet for the driver.
+- `apk_check.py test <address>` reads the built apps: the identifier, both names, the icon, the permissions of the other build, TLS alone, no authority of its own, and the address in the compiled code of each processor. It was seen to fail with another address, and its tests see it fail with a wrong identifier.
+- The library `androidx.core` declares one permission with the identifier of the app, so a test app has it under its own name. The first run found that, and the check knows it.
+- On the emulator all four apps stood side by side. The list of the apps shows "Taxi Driver" and "Taxi Driver Test", "Taxi Rider" and "Taxi Rider Test", each pair with two icons.
+- Both test apps are 82 MB, because each has the code of three kinds of processors.

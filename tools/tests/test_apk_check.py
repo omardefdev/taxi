@@ -16,6 +16,7 @@ NAMES = {"ar": "تكسي الزبون", "en": "Taxi Rider"}
 BADGING = """package: name='dev.taxi.rider' versionCode='1'
 minSdkVersion:'26'
 targetSdkVersion:'36'
+application: label='تكسي الزبون' icon='res/mipmap-mdpi/ic_launcher.png'
 uses-permission: name='android.permission.INTERNET'
 application-label:'تكسي الزبون'
 application-label-ar:'تكسي الزبون'
@@ -36,7 +37,7 @@ MANIFEST = """<?xml version="1.0" encoding="utf-8"?>
 class ApkCheckTest(unittest.TestCase):
     def badging(self, old="", new=""):
         self.assertIn(old, BADGING)
-        return apk_check.check_badging(BADGING.replace(old, new, 1), ALLOWED, NAMES, "it")
+        return apk_check.check_badging(BADGING.replace(old, new, 1), ALLOWED, NAMES, "it", "dev.taxi.rider")
 
     def manifest(self, old="", new="", services=()):
         self.assertIn(old, MANIFEST)
@@ -73,6 +74,43 @@ class ApkCheckTest(unittest.TestCase):
     def test_another_name_fails(self):
         self.assertEqual(len(self.badging("label:'تكسي الزبون'", "label:'taxi_rider'")), 1)
         self.assertEqual(len(self.badging("label-en:'Taxi Rider'", "label-en:'Taxi'")), 1)
+
+    def test_another_identifier_and_another_icon_fail(self):
+        self.assertEqual(self.badging("name='dev.taxi.rider'", "name='dev.taxi.rider.test'"),
+                         ["it: the identifier is ['dev.taxi.rider.test'], not dev.taxi.rider"])
+        self.assertEqual(len(self.badging("icon='res/mipmap-mdpi/ic_launcher.png'", "icon='res/mipmap-anydpi-v26/ic_launcher.xml'")), 1)
+
+    def test_a_test_app_has_its_own_identifier_names_and_icon(self):
+        text = (BADGING.replace("dev.taxi.rider", "dev.taxi.rider.test").replace("الزبون'", "الزبون تجريبي'")
+                .replace("Rider'", "Rider Test'").replace("ic_launcher.png", "ic_launcher.xml"))
+        names = {"ar": "تكسي الزبون تجريبي", "en": "Taxi Rider Test"}
+
+        def check(shown):
+            return apk_check.check_badging(shown, ALLOWED, names, "it", "dev.taxi.rider.test", is_test=True)
+
+        self.assertEqual(check(text), [])
+        self.assertEqual(len(check(text.replace("rider.test", "rider"))), 1)
+        self.assertEqual(len(check(text.replace("ic_launcher.xml", "ic_launcher.png"))), 1)
+        self.assertEqual(len(check(text.replace("Rider Test'", "Rider'"))), 1)
+        self.assertEqual(len(check(BADGING)), 5)
+
+    def test_the_own_permission_of_a_test_app_has_its_identifier(self):
+        allowed = {"dev.taxi.rider.ONE": "a", "dev.taxi.riders.TWO": "b", "android.permission.INTERNET": "c"}
+        self.assertEqual(apk_check.permissions_of(allowed, "dev.taxi.rider", "dev.taxi.rider"), allowed)
+        self.assertEqual(sorted(apk_check.permissions_of(allowed, "dev.taxi.rider", "dev.taxi.rider.test")),
+                         ["android.permission.INTERNET", "dev.taxi.rider.test.ONE", "dev.taxi.riders.TWO"])
+
+    def test_a_test_app_with_another_address_fails(self):
+        def problems(**entries):
+            out = io.BytesIO()
+            with zipfile.ZipFile(out, "w") as archive:
+                for name, content in entries.items():
+                    archive.writestr("lib/{}/libapp.so".format(name), content)
+            return list(apk_check.check_address(zipfile.ZipFile(out), "https://taxi.example.test", "it"))
+
+        self.assertEqual(problems(arm64=b"..https://taxi.example.test.."), [])
+        self.assertEqual(len(problems(arm64=b"..https://taxi.example.test..", x86=b"http://10.0.2.2:5135")), 1)
+        self.assertEqual(len(problems()), 1)
 
     def test_a_backup_fails(self):
         self.assertEqual(len(self.manifest('allowBackup="false"', 'allowBackup="true"')), 1)

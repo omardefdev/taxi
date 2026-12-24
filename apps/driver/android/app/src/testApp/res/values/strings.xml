@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The name of the test app (PLAN-13 section 3.12). It stands over the one of src/main, and the stage apk
+     compares both. -->
+<resources>
+    <string name="app_name">تكسي السائق تجريبي</string>
+</resources>

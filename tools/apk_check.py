@@ -1,15 +1,21 @@
 #!/usr/bin/env python3
 """Checks what Android reads of the built apps.
 
-Usage, from any folder, after `python tools/ci.py apk`:  python tools/apk_check.py
+Usage, from any folder, after `python tools/ci.py apk`:
 
-For each app it reads the debug APK with aapt2 of the Android SDK, and the manifest of the release
-that Gradle wrote beside it:
+  python tools/apk_check.py                   the debug APK of each app, and the manifest of the release
+                                              that Gradle wrote beside it
+  python tools/apk_check.py test <address>    the test app of each app (PLAN-13 section 3.12): the release
+                                              APK, its manifest, and the address of the server inside
 
+It reads an APK with aapt2 of the Android SDK and compares:
+
+  the identifier      the one of the app. A test app has `.test` at its end
   the permissions     exactly those of apps/permissions.json, where each one has its reason. One
                       that a package brings along fails here (R-08)
   minSdk              26, Android 8.0 (N-36)
-  the name            the one that the app shows by itself, in Arabic and in English
+  the name            the one that the app shows by itself, in Arabic and in English. A test app has one
+                      more word, and an icon of its own
   backup and copy     off
   the release         no connection without TLS, and no debugging
   the services        the driver app has one foreground service, of the type location. The rider app
@@ -36,6 +42,9 @@ ANDROID = "{http://schemas.android.com/apk/res/android}"
 PERMISSIONS = ("uses-permission", "uses-permission-sdk-23")
 # The key of the name in the ARB files.
 NAMES = {"rider": "appOfRider", "driver": "appOfDriver"}
+IDENTIFIERS = {"rider": "dev.taxi.rider", "driver": "dev.taxi.driver"}
+# What a test app has more, and the start of the name of the picture of its icon.
+TEST_IDENTIFIER, TEST_NAME = ".test", {"ar": " تجريبي", "en": " Test"}
 OFF = {"allowBackup": "false", "fullBackupContent": "false"}
 # The type of each foreground service. Since version 14 Android starts none without a type.
 SERVICES = {"rider": [], "driver": ["location"]}
@@ -56,10 +65,16 @@ def compare_permissions(found, allowed, where):
     return problems
 
 
-def check_badging(text, allowed, names, where):
+def check_badging(text, allowed, names, where, identifier, is_test=False):
     """Checks the output of `aapt2 dump badging`. `names` has the name of the app per language."""
+    shown = re.findall(r"^package: name='([^']+)'", text, flags=re.M)
+    own = [] if shown == [identifier] else ["{}: the identifier is {}, not {}".format(where, shown, identifier)]
+    # The icon of a test app is drawn, and the other one is a picture for each kind of screen.
+    icons = re.findall(r"^application: .* icon='([^']*)'", text, flags=re.M)
+    if [icon.endswith(".xml") for icon in icons] != [is_test]:
+        own.append("{}: the icon {} is not the one of this kind of app".format(where, icons))
     found = re.findall(r"^(?:{}): name='([^']+)'".format("|".join(PERMISSIONS)), text, flags=re.M)
-    problems = compare_permissions(found, allowed, where)
+    problems = own + compare_permissions(found, allowed, where)
     oldest = re.findall(r"^(?:minSdkVersion|sdkVersion):'([^']+)'", text, flags=re.M)
     if oldest != [MIN_SDK]:
         problems.append("{}: minSdk is {}, not {}".format(where, oldest, MIN_SDK))
@@ -168,29 +183,55 @@ def built(app, pattern):
     return found[0]
 
 
-def main():
+def permissions_of(allowed, identifier, own):
+    """The permissions of a test app are those of the app. One that the app declares for itself begins with its identifier."""
+    return {own + name[len(identifier):] if name.startswith(identifier + ".") else name: reason for name, reason in allowed.items()}
+
+
+def check_address(apk, address, where):
+    """The address of the server is in the compiled code, and the one of an emulator is not used without it."""
+    code = [entry for entry in apk.namelist() if entry.endswith("/libapp.so")]
+    if not code:
+        yield "{}: it has no compiled code, so it is no release".format(where)
+    for entry in code:
+        if address.encode("utf-8") not in apk.read(entry):
+            yield "{}: {} does not know the address of the test environment".format(where, entry)
+
+
+def main(arguments):
+    is_test = arguments[:1] == ["test"] and len(arguments) == 2 and arguments[1].startswith("https://")
+    if arguments and not is_test:
+        sys.exit(__doc__)
     allowed = json.loads((ROOT / LIST).read_text(encoding="utf-8"))
     texts = {language: json.loads((ROOT / "packages/ui/lib/src/l10n/texts_{}.arb".format(language))
                                   .read_text(encoding="utf-8")) for language in ("ar", "en")}
     problems = []
     for app, key in NAMES.items():
-        apk = built(app, "outputs/flutter-apk/app-debug.apk")
+        kind = "test app" if is_test else "debug APK"
+        apk = built(app, "outputs/flutter-apk/app-{}.apk".format("release" if is_test else "debug"))
         badging = subprocess.run([str(aapt2_of(app)), "dump", "badging", str(apk)],
                                  stdout=subprocess.PIPE, check=True).stdout.decode("utf-8")
-        names = {language: texts[language][key] for language in texts}
-        problems += check_badging(badging.replace("\r\n", "\n"), allowed[app], names,
-                                  "the debug APK of apps/" + app)
-        if app in WITHOUT_PLAY:
-            with zipfile.ZipFile(apk) as archive:
+        own = IDENTIFIERS[app] + (TEST_IDENTIFIER if is_test else "")
+        permissions = permissions_of(allowed[app], IDENTIFIERS[app], own)
+        names = {language: texts[language][key] + (TEST_NAME[language] if is_test else "") for language in texts}
+        problems += check_badging(badging.replace("\r\n", "\n"), permissions, names, "the {} of apps/{}".format(kind, app), own, is_test)
+        with zipfile.ZipFile(apk) as archive:
+            # A release has other names for its classes, so the debug APK answers this for both.
+            if app in WITHOUT_PLAY and not is_test:
                 problems += check_play_services(archive, "the debug APK of apps/" + app)
+            if is_test:
+                problems += check_address(archive, arguments[1], "the test app of apps/" + app)
         manifest = built(app, "intermediates/merged_manifests/release/*/AndroidManifest.xml")
-        problems += check_manifest(manifest.read_text(encoding="utf-8"), allowed[app],
-                                   SERVICES[app], "the release of apps/" + app)
+        problems += check_manifest(manifest.read_text(encoding="utf-8"), permissions, SERVICES[app], "the release of apps/" + app)
     if problems:
         sys.exit("\n".join(["apk_check.py:"] + problems))
-    print("apk_check.py: permissions, minSdk, names, backup, TLS and services of both apps are right, and "
-          "the rider app has no Google Play services")
+    if is_test:
+        print("apk_check.py: both test apps have their identifier, names, icon and address, the permissions of the other "
+              "build, and TLS alone")
+    else:
+        print("apk_check.py: identifiers, permissions, minSdk, names, backup, TLS and services of both apps are right, and "
+              "the rider app has no Google Play services")
 
 
 if __name__ == "__main__":
-    main()
+    main(sys.argv[1:])
