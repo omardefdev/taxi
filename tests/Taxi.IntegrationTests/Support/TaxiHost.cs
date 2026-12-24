@@ -20,6 +20,12 @@ public class TaxiHost(string connection, Action<IWebHostBuilder>? configure = nu
     /// <summary>A port that nobody listens on.</summary>
     public const string NoDatabase = "Host=127.0.0.1;Port=1;Database=none;Username=none;Timeout=2";
 
+    /// <summary>
+    /// The address of both services of the maps until a test names its played one. Nobody listens there,
+    /// so a test that forgot it fails, also on a computer where the real services run.
+    /// </summary>
+    public const string NoMapService = "http://127.0.0.1:1";
+
     /// <summary>The signing key of this run. A constant would be a key in the repository.</summary>
     public static string SigningKey { get; } = NewKey();
 
@@ -34,6 +40,8 @@ public class TaxiHost(string connection, Action<IWebHostBuilder>? configure = nu
         builder.UseSetting("ConnectionStrings:Taxi", connection);
         builder.UseSetting("Identity:SigningKeys:Current", SigningKey);
         builder.UseSetting("Identity:PanelKeys:Current", PanelKey);
+        builder.UseSetting("Maps:RouteService", NoMapService);
+        builder.UseSetting("Maps:SearchService", NoMapService);
         builder.ConfigureLogging(logging => logging.ClearProviders());
         if (connection == NoDatabase)
         {

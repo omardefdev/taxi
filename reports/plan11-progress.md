@@ -15,6 +15,7 @@
 | P-2 | Done |
 | P-3 to P-7 | Done, in one commit, because the lists check the parts and the parts need the services |
 | P-8 | Done |
+| P-9, P-10 | Done, in one commit, because the tests of a call ask through the routes |
 
 ## P-0 Preflight (AC-11-a)
 
@@ -154,3 +155,17 @@
 - `syria-2026-12-21` got its two parts, side by side: routes 497.7 MB, search 20.2 MB.
 - `maps.py trial syria-2026-12-21`: 53,365 requests for styles, descriptions, tiles and glyphs, 0 failed. The route service gave no answer for 5.1 s at the exchange and 5.2 s at the way back, the search service for 15.7 s and 15.1 s.
 - `maps.py build` made the whole build `syria-2026-12-22-2` with one command in 178 s, from files that were all there: tiles 117.6 MB, routes 497.5 MB, search 20.2 MB. Both lists passed with the shares of the first build. It removed the three parts of `syria-2026-12-21`. The live build stayed `syria-2026-12-22`, and its three services kept running.
+
+## P-9 The server: configuration and calls
+
+- The two addresses are `Maps:RouteService` and `Maps:SearchService`. `Development` has those of the compose file, and a test compares them with it. Elsewhere the server does not start without them.
+- `MapService` makes every call of one service. The HTTP client is the one of the platform, `IHttpClientFactory`, which ASP.NET Core has already. No package was added. The limit of time and the pause are code of our own, about 60 lines, on `TimeProvider`.
+- The client writes no log, uses no proxy of the computer, follows no redirect and keeps no cookie: a question holds places of people, and it goes to the configured address alone.
+- The clock of the tests can now also hold the timers that ring once. So a test of a limit moves the clock by 3 s and waits for nothing.
+- `TaxiHost` gives every test an address where nobody listens. A test that forgot its played service gets no answer, also on a computer where the real services run.
+
+## P-10 The server: routes for the other modules
+
+- `IRoutes` in `Taxi.Shared/Maps`, with `FindRouteAsync` and `FindTravelTimesAsync`. `RouteLine` reads and writes the line. `GeoPoint.MetresTo` is the distance as the crow flies.
+- Metres and seconds are both rounded up.
+- The answers that the tests play were recorded from the running services. Two are written by the documentation, and the file beside them says which.

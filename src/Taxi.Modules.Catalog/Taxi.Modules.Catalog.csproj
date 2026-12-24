@@ -9,4 +9,9 @@
     <ProjectReference Include="../Taxi.Shared/Taxi.Shared.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <InternalsVisibleTo Include="Taxi.IntegrationTests" />
+    <InternalsVisibleTo Include="Taxi.UnitTests" />
+  </ItemGroup>
+
 </Project>

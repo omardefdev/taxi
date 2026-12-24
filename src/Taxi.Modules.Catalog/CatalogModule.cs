@@ -1,11 +1,16 @@
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Taxi.Modules.Catalog.Infrastructure.Maps;
 using Taxi.Shared;
+using Taxi.Shared.Maps;
 
 namespace Taxi.Modules.Catalog;
 
-/// <summary>Service types, vehicles, zones, fare rules, the fare estimate and the final fare.</summary>
+/// <summary>
+/// Service types, vehicles, zones, the places table, the routes and the search on the map, fare rules,
+/// the fare estimate and the final fare.
+/// </summary>
 public sealed class CatalogModule : IModule
 {
     /// <inheritdoc />
@@ -14,6 +19,8 @@ public sealed class CatalogModule : IModule
     /// <inheritdoc />
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
+        MapServices.AddTo(services);
+        services.AddSingleton<IRoutes, RouteService>();
     }
 
     /// <inheritdoc />

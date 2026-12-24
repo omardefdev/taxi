@@ -3,7 +3,7 @@ namespace Taxi.IntegrationTests.Support;
 /// <summary>
 /// A clock that only the test moves. A pause of a background worker still takes real time, so the
 /// server works as usual while its time stands still. A test of something that a worker does again and
-/// again sets <see cref="MovesPeriods"/>.
+/// again sets <see cref="MovesPeriods"/>, and a test of a limit of time sets <see cref="MovesPauses"/>.
 /// </summary>
 public sealed class TestClock : TimeProvider
 {
@@ -15,6 +15,12 @@ public sealed class TestClock : TimeProvider
 
     /// <summary>Whether a timer with a period waits for the test as well. Set it before the server starts.</summary>
     public bool MovesPeriods { get; set; }
+
+    /// <summary>
+    /// Whether a timer that rings once waits for the test as well: the longest wait for an answer, and
+    /// the pause of a worker. Set it before the server starts.
+    /// </summary>
+    public bool MovesPauses { get; set; }
 
     public override DateTimeOffset GetUtcNow() => new(Interlocked.Read(ref _ticks), TimeSpan.Zero);
 
@@ -33,7 +39,7 @@ public sealed class TestClock : TimeProvider
 
     public override ITimer CreateTimer(TimerCallback callback, object? state, TimeSpan dueTime, TimeSpan period)
     {
-        if (!MovesPeriods || period <= TimeSpan.Zero)
+        if (period > TimeSpan.Zero ? !MovesPeriods : !MovesPauses)
         {
             return base.CreateTimer(callback, state, dueTime, period);
         }
