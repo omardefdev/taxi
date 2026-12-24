@@ -13,6 +13,7 @@
 | P-0 | Done |
 | P-1 | Done |
 | P-2 | Done |
+| P-3 | Done |
 
 ## P-0 (AC-13-a)
 
@@ -76,3 +77,10 @@ Everything was tried in scratch folders outside the repository, in containers wi
 - Docker 29 asks a registry for the attestation of an image too, so it travels with the image.
 
 The scratch folders, the containers, the networks and the images with the prefix `taxi-p2-` are gone.
+
+## P-3 The job `server` in two
+
+- The workflow has one job for each culture, `server (ar-SA)` and `server (en-US)`. `python tools/ci.py server` still runs both, and `python tools/ci.py server en-US` runs one.
+- Each job builds. To hand a build from one job to another takes as long as to make it, and a third job would pay for the setup once more. On the last run of `main` the setup and the build were a small part of 9:24, and the tests of the two cultures were the rest.
+- The check of the format and the one of the database scripts do not depend on a culture. They run with the first one.
+- Here: 79 s for `ar-SA` and 72 s for `en-US`, 1,035 tests in each. The first push shows the times of the pipeline (AC-13-u).

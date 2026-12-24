@@ -577,7 +577,8 @@ For the map, in both apps:
 | Job | When | Repeat it on your computer |
 | --- | --- | --- |
 | `spec` | Every request to `main`, and every push to `main` | `python tools/ci.py spec` |
-| `server` | The same | `python tools/ci.py server` |
+| `server (ar-SA)` | The same | `python tools/ci.py server ar-SA`: the build, the format, the scripts of the database, and the tests |
+| `server (en-US)` | The same | `python tools/ci.py server en-US`: the build and the tests |
 | `apps` | The same | `python tools/ci.py apps` |
 | `secrets` | The same. It scans the whole history with gitleaks | `gitleaks git --redact .`, when it is installed |
 | `apk` | Every push to `main`, and on demand. It also checks the permissions, the oldest Android, the names, the backup and TLS, and that the rider app holds no part of Google Play services. The two debug APKs stay for 7 days as an artifact of the run | `python tools/ci.py apk` |
@@ -647,7 +648,7 @@ How to read a failure: open the failed job and go to the last line that begins w
 
 1. One plan, one branch: `plan-NN-<slug>`, from the newest `main`.
 2. Run `python tools/ci.py all`, push the branch, and open a request to `main`.
-3. The jobs `spec`, `server`, `apps` and `secrets` must be green.
+3. The jobs `spec`, `server` in both cultures, `apps` and `secrets` must be green.
 4. The request is merged on the host with a merge commit.
 5. The run on `main` must be green too, with the job `apk`.
 

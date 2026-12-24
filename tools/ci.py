@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
 """The pipeline of the repository, the same on a developer's computer and in CI.
 
-Usage, from any folder:  python tools/ci.py <stage>
+Usage, from any folder:  python tools/ci.py <stage> [<culture>]
 
   spec      the checker of the documents
   server    restore in locked mode, build, format check, check of the database scripts, tests
-            under two cultures. The tests start PostgreSQL in a container, so Docker must run
+            under two cultures. The tests start PostgreSQL in a container, so Docker must run.
+            With ar-SA or en-US behind it, the tests of that culture alone, as one job of CI does.
+            The two checks then run with the first culture
   apps      packages in locked mode, format check, check of the generated client and texts, the
             rules of the apps, the fonts and the styles of the maps, analysis, tests of apps,
             packages and tools
@@ -19,6 +21,7 @@ Every command is printed before it runs. The first failure stops the run, and th
 code is then not 0. Standard library only, Python 3.8 or later, Windows and Linux.
 """
 
+import functools
 import os
 import re
 import shutil
@@ -90,15 +93,17 @@ def spec():
     run(sys.executable, "tools/spec_check.py")
 
 
-def server():
+def server(cultures=CULTURES):
     run("dotnet", "restore", SOLUTION, "--locked-mode")
     run("dotnet", "tool", "restore")
     run("dotnet", "build", SOLUTION, "--configuration", "Release", "--no-restore")
-    # Neither of the two writes anything into the repository.
-    run_together((".", ("dotnet", "format", SOLUTION, "--verify-no-changes", "--no-restore")),
-                 (".", (sys.executable, "tools/db.py", "check")))
+    # The two checks do not depend on a culture, so one job of CI runs them.
+    if CULTURES[0] in cultures:
+        # Neither of the two writes anything into the repository.
+        run_together((".", ("dotnet", "format", SOLUTION, "--verify-no-changes", "--no-restore")),
+                     (".", (sys.executable, "tools/db.py", "check")))
     # One after the other: some tests measure time, and each run has a database of its own.
-    for culture in CULTURES:
+    for culture in cultures:
         run("dotnet", "test", "--solution", SOLUTION, "--configuration", "Release",
             "--no-build", "--culture", culture, TAXI_TEST_CULTURE=culture)
 
@@ -146,9 +151,13 @@ def main(arguments):
     if arguments == ["flutter-version"]:
         flutter_version()
         return
-    if len(arguments) != 1 or arguments[0] not in STAGES:
+    stages = STAGES.get(arguments[0] if arguments else None)
+    if len(arguments) == 2 and arguments[0] == "server" and arguments[1] in CULTURES:
+        stages = (functools.partial(server, arguments[1:]),)
+        functools.update_wrapper(stages[0], server)
+    elif len(arguments) != 1 or stages is None:
         sys.exit(__doc__)
-    for stage in STAGES[arguments[0]]:
+    for stage in stages:
         start = time.monotonic()
         print("=== {} ===".format(stage.__name__), flush=True)
         stage()
