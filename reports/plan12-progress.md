@@ -26,6 +26,7 @@
 | P-13 | Done |
 | P-14 | Done |
 | P-15 | Done |
+| P-16 | Done |
 
 ## P-0 Preflight (AC-12-a)
 
@@ -239,3 +240,16 @@ Found in the first pictures, and corrected: in Arabic the first sign of the cred
 - Questions Q-98, Q-99 and Q-100. `Q-93` stays as it was.
 - `python tools/spec_check.py`: 24 of 24.
 - The scan for secrets ran over the whole history with gitleaks 8.30.1, from an image that was on this computer already: nothing found. So the files of the library need no exception.
+
+## P-16 Pipeline, request and green checks
+
+On this computer, with `spec`, `apps` and `server` side by side as three processes, and `apk` after them:
+
+| Stage | Seconds | In the report of PLAN-11 |
+| --- | --- | --- |
+| `spec` | 1 | |
+| `server` | 147. 1,035 tests under each culture, 988 before | 147 |
+| `apps` | 133 | 58 |
+| `apk` | 46. Gradle built only the rider app again, because the driver app of the last trial had the same inputs | 124 |
+
+- Against `main`: 124 files. The largest new one is `maplibre-gl.mjs` with 1.0 MB. Beside the four files of the library nothing in the request was fetched.
