@@ -22,6 +22,7 @@
 | P-9 | Done |
 | P-10 | Done |
 | P-11 | Done |
+| P-12 | Done |
 
 ## P-0 Preflight (AC-12-a)
 
@@ -179,3 +180,10 @@ What I saw in the pictures, for both apps:
 - The server gives them under `/admin/files/maplibre-gl-6.23.1/…`, and our own script under `/admin/files/map-<hash>/map.mjs`, with the type of each kind. A browser may keep them for a year. A page stays `no-store`, and so does an unknown file.
 - The check of the hashes is a test, so it runs in the stage `server`. Seen to fail in a copy with one changed byte (`12px` to `13px` in the style).
 - Steps P-11 to P-13 were built together. Their commits divide the files, and only the third one is whole.
+
+## P-12 The panel: the content policy (AC-12-p)
+
+- The mark `[ShowsMap]` on a page. The step of the host that writes the headers gives such a page `script-src 'self'; connect-src <map service>/; img-src data:` beside the policy of PLAN-06, and only with a status of 200. An error, a redirect and every other page keep the policy of PLAN-06 word for word.
+- The files of the library carry the mark too, because a worker takes the policy of its own file and not of the page.
+- One test goes through every address of the panel that the server knows. Another reads every view for the text of a script or of a style, for `style=`, for a handler and for `javascript:`.
+- Seen to fail in a copy: the wider policy on every page but the sign-in (three tests), and `style="color: red"` in `Map.cshtml`.
