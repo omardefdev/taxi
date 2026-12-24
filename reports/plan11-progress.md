@@ -19,6 +19,7 @@
 | P-11 | Done |
 | P-12 | Done |
 | P-13 | Done |
+| P-14 | Done |
 
 ## P-0 Preflight (AC-11-a)
 
@@ -195,3 +196,19 @@
 - The generator of the Dart client needed no change for the first parameters of a query. `tools/tests/test_client.py` and `api_base_test.dart` prove the Arabic text and the numbers, also `-1e-7`.
 - `cfg.maps.search_min_chars` goes to the rider app, `cfg.maps.search_results` to no app. No app reads the first one yet.
 - The test of the leaks plants a text in both alphabets and digits of places, and asks every path with an answer, with every kind of failure, with wrong values and without a session. The log at its finest level has none of them.
+
+## P-14 The trial through a real server, and the measures
+
+- `python tools/live_trial.py maps` passed in 98 s, with the live build `syria-2026-12-22`. A rider signed in through `taxi_core` and used the three methods of the generated client.
+- The shares through the server are those of the tool: whole name 23 of 23, first letters 10 of 10, one wrong letter 9 of 10, another spelling 17 of 21, English name 10 of 10. All 15 trips are inside their bounds.
+- Times of 1,000 requests, one after the other, from the call in the app to the read answer:
+
+| Path | The middle one | 95 of 100 below |
+| --- | --- | --- |
+| `GET /maps/search` | 10.8 ms | 22.9 ms |
+| `GET /maps/reverse` | 6.3 ms | 11.1 ms |
+| `GET /maps/route` | 5.5 ms | 10.1 ms, 21 of the 1,000 without a road |
+
+- With the search service stopped: the place of the company came first with `complete` false, the address of a point had no name and `complete` false, and a route was found. With the route service stopped: `common.temporarily_unavailable` for a route, and the search was complete. After each start the full answers came back.
+- The planted text and the planted place are in no log of the app, of the server, of the route service or of the search service.
+- Two repairs of the trial on the way. The first run did not compile. The second one took `catalog.route_not_found` for a failure, although a moved place can really be far from every road. It is an answer now, it is counted, and any other failure still stops the trial.

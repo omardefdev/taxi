@@ -777,6 +777,13 @@ def ask_for_the_server(build):
 PLANTED, PLANTED_TEXT = (33.517483, 36.291357), "zmrdh qasr 730519"
 
 
+def logs_of_the_services():
+    """What the two services of the server have written, also into files of their own."""
+    return {"routes": compose("logs", "--no-color", "routes", quiet=True),
+            "search": compose("logs", "--no-color", "search", quiet=True) + compose(
+                "exec", "-T", "search", "sh", "-c", "find /data /tmp -name '*.log' -exec cat {} +", quiet=True)}
+
+
 def ask_the_logs():
     """100 requests to each of the two services, and then a look into their logs."""
     known = search_settings()
@@ -792,10 +799,7 @@ def ask_the_logs():
                 map_services.reverse(SEARCH_SERVICE, known, PLANTED, language)
         except map_services.Refused:
             require(language == "xx", "a request with planted values has no answer")
-    log = {"routes": compose("logs", "--no-color", "routes", quiet=True),
-           "search": compose("logs", "--no-color", "search", quiet=True) + compose(
-               "exec", "-T", "search", "sh", "-c", "find /data /tmp -name '*.log' -exec cat {} +", quiet=True)}
-    for service, text in log.items():
+    for service, text in logs_of_the_services().items():
         found = [planted for planted in ("517483", "291357", "33.51", "36.29", "zmrdh", "qasr", "730519")
                  if planted in text]
         require(text and not found, "the log of `{}` has something of a request, or nothing at all: {}".format(
