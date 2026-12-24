@@ -1,6 +1,6 @@
 # Overview
 
-This specification turns the build plan into rules and acceptance criteria that later plans implement and test. The system serves one local taxi company in one governorate of about 7 million people, in Syria.
+This specification turns the build plan into rules and acceptance criteria that later plans implement and test. The system serves one local taxi company in one governorate of about 7 million people, in Syria. It is the governorate of Aleppo (D-228).
 
 ## Facts that shape every spec
 

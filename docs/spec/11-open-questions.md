@@ -4,11 +4,11 @@ Every point that BUILD-PLAN leaves open and that somebody has to decide. Q-65 to
 
 - **Owner:** `Company` decides about business, `Team` about technology, `Authority` about the licensing rules.
 - **Needed before:** the plan that cannot be finished without the answer.
-- **Status:** `Open` until the owner of the project records an answer. Then `Closed`, with the decision in the [register](../DECISIONS.md). A closed question stays in this file.
+- **Status:** `Open` until the owner of the project records an answer, or leaves it to the agent. Then `Closed`, with the decision in the [register](../DECISIONS.md). A closed question stays in this file.
 
 ## 1. Overview
 
-100 questions: 42 for the company, 48 for the team, 10 for the authority. Two are closed: Q-26 and Q-40.
+100 questions: 42 for the company, 48 for the team, 10 for the authority. Eight are closed: Q-26, Q-40, Q-73, Q-74, Q-83, Q-86, Q-98 and Q-99.
 
 | Owner | Questions |
 | --- | --- |
@@ -210,7 +210,7 @@ Every point that BUILD-PLAN leaves open and that somebody has to decide. Q-65 to
 
 **Needed before:** PLAN-14
 
-**Status:** Open
+**Status:** Open. On 2026-12-24 the owner left the answer to the agent, who keeps the proposed default until the company answers
 
 ### Q-13 — Content and lifetime of a shared trip link
 
@@ -448,7 +448,7 @@ Every point that BUILD-PLAN leaves open and that somebody has to decide. Q-65 to
 
 **Needed before:** PLAN-14
 
-**Status:** Open
+**Status:** Open. On 2026-12-24 the owner left the answer to the agent, who keeps the proposed default until the company answers
 
 ### Q-30 — Rider who does not pay in full
 
@@ -560,7 +560,7 @@ Every point that BUILD-PLAN leaves open and that somebody has to decide. Q-65 to
 
 **Needed before:** PLAN-14
 
-**Status:** Open
+**Status:** Open. On 2026-12-24 the owner left the answer to the agent, who keeps the proposed default until the company answers
 
 ### Q-38 — Retention periods
 
@@ -1064,7 +1064,7 @@ Every point that BUILD-PLAN leaves open and that somebody has to decide. Q-65 to
 
 **Needed before:** PLAN-13
 
-**Status:** Open
+**Status:** Closed. The owner left the answer to the agent on 2026-12-24, who took the proposed default (D-231)
 
 ### Q-74 — Verification codes in the test environment
 
@@ -1078,7 +1078,7 @@ Every point that BUILD-PLAN leaves open and that somebody has to decide. Q-65 to
 
 **Needed before:** PLAN-13
 
-**Status:** Open
+**Status:** Closed. The owner left the answer to the agent on 2026-12-24, who took the proposed default (D-232)
 
 ### Q-75 — Signing key of the server
 
@@ -1204,7 +1204,7 @@ Every point that BUILD-PLAN leaves open and that somebody has to decide. Q-65 to
 
 **Needed before:** PLAN-13
 
-**Status:** Open
+**Status:** Closed. The owner left the answer to the agent on 2026-12-24, who took the proposed default (D-233)
 
 ### Q-84 — Pinning of the certificate
 
@@ -1246,7 +1246,7 @@ Every point that BUILD-PLAN leaves open and that somebody has to decide. Q-65 to
 
 **Needed before:** PLAN-13
 
-**Status:** Open
+**Status:** Closed. The owner left the answer to the agent on 2026-12-24, who took the proposed default (D-234)
 
 ### Q-87 — Location all the time, battery saving and a start with the phone
 
@@ -1292,9 +1292,9 @@ Every point that BUILD-PLAN leaves open and that somebody has to decide. Q-65 to
 
 ### Q-90 — The whole country or the governorate
 
-**Question:** Does the map keep the whole country, or is it cut at the governorate once the company names it?
+**Question:** Does the map keep the whole country, or is it cut at the governorate?
 
-**Why it matters:** The governorate is not in the repository, and a trip may end anywhere on the covered map (the default of `Q-29`). The whole country costs little: a build takes less than a minute and is a file of 118 MB. A map that is cut is smaller, and ends at a straight edge in front of a driver who leaves the governorate.
+**Why it matters:** The governorate is Aleppo (D-228), and a trip may end anywhere on the covered map (the default of `Q-29`). The whole country costs little: a build takes less than a minute and is a file of 118 MB. A map that is cut is smaller, and ends at a straight edge in front of a driver who leaves the governorate.
 
 **Proposed default:** The whole country. A cut is one line in `maps/area.json` and a new build.
 
@@ -1344,7 +1344,7 @@ Every point that BUILD-PLAN leaves open and that somebody has to decide. Q-65 to
 
 **Needed before:** PLAN-12
 
-**Status:** Open
+**Status:** Open. On 2026-12-24 the owner left the answer to the agent, who keeps the proposed default until the company answers
 
 ### Q-94 — The two lists of the company
 
@@ -1406,7 +1406,7 @@ Every point that BUILD-PLAN leaves open and that somebody has to decide. Q-65 to
 
 **Question:** Which place and which zoom does a map show first, before somebody moves it, in the test environment and in production?
 
-**Why it matters:** The server does not start without this value outside the computer of a developer. The governorate of the company is not in the repository. A rider whose position is not known, and every staff member, sees this view first. A wrong city makes the map look broken.
+**Why it matters:** The server does not start without this value outside the computer of a developer. The governorate of the company was not in the repository. A rider whose position is not known, and every staff member, sees this view first. A wrong city makes the map look broken.
 
 **Proposed default:** The middle of the largest city of the governorate at zoom 11, which shows the city with its surroundings. Until the governorate is known, the middle of Damascus, `33.5138,36.2765,11`. When the zones exist (PLAN-14), the middle of the service area.
 
@@ -1414,7 +1414,7 @@ Every point that BUILD-PLAN leaves open and that somebody has to decide. Q-65 to
 
 **Needed before:** PLAN-13
 
-**Status:** Open
+**Status:** Closed. The owner named Aleppo on 2026-12-24 (D-228) and left the rest to the agent, who took the proposed default (D-229)
 
 ### Q-99 — The phone of the gate G0
 
@@ -1428,7 +1428,7 @@ Every point that BUILD-PLAN leaves open and that somebody has to decide. Q-65 to
 
 **Needed before:** PLAN-13
 
-**Status:** Open
+**Status:** Closed. The owner left the answer to the agent on 2026-12-24, who took the proposed default (D-230)
 
 ### Q-100 — iOS 15.5 as the oldest one
 

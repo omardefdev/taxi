@@ -745,7 +745,7 @@ Measured with the extract of 2026-12-22 on a computer with 32 processors. PLAN-1
 - The route service needs the folder `routes`, the search service the folder `search` and the program in `sources`. Both only read them, and neither needs a port that others reach. `Maps__RouteService` and `Maps__SearchService` give the server their addresses. A server outside `Development` does not start without them.
 - The map service needs the folders `tiles` and `styles`, `maps/martin.yaml` and the two font files, and only reads them. `TAXI_MAPS_OUT` moves the outputs to another folder.
 - Give the public address once: `python tools/maps.py use <build> https://<name>/<path>`. Later exchanges keep it.
-- The apps and the panel learn the same address from the server: `Maps__MapService=https://<name>/<path>`, without a slash at its end. `Maps__FirstView=33.5138,36.2765,11` is how a map opens: latitude, longitude, zoom. A server outside `Development` does not start without both.
+- The apps and the panel learn the same address from the server: `Maps__MapService=https://<name>/<path>`, without a slash at its end. `Maps__FirstView=36.2021,37.1343,11` is how a map opens: latitude, longitude, zoom. This one is the middle of Aleppo (D-229). A server outside `Development` does not start without both.
 - A page of the panel asks the map service from another address than its own. The service allows that, and a proxy before it has to leave this header, `Access-Control-Allow-Origin`, as it is.
 - On Windows only a container may move a file into `tiles` or remove it, or the service does not see it. The tool does that. Do not do it by hand while the service runs.
 

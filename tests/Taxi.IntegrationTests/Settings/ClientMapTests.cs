@@ -87,7 +87,7 @@ public sealed partial class ClientMapTests
     }
 
     [Fact]
-    public void Development_has_the_address_that_the_styles_carry_and_the_middle_of_Damascus()
+    public void Development_has_the_address_that_the_styles_carry_and_the_middle_of_Aleppo()
     {
         var settings = JsonDocument.Parse(
             Repository.Read("src/Taxi.Host/appsettings.Development.json"), new() { CommentHandling = JsonCommentHandling.Skip })
@@ -97,7 +97,7 @@ public sealed partial class ClientMapTests
 
         Assert.Equal(AddressInStyles().Match(Repository.Read("tools/maps.py")).Groups["address"].Value, map.Address);
         Assert.Contains($"\"127.0.0.1:{new Uri(map.Address).Port}:3200\"", Repository.Read("maps/compose.yaml"), StringComparison.Ordinal);
-        Assert.Equal((33.5138, 36.2765, 11d), (map.FirstPlace.Lat, map.FirstPlace.Lng, map.FirstZoom));
+        Assert.Equal((36.2021, 37.1343, 11d), (map.FirstPlace.Lat, map.FirstPlace.Lng, map.FirstZoom));
     }
 
     private static ClientMap Read(string? address, string? view) => ClientMapSettings.Read(new ConfigurationBuilder()
