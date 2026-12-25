@@ -45,6 +45,10 @@ public sealed class CatalogModule : IModule
         services.AddSingleton<IFareRulesInForce, NoFareRules>();
         services.AddScoped<IServiceTypeStore, ServiceTypeStore>();
         services.AddScoped<IServiceTypes, ServiceTypeService>();
+        services.AddScoped<IVehicleTypeStore, VehicleTypeStore>();
+        services.AddScoped<IVehicleTypes, VehicleTypeService>();
+        services.AddScoped<IVehicleStore, VehicleStore>();
+        services.AddScoped<IVehicles, VehicleService>();
     }
 
     /// <inheritdoc />

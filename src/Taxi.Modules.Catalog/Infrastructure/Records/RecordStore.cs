@@ -38,12 +38,16 @@ internal abstract class RecordStore<TRecord>(CatalogDbContext context) : IRecord
         }
     }
 
-    public Task<TRecord?> FindAsync(Guid id, CancellationToken cancellationToken) =>
+    public virtual Task<TRecord?> FindAsync(Guid id, CancellationToken cancellationToken) =>
         Context.Set<TRecord>().SingleOrDefaultAsync(record => record.Id == id, cancellationToken);
 
     public void Add(TRecord record) => Context.Add(record);
 
     public void Remove(TRecord record) => Context.Remove(record);
+
+    /// <summary>The order of a list that staff look through. Between two records of one moment the identifier decides.</summary>
+    protected static IQueryable<TRecord> NewestFirst(IQueryable<TRecord> records) =>
+        records.OrderByDescending(record => record.CreatedAt).ThenByDescending(record => record.Id);
 
     /// <summary>One page of a question.</summary>
     /// <param name="matching">The records that match, in the order of the list.</param>

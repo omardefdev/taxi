@@ -139,6 +139,138 @@ namespace Taxi.Modules.Catalog.Infrastructure.Migrations
                     b.ToTable("service_types", "catalog");
                 });
 
+            modelBuilder.Entity("Taxi.Modules.Catalog.Domain.Vehicle", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Colour")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("colour");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_active");
+
+                    b.Property<string>("Mark")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("mark");
+
+                    b.Property<string>("MarkForm")
+                        .HasColumnType("text")
+                        .HasColumnName("mark_form");
+
+                    b.Property<string>("Plate")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("plate");
+
+                    b.Property<string>("PlateForm")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("plate_form");
+
+                    b.Property<long>("RowVersion")
+                        .IsConcurrencyToken()
+                        .HasColumnType("bigint")
+                        .HasColumnName("row_version");
+
+                    b.Property<Guid>("ServiceTypeId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("service_type_id");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<Guid>("VehicleTypeId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("vehicle_type_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_vehicles");
+
+                    b.HasIndex("PlateForm")
+                        .IsUnique()
+                        .HasDatabaseName("ix_vehicles_plate_form")
+                        .HasFilter("is_active");
+
+                    b.HasIndex("ServiceTypeId")
+                        .HasDatabaseName("ix_vehicles_service_type_id");
+
+                    b.HasIndex("VehicleTypeId")
+                        .HasDatabaseName("ix_vehicles_vehicle_type_id");
+
+                    b.ToTable("vehicles", "catalog");
+                });
+
+            modelBuilder.Entity("Taxi.Modules.Catalog.Domain.VehicleType", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("NameArabic")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)")
+                        .HasColumnName("name_arabic");
+
+                    b.Property<string>("NameArabicForm")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("name_arabic_form");
+
+                    b.Property<string>("NameEnglish")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)")
+                        .HasColumnName("name_english");
+
+                    b.Property<string>("NameEnglishForm")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("name_english_form");
+
+                    b.Property<long>("RowVersion")
+                        .IsConcurrencyToken()
+                        .HasColumnType("bigint")
+                        .HasColumnName("row_version");
+
+                    b.Property<int>("Seats")
+                        .HasColumnType("integer")
+                        .HasColumnName("seats");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_vehicle_types");
+
+                    b.HasIndex("NameArabicForm")
+                        .IsUnique()
+                        .HasDatabaseName("ix_vehicle_types_name_arabic_form");
+
+                    b.HasIndex("NameEnglishForm")
+                        .IsUnique()
+                        .HasDatabaseName("ix_vehicle_types_name_english_form");
+
+                    b.ToTable("vehicle_types", "catalog");
+                });
+
             modelBuilder.Entity("Taxi.Persistence.Events.OutboxEvent", b =>
                 {
                     b.Property<Guid>("Id")
@@ -213,6 +345,27 @@ namespace Taxi.Modules.Catalog.Infrastructure.Migrations
                         .HasFilter("handled_at IS NULL AND parked_at IS NULL");
 
                     b.ToTable("outbox_events", "catalog");
+                });
+
+            modelBuilder.Entity("Taxi.Modules.Catalog.Domain.Vehicle", b =>
+                {
+                    b.HasOne("Taxi.Modules.Catalog.Domain.ServiceType", "ServiceType")
+                        .WithMany()
+                        .HasForeignKey("ServiceTypeId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_vehicles_service_types_service_type_id");
+
+                    b.HasOne("Taxi.Modules.Catalog.Domain.VehicleType", "VehicleType")
+                        .WithMany()
+                        .HasForeignKey("VehicleTypeId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_vehicles_vehicle_types_vehicle_type_id");
+
+                    b.Navigation("ServiceType");
+
+                    b.Navigation("VehicleType");
                 });
 #pragma warning restore 612, 618
         }

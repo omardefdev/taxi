@@ -21,9 +21,15 @@ internal sealed class ServiceTypeStore(CatalogDbContext context) : NameStore<Ser
     public Task<WithVehicles<ServiceType>?> ReadAsync(Guid id, CancellationToken cancellationToken) =>
         WithTheirVehicles(Rows.Where(type => type.Id == id)).SingleOrDefaultAsync(cancellationToken);
 
+    public Task<int> CountVehiclesAsync(Guid id, CancellationToken cancellationToken) =>
+        Context.Vehicles.CountAsync(vehicle => vehicle.ServiceTypeId == id, cancellationToken);
+
+    public Task<int> CountVehiclesBelowAsync(Guid id, int capacity, CancellationToken cancellationToken) =>
+        Context.Vehicles.CountAsync(vehicle => vehicle.ServiceTypeId == id && vehicle.VehicleType.Seats < capacity, cancellationToken);
+
     private static IOrderedQueryable<ServiceType> InOrder(IQueryable<ServiceType> types) =>
         types.OrderBy(type => type.Order).ThenBy(type => type.CreatedAt).ThenBy(type => type.Id);
 
-    private static IQueryable<WithVehicles<ServiceType>> WithTheirVehicles(IQueryable<ServiceType> types) =>
-        types.Select(type => new WithVehicles<ServiceType>(type, 0));
+    private IQueryable<WithVehicles<ServiceType>> WithTheirVehicles(IQueryable<ServiceType> types) =>
+        types.Select(type => new WithVehicles<ServiceType>(type, Context.Vehicles.Count(vehicle => vehicle.ServiceTypeId == type.Id)));
 }

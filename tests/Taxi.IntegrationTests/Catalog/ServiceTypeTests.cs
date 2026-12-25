@@ -18,7 +18,7 @@ public sealed class ServiceTypeTests(StaffServer server) : IClassFixture<StaffSe
     [Fact]
     public async Task Each_change_is_stored_and_has_an_entry_with_the_changed_fields_alone()
     {
-        var sara = CatalogCalls.Staff(Permissions.Catalog.ServiceTypeManage);
+        var sara = CatalogCalls.StaffWith(Permissions.Catalog.ServiceTypeManage);
         var id = await server.CallAsync<IServiceTypes, Guid>(types => types.AddAsync(
             sara, CatalogCalls.TypeForm("  عائلية \u200F كبيرة ", " Family\tXL ", 6, 20, DispatchMode.Sequential), Cancellation));
 
@@ -166,10 +166,10 @@ public sealed class ServiceTypeTests(StaffServer server) : IClassFixture<StaffSe
             ],
             refusal => Assert.Equal("common.permission_denied", refusal));
         Assert.All(
-            (Actor[])[viewer, CatalogCalls.Staff(Permissions.Catalog.ServiceTypeManage), CatalogCalls.Staff(Permissions.Catalog.ServiceTypeView)],
+            (Actor[])[viewer, CatalogCalls.StaffWith(Permissions.Catalog.ServiceTypeManage), CatalogCalls.StaffWith(Permissions.Catalog.ServiceTypeView)],
             actor => Assert.Equal("", server.RefusalAsync<IServiceTypes>(types => types.GetAsync(actor, id, Cancellation)).GetAwaiter().GetResult()));
         Assert.Equal("", await server.RefusalAsync<IServiceTypes>(
-            types => types.ListChoicesAsync(CatalogCalls.Staff(Permissions.Catalog.VehicleManage), Cancellation)));
+            types => types.ListChoicesAsync(CatalogCalls.StaffWith(Permissions.Catalog.VehicleManage), Cancellation)));
     }
 
     [Fact]

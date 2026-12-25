@@ -15,7 +15,7 @@
 | P-2 | Done |
 | P-3 | Done |
 | P-4 | Done |
-| P-5 | Open |
+| P-5 | Done |
 | P-6 | Open |
 | P-7 | Open |
 | P-8 | Open |
@@ -117,3 +117,11 @@ No fact of PLAN-14 section 2 was wrong. Two were not enough: `ST_Covers` alone d
 | Table | `catalog.service_types`, migration `ServiceTypes`. It adds one table and changes none |
 | Service | `ServiceTypeService` behind `IServiceTypes`. The seam of the fare rule is `IFareRulesInForce`, with the answer "none" |
 | Tests | 8 with the database, under both cultures |
+
+## P-5 (AC-14-g, AC-14-j, AC-14-k)
+
+| What | Result |
+| --- | --- |
+| Tables | `catalog.vehicle_types` and `catalog.vehicles`, migration `Vehicles`. The plate is unique among the active rows alone |
+| Tests | 14 with the database, under both cultures. Each pair of changes at one moment is sent 30 times |
+| Seen to fail in a scratch copy | No lock (three tests), a refused change that stays in memory, a module that is not asked, vehicles that are switched off and not counted, a plate that counts for them, a sign that vanishes in a plate, a version that is not checked. Each was found by a test |

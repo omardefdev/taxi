@@ -46,7 +46,7 @@ internal sealed class RecordChanges(IEnumerable<ICatalogUse> uses, IAuditLog aud
         Actor actor,
         Guid id,
         long rowVersion,
-        Action<TRecord> change,
+        Func<TRecord, Task> change,
         Func<TRecord, Task> check,
         CancellationToken cancellationToken)
         where TRecord : CatalogRecord => store.ChangeAsync(
@@ -54,7 +54,7 @@ internal sealed class RecordChanges(IEnumerable<ICatalogUse> uses, IAuditLog aud
         {
             var record = await FindAsync(store, id, rowVersion, cancellationToken);
             var before = record.Values;
-            change(record);
+            await change(record);
             var changes = before.Zip(record.Values)
                 .Where(pair => pair.First.Value != pair.Second.Value)
                 .Select(pair => AuditChange.Of(pair.First.Field, pair.First.Value, pair.Second.Value))

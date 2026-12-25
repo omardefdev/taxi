@@ -17,6 +17,10 @@ internal sealed class CatalogDbContext(DbContextOptions<CatalogDbContext> option
 
     public DbSet<ServiceType> ServiceTypes => Set<ServiceType>();
 
+    public DbSet<VehicleType> VehicleTypes => Set<VehicleType>();
+
+    public DbSet<Vehicle> Vehicles => Set<Vehicle>();
+
     /// <inheritdoc />
     protected override void ConfigureModel(ModelBuilder modelBuilder)
     {
@@ -30,6 +34,21 @@ internal sealed class CatalogDbContext(DbContextOptions<CatalogDbContext> option
         {
             ConfigureNames(type, ServiceTypeForm.LongestName);
             RequireEnglish(type);
+        });
+        modelBuilder.Entity<VehicleType>(type =>
+        {
+            ConfigureNames(type, VehicleTypeForm.LongestName);
+            RequireEnglish(type);
+        });
+        modelBuilder.Entity<Vehicle>(vehicle =>
+        {
+            vehicle.Ignore(row => row.Values);
+            vehicle.Property(row => row.Plate).HasMaxLength(VehicleForm.LongestPlate);
+            vehicle.Property(row => row.Mark).HasMaxLength(VehicleForm.LongestMark);
+            vehicle.HasOne(row => row.VehicleType).WithMany().HasForeignKey(row => row.VehicleTypeId).OnDelete(DeleteBehavior.Restrict);
+            vehicle.HasOne(row => row.ServiceType).WithMany().HasForeignKey(row => row.ServiceTypeId).OnDelete(DeleteBehavior.Restrict);
+            // A vehicle that is switched off keeps its plate and is in nobody's way.
+            vehicle.HasIndex(row => row.PlateForm).IsUnique().HasFilter("is_active");
         });
         // The entries of the audit log leave through it.
         modelBuilder.MapOutbox();

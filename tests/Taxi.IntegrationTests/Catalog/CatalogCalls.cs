@@ -21,7 +21,7 @@ internal static class CatalogCalls
     /// <summary>A number that no other test uses, so that names and plates do not meet.</summary>
     public static string NewNumber() => Interlocked.Increment(ref _numbers).ToString("D5", CultureInfo.InvariantCulture);
 
-    public static Actor Staff(params string[] permissions) => Actor.Of(new()
+    public static Actor StaffWith(params string[] permissions) => Actor.Of(new()
     {
         AccountId = Guid.NewGuid(),
         SessionId = Guid.NewGuid(),
@@ -33,7 +33,7 @@ internal static class CatalogCalls
     });
 
     /// <summary>Somebody who has every permission but these.</summary>
-    public static Actor Without(params string[] permissions) => Staff([.. Permissions.All.Except(permissions)]);
+    public static Actor Without(params string[] permissions) => StaffWith([.. Permissions.All.Except(permissions)]);
 
     public static ServiceTypeForm TypeForm(
         string? arabic = null, string? english = null, int? capacity = 4, int? order = 1, DispatchMode? mode = DispatchMode.Broadcast, bool isActive = true)
@@ -46,6 +46,26 @@ internal static class CatalogCalls
             Capacity = capacity,
             Order = order,
             Mode = mode,
+            IsActive = isActive,
+        };
+    }
+
+    public static VehicleTypeForm SeatsForm(int? seats = 4, string? arabic = null, string? english = null)
+    {
+        var number = NewNumber();
+        return new() { NameArabic = arabic ?? $"سيدان {number}", NameEnglish = english ?? $"Sedan {number}", Seats = seats };
+    }
+
+    public static VehicleForm VehicleForm(
+        Guid? vehicleType, Guid? serviceType, string? plate = null, VehicleColour? colour = VehicleColour.White, string? mark = null, bool isActive = true)
+    {
+        return new()
+        {
+            Plate = plate ?? $"T {NewNumber()}",
+            VehicleTypeId = vehicleType,
+            ServiceTypeId = serviceType,
+            Colour = colour,
+            Mark = mark,
             IsActive = isActive,
         };
     }
@@ -77,6 +97,15 @@ internal static class CatalogCalls
 
     public static Task<Guid> AddAsync(this StaffServer server, ServiceTypeForm form) =>
         server.CallAsync<IServiceTypes, Guid>(types => types.AddAsync(Actor.System, form, Cancellation));
+
+    public static Task<Guid> AddAsync(this StaffServer server, VehicleTypeForm form) =>
+        server.CallAsync<IVehicleTypes, Guid>(types => types.AddAsync(Actor.System, form, Cancellation));
+
+    public static Task<Guid> AddAsync(this StaffServer server, VehicleForm form) =>
+        server.CallAsync<IVehicles, Guid>(vehicles => vehicles.AddAsync(Actor.System, form, Cancellation));
+
+    public static Task<VehicleView> VehicleAsync(this StaffServer server, Guid id) =>
+        server.CallAsync<IVehicles, VehicleView>(vehicles => vehicles.GetAsync(Actor.System, id, Cancellation));
 
     public static Task<ServiceTypeView> TypeAsync(this StaffServer server, Guid id) =>
         server.CallAsync<IServiceTypes, ServiceTypeView>(types => types.GetAsync(Actor.System, id, Cancellation));

@@ -80,7 +80,8 @@ internal sealed class ServiceTypeService(IServiceTypeStore store, RecordChanges 
     public Task RemoveAsync(Actor actor, Guid id, long rowVersion, CancellationToken cancellationToken)
     {
         actor.Require(Permissions.Catalog.ServiceTypeManage);
-        return changes.RemoveAsync(store, Kind, actor, id, rowVersion, CatalogRecordKind.ServiceType, countVehicles: null, cancellationToken);
+        return changes.RemoveAsync(
+            store, Kind, actor, id, rowVersion, CatalogRecordKind.ServiceType, () => store.CountVehiclesAsync(id, cancellationToken), cancellationToken);
     }
 
     public async Task<ServiceTypeInfo?> FindAsync(Guid id, CancellationToken cancellationToken) =>
@@ -94,7 +95,23 @@ internal sealed class ServiceTypeService(IServiceTypeStore store, RecordChanges 
         new(type.Id, new(type.NameArabic, type.NameEnglish), type.Capacity, type.IsActive);
 
     private Task ChangeAsync(Actor actor, Guid id, long rowVersion, Action<ServiceType> change, CancellationToken cancellationToken) =>
-        changes.ChangeAsync(store, Kind, actor, id, rowVersion, change, type => store.RefuseTakenNameAsync(type, cancellationToken), cancellationToken);
+        changes.ChangeAsync(
+            store,
+            Kind,
+            actor,
+            id,
+            rowVersion,
+            type =>
+            {
+                change(type);
+                return Task.CompletedTask;
+            },
+            async type =>
+            {
+                await store.RefuseTakenNameAsync(type, cancellationToken);
+                SeatRule.Refuse(await store.CountVehiclesBelowAsync(id, type.Capacity, cancellationToken));
+            },
+            cancellationToken);
 
     private static void Check(ServiceTypeForm form)
     {
