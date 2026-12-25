@@ -14,7 +14,7 @@
 | P-1 | Done |
 | P-2 | Done |
 | P-3 | Done |
-| P-4 | Open |
+| P-4 | Done |
 | P-5 | Open |
 | P-6 | Open |
 | P-7 | Open |
@@ -109,3 +109,11 @@ No fact of PLAN-14 section 2 was wrong. Two were not enough: `ST_Covers` alone d
 | Settings, codes | `cfg.admin.page_size` and `cfg.maps.service_area_required`, and the six codes of §3.8, each equal to its table |
 | Lock and use by others | Written in `RecordChanges` and `RecordStore`. Their tests come with the first record, in P-4 and P-5 |
 | Seen to fail in a scratch copy | The shared side with a distance of zero: 1,161 of 20,400 points lost. The overlap with another pattern of `ST_Relate`: a zone inside another one is missed |
+
+## P-4 (AC-14-f)
+
+| What | Result |
+| --- | --- |
+| Table | `catalog.service_types`, migration `ServiceTypes`. It adds one table and changes none |
+| Service | `ServiceTypeService` behind `IServiceTypes`. The seam of the fare rule is `IFareRulesInForce`, with the answer "none" |
+| Tests | 8 with the database, under both cultures |

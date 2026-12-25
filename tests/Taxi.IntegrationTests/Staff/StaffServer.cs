@@ -144,7 +144,7 @@ public sealed class StaffServer(PostgresServer postgres) : IAsyncLifetime
     /// the test stands still: the action, and the fields with the values before and after. It reads the
     /// outbox, so it does not wait for the log.
     /// </summary>
-    internal async Task<List<string>> RecordedAsync(string subjectId) =>
+    internal async Task<List<string>> RecordedAsync(string subjectId, string module = "identity") =>
         [.. (await QueryAsync<string>(
             $"""
             SELECT concat_ws(' ', body ->> 'action', (
@@ -153,8 +153,8 @@ public sealed class StaffServer(PostgresServer postgres) : IAsyncLifetime
                     (SELECT string_agg(value, ',') FROM jsonb_array_elements_text(change -> 'before') AS value), '>',
                     (SELECT string_agg(value, ',') FROM jsonb_array_elements_text(change -> 'after') AS value)), ' ')
                 FROM jsonb_array_elements(body -> 'changes') AS change))
-            FROM identity.outbox_events
-            WHERE type = 'identity.audit.recorded.v1' AND body ->> 'subjectId' = '{subjectId}'
+            FROM {module}.outbox_events
+            WHERE type = '{module}.audit.recorded.v1' AND body ->> 'subjectId' = '{subjectId}'
             """)).Order(StringComparer.Ordinal)];
 
     internal Task<StaffAccountView> ViewAsync(Guid id) =>

@@ -67,6 +67,78 @@ namespace Taxi.Modules.Catalog.Infrastructure.Migrations
                     b.ToTable("places", "catalog");
                 });
 
+            modelBuilder.Entity("Taxi.Modules.Catalog.Domain.ServiceType", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<int>("Capacity")
+                        .HasColumnType("integer")
+                        .HasColumnName("capacity");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_active");
+
+                    b.Property<string>("Mode")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("mode");
+
+                    b.Property<string>("NameArabic")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)")
+                        .HasColumnName("name_arabic");
+
+                    b.Property<string>("NameArabicForm")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("name_arabic_form");
+
+                    b.Property<string>("NameEnglish")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)")
+                        .HasColumnName("name_english");
+
+                    b.Property<string>("NameEnglishForm")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("name_english_form");
+
+                    b.Property<int>("Order")
+                        .HasColumnType("integer")
+                        .HasColumnName("order");
+
+                    b.Property<long>("RowVersion")
+                        .IsConcurrencyToken()
+                        .HasColumnType("bigint")
+                        .HasColumnName("row_version");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_service_types");
+
+                    b.HasIndex("NameArabicForm")
+                        .IsUnique()
+                        .HasDatabaseName("ix_service_types_name_arabic_form");
+
+                    b.HasIndex("NameEnglishForm")
+                        .IsUnique()
+                        .HasDatabaseName("ix_service_types_name_english_form");
+
+                    b.ToTable("service_types", "catalog");
+                });
+
             modelBuilder.Entity("Taxi.Persistence.Events.OutboxEvent", b =>
                 {
                     b.Property<Guid>("Id")

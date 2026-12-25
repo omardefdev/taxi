@@ -23,7 +23,11 @@ public sealed record PageRequest
 /// <param name="Number">The page that is shown. A number above the last page shows the last one.</param>
 /// <param name="Pages">1 for a list without a row.</param>
 /// <param name="HasRecords">False when not one record exists, whatever the filter says.</param>
-public sealed record ListPage<T>(IReadOnlyList<T> Rows, int Matching, int Number, int Pages, bool HasRecords);
+public sealed record ListPage<T>(IReadOnlyList<T> Rows, int Matching, int Number, int Pages, bool HasRecords)
+{
+    /// <summary>The same page with other rows, made one by one from these.</summary>
+    public ListPage<TOther> Select<TOther>(Func<T, TOther> make) => new([.. Rows.Select(make)], Matching, Number, Pages, HasRecords);
+}
 
 /// <summary>Reads a page of a list.</summary>
 public static class ListPages

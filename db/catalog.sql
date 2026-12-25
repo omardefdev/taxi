@@ -65,3 +65,29 @@ VALUES ('20261224111848_Initial', '10.0.16');
 
 COMMIT;
 
+START TRANSACTION;
+CREATE TABLE catalog.service_types (
+    id uuid NOT NULL,
+    capacity integer NOT NULL,
+    "order" integer NOT NULL,
+    mode text NOT NULL,
+    is_active boolean NOT NULL,
+    created_at timestamp with time zone NOT NULL,
+    updated_at timestamp with time zone NOT NULL,
+    row_version bigint NOT NULL,
+    name_arabic character varying(60) NOT NULL,
+    name_english character varying(60) NOT NULL,
+    name_arabic_form text NOT NULL,
+    name_english_form text NOT NULL,
+    CONSTRAINT pk_service_types PRIMARY KEY (id)
+);
+
+CREATE UNIQUE INDEX ix_service_types_name_arabic_form ON catalog.service_types (name_arabic_form);
+
+CREATE UNIQUE INDEX ix_service_types_name_english_form ON catalog.service_types (name_english_form);
+
+INSERT INTO catalog.__ef_migrations_history (migration_id, product_version)
+VALUES ('20261225094925_ServiceTypes', '10.0.16');
+
+COMMIT;
+

@@ -8,8 +8,10 @@ using Taxi.Modules.Catalog.Application.Records;
 using Taxi.Modules.Catalog.Application.Search;
 using Taxi.Modules.Catalog.Infrastructure;
 using Taxi.Modules.Catalog.Infrastructure.Maps;
+using Taxi.Modules.Catalog.Infrastructure.Records;
 using Taxi.Persistence;
 using Taxi.Shared;
+using Taxi.Shared.Catalog;
 using Taxi.Shared.Maps;
 using Taxi.Shared.Settings;
 
@@ -40,6 +42,9 @@ public sealed class CatalogModule : IModule
         services.AddScoped<PlaceSearch>();
 
         services.AddScoped<RecordChanges>();
+        services.AddSingleton<IFareRulesInForce, NoFareRules>();
+        services.AddScoped<IServiceTypeStore, ServiceTypeStore>();
+        services.AddScoped<IServiceTypes, ServiceTypeService>();
     }
 
     /// <inheritdoc />
