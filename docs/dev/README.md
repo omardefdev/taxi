@@ -428,7 +428,7 @@ The page of a list has at most `cfg.admin.page_size` rows. The database filters 
 
 1. Do what the next section says for a page with a map. Put `[ShowsMap]` on the actions with `POST` that show the form again, too. The form then keeps the policy of a map, and no other failure does.
 2. Give the form a field of the kind `PanelFieldKind.Lines`, and read it with `CornerText.Read`. Its first wrong line becomes the words of the field.
-3. Give `PanelMap` a `Draw` with the name of the field, its corners, and `refusal.At`, where the server found a crossing. `Areas` with the look `Beside` are the other polygons. A corner that is dropped within 12 points of one of theirs takes its place.
+3. Give `PanelMap` a `Draw` with the name of the field, its corners, and the place of the refusal, where the server found a crossing. `Areas` with the look `Beside` are the other polygons. A corner that is dropped within 12 points of one of theirs takes its place.
 4. Check the border in the Domain of the module. The script shows a hint and decides nothing. `ZoneBorder` checks the one of a zone, with whole numbers, so no rounding changes the answer.
 5. Look at it with `python tools/browser_trial.py`. No test of the server runs the script.
 
@@ -450,7 +450,8 @@ The page of a list has at most `cfg.admin.page_size` rows. The database filters 
 
 - **May a trip start here?** `IServiceArea.IsServedAsync`. It knows the setting. Do not ask the zones for that.
 - **In which zones is a point?** `IZones.ListCoveringAsync`. Several zones can hold it, the oldest comes first. The border belongs to a zone.
-- Both go to the database each time. Calculate neither of them again: a flat calculation gives another answer near a border.
+- **Do two zones overlap?** `GeoPolygons.Overlap` in a question of the module `Catalog`. A shared side is no overlap.
+- All three go to the database each time. Calculate none of them again: a flat calculation gives another answer near a border.
 - Store no copy of a zone. The middle of the active zones for a first view is `IServiceArea.GetMiddleAsync`, and it is at most half a minute old.
 
 ### A page of the panel with a map

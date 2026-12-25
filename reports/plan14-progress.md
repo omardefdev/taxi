@@ -25,7 +25,7 @@
 | P-12 | Done |
 | P-13 | Done |
 | P-14 | Done |
-| P-15 | Open |
+| P-15 | Done |
 | P-16 | Open |
 
 ## P-0 (AC-14-a)
@@ -231,3 +231,23 @@ A trial in a browser, and no test. `python tools/browser_trial.py` with Chrome 1
 - Questions Q-108 to Q-113: five for the team, one for the authority. Q-12, Q-29 and Q-37 stay open and say what was built on them.
 - `docs/licensing/` and `docs/client/` have no difference to `main`.
 - `python tools/spec_check.py`: 24 of 24.
+
+## P-15
+
+The first full runs since P-7 found three things that the runs by class had not. All are repaired before the request:
+
+| Found | Cause and repair |
+| --- | --- |
+| ARCH-4 named `IRecordStore` and `RecordChanges` (P-3) | No break. The tool of the rule tells two type parameters apart by their name alone, and the interface and the class in `Infrastructure` both had `TRecord`. The class has another name for it now. The rule is as before |
+| `EventStoringTests` expected one table of the probe (P-3) | The probe got a second one for the polygons. The list of the test has both |
+| 60 tests of the second culture found no free port | Windows keeps the port of a closed connection for two minutes and has 16,384. One run closed 7,400 connections, because each test server starts 25 loops of the events at once. The test servers start two workers for each module instead of four, and the tests of the delivery keep four. A smaller pool was tried and refused: with 8 connections a claim of an event waited 15 s for a second one |
+
+| `python tools/ci.py all` | Time |
+| --- | --- |
+| `spec` | 0 s |
+| `server` | 146 s, 1,302 tests in each culture, none failed. 11,740 ports in use at its end |
+| `apps` | 102 s |
+| `deploy` | 157 s |
+| Together | 6 min 46 s |
+
+The request holds 163 files. The largest new ones are the two input files, 44 kB and 42 kB, and no other passes 23 kB. No picture, no build of a map and no profile is in it.
