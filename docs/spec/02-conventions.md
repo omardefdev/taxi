@@ -136,6 +136,10 @@ These rules hold for every interface of the system. What BUILD-PLAN decides is m
 | 409 | `catalog.capacity_above_seats` | A service type would take more passengers than a vehicle of it has seats |
 | 409 | `catalog.record_in_use` | Something uses the record, so it is not deleted |
 | 409 | `catalog.zone_limit_reached` | 200 zones exist already |
+| 409 | `catalog.fare_rule_fixed` | A version of a fare rule that is published or withdrawn would be changed, deleted or published again |
+| 409 | `catalog.fare_rule_started` | A version that has started would be withdrawn. A new version corrects it |
+| 409 | `catalog.fare_rule_start_taken` | Another published version of the same series starts at the same moment |
+| 409 | `catalog.zones_overlap` | Two active zones that carry the same service type would overlap. The answer names the other zone |
 | 409 | `identity.code_expired` | The verification code has ended, was replaced, or has no attempt left. The app offers a new one |
 | 409 | `identity.driver_exists` | A driver account with this number exists already |
 | 409 | `identity.staff_exists` | A staff account with this user name exists already |

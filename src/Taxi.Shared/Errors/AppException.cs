@@ -37,4 +37,10 @@ public sealed class AppException : Exception
 
     /// <summary>For a refusal because of other records: how many of them stand in the way.</summary>
     public int? InTheWay { get; init; }
+
+    /// <summary>
+    /// For a refusal because of another record: a sentence that names it, for the person who is refused. The
+    /// texts of the code cannot say it, because they are the same every time.
+    /// </summary>
+    public LocalizedText? Reason { get; init; }
 }

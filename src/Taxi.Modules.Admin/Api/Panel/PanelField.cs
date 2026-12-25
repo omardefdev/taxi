@@ -34,14 +34,22 @@ internal sealed record PanelField(string Name, PanelText Label, PanelFieldKind K
     /// <summary>What a reader sees: the words of the chosen option, or the value itself.</summary>
     public string? Shown => Kind == PanelFieldKind.Choice ? Options.FirstOrDefault(option => option.Value == Value)?.Text : Value;
 
-    /// <summary>A number and a list of corners run from left to right on every page. A name keeps its own direction.</summary>
-    public string Direction => Kind is PanelFieldKind.Number or PanelFieldKind.Lines ? "ltr" : "auto";
+    /// <summary>A number, a day and a list of corners run from left to right on every page. A name keeps its own direction.</summary>
+    public string Direction => Kind is PanelFieldKind.Text ? "auto" : "ltr";
 
     /// <summary>
     /// The keyboard of a phone. A number is a field for a text: a field for a number refuses the Arabic-Indic
     /// digits before the server sees them.
     /// </summary>
-    public string? Keyboard => Kind == PanelFieldKind.Number ? "numeric" : null;
+    public string? Keyboard => Kind switch
+    {
+        PanelFieldKind.Number => "numeric",
+        PanelFieldKind.Amount => "decimal",
+        _ => null,
+    };
+
+    /// <summary>Whether it is one line that a person types. The server reads it, also a number, a day and a time.</summary>
+    public bool IsTyped => Kind is PanelFieldKind.Text or PanelFieldKind.Number or PanelFieldKind.Amount or PanelFieldKind.Day or PanelFieldKind.Time;
 
     /// <summary>The limit of a point to the north and to the south, or to the east and to the west.</summary>
     public int MostDegrees => Kind == PanelFieldKind.Latitude ? 90 : 180;
@@ -69,6 +77,18 @@ internal enum PanelFieldKind
 
     /// <summary>A whole number, in both forms of the digits.</summary>
     Number,
+
+    /// <summary>An amount with at most two decimals, in both forms of the digits.</summary>
+    Amount,
+
+    /// <summary>
+    /// A day of the calendar, as <c>2027-03-01</c>. It is a field for a text: a field for a day shows the order
+    /// and the digits of the browser, and drops what it cannot read before the server can say why.
+    /// </summary>
+    Day,
+
+    /// <summary>A time of the day, as <c>14:30</c>.</summary>
+    Time,
 
     /// <summary>
     /// One of the two numbers of a point, which a click on the map fills. It is a field for a number, as

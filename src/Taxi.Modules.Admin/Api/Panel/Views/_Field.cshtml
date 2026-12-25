@@ -7,7 +7,7 @@ else
 {
     <label for="@Model.Name">@Panel[Model.Label]</label>
 }
-@if (Model.Kind is PanelFieldKind.Text or PanelFieldKind.Number)
+@if (Model.IsTyped)
 {
     <input id="@Model.Name" name="@Model.Name" type="text" dir="@Model.Direction" inputmode="@Model.Keyboard" maxlength="@Model.Longest"
            required="@Model.IsRequired" autocomplete="off" aria-invalid="@Model.Invalid" aria-describedby="@Model.DescribedBy" value="@Model.Value">
