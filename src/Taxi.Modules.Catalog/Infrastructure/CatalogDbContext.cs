@@ -21,6 +21,8 @@ internal sealed class CatalogDbContext(DbContextOptions<CatalogDbContext> option
 
     public DbSet<Vehicle> Vehicles => Set<Vehicle>();
 
+    public DbSet<Zone> Zones => Set<Zone>();
+
     /// <inheritdoc />
     protected override void ConfigureModel(ModelBuilder modelBuilder)
     {
@@ -49,6 +51,12 @@ internal sealed class CatalogDbContext(DbContextOptions<CatalogDbContext> option
             vehicle.HasOne(row => row.ServiceType).WithMany().HasForeignKey(row => row.ServiceTypeId).OnDelete(DeleteBehavior.Restrict);
             // A vehicle that is switched off keeps its plate and is in nobody's way.
             vehicle.HasIndex(row => row.PlateForm).IsUnique().HasFilter("is_active");
+        });
+        modelBuilder.Entity<Zone>(zone =>
+        {
+            ConfigureNames(zone, ZoneForm.LongestName);
+            // For the question which zones hold a point.
+            zone.HasIndex(row => row.Border).HasMethod("gist");
         });
         // The entries of the audit log leave through it.
         modelBuilder.MapOutbox();

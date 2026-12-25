@@ -49,6 +49,10 @@ public sealed class CatalogModule : IModule
         services.AddScoped<IVehicleTypes, VehicleTypeService>();
         services.AddScoped<IVehicleStore, VehicleStore>();
         services.AddScoped<IVehicles, VehicleService>();
+        services.AddScoped<IZoneStore, ZoneStore>();
+        services.AddScoped<IZones, ZoneService>();
+        services.AddSingleton<IAreaMemory, AreaMemory>();
+        services.AddScoped<IServiceArea, ServiceArea>();
     }
 
     /// <inheritdoc />

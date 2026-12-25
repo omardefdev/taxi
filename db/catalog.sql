@@ -138,3 +138,29 @@ VALUES ('20261225095342_Vehicles', '10.0.16');
 
 COMMIT;
 
+START TRANSACTION;
+CREATE TABLE catalog.zones (
+    id uuid NOT NULL,
+    border geography (polygon, 4326) NOT NULL,
+    is_active boolean NOT NULL,
+    created_at timestamp with time zone NOT NULL,
+    updated_at timestamp with time zone NOT NULL,
+    row_version bigint NOT NULL,
+    name_arabic character varying(100) NOT NULL,
+    name_english character varying(100),
+    name_arabic_form text NOT NULL,
+    name_english_form text,
+    CONSTRAINT pk_zones PRIMARY KEY (id)
+);
+
+CREATE INDEX ix_zones_border ON catalog.zones USING gist (border);
+
+CREATE UNIQUE INDEX ix_zones_name_arabic_form ON catalog.zones (name_arabic_form);
+
+CREATE UNIQUE INDEX ix_zones_name_english_form ON catalog.zones (name_english_form);
+
+INSERT INTO catalog.__ef_migrations_history (migration_id, product_version)
+VALUES ('20261225100011_Zones', '10.0.16');
+
+COMMIT;
+

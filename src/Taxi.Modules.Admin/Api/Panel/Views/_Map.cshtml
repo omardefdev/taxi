@@ -1,8 +1,9 @@
 @model PanelMap
 @inject ClientMap Client
+@inject FirstView First
 @{
-    var place = Model.Place ?? Client.FirstPlace;
-    var zoom = Model.Zoom ?? Client.FirstZoom;
+    var place = Model.Place ?? await First.GetPlaceAsync(Context.RequestAborted);
+    var zoom = Model.Zoom ?? First.Zoom;
     var markers = Model.Markers.Select(marker => new
     {
         kind = marker.Kind.ToString().ToLowerInvariant(),

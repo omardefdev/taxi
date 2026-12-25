@@ -16,7 +16,7 @@
 | P-3 | Done |
 | P-4 | Done |
 | P-5 | Done |
-| P-6 | Open |
+| P-6 | Done |
 | P-7 | Open |
 | P-8 | Open |
 | P-9 | Open |
@@ -125,3 +125,15 @@ No fact of PLAN-14 section 2 was wrong. Two were not enough: `ST_Covers` alone d
 | Tables | `catalog.vehicle_types` and `catalog.vehicles`, migration `Vehicles`. The plate is unique among the active rows alone |
 | Tests | 14 with the database, under both cultures. Each pair of changes at one moment is sent 30 times |
 | Seen to fail in a scratch copy | No lock (three tests), a refused change that stays in memory, a module that is not asked, vehicles that are switched off and not counted, a plate that counts for them, a sign that vanishes in a plate, a version that is not checked. Each was found by a test |
+
+## P-6 (AC-14-h, AC-14-i, AC-14-l)
+
+| What | Result |
+| --- | --- |
+| Border | `ZoneBorder` in the Domain. The crossing is calculated with whole numbers, so no rounding decides it |
+| Limit that moved | A side is 1 metre to 50 km long. The plan had no upper limit. P-2 measured that the flat side and the side on the earth lie up to 39 m apart on 50 km, and 4 km on 500 km |
+| Table | `catalog.zones` with an index `gist` on the border, migration `Zones` |
+| Largest entry | 500 corners that all moved, with both names at their longest: 21,000 to 30,000 signs. The limit of the log is 65,536 bytes |
+| First view | The middle of the active zones by their area, at the zoom of the configuration. Read by `AppConfigQuery` and `_Map.cshtml` through `FirstView`. `PanelHeadersMiddleware` keeps the address alone |
+| Database away | The last known middle stays in use, as the settings do |
+| Tests | 28 without a database, 14 with it, under both cultures |

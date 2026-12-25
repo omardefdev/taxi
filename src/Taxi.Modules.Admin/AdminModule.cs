@@ -34,6 +34,7 @@ public sealed class AdminModule : IModule
         services.AddHostedService<SettingRefresher>();
         services.AddScoped<ISettingStore, SettingStore>();
         services.AddScoped<SettingService>();
+        services.AddScoped<FirstView>();
         services.AddScoped<AppConfigQuery>();
         ClientMapSettings.AddTo(services);
         services.AddEventHandler<SettingChanged, SettingChangedHandler>();

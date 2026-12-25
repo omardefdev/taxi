@@ -8,7 +8,7 @@ namespace Taxi.Modules.Admin.Api.Panel;
 /// </summary>
 internal sealed record PanelMap
 {
-    /// <summary>The middle of the map, or null for the first view of the configuration.</summary>
+    /// <summary>The middle of the map, or null for the one of the first view.</summary>
     public GeoPoint? Place { get; init; }
 
     /// <summary>The zoom, or null for the one of the first view.</summary>

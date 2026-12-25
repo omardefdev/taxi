@@ -271,6 +271,73 @@ namespace Taxi.Modules.Catalog.Infrastructure.Migrations
                     b.ToTable("vehicle_types", "catalog");
                 });
 
+            modelBuilder.Entity("Taxi.Modules.Catalog.Domain.Zone", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Polygon>("Border")
+                        .IsRequired()
+                        .HasColumnType("geography (polygon, 4326)")
+                        .HasColumnName("border");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_active");
+
+                    b.Property<string>("NameArabic")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("name_arabic");
+
+                    b.Property<string>("NameArabicForm")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("name_arabic_form");
+
+                    b.Property<string>("NameEnglish")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("name_english");
+
+                    b.Property<string>("NameEnglishForm")
+                        .HasColumnType("text")
+                        .HasColumnName("name_english_form");
+
+                    b.Property<long>("RowVersion")
+                        .IsConcurrencyToken()
+                        .HasColumnType("bigint")
+                        .HasColumnName("row_version");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_zones");
+
+                    b.HasIndex("Border")
+                        .HasDatabaseName("ix_zones_border");
+
+                    NpgsqlIndexBuilderExtensions.HasMethod(b.HasIndex("Border"), "gist");
+
+                    b.HasIndex("NameArabicForm")
+                        .IsUnique()
+                        .HasDatabaseName("ix_zones_name_arabic_form");
+
+                    b.HasIndex("NameEnglishForm")
+                        .IsUnique()
+                        .HasDatabaseName("ix_zones_name_english_form");
+
+                    b.ToTable("zones", "catalog");
+                });
+
             modelBuilder.Entity("Taxi.Persistence.Events.OutboxEvent", b =>
                 {
                     b.Property<Guid>("Id")

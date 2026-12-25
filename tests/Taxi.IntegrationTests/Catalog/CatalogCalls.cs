@@ -70,6 +70,9 @@ internal static class CatalogCalls
         };
     }
 
+    public static ZoneForm ZoneForm(IReadOnlyList<GeoPoint> corners, string? arabic = null, string? english = null, bool isActive = true) =>
+        new() { NameArabic = arabic ?? $"منطقة {NewNumber()}", NameEnglish = english, Corners = corners, IsActive = isActive };
+
     /// <summary>
     /// The code of the refusal, or its fields with their codes, and with the number that stands in the way.
     /// Empty when the call worked.
@@ -103,6 +106,9 @@ internal static class CatalogCalls
 
     public static Task<Guid> AddAsync(this StaffServer server, VehicleForm form) =>
         server.CallAsync<IVehicles, Guid>(vehicles => vehicles.AddAsync(Actor.System, form, Cancellation));
+
+    public static Task<Guid> AddAsync(this StaffServer server, ZoneForm form) =>
+        server.CallAsync<IZones, Guid>(zones => zones.AddAsync(Actor.System, form, Cancellation));
 
     public static Task<VehicleView> VehicleAsync(this StaffServer server, Guid id) =>
         server.CallAsync<IVehicles, VehicleView>(vehicles => vehicles.GetAsync(Actor.System, id, Cancellation));
