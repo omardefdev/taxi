@@ -257,6 +257,13 @@ class TheChecks(WithAFolder):
         with self.assertRaises(here.Trouble):
             self.whole()
 
+    def test_a_service_that_has_just_started_gets_its_time(self):
+        for path in ("/api/v1/public/app-config", "/tiles/style/taxi-ar"):
+            answers = iter([(503, b""), (503, b""), self.answers[path]])
+            with self.subTest(path=path), mock.patch.object(release, "CHECK_SECONDS", 60), mock.patch.object(release.time, "sleep"), \
+                    mock.patch.object(release, "ask_through", lambda e, c, asked, h=(): next(answers) if asked == path else self.answers[asked]):
+                self.whole()
+
     def test_production_has_no_door_and_a_host_without_a_map_is_not_asked_for_one(self):
         self.kind = "Production"
         with self.assertRaises(here.Trouble):

@@ -150,22 +150,27 @@ def ask_through(environment, context, path, headers=()):
         connection.close()
 
 
-def check(environment, version):
-    """Step 6: from inside, and through the proxy as a client does. A new certificate may need a minute."""
-    ask_inside(environment, version)
+def wait_for(environment, version, path, what):
+    """A new certificate may need a minute, and the proxy sees a service that has just started some seconds later."""
     end, last = time.monotonic() + CHECK_SECONDS, None
     while True:
         try:
             context = trust(environment, version)
-            status, body = ask_through(environment, context, "/api/v1/public/app-config", APP)
+            status, body = ask_through(environment, context, path, APP)
             if status == 200:
-                break
+                return context, body
             last = "it answers {}".format(status)
         except (OSError, http.client.HTTPException) as failure:
             last = "{}: {}".format(type(failure).__name__, failure)
         if time.monotonic() > end:
-            raise Trouble("the environment does not answer at its public address: {}".format(last))
+            raise Trouble("{} does not answer at the public address: {}".format(what, last))
         time.sleep(0.5)
+
+
+def check(environment, version):
+    """Step 6: from inside, and through the proxy as a client does."""
+    ask_inside(environment, version)
+    context, body = wait_for(environment, version, "/api/v1/public/app-config", "the environment")
     told = json.loads(body.decode("utf-8"))
     if told["map"]["address"] != environment.address + "/tiles":
         raise Trouble("the app gets the map from {}".format(told["map"]["address"]))
@@ -183,10 +188,9 @@ def check_map(environment, version):
     build = environment.live_map()
     if not build:
         return
-    context = trust(environment, version)
-    status, body = ask_through(environment, context, "/tiles/style/taxi-ar", APP)
-    if status != 200 or build not in body.decode("utf-8"):
-        raise Trouble("the style of the map answers {}, or names another build than {}".format(status, build))
+    context, body = wait_for(environment, version, "/tiles/style/taxi-ar", "the style of the map")
+    if build not in body.decode("utf-8"):
+        raise Trouble("the style of the map names another build than {}".format(build))
     path = "/tiles/{}/{}/{}/{}".format(build, *tile_of(environment.values(version)["TAXI_FIRST_VIEW"]))
     status, body = ask_through(environment, context, path, APP)
     if status != 200 or not body:

@@ -200,7 +200,7 @@ https://{$TAXI_PUBLIC_NAME} {
 					header_up X-Rewrite-URL /tiles/{re.tiles.1}
 					header_down -Cache-Control
 					health_uri /health
-					health_interval 5s
+					health_interval 2s
 					health_timeout 3s
 					transport http {
 						dial_timeout 3s
