@@ -20,6 +20,16 @@ public interface IPlaces
     /// <summary>Every place, by its Arabic name.</summary>
     Task<IReadOnlyList<PlaceView>> ListAsync(Actor actor, CancellationToken cancellationToken);
 
+    /// <summary>One page of that list.</summary>
+    /// <param name="actor">Who asks.</param>
+    /// <param name="text">A part of a name in either language, compared as the names of the other records. Null for every place.</param>
+    /// <param name="page">The wanted page.</param>
+    /// <param name="cancellationToken">Ends the work.</param>
+    Task<ListPage<PlaceView>> ListAsync(Actor actor, string? text, PageRequest page, CancellationToken cancellationToken);
+
+    /// <summary>One place. <c>common.not_found</c> when it is not there.</summary>
+    Task<PlaceView> GetAsync(Actor actor, Guid id, CancellationToken cancellationToken);
+
     /// <summary>Adds one place and returns its identifier. <c>catalog.place_limit_reached</c> when the table is full.</summary>
     Task<Guid> AddAsync(Actor actor, PlaceForm form, CancellationToken cancellationToken);
 
@@ -34,6 +44,9 @@ public interface IPlaces
 
     /// <summary>Removes a place for good. <c>common.not_found</c> when it is not there.</summary>
     Task RemoveAsync(Actor actor, Guid id, CancellationToken cancellationToken);
+
+    /// <summary>Removes a place that somebody saw in a version. <c>common.version_conflict</c> when it has another one now.</summary>
+    Task RemoveAsync(Actor actor, Guid id, long rowVersion, CancellationToken cancellationToken);
 }
 
 /// <summary>What a person says about a place.</summary>

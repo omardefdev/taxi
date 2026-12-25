@@ -1,3 +1,4 @@
+@inject HomeLinks Links
 @{
     Panel.Title = Panel[PanelText.HomeTitle];
 }
@@ -10,4 +11,9 @@
         <dd><bdi>@role.In(Panel.Language)</bdi></dd>
     }
 </dl>
-<p><a href="@PanelRoutes.Map">@Panel[PanelText.Map]</a></p>
+<ul>
+    @foreach (var (address, text) in Links.List())
+    {
+        <li><a href="@address">@Panel[text]</a></li>
+    }
+</ul>

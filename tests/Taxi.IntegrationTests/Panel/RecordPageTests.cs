@@ -19,6 +19,7 @@ public sealed class RecordPageTests(PanelServer server) : IClassFixture<PanelSer
         new(PanelRoutes.VehicleTypes, Permissions.Catalog.ServiceTypeView, Permissions.Catalog.VehicleManage, HasFlag: false),
         new(PanelRoutes.Vehicles, Permissions.Catalog.ServiceTypeView, Permissions.Catalog.VehicleManage, HasFlag: true),
         new(PanelRoutes.Zones, Permissions.Catalog.ServiceTypeView, Permissions.Catalog.ZoneManage, HasFlag: true),
+        new(PanelRoutes.Places, Permissions.Catalog.PlaceManage, Permissions.Catalog.PlaceManage, HasFlag: false),
     ];
 
     public static TheoryData<string> Addresses => [.. Kinds.Select(kind => kind.Address)];

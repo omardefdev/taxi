@@ -21,7 +21,7 @@
 | P-8 | Done |
 | P-9 | Done |
 | P-10 | Done |
-| P-11 | Open |
+| P-11 | Done |
 | P-12 | Open |
 | P-13 | Open |
 | P-14 | Open |
@@ -179,3 +179,17 @@ No fact of PLAN-14 section 2 was wrong. Two were not enough: `ST_Covers` alone d
 | F-15/AC-7 | A zone of six corners, typed in four forms, covers a point inside and none outside |
 | Repaired after a look in a browser | The words "saved" stood below the map, where nobody sees them. The box of a refusal touched the map |
 | Tests | 12 for the zones and one more for the first view, under both cultures |
+
+## P-11 (AC-14-r, the pages of AC-14-p)
+
+| What | Result |
+| --- | --- |
+| Pages | Six addresses, S-A-14. `IPlaces` got a page of its list, one place, and a removal that names the version. The commands of PLAN-11 use what they used before |
+| The map of the list | It shows the rows of the page and no others. PLAN-14 section 3.9 has one exception to the length of a page, and this is not it |
+| The filter | A name is compared as in the other lists: without the marks of the vowels, in both forms of the digits, and with every other sign as itself |
+| The search of PLAN-11 | Finds a new place at once, finds it by its new name after a change, and not after its removal |
+| Home page | Six links. Each page says itself who may open it, so the home page has no list of permissions |
+| Pages with a map in the tests | The file of the library, the map, the trial page, three addresses of the zones and three of the places |
+| Tests | 107 of the places, the zones and the map, and 65 of the panel, under both cultures |
+
+Seen to fail in scratch copies, P-8 to P-11: 18 of 18 changes, for example a form that comes back and says nothing, a crossing that the map does not get, a zone beside itself, a removal that forgets the version, and a home page that links to everything.

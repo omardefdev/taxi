@@ -49,7 +49,7 @@ public sealed partial class MapPageTests(PanelServer server) : IClassFixture<Pan
 
         Assert.Equal(
             [
-                PanelRoutes.File, PanelRoutes.Map, Trial,
+                PanelRoutes.File, PanelRoutes.Map, Trial, PanelRoutes.Places, PanelRoutes.Places + "/new", PanelRoutes.Places + "/{id:guid}",
                 PanelRoutes.Zones, PanelRoutes.Zones + "/new", PanelRoutes.Zones + "/{id:guid}",
             ],
             pages.Where(page => page.Value).Select(page => page.Key).Order(StringComparer.Ordinal));

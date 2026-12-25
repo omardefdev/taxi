@@ -45,6 +45,7 @@ internal static class PanelServices
 
         services.AddHttpContextAccessor();
         services.AddScoped<PanelView>();
+        services.AddScoped<HomeLinks>();
         services.AddScoped<IPanelErrorPage, PanelErrorPage>();
     }
 
