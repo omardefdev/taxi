@@ -1,18 +1,20 @@
 #!/usr/bin/env python3
-"""Tries the map of the panel in a browser, with a real server and the real map services (AC-12-r).
+"""Tries the panel in a browser, with a real server and the real map services (AC-12-r, AC-14-t).
 
 Usage, from any folder, after `python tools/maps.py start`:
 
   python tools/browser_trial.py [--browser <path of the program>] [--environment <name>]
 
 It takes Chrome, Edge or Chromium of this computer, without a window and with a profile of its own that is
-gone at the end. It takes one minute, and does this:
+gone at the end. It takes two minutes, and does this:
 
   account    `add-staff` makes a staff member. The browser opens the link, sets the password and the second
              step, and signs in, as a person does
   map        /admin/map in Arabic and in English
   abilities  the trial page in both languages, with two markers and the line of a route that the server
              gave a rider. A click picks a place, its two fields fill, and the form is sent
+  records    the lists and forms of the panel in both languages: records, the drawing of a zone, a border that
+             crosses itself, places, and a zone without scripts. browser_records.py says it in detail
   refused    the page says that the map cannot be shown: without scripts, and without WebGL 2
   requests   every request of the pages and of their workers. All go to this server or to the map service,
              and the browser reports no breach of the content policy
@@ -22,8 +24,8 @@ address into the content policy. So the tool asks the server for each page once 
 the browser has is not of this server, and is listed apart.
 
 With --environment it goes to an environment instead (docs/dev/README.md section 11): through its proxy, with
-a staff member whom `tools/deploy.py` makes. There it does `account`, `map` and `requests`, because the trial
-page answers in Development alone. The server and the map service have one address there, and the path tells
+a staff member whom `tools/deploy.py` makes. There it does `account`, `map` and `requests`. The trial page
+answers in Development alone, and a zone would change where every trip of the environment can start. The server and the map service have one address there, and the path tells
 them apart. The account stays, and `tools/deploy.py reset` removes it.
 
 The pictures are in build/browser_trial, which git ignores. Somebody has to look at them. Here the
@@ -54,6 +56,7 @@ import urllib.parse
 import urllib.request
 from pathlib import Path
 
+import browser_records
 import deploy_trial
 import live_trial
 import map_cases
@@ -143,8 +146,7 @@ class Browser:
                 self.call(part + ".enable")
             # A worker waits until its requests are listened to as well.
             self.call("Target.setAutoAttach", autoAttach=True, waitForDebuggerOnStart=True, flatten=True)
-            self.call("Emulation.setDeviceMetricsOverride", width=WIDTH, height=HEIGHT, deviceScaleFactor=1,
-                      mobile=False)
+            self.size()
         except BaseException:
             self.close()
             raise
@@ -207,9 +209,12 @@ class Browser:
         self.value("window.isOld = true")
         for name, text in fields.items():
             self.value("document.getElementById({}).focus()".format(json.dumps(name)))
-            self.call("Input.insertText", text=text)
+            self.type(text)
         self.value("document.querySelector({}).click()".format(json.dumps(button)))
         self.wait_for("!window.isOld && document.readyState === 'complete'", "the next page")
+
+    def type(self, text):
+        self.call("Input.insertText", text=text)
 
     def text(self, selector):
         return self.value("document.querySelector({})?.textContent.trim()".format(json.dumps(selector)))
@@ -242,6 +247,19 @@ class Browser:
 
     def picture(self):
         return base64.b64decode(self.call("Page.captureScreenshot", format="png")["data"])
+
+    def size(self, height=HEIGHT):
+        self.call("Emulation.setDeviceMetricsOverride", width=WIDTH, height=height, deviceScaleFactor=1, mobile=False)
+
+    def whole(self):
+        """The picture of the whole page, in a window that is as high as the page. A picture beyond the window
+        makes the window one point wide for a moment, and a map follows that."""
+        for _ in range(2):  # A map becomes higher with its window.
+            self.size(max(HEIGHT, int(self.call("Page.getLayoutMetrics")["cssContentSize"]["height"]) + 1))
+        try:
+            return self.still() if self.value("document.querySelector('.map canvas') !== null") else self.picture()
+        finally:
+            self.size()
 
     def still(self, seconds=30):
         """The picture, when it has not changed for a second."""
@@ -312,6 +330,7 @@ class Trial:
             self._map(browser)
             if line:
                 self._abilities(browser, *line)
+                browser_records.Records(self, browser, self._origin, FOLDER).run()
             self._cookies = browser.call("Network.getCookies", urls=[self._origin + "/admin"])["cookies"]
             self._judge()
             if line:
@@ -374,10 +393,11 @@ class Trial:
         language = browser.value("document.documentElement.lang")
         if side != {"ar": "left", "en": "right"}[language]:
             raise Failed("the buttons of the map stand on the {} side in `{}`".format(side, language))
-        self._keep(browser)
+        self.keep(browser)
         print("  {}: shown {:.1f} s after the page".format(name, time.monotonic() - started - 1), flush=True)
 
-    def _keep(self, browser):
+    def keep(self, browser):
+        """Notes the requests, the policies and the breaches since the last time."""
         for event in browser.take():
             values = event["params"]
             if event["method"] == "Network.requestWillBeSent":
@@ -427,7 +447,7 @@ class Trial:
         if float(lat) <= float(lat_of_map) or float(lng) <= float(lng_of_map):
             raise Failed("the picked place is not where the click was")
         (FOLDER / "pick-{}.png".format(language)).write_bytes(browser.still())
-        self._keep(browser)
+        self.keep(browser)
         browser.send_form()
         self._look(browser, "sent-" + language)
         shown = [float(number) for number in re.findall(r"-?\d+\.?\d*", browser.text(".notice .code"))]
@@ -480,7 +500,7 @@ class Trial:
 
     def _judge(self):
         own = {address: self._of_the_server(address)[0] for address, _ in self._policies
-               if urllib.parse.urlsplit(address).path.startswith("/admin/map")}
+               if urllib.parse.urlsplit(address).path.startswith(("/admin/map", "/admin/zones"))}
         if not own:
             raise Failed("no page was seen")
         # Hosts that the browser found in a policy and that the server did not send.

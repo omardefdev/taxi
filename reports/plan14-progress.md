@@ -23,7 +23,7 @@
 | P-10 | Done |
 | P-11 | Done |
 | P-12 | Done |
-| P-13 | Open |
+| P-13 | Done |
 | P-14 | Open |
 | P-15 | Open |
 | P-16 | Open |
@@ -204,3 +204,21 @@ Seen to fail in scratch copies, P-8 to P-11: 18 of 18 changes, for example a for
 | Permissions and roles | No difference to `main` |
 | `python tools/db.py check` | Passed. The three migrations of `Catalog` create four tables with ten indexes and change none |
 | `python tools/ci.py deploy` | Passed in 162 s |
+
+## P-13 (AC-14-t)
+
+A trial in a browser, and no test. `python tools/browser_trial.py` with Chrome 159 and the map services of this computer: 98 s, 882 requests, no breach of the content policy.
+
+| Part, in Arabic and in English | What was done |
+| --- | --- |
+| Records | A service type with a capacity of 99 was refused at its field, then saved with 4. A vehicle type with 3 seats was refused for this service type, and one with 4 taken |
+| Drawing | Six clicks, a drag, a corner in the middle of a side, a removal by the key in Arabic and by the button in English. The saved zone opened again with the same six corners. In English a corner that was dropped 8 points beside a corner of the first zone took its place, with all six decimals |
+| Crossing | The hint while drawing, then the refusal of the server. Both marks stand at the crossing of the two sides, within 3 points |
+| Places | Picked, saved, changed, removed |
+| Without scripts | A zone of three typed corners was saved, one of them in Arabic digits |
+
+- Requests: to this server and to the map service. The script of a security program of this computer is listed apart, as in PLAN-12.
+- Every picture was looked at. Two faults were in the way the pictures were taken, and none in a page: a picture beyond the window makes the window one point wide for some milliseconds, the map follows, and the picture shows a small map. The trial makes the window as high as the page instead, and it stops when a map does not fill its area.
+- The first runs stopped at two steps of the trial itself: a zone 300 km away opened the next map so wide that a side was longer than 50 km, and a corner taken from the far side of a zone made a border that really crossed itself.
+- Against an environment the new parts do not run (PLAN-14 section 7 item 13). A zone would change where every trip of the environment can start.
+- The services are stopped, and the profile is gone.
