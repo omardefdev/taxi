@@ -26,7 +26,7 @@
 | P-13 | Done |
 | P-14 | Done |
 | P-15 | Done |
-| P-16 | Open |
+| P-16 | Done |
 
 ## P-0 (AC-14-a)
 
@@ -251,3 +251,10 @@ The first full runs since P-7 found three things that the runs by class had not.
 | Together | 6 min 46 s |
 
 The request holds 163 files. The largest new ones are the two input files, 44 kB and 42 kB, and no other passes 23 kB. No picture, no build of a map and no profile is in it.
+
+## P-16
+
+- The request is <https://github.com/omardefdev/taxi/pull/17>. Its first run was green in every job.
+- The final report is `reports/plan14-final-report.md`.
+- Removed: the scratch copies, the helpers under `build/`, and the images of the three runs of the stage `deploy`. No container, no browser and no server of this plan runs.
+- The merge and the run on `main` come after this file, and are in the answer to the owner.
