@@ -121,7 +121,7 @@ internal sealed class RecordChanges(IEnumerable<ICatalogUse> uses, IAuditLog aud
     /// <param name="actor">Who does it.</param>
     /// <param name="id">The record.</param>
     /// <param name="rowVersion">The version that the actor read.</param>
-    /// <param name="usedAs">What the other modules know it as, or null when only this module can use it.</param>
+    /// <param name="usedAs">What its users know it as, or null when only a vehicle can use it, or nothing.</param>
     /// <param name="countVehicles">Counts the vehicles that have it, or null when no vehicle can.</param>
     /// <param name="cancellationToken">Ends the wait.</param>
     /// <param name="refuse">Refuses a record that cannot be deleted at all, or null for a kind without such a state.</param>
@@ -144,9 +144,9 @@ internal sealed class RecordChanges(IEnumerable<ICatalogUse> uses, IAuditLog aud
                 throw new AppException(CatalogErrors.RecordInUse) { InTheWay = vehicles };
             }
 
-            if (usedAs is { } known && await IsUsedByOthersAsync(known, id, cancellationToken))
+            if (usedAs is { } known && await FindUseAsync(known, id, cancellationToken) is { } use)
             {
-                throw new AppException(CatalogErrors.RecordInUse);
+                throw new AppException(CatalogErrors.RecordInUse) { Reason = use.Reason };
             }
 
             store.Remove(record);
@@ -155,17 +155,17 @@ internal sealed class RecordChanges(IEnumerable<ICatalogUse> uses, IAuditLog aud
         },
         cancellationToken);
 
-    private async Task<bool> IsUsedByOthersAsync(CatalogRecordKind kind, Guid id, CancellationToken cancellationToken)
+    private async Task<ICatalogUse?> FindUseAsync(CatalogRecordKind kind, Guid id, CancellationToken cancellationToken)
     {
         foreach (var use in uses)
         {
             if (await use.IsUsedAsync(kind, id, cancellationToken))
             {
-                return true;
+                return use;
             }
         }
 
-        return false;
+        return null;
     }
 
     private static async Task<TRecord> FindAsync<TRecord>(

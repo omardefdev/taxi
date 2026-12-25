@@ -29,10 +29,13 @@ public interface IZones
     /// </summary>
     Task<Guid> AddAsync(Actor actor, ZoneForm form, CancellationToken cancellationToken);
 
-    /// <summary>Changes a zone, with the same rules.</summary>
+    /// <summary>
+    /// Changes a zone, with the same rules. <c>catalog.zones_overlap</c> when it would overlap another active zone
+    /// while both have a fare rule for one service type.
+    /// </summary>
     Task ChangeAsync(Actor actor, Guid id, ZoneForm form, long rowVersion, CancellationToken cancellationToken);
 
-    /// <summary>Switches a zone on or off, and changes nothing else.</summary>
+    /// <summary>Switches a zone on or off, and changes nothing else. A zone that is switched on may not overlap either.</summary>
     Task SwitchAsync(Actor actor, Guid id, bool isActive, long rowVersion, CancellationToken cancellationToken);
 
     /// <summary>Deletes a zone that nothing uses, or fails with <c>catalog.record_in_use</c>.</summary>

@@ -46,8 +46,9 @@ internal sealed record PanelForm
 /// <param name="Title">What happened.</param>
 /// <param name="Detail">What the person can do.</param>
 /// <param name="Vehicles">How many vehicles stand in the way, or null.</param>
-/// <param name="IsUsedElsewhere">Whether another part of the system uses the record.</param>
-internal sealed record PanelRefusal(string Title, string Detail, int? Vehicles = null, bool IsUsedElsewhere = false);
+/// <param name="IsUsedElsewhere">Whether a part of the system uses the record that does not say what it is.</param>
+/// <param name="Reason">A sentence with what stands in the way, or null.</param>
+internal sealed record PanelRefusal(string Title, string Detail, int? Vehicles = null, bool IsUsedElsewhere = false, string? Reason = null);
 
 /// <summary>The button that changes the flag <c>active</c> alone (view <c>_Switch</c>).</summary>
 /// <param name="Address">The action.</param>

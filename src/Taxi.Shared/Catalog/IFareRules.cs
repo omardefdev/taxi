@@ -49,6 +49,13 @@ public interface IFareRules
     /// start on: a new version corrects it then.
     /// </summary>
     Task WithdrawAsync(Actor actor, Guid id, string? reason, long rowVersion, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// What the price page shows (C-08 BR-8): the versions that are in force and the published ones that start
+    /// later, and nothing else. They come in the order of the service types, for each of them the series for all
+    /// zones first, and in a series the earliest start first.
+    /// </summary>
+    Task<IReadOnlyList<PublishedFareRule>> ListPublishedAsync(CancellationToken cancellationToken);
 }
 
 /// <summary>What was decided about a version. What it means at a moment is <see cref="FareRuleStanding"/>.</summary>
@@ -192,6 +199,31 @@ public sealed class FareRuleView
 
     /// <summary>The version of the record that a change names. It has nothing to do with <see cref="Number"/>.</summary>
     public required long RowVersion { get; init; }
+}
+
+/// <summary>A version as everybody may see it. It has no approval reference, because that is a matter of the company.</summary>
+public sealed class PublishedFareRule
+{
+    public required Guid Id { get; init; }
+
+    public required Guid ServiceTypeId { get; init; }
+
+    public required RecordNames ServiceType { get; init; }
+
+    /// <summary>Null for all zones.</summary>
+    public required Guid? ZoneId { get; init; }
+
+    /// <summary>Null for all zones.</summary>
+    public required RecordNames? Zone { get; init; }
+
+    public required int Number { get; init; }
+
+    public required FarePrices Prices { get; init; }
+
+    public required DateTimeOffset EffectiveFrom { get; init; }
+
+    /// <summary>The start of the next version of the series, or null.</summary>
+    public required DateTimeOffset? EffectiveUntil { get; init; }
 }
 
 /// <summary>What a filter and the form of a new version offer.</summary>

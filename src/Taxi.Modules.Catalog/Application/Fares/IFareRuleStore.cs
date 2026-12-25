@@ -25,6 +25,30 @@ internal interface IFareRuleStore : IRecordStore<FareRuleVersion>
 
     /// <summary>The version of a series that is in force at a moment, only to read, or null.</summary>
     Task<FareRuleVersion?> ReadInForceAsync(Guid serviceTypeId, Guid? zoneId, DateTimeOffset at, CancellationToken cancellationToken);
+
+    /// <summary>The version of each series that is in force at a moment, only to read.</summary>
+    Task<IReadOnlyList<FareRuleVersion>> ListInForceAsync(DateTimeOffset at, CancellationToken cancellationToken);
+
+    /// <summary>The versions that are in force and the published ones that start later, in the order of the price page.</summary>
+    Task<IReadOnlyList<FoundVersion>> ListPublishedAsync(DateTimeOffset now, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// The service types that a zone carries: the ones with a published version for it. Among the published
+    /// versions of a series one is in force or still to start, so there is no other case.
+    /// </summary>
+    Task<IReadOnlyList<Guid>> ListCarriedAsync(Guid zoneId, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// The names of the oldest active zone that carries one of the service types and overlaps a zone, as the
+    /// zone is in memory. Null when there is none.
+    /// </summary>
+    Task<RecordNames?> FindOverlappingAsync(Zone zone, IReadOnlyList<Guid> serviceTypes, CancellationToken cancellationToken);
+
+    /// <summary>Whether a version of any state names a service type.</summary>
+    Task<bool> IsOfServiceTypeAsync(Guid serviceTypeId, CancellationToken cancellationToken);
+
+    /// <summary>Whether a version of any state names a zone.</summary>
+    Task<bool> IsOfZoneAsync(Guid zoneId, CancellationToken cancellationToken);
 }
 
 /// <summary>A version with what stands in other rows.</summary>

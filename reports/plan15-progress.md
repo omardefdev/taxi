@@ -17,6 +17,8 @@
 | P-4 | Done |
 | P-5 | Done |
 | P-6 | Done |
+| P-7 | Done |
+| P-8 | Done |
 
 ## P-0 (AC-15-a)
 
@@ -89,3 +91,14 @@ The scope of `cfg.fare.rounding_unit` was a sentence in the table of the setting
 ## P-6 (AC-15-e, AC-15-r)
 
 The table `catalog.fare_rule_versions` with its migration `FareRules`, `IFareRules` and 13 tests. A change that comes for a fixed version is refused with `catalog.fare_rule_fixed`, also when its form is old, because that says more than that somebody was faster.
+
+## P-7 (AC-15-f, AC-15-m)
+
+`IFareRulesInForce` answers from the published versions, and the answer "none" of PLAN-14 is gone. `IFares` and the question for the price page are there. Each row of the two tables of PLAN-15 §3.4 is a test with a moved clock.
+
+## P-8 (AC-15-g, AC-15-i)
+
+- Among the published versions of a series one is always in force or still to start. So a zone carries a type exactly when it has a published version for it, and the rule needs no clock.
+- The rule holds at a publication, at a change of a zone and when a zone is switched on. The refusal names the other zone in both languages.
+- `ICatalogUse` can say now what uses a record, and the fare rules are the first who do. The panel shows the sentence.
+- 25 pairs of publications at one moment never passed together.

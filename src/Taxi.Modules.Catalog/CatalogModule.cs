@@ -44,7 +44,6 @@ public sealed class CatalogModule : IModule
         services.AddScoped<PlaceSearch>();
 
         services.AddScoped<RecordChanges>();
-        services.AddSingleton<IFareRulesInForce, NoFareRules>();
         services.AddScoped<IServiceTypeStore, ServiceTypeStore>();
         services.AddScoped<IServiceTypes, ServiceTypeService>();
         services.AddScoped<IVehicleTypeStore, VehicleTypeStore>();
@@ -58,6 +57,10 @@ public sealed class CatalogModule : IModule
 
         services.AddScoped<IFareRuleStore, FareRuleStore>();
         services.AddScoped<IFareRules, FareRuleService>();
+        services.AddScoped<IFareRulesInForce, FareRulesInForce>();
+        services.AddScoped<IFares, FareService>();
+        services.AddScoped<OverlapRule>();
+        services.AddScoped<ICatalogUse, FareRuleUse>();
     }
 
     /// <inheritdoc />

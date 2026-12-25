@@ -8,6 +8,10 @@
         {
             <p>@Panel.Say(PanelText.VehiclesInTheWay, vehicles)</p>
         }
+        @if (refusal.Reason is { } reason)
+        {
+            <p>@reason</p>
+        }
         @if (refusal.IsUsedElsewhere)
         {
             <p>@Panel[PanelText.UsedElsewhere]</p>

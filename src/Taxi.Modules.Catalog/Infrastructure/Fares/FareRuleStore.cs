@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Taxi.Modules.Catalog.Application.Fares;
 using Taxi.Modules.Catalog.Domain;
 using Taxi.Modules.Catalog.Infrastructure.Records;
+using Taxi.Persistence;
 using Taxi.Shared.Catalog;
 using Taxi.Shared.Primitives;
 
@@ -56,6 +57,44 @@ internal sealed class FareRuleStore(CatalogDbContext context) : RecordStore<Fare
             .Where(version => version.ServiceTypeId == serviceTypeId && version.ZoneId == zoneId && version.EffectiveFrom <= at)
             .OrderByDescending(version => version.EffectiveFrom)
             .FirstOrDefaultAsync(cancellationToken);
+
+    public async Task<IReadOnlyList<FareRuleVersion>> ListInForceAsync(DateTimeOffset at, CancellationToken cancellationToken) =>
+        await Published
+            .Where(version => version.EffectiveFrom <= at)
+            .GroupBy(version => new { version.ServiceTypeId, version.ZoneId })
+            .Select(series => series.OrderByDescending(version => version.EffectiveFrom).First())
+            .ToListAsync(cancellationToken);
+
+    public async Task<IReadOnlyList<FoundVersion>> ListPublishedAsync(DateTimeOffset now, CancellationToken cancellationToken) =>
+        await WithNames(With(FareRuleStanding.InForce, now).Concat(With(FareRuleStanding.Planned, now))
+                .OrderBy(version => version.ServiceType.Order)
+                .ThenBy(version => version.ServiceType.CreatedAt)
+                .ThenBy(version => version.ServiceTypeId)
+                .ThenBy(version => version.ZoneId != null)
+                .ThenBy(version => version.Zone!.CreatedAt)
+                .ThenBy(version => version.ZoneId)
+                .ThenBy(version => version.EffectiveFrom))
+            .ToListAsync(cancellationToken);
+
+    public async Task<IReadOnlyList<Guid>> ListCarriedAsync(Guid zoneId, CancellationToken cancellationToken) =>
+        await Published.Where(version => version.ZoneId == zoneId).Select(version => version.ServiceTypeId).Distinct().ToListAsync(cancellationToken);
+
+    public Task<RecordNames?> FindOverlappingAsync(Zone zone, IReadOnlyList<Guid> serviceTypes, CancellationToken cancellationToken)
+    {
+        var (id, border) = (zone.Id, zone.Border);
+        return Context.Zones.AsNoTracking()
+            .Where(other => other.IsActive && other.Id != id && GeoPolygons.Overlap(other.Border, border)
+                && Published.Any(version => version.ZoneId == other.Id && serviceTypes.Contains(version.ServiceTypeId)))
+            .OrderBy(other => other.CreatedAt).ThenBy(other => other.Id)
+            .Select(other => new RecordNames(other.NameArabic, other.NameEnglish))
+            .FirstOrDefaultAsync(cancellationToken);
+    }
+
+    public Task<bool> IsOfServiceTypeAsync(Guid serviceTypeId, CancellationToken cancellationToken) =>
+        Rows.AnyAsync(version => version.ServiceTypeId == serviceTypeId, cancellationToken);
+
+    public Task<bool> IsOfZoneAsync(Guid zoneId, CancellationToken cancellationToken) =>
+        Rows.AnyAsync(version => version.ZoneId == zoneId, cancellationToken);
 
     /// <summary>The versions with one of the five words. <see cref="FareRuleVersion.StandingAt"/> says the same of one of them.</summary>
     private IQueryable<FareRuleVersion> With(FareRuleStanding? standing, DateTimeOffset now) => standing switch

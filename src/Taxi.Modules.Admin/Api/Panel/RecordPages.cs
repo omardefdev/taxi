@@ -280,7 +280,9 @@ internal abstract class RecordPages<TRecord>(IRequestContext request, ISettings 
             {
                 RowVersion = record.RowVersion,
                 // Without a number the vehicles are not what stands in the way.
-                Refusal = page.Refusal is { } refused ? refused with { IsUsedElsewhere = isInUse && refusal!.InTheWay is null } : null,
+                Refusal = page.Refusal is { } refused
+                    ? refused with { IsUsedElsewhere = isInUse && refusal!.InTheWay is null && refusal.Reason is null }
+                    : null,
                 SwitchOff = isInUse && record.IsActive == true ? new(OwnAddress + "/active", IsActive: true, record.RowVersion) : null,
             },
             refusal);
@@ -305,7 +307,8 @@ internal abstract class RecordPages<TRecord>(IRequestContext request, ISettings 
         : new(
             refusal.Error.Title.In(Language),
             refusal.Error.Detail.In(Language),
-            refusal.InTheWay);
+            refusal.InTheWay,
+            Reason: refusal.Reason?.In(Language));
 
     private ViewResult Answer(string view, PanelForm page, AppException? refusal)
     {

@@ -97,7 +97,8 @@ internal static class CatalogCalls
         };
 
     /// <summary>
-    /// The code of the refusal, or its fields with their codes, and with the number that stands in the way.
+    /// The code of the refusal, or its fields with their codes, and with the number or the sentence that says what
+    /// stands in the way.
     /// Empty when the call worked.
     /// </summary>
     public static async Task<string> RefusalAsync<TService>(this StaffServer server, Func<TService, Task> call)
@@ -114,7 +115,9 @@ internal static class CatalogCalls
                 ? string.Join(", ", fields.OrderBy(field => field.Key, StringComparer.Ordinal).Select(field => $"{field.Key}: {field.Value[0].Code}"))
                 : refusal.InTheWay is { } number
                     ? string.Create(CultureInfo.InvariantCulture, $"{refusal.Error.Code} {number}")
-                    : refusal.Error.Code;
+                    : refusal.Reason is { } reason
+                        ? $"{refusal.Error.Code} {reason.English}"
+                        : refusal.Error.Code;
         }
     }
 

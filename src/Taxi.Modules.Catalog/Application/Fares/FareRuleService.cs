@@ -12,7 +12,13 @@ namespace Taxi.Modules.Catalog.Application.Fares;
 
 /// <summary>Manages the versions of the fare rules (C-08, F-15.2).</summary>
 internal sealed class FareRuleService(
-    IFareRuleStore store, IServiceTypeStore serviceTypes, IZoneStore zones, RecordChanges changes, ISettings settings, TimeProvider clock) : IFareRules
+    IFareRuleStore store,
+    IServiceTypeStore serviceTypes,
+    IZoneStore zones,
+    RecordChanges changes,
+    OverlapRule overlaps,
+    ISettings settings,
+    TimeProvider clock) : IFareRules
 {
     private const string Kind = "fare_rule";
 
@@ -120,6 +126,7 @@ internal sealed class FareRuleService(
                     throw new AppException(CatalogErrors.FareRuleStartTaken);
                 }
 
+                await overlaps.RefuseAsync(version, cancellationToken);
                 var draft = version.ApprovalReference;
                 version.Publish(await store.NextNumberAsync(version, cancellationToken), PlaceName.Clean(approvalReference), now);
                 return
@@ -153,6 +160,22 @@ internal sealed class FareRuleService(
             },
             cancellationToken);
     }
+
+    public async Task<IReadOnlyList<PublishedFareRule>> ListPublishedAsync(CancellationToken cancellationToken) =>
+    [
+        .. (await store.ListPublishedAsync(clock.GetUtcNow(), cancellationToken)).Select(found => new PublishedFareRule
+        {
+            Id = found.Version.Id,
+            ServiceTypeId = found.Version.ServiceTypeId,
+            ServiceType = found.ServiceType,
+            ZoneId = found.Version.ZoneId,
+            Zone = found.Zone,
+            Number = found.Version.Number!.Value,
+            Prices = found.Version.Prices,
+            EffectiveFrom = found.Version.EffectiveFrom!.Value,
+            EffectiveUntil = found.Next,
+        }),
+    ];
 
     private static void RequireSight(Actor actor) =>
         actor.Require(Permissions.Catalog.ServiceTypeView, Permissions.Catalog.FareRuleManage, Permissions.Catalog.FareRulePublish);
