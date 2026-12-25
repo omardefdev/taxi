@@ -164,3 +164,40 @@ VALUES ('20261225100011_Zones', '10.0.16');
 
 COMMIT;
 
+START TRANSACTION;
+CREATE TABLE catalog.fare_rule_versions (
+    id uuid NOT NULL,
+    service_type_id uuid NOT NULL,
+    zone_id uuid,
+    flag_fall numeric(18,2) NOT NULL,
+    per_kilometre numeric(18,2) NOT NULL,
+    per_minute numeric(18,2) NOT NULL,
+    minimum_fare numeric(18,2) NOT NULL,
+    rounding numeric(18,2) NOT NULL,
+    currency character(3) NOT NULL,
+    effective_from timestamp with time zone,
+    approval_reference character varying(100),
+    state text NOT NULL,
+    number integer,
+    published_at timestamp with time zone,
+    withdrawn_at timestamp with time zone,
+    withdrawal_reason character varying(500),
+    created_at timestamp with time zone NOT NULL,
+    updated_at timestamp with time zone NOT NULL,
+    row_version bigint NOT NULL,
+    CONSTRAINT pk_fare_rule_versions PRIMARY KEY (id),
+    CONSTRAINT fk_fare_rule_versions_service_types_service_type_id FOREIGN KEY (service_type_id) REFERENCES catalog.service_types (id) ON DELETE RESTRICT,
+    CONSTRAINT fk_fare_rule_versions_zones_zone_id FOREIGN KEY (zone_id) REFERENCES catalog.zones (id) ON DELETE RESTRICT
+);
+
+CREATE UNIQUE INDEX ix_fare_rule_versions_service_type_id_zone_id_effective_from ON catalog.fare_rule_versions (service_type_id, zone_id, effective_from) NULLS NOT DISTINCT WHERE state = 'Published';
+
+CREATE UNIQUE INDEX ix_fare_rule_versions_service_type_id_zone_id_number ON catalog.fare_rule_versions (service_type_id, zone_id, number) NULLS NOT DISTINCT WHERE number IS NOT NULL;
+
+CREATE INDEX ix_fare_rule_versions_zone_id ON catalog.fare_rule_versions (zone_id);
+
+INSERT INTO catalog.__ef_migrations_history (migration_id, product_version)
+VALUES ('20261225235224_FareRules', '10.0.16');
+
+COMMIT;
+

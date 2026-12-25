@@ -13,6 +13,9 @@ internal interface IZoneStore : INameStore<Zone>
     /// <summary>Every zone, the oldest first, only to read.</summary>
     Task<IReadOnlyList<Zone>> ListAllAsync(CancellationToken cancellationToken);
 
+    /// <summary>The names of every zone, the oldest first.</summary>
+    Task<IReadOnlyList<ZoneInfo>> ListNamesAsync(CancellationToken cancellationToken);
+
     /// <summary>One zone, only to read, or null.</summary>
     Task<Zone?> ReadAsync(Guid id, CancellationToken cancellationToken);
 

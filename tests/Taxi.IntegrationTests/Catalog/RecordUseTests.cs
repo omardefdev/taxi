@@ -129,7 +129,7 @@ public sealed class RecordUseTests(RecordUseTests.Server fixture) : IClassFixtur
     }
 
     /// <summary>Two calls that begin at the same moment.</summary>
-    private static async Task<string[]> TogetherAsync(params Func<Task<string>>[] calls)
+    internal static async Task<string[]> TogetherAsync(params Func<Task<string>>[] calls)
     {
         using var start = new Barrier(calls.Length);
         return await Task.WhenAll(calls.Select(call => Task.Factory.StartNew(

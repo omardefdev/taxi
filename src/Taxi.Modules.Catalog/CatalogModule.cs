@@ -3,10 +3,12 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Taxi.Modules.Catalog.Api;
 using Taxi.Modules.Catalog.Application;
+using Taxi.Modules.Catalog.Application.Fares;
 using Taxi.Modules.Catalog.Application.Places;
 using Taxi.Modules.Catalog.Application.Records;
 using Taxi.Modules.Catalog.Application.Search;
 using Taxi.Modules.Catalog.Infrastructure;
+using Taxi.Modules.Catalog.Infrastructure.Fares;
 using Taxi.Modules.Catalog.Infrastructure.Maps;
 using Taxi.Modules.Catalog.Infrastructure.Records;
 using Taxi.Persistence;
@@ -53,6 +55,9 @@ public sealed class CatalogModule : IModule
         services.AddScoped<IZones, ZoneService>();
         services.AddSingleton<IAreaMemory, AreaMemory>();
         services.AddScoped<IServiceArea, ServiceArea>();
+
+        services.AddScoped<IFareRuleStore, FareRuleStore>();
+        services.AddScoped<IFareRules, FareRuleService>();
     }
 
     /// <inheritdoc />

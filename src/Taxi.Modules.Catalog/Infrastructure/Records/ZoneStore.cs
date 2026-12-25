@@ -43,10 +43,10 @@ internal sealed class ZoneStore(CatalogDbContext context) : NameStore<Zone>(cont
 
     public Task<int> CountAsync(CancellationToken cancellationToken) => Rows.CountAsync(cancellationToken);
 
-    public async Task<IReadOnlyList<ZoneInfo>> ListCoveringAsync(GeoPoint point, CancellationToken cancellationToken) =>
-        await OldestFirst(Rows.Where(zone => zone.IsActive && GeoPolygons.Covers(zone.Border, point)))
-            .Select(zone => new ZoneInfo(zone.Id, new(zone.NameArabic, zone.NameEnglish)))
-            .ToListAsync(cancellationToken);
+    public Task<IReadOnlyList<ZoneInfo>> ListNamesAsync(CancellationToken cancellationToken) => ListNamesAsync(Rows, cancellationToken);
+
+    public Task<IReadOnlyList<ZoneInfo>> ListCoveringAsync(GeoPoint point, CancellationToken cancellationToken) =>
+        ListNamesAsync(Rows.Where(zone => zone.IsActive && GeoPolygons.Covers(zone.Border, point)), cancellationToken);
 
     public Task<bool> IsAnyActiveAsync(CancellationToken cancellationToken) => Rows.AnyAsync(zone => zone.IsActive, cancellationToken);
 
@@ -55,6 +55,9 @@ internal sealed class ZoneStore(CatalogDbContext context) : NameStore<Zone>(cont
             .Where(zone => zone.IsActive)
             .Select(zone => new { Middle = GeoPolygons.MiddleOf(zone.Border), SquareMetres = GeoPolygons.SquareMetres(zone.Border) })
             .ToListAsync(cancellationToken)).Select(zone => (zone.Middle, zone.SquareMetres))];
+
+    private static async Task<IReadOnlyList<ZoneInfo>> ListNamesAsync(IQueryable<Zone> zones, CancellationToken cancellationToken) =>
+        await OldestFirst(zones).Select(zone => new ZoneInfo(zone.Id, new(zone.NameArabic, zone.NameEnglish))).ToListAsync(cancellationToken);
 
     private static IOrderedQueryable<Zone> OldestFirst(IQueryable<Zone> zones) => zones.OrderBy(zone => zone.CreatedAt).ThenBy(zone => zone.Id);
 }

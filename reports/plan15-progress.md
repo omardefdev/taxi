@@ -12,6 +12,11 @@
 | --- | --- |
 | P-0 | Done |
 | P-1 | Done |
+| P-2 | Done |
+| P-3 | Done |
+| P-4 | Done |
+| P-5 | Done |
+| P-6 | Done |
 
 ## P-0 (AC-15-a)
 
@@ -26,3 +31,61 @@
 | The four stages of `python tools/ci.py all` | Passed on the untouched tree. They ran side by side, each as a call of its own: `spec` 0 s, `server` 194 s with 1,302 tests in each culture, `apps` 187 s, `deploy` 149 s |
 
 Another project of the owner runs containers on this computer. They are not touched.
+
+## P-2 (AC-15-c)
+
+No fact of PLAN-15 §2 was wrong. What each try showed:
+
+| Try | Found |
+| --- | --- |
+| 1. The time | This computer and the image of the server (`aspnet:10.0-noble-chiseled-extra`, by the digest of `deploy/server/Dockerfile`) both give +03:00 for `Asia/Damascus` on 2027-01-15 and on 2027-07-15, under both cultures. `DamascusTime` still has the three hours as a number of its own: then no old data of a computer can move a start |
+| 2. The decimals | Every row of §3.6 and the row with the fraction come out right. A binary fraction differs: 0.10 at the start, 0.70 for a kilometre, unit 0.10 and 500 m give 0.45, so 0.50, and a binary fraction gives 0.4. The same with 2.30 for a kilometre and 1,500 m: 3.60 against 3.5 |
+| 2. A division | Decimals alone are not enough. 20 seconds at 0.15 for a minute are exactly 0.05, but 20 / 60 × 0.15 is 0.04999… also with decimals. So nothing is divided before the last step, and the multiple comes from a remainder, which is exact |
+| 2. `Money` | Refuses an amount with three decimals |
+| 3. The database | A plain unique index lets two published rows without a zone and with the same start stand together. With `NULLS NOT DISTINCT` it refuses the second one. With 100,000 rows, what is in force comes in 54 ms with one row for each series, and in 993 ms with the question for a later row |
+| 4. Entity Framework | The conventions make two columns of each `Money`. The plainest table has five amounts `numeric(18,2)` and one `currency character(3)` |
+| 5. The form | A new kind of field is a member of `PanelFieldKind` and a method of `TypedForm`. `Digits` knows the digits alone, so the field of an amount reads the Arabic decimal sign itself |
+| 6. Work by itself | The loops of the module Admin show the way: a class with one round, and a hosted service that repeats it with a time that an option holds. The time comes from the clock of the server |
+| 7. The ports | See P-3 |
+| 8. A route in a test | `PlayedMapService` answers with a recorded body or a body of the test, with "no road", with a status, or not at all |
+| 9. The path and the client | One new path. Only `api/openapi.v1.json` and the written client change. A list of `Money` alone is an array that the client cannot read, so an item is an object that has a `Money` |
+| 10. The limit | The sign-in reads the times of the last requests, the newest first. The one that stands on the place of the limit says when the next request works |
+
+The database, its container and the scratch programs of this step are gone. The image of the server stays, because the stage `deploy` uses it as well.
+
+## P-3 (AC-15-d)
+
+Windows keeps the port of a closed connection for two minutes. It has 16,384 of them. The stage `server` was measured with `netstat` right after its end.
+
+| Way, each alone, one run of the integration tests | Ports in use | Result |
+| --- | --- | --- |
+| Before | 5,739 | |
+| One pool of connections for all servers and queries of a database | 4,393 | Taken |
+| One worker of the events for each module, not two | 4,824 | Refused: a test of the audit log failed |
+| An idle connection waits for its next use, not two seconds | 4,496 | Taken |
+| The first and the third one together | 1,642 | Taken |
+
+| Stage `server`, both cultures | Closed connections that hold a port at its end | Ports that are free |
+| --- | --- | --- |
+| Before the plan | 10,595 | about 5,600 |
+| After it, the first run | 1,141 | 15,278 |
+| After it, a second run at once | 2,288 | 14,211 |
+
+- A pool ends with its test class. An idle connection of a database that nobody closes goes after 20 seconds.
+- The most connections at one time were 582. With 600 allowed ones, a first try with 30 seconds reached the limit and failed. The container of the tests allows 900 now.
+- **A test that was not sure.** `StopTests.A_request_whose_body_is_still_on_its_way_is_told_to_come_again` failed in two of five runs. It waited 300 ms and hoped that the server had begun to read the body. With no wait at all it fails with the same words every time, so the wait was the reason and not the pools: the test has no database. It now waits until the server has read the first part, and it checks what it checked before.
+- No other test changed, and none is gone.
+
+## P-4 (AC-15-n)
+
+`DamascusTime`, the three settings, the four new codes with the three that the table had, and the fields for an amount, a day and a time of the day. Each field is a text, because a field of the browser for a day or a number drops the Arabic digits before the server sees them. A comma in an amount is refused: it stands for two things.
+
+The scope of `cfg.fare.rounding_unit` was a sentence in the table of the settings. It is `global` now, as the comparison of the settings needs it, and the sentence went into the column of the unit.
+
+## P-5 (AC-15-h)
+
+`FareCalculation` in the Domain of `Catalog`, with 18 cases: each row of the table, the row with the fraction, both binary cases, the third of a minute, the largest amounts with the longest route, and 3,000 distances against whole numbers.
+
+## P-6 (AC-15-e, AC-15-r)
+
+The table `catalog.fare_rule_versions` with its migration `FareRules`, `IFareRules` and 13 tests. A change that comes for a fixed version is refused with `catalog.fare_rule_fixed`, also when its form is old, because that says more than that somebody was faster.
