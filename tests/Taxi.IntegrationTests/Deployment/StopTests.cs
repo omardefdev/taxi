@@ -1,11 +1,14 @@
 using System.Diagnostics;
+using System.IO.Pipelines;
 using System.Net;
 using System.Net.Sockets;
 using System.Text;
 using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Hosting.Server;
 using Microsoft.AspNetCore.Hosting.Server.Features;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Http.Features;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
@@ -55,7 +58,12 @@ public sealed class StopTests(PostgresServer server)
     [Fact]
     public async Task A_request_whose_body_is_still_on_its_way_is_told_to_come_again()
     {
-        await using var host = new TaxiHost(TaxiHost.NoDatabase, DefaultSettings.AddTo);
+        var body = new WatchedBody();
+        await using var host = new TaxiHost(TaxiHost.NoDatabase, builder =>
+        {
+            DefaultSettings.AddTo(builder);
+            builder.ConfigureServices(services => services.AddSingleton<IStartupFilter>(body));
+        });
         host.UseKestrel(0);
         host.StartServer();
         var address = AddressOf(host);
@@ -66,9 +74,9 @@ public sealed class StopTests(PostgresServer server)
         await line.WriteAsync(Encoding.ASCII.GetBytes(
             $"POST /api/v1/auth/otp/request HTTP/1.1\r\nHost: localhost\r\n{headers}\r\nContent-Type: application/json\r\nContent-Length: 100\r\n\r\n{{\"phone\": \"+9639"),
             Cancellation);
-        // The server has read a part of a value. Then the library ends the reading when the stop begins. Between
-        // two values it waits for the rest, as long as the server has time.
-        await Task.Delay(300, Cancellation);
+        // The server has read a part of a value and waits for the rest. Then the library ends the reading when the
+        // stop begins. Before the reading begins it does not, and the server would wait as long as it has time.
+        await body.Waiting.WaitAsync(Cancellation);
 
         host.Services.GetRequiredService<IHostApplicationLifetime>().StopApplication();
 
@@ -137,6 +145,54 @@ public sealed class StopTests(PostgresServer server)
         {
             Assert.True(clock.Elapsed < TimeSpan.FromSeconds(15), "It took too long.");
             await Task.Delay(20, Cancellation);
+        }
+    }
+
+    /// <summary>Says when the server has read what is there of a body and waits for more.</summary>
+    private sealed class WatchedBody : IStartupFilter
+    {
+        private readonly TaskCompletionSource _waiting = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public Task Waiting => _waiting.Task;
+
+        public Action<IApplicationBuilder> Configure(Action<IApplicationBuilder> next) => app =>
+        {
+            app.Use(async (context, rest) =>
+            {
+                context.Features.Set<IRequestBodyPipeFeature>(new Body(new Pipe(context.Request.BodyReader, () => _waiting.TrySetResult())));
+                await rest(context);
+            });
+            next(app);
+        };
+
+        private sealed record Body(PipeReader Reader) : IRequestBodyPipeFeature;
+
+        private sealed class Pipe(PipeReader inner, Action waiting) : PipeReader
+        {
+            private bool _hasRead;
+
+            public override async ValueTask<ReadResult> ReadAsync(CancellationToken cancellationToken = default)
+            {
+                var read = inner.ReadAsync(cancellationToken);
+                if (_hasRead && !read.IsCompleted)
+                {
+                    waiting();
+                }
+
+                var result = await read;
+                _hasRead = true;
+                return result;
+            }
+
+            public override bool TryRead(out ReadResult result) => inner.TryRead(out result);
+
+            public override void AdvanceTo(SequencePosition consumed) => inner.AdvanceTo(consumed);
+
+            public override void AdvanceTo(SequencePosition consumed, SequencePosition examined) => inner.AdvanceTo(consumed, examined);
+
+            public override void CancelPendingRead() => inner.CancelPendingRead();
+
+            public override void Complete(Exception? exception = null) => inner.Complete(exception);
         }
     }
 }

@@ -29,9 +29,10 @@ public sealed class PostgresServer : IAsyncLifetime
         .WithPassword(Password)
         .WithEnvironment("TAXI_DB_APP_PASSWORD", Password)
         .WithResourceMapping(new FileInfo(Path.Combine(Repository.Root, "db", "bootstrap.sql")), new FileInfo(Bootstrap))
-        // The data lives as long as the run, so nothing waits for a disk.
+        // The data lives as long as the run, so nothing waits for a disk. On a computer with many cores
+        // some thirty test classes run at one time, each with a pool of its own.
         .WithTmpfsMount("/var/lib/postgresql")
-        .WithCommand("-c", "fsync=off", "-c", "full_page_writes=off", "-c", "synchronous_commit=off", "-c", "max_connections=600")
+        .WithCommand("-c", "fsync=off", "-c", "full_page_writes=off", "-c", "synchronous_commit=off", "-c", "max_connections=900")
         .Build();
 
     // Two copies of one template at the same moment disturb each other. So do two runs of the script,
@@ -101,10 +102,11 @@ public sealed class PostgresServer : IAsyncLifetime
             Database = database,
             Username = role,
             MaxPoolSize = 30,
-            // One class per core runs at a time, and each has its servers. A pool keeps its idle connections
-            // for five minutes by default, so together they would need more than the database has.
-            ConnectionIdleLifetime = 2,
-            ConnectionPruningInterval = 1,
+            // A pool ends with its test class. Until then a connection that a test has used waits for the next one:
+            // a closed one costs a port for two minutes. The databases that a test makes beside the one of its class
+            // have no end of their own, and give their connections back after this time.
+            ConnectionIdleLifetime = 20,
+            ConnectionPruningInterval = 5,
         }.ConnectionString;
 
     private async Task RunAsAdministratorAsync(string sql)
