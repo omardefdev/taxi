@@ -7,6 +7,10 @@
 {
     <p class="notice" role="status">@Panel[notice]</p>
 }
+@if (Model.Map is { } map)
+{
+    @await Html.PartialAsync("_Map", map)
+}
 @if (Model.MayChange)
 {
     <p><a class="button" href="@Model.NewAddress">@Panel[Model.New]</a></p>

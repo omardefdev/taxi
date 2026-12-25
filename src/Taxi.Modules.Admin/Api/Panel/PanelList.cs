@@ -41,6 +41,9 @@ internal sealed record PanelList
     /// <summary>What was done just now, or null.</summary>
     public PanelText? Notice { get; init; }
 
+    /// <summary>The map above the list, or null.</summary>
+    public PanelMap? Map { get; init; }
+
     public bool IsFiltered => Filter.Any(one => !string.IsNullOrEmpty(one.Value));
 
     public string NewAddress => Address + RecordRoutes.New;

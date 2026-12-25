@@ -133,6 +133,22 @@ internal enum PanelText
     DrawKeys,
     Corners,
     CornersHint,
+    Zones,
+    Zone,
+    ZoneNew,
+    ZoneDelete,
+    Name,
+    CornerCount,
+    SquareKilometres,
+    Overlaps,
+    ServiceAreaClosed,
+    OptionalHint,
+    Places,
+    Place,
+    PlaceNew,
+    PlaceDelete,
+    Point,
+    PickHint,
 }
 
 /// <summary>Reads the two files. A text that is missing is an error, and never the text of the other language.</summary>

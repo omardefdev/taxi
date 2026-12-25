@@ -43,6 +43,9 @@ internal sealed record PanelField(string Name, PanelText Label, PanelFieldKind K
     /// </summary>
     public string? Keyboard => Kind == PanelFieldKind.Number ? "numeric" : null;
 
+    /// <summary>The limit of a point to the north and to the south, or to the east and to the west.</summary>
+    public int MostDegrees => Kind == PanelFieldKind.Latitude ? 90 : 180;
+
     public string? Invalid => Error is null ? null : "true";
 
     /// <summary>The parts of the page that a screen reader reads with the field.</summary>
@@ -66,6 +69,15 @@ internal enum PanelFieldKind
 
     /// <summary>A whole number, in both forms of the digits.</summary>
     Number,
+
+    /// <summary>
+    /// One of the two numbers of a point, which a click on the map fills. It is a field for a number, as
+    /// the script of the map reads it.
+    /// </summary>
+    Latitude,
+
+    /// <summary>The other one.</summary>
+    Longitude,
 
     /// <summary>Several lines.</summary>
     Lines,

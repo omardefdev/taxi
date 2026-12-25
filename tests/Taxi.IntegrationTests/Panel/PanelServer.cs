@@ -5,6 +5,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Taxi.IntegrationTests.Catalog;
 using Taxi.IntegrationTests.Staff;
 using Taxi.IntegrationTests.Support;
+using Taxi.Shared.Maps;
 using Taxi.Shared.Panel;
 using Taxi.Shared.Staff;
 
@@ -51,8 +52,15 @@ public sealed class PanelServer(PostgresServer postgres) : IAsyncLifetime
         PanelRoutes.VehicleTypes => await Staff.AddAsync(CatalogCalls.SeatsForm()),
         PanelRoutes.Vehicles => await Staff.AddAsync(CatalogCalls.VehicleForm(
             await AddRecordAsync(PanelRoutes.VehicleTypes), await AddRecordAsync(PanelRoutes.ServiceTypes))),
+        PanelRoutes.Zones => await Staff.AddAsync(CatalogCalls.ZoneForm([new(33.5, 36.2), new(33.6, 36.2), new(33.6, 36.3)])),
+        PanelRoutes.Places => await AddPlaceAsync("مكان " + CatalogCalls.NewNumber()),
         _ => throw new ArgumentOutOfRangeException(nameof(address)),
     };
+
+    /// <summary>A place of the company.</summary>
+    internal Task<Guid> AddPlaceAsync(string arabic, string? english = null, double lat = 33.5, double lng = 36.2) =>
+        Staff.CallAsync<IPlaces, Guid>(places => places.AddAsync(
+            Actor.System, new() { NameArabic = arabic, NameEnglish = english, Point = new(lat, lng) }, TestContext.Current.CancellationToken));
 
     /// <summary>The refused pages of a person, with what was missing.</summary>
     internal async Task<List<string>> RefusalsAsync(Person person) =>

@@ -20,7 +20,7 @@
 | P-7 | Done |
 | P-8 | Done |
 | P-9 | Done |
-| P-10 | Open |
+| P-10 | Done |
 | P-11 | Open |
 | P-12 | Open |
 | P-13 | Open |
@@ -168,3 +168,14 @@ No fact of PLAN-14 section 2 was wrong. Two were not enough: `ST_Covers` alone d
 | Seen in Chrome, on the trial page | Areas in three looks, six clicks, a drag, a middle, the keys, each button, a crossing while drawing, corners typed in both forms of the digits, a form that comes back |
 | Repaired after a look at the pictures | The name of an area stood on its edge. A border whose two halves cancel out had no line |
 | Tests | 90 of the map, its text, the files and the rules of the panel, under both cultures |
+
+## P-10 (AC-14-q, and AC-14-n and AC-14-o for the zones)
+
+| What | Result |
+| --- | --- |
+| Pages | Seven addresses, S-A-12. The list and the form of a zone have a map, and the question before a deletion has none |
+| The list | The map has every zone, whatever the list shows. A row names the zones that overlap it, also those that the page does not show |
+| A refused border | F-15/AC-8: 400, everything that was typed, the words of the code, and the place for the mark. Every other limit marks the field |
+| F-15/AC-7 | A zone of six corners, typed in four forms, covers a point inside and none outside |
+| Repaired after a look in a browser | The words "saved" stood below the map, where nobody sees them. The box of a refusal touched the map |
+| Tests | 12 for the zones and one more for the first view, under both cultures |

@@ -378,4 +378,52 @@
   <data name="CornersHint" xml:space="preserve">
     <value>نقطة في كل سطر: خط العرض ثم خط الطول، بينهما فاصلة أو مسافة، ولكل منهما ستة أرقام عشرية على الأكثر. مثال: 33.513800, 36.276500</value>
   </data>
+  <data name="Zones" xml:space="preserve">
+    <value>المناطق</value>
+  </data>
+  <data name="Zone" xml:space="preserve">
+    <value>المنطقة</value>
+  </data>
+  <data name="ZoneNew" xml:space="preserve">
+    <value>منطقة جديدة</value>
+  </data>
+  <data name="ZoneDelete" xml:space="preserve">
+    <value>حذف المنطقة</value>
+  </data>
+  <data name="Name" xml:space="preserve">
+    <value>الاسم</value>
+  </data>
+  <data name="CornerCount" xml:space="preserve">
+    <value>عدد النقاط</value>
+  </data>
+  <data name="SquareKilometres" xml:space="preserve">
+    <value>المساحة (كم²)</value>
+  </data>
+  <data name="Overlaps" xml:space="preserve">
+    <value>تتداخل مع</value>
+  </data>
+  <data name="ServiceAreaClosed" xml:space="preserve">
+    <value>لا توجد منطقة مفعّلة، لذلك لا يمكن أن تبدأ أي رحلة. أضف منطقة أو فعّل واحدة.</value>
+  </data>
+  <data name="OptionalHint" xml:space="preserve">
+    <value>يمكن أن يبقى الحقل فارغاً، فيُعرض الاسم العربي.</value>
+  </data>
+  <data name="Places" xml:space="preserve">
+    <value>الأماكن الخاصة</value>
+  </data>
+  <data name="Place" xml:space="preserve">
+    <value>المكان</value>
+  </data>
+  <data name="PlaceNew" xml:space="preserve">
+    <value>مكان جديد</value>
+  </data>
+  <data name="PlaceDelete" xml:space="preserve">
+    <value>حذف المكان</value>
+  </data>
+  <data name="Point" xml:space="preserve">
+    <value>الموقع</value>
+  </data>
+  <data name="PickHint" xml:space="preserve">
+    <value>انقر على الخريطة لتحديد الموقع، أو اكتب الرقمين.</value>
+  </data>
 </root>

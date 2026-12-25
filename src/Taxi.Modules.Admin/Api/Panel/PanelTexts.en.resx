@@ -378,4 +378,52 @@
   <data name="CornersHint" xml:space="preserve">
     <value>One corner in a line: the latitude and then the longitude, with a comma or a space between them, and each with at most six decimals. For example: 33.513800, 36.276500</value>
   </data>
+  <data name="Zones" xml:space="preserve">
+    <value>Zones</value>
+  </data>
+  <data name="Zone" xml:space="preserve">
+    <value>Zone</value>
+  </data>
+  <data name="ZoneNew" xml:space="preserve">
+    <value>New zone</value>
+  </data>
+  <data name="ZoneDelete" xml:space="preserve">
+    <value>Delete the zone</value>
+  </data>
+  <data name="Name" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="CornerCount" xml:space="preserve">
+    <value>Corners</value>
+  </data>
+  <data name="SquareKilometres" xml:space="preserve">
+    <value>Area (km²)</value>
+  </data>
+  <data name="Overlaps" xml:space="preserve">
+    <value>Overlaps with</value>
+  </data>
+  <data name="ServiceAreaClosed" xml:space="preserve">
+    <value>No zone is active, so no trip can start. Add a zone, or switch one on.</value>
+  </data>
+  <data name="OptionalHint" xml:space="preserve">
+    <value>The field may stay empty. The Arabic name is shown then.</value>
+  </data>
+  <data name="Places" xml:space="preserve">
+    <value>Own places</value>
+  </data>
+  <data name="Place" xml:space="preserve">
+    <value>Place</value>
+  </data>
+  <data name="PlaceNew" xml:space="preserve">
+    <value>New place</value>
+  </data>
+  <data name="PlaceDelete" xml:space="preserve">
+    <value>Delete the place</value>
+  </data>
+  <data name="Point" xml:space="preserve">
+    <value>Position</value>
+  </data>
+  <data name="PickHint" xml:space="preserve">
+    <value>Click on the map to choose the position, or type both numbers.</value>
+  </data>
 </root>

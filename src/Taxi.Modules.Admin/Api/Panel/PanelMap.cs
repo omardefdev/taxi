@@ -30,10 +30,12 @@ internal sealed record PanelMap
 
     /// <summary>
     /// The places that the map shows together when it opens: the corners that are drawn, or the ones of every
-    /// area. Without any, or with <see cref="Place"/>, they say nothing, and the map opens at its first view.
+    /// area and every marker. Without any, or with <see cref="Place"/>, they say nothing, and the map opens at its first view.
     /// </summary>
     public IReadOnlyList<GeoPoint> Fits =>
-        Place is not null ? [] : Draw is { Corners.Count: > 0 } ? Draw.Corners : [.. Areas.SelectMany(area => area.Corners)];
+        Place is not null ? []
+        : Draw is { Corners.Count: > 0 } ? Draw.Corners
+        : [.. Areas.SelectMany(area => area.Corners), .. Markers.Select(marker => marker.Place)];
 }
 
 /// <summary>An area on the map.</summary>

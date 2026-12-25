@@ -12,6 +12,11 @@ else
     <input id="@Model.Name" name="@Model.Name" type="text" dir="@Model.Direction" inputmode="@Model.Keyboard" maxlength="@Model.Longest"
            required="@Model.IsRequired" autocomplete="off" aria-invalid="@Model.Invalid" aria-describedby="@Model.DescribedBy" value="@Model.Value">
 }
+@if (Model.Kind is PanelFieldKind.Latitude or PanelFieldKind.Longitude)
+{
+    <input id="@Model.Name" name="@Model.Name" type="number" min="@(-Model.MostDegrees)" max="@Model.MostDegrees" step="any" required="@Model.IsRequired"
+           autocomplete="off" aria-invalid="@Model.Invalid" aria-describedby="@Model.DescribedBy" value="@Model.Value">
+}
 @if (Model.Kind == PanelFieldKind.Lines)
 {
     <textarea id="@Model.Name" name="@Model.Name" rows="8" dir="@Model.Direction" required="@Model.IsRequired" autocomplete="off" spellcheck="false"

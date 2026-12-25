@@ -156,7 +156,10 @@ internal abstract class RecordPages<TRecord>(IRequestContext request, ISettings 
         var record = ValuesOf(await FindAsync(Id));
         return MayChange
             ? await FormAsync(Id, record.Read, record.RowVersion, refusal: null)
-            : View("Record", await PageOfAsync(words.One, OwnAddress, record.Read, Id, refusal: null, isForm: false));
+            : View("Record", (await PageOfAsync(words.One, OwnAddress, record.Read, refusal: null)) with
+            {
+                Map = await MapAsync(record.Read, Id, refusal: null, isForm: false),
+            });
     }
 
     /// <summary>Creates a record. A refusal brings the form back, with everything that was typed.</summary>
@@ -254,14 +257,22 @@ internal abstract class RecordPages<TRecord>(IRequestContext request, ISettings 
 
     private async Task<IActionResult> FormAsync(Guid? id, Func<string, string?> values, long? rowVersion, AppException? refusal)
     {
-        var page = await PageOfAsync(id is null ? words.New : words.One, id is null ? Address + RecordRoutes.New : OwnAddress, values, id, refusal, isForm: true);
-        return Answer("RecordForm", page with { RowVersion = rowVersion, DeleteAddress = id is null ? null : OwnAddress + "/delete" }, refusal);
+        var page = await PageOfAsync(id is null ? words.New : words.One, id is null ? Address + RecordRoutes.New : OwnAddress, values, refusal);
+        return Answer(
+            "RecordForm",
+            page with
+            {
+                RowVersion = rowVersion,
+                DeleteAddress = id is null ? null : OwnAddress + "/delete",
+                Map = await MapAsync(values, id, refusal, isForm: true),
+            },
+            refusal);
     }
 
     private async Task<IActionResult> AskAsync(AppException? refusal)
     {
         var record = ValuesOf(await FindAsync(Id));
-        var page = await PageOfAsync(words.Delete, OwnAddress + "/delete", record.Read, Id, refusal, isForm: false);
+        var page = await PageOfAsync(words.Delete, OwnAddress + "/delete", record.Read, refusal);
         var isInUse = refusal is not null && refusal.Error != CommonErrors.VersionConflict;
         return Answer(
             "RecordDelete",
@@ -275,17 +286,15 @@ internal abstract class RecordPages<TRecord>(IRequestContext request, ISettings 
             refusal);
     }
 
-    private async Task<PanelForm> PageOfAsync(
-        PanelText title, string address, Func<string, string?> values, Guid? id, AppException? refusal, bool isForm) => new()
-        {
-            Title = title,
-            Address = address,
-            ListAddress = Address,
-            ListTitle = words.List,
-            Fields = [.. (await FieldsAsync(values)).Select(field => refusal?.Fields?.GetValueOrDefault(field.Name) is [var error, ..] ? field with { Error = error.Message } : field)],
-            Refusal = refusal is null ? null : WordsOf(refusal),
-            Map = await MapAsync(values, id, refusal, isForm),
-        };
+    private async Task<PanelForm> PageOfAsync(PanelText title, string address, Func<string, string?> values, AppException? refusal) => new()
+    {
+        Title = title,
+        Address = address,
+        ListAddress = Address,
+        ListTitle = words.List,
+        Fields = [.. (await FieldsAsync(values)).Select(field => refusal?.Fields?.GetValueOrDefault(field.Name) is [var error, ..] ? field with { Error = error.Message } : field)],
+        Refusal = refusal is null ? null : WordsOf(refusal),
+    };
 
     /// <summary>
     /// Conventions section 8 asks more of a stale save than the words of its code: they say what the page

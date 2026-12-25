@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Net;
 using System.Text.Json;
 using System.Text.RegularExpressions;
@@ -13,14 +14,24 @@ using Taxi.Shared.Panel;
 namespace Taxi.IntegrationTests.Panel;
 
 /// <summary>AC-12-p and AC-12-q: the content policies, the map of the panel and its trial page.</summary>
-public sealed partial class MapPageTests(PanelServer server) : IClassFixture<PanelServer>
+public sealed partial class MapPageTests(PanelServer server) : IClassFixture<PanelServer>, IAsyncLifetime
 {
     internal const string PolicyWithoutMap =
         "default-src 'none'; style-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'";
 
-    private const string PolicyWithMap = PolicyWithoutMap + "; script-src 'self'; connect-src " + TaxiHost.MapOfClients + "/; img-src data:";
+    internal const string PolicyWithMap = PolicyWithoutMap + "; script-src 'self'; connect-src " + TaxiHost.MapOfClients + "/; img-src data:";
 
     private const string Trial = "/admin/map/trial";
+
+    /// <summary>Every test begins without a zone, because a map opens in the middle of the active ones.</summary>
+    public async ValueTask InitializeAsync()
+    {
+        await server.Staff.ExecuteAsync("DELETE FROM catalog.zones");
+        // The copy of the middle is old then.
+        server.Staff.Clock.Advance(TimeSpan.FromMinutes(1));
+    }
+
+    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
     // The content policy
 
@@ -36,7 +47,12 @@ public sealed partial class MapPageTests(PanelServer server) : IClassFixture<Pan
                 page => "/" + page.RoutePattern.RawText!.Trim('/'),
                 page => page.Metadata.GetMetadata<ShowsMapAttribute>() is not null);
 
-        Assert.Equal([PanelRoutes.File, PanelRoutes.Map, Trial], pages.Where(page => page.Value).Select(page => page.Key).Order(StringComparer.Ordinal));
+        Assert.Equal(
+            [
+                PanelRoutes.File, PanelRoutes.Map, Trial,
+                PanelRoutes.Zones, PanelRoutes.Zones + "/new", PanelRoutes.Zones + "/{id:guid}",
+            ],
+            pages.Where(page => page.Value).Select(page => page.Key).Order(StringComparer.Ordinal));
         Assert.Contains(PanelRoutes.Home, pages.Keys);
         foreach (var (template, hasMap) in pages)
         {
@@ -254,6 +270,28 @@ public sealed partial class MapPageTests(PanelServer server) : IClassFixture<Pan
         map = MapOf(await browser.OpenAsync($"{Trial}?draw="));
         Assert.Equal(("", "33.5138", "36.2765"), (map["fits"], map["lat"], map["lng"]));
         Assert.DoesNotContain("map-tools", (await browser.OpenAsync(Trial)).Html, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task The_map_opens_in_the_middle_of_the_active_zones_within_one_minute()
+    {
+        var (_, browser) = await server.SignInAsync("Auditor");
+        using (browser)
+        {
+            Assert.Equal("33.5138", MapOf(await browser.OpenAsync(PanelRoutes.Map))["lat"]);
+            await server.Staff.ExecuteAsync(
+                """
+                INSERT INTO catalog.zones (id, border, is_active, created_at, updated_at, row_version, name_arabic, name_arabic_form)
+                VALUES (gen_random_uuid(), ST_GeomFromText('POLYGON((37.1 36.1,37.2 36.1,37.2 36.3,37.1 36.3,37.1 36.1))', 4326)::geography, true, now(), now(), 1, 'وسط', 'وسط')
+                """);
+            server.Staff.Clock.Advance(TimeSpan.FromMinutes(1));
+
+            var map = MapOf(await browser.OpenAsync(PanelRoutes.Map));
+
+            Assert.InRange(double.Parse(map["lat"], CultureInfo.InvariantCulture), 36.199, 36.201);
+            Assert.InRange(double.Parse(map["lng"], CultureInfo.InvariantCulture), 37.149, 37.151);
+            Assert.Equal("11.5", map["zoom"]);
+        }
     }
 
     [Theory]

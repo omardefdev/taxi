@@ -40,6 +40,9 @@ internal sealed class PanelView(IRequestContext request, IHttpContextAccessor ht
 
     public string this[PanelText text] => PanelTexts.Read(text, Language);
 
+    /// <summary>An area with as many decimals as the smallest zone needs, at most three.</summary>
+    public static string SquareKilometres(double squareMetres) => (squareMetres / 1_000_000).ToString("0.###", CultureInfo.InvariantCulture);
+
     /// <summary>A text of another module in the language of the page.</summary>
     public string this[LocalizedText text] => text.In(Language);
 
