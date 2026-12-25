@@ -12,7 +12,7 @@
 | --- | --- |
 | P-0 | Done |
 | P-1 | Done |
-| P-2 | Open |
+| P-2 | Done |
 | P-3 | Open |
 | P-4 | Open |
 | P-5 | Open |
@@ -46,3 +46,55 @@ Another project of the owner runs containers on this computer. They are not touc
 ## P-1 (AC-14-c)
 
 The decision of the owner is D-259. `reports/gate-g0.md` has a new section 6 with one line, and its three conditions still say `Not proven`. The checker passes with 24 of 24.
+
+## P-2 First try (AC-14-d)
+
+Everything was tried in scratch folders outside the repository and is removed: one database from the pinned image on the loopback, one project of .NET, one page with its server, and one profile of Chrome.
+
+**Versions:** PostGIS 3.7.0 with GEOS 3.15.1 and PROJ 9.9.0 on PostgreSQL 18. The provider 10.0.4 with its part for NetTopologySuite, Entity Framework 10.0.16. MapLibre GL JS 6.23.1 in Chrome 159.0.8154.113.
+
+### The database
+
+| Question | What it does |
+| --- | --- |
+| Which functions take `geography` | The two lists of PLAN-14 section 2 are right. `ST_Relate`, `ST_Collect` and `ST_Extent` do not take it either |
+| Six corners around Aleppo, in both directions | The same answers and the same area, 59.88 square kilometres. The stored text keeps the direction |
+| A corner itself | Covered, by `ST_Covers`, `ST_Intersects` and `ST_DWithin` alike |
+| A point that a flat calculation puts on a side of 6.3 km | On the northern side covered, on the southern side not: 0.57 m away. A side on the earth bends to the north |
+| Points along a side that two zones share | **`ST_Covers` leaves a gap.** Of 102,000 points on 2,000 shared sides 18 lay in neither zone, and 2 of the same points with six decimals. The farthest was 0.0000037 m away. `ST_Intersects` and `ST_DWithin` with 0 say the same. `ST_DWithin` with 0.001 m or more: none |
+| A border that crosses itself | The database takes it, answers for its two halves as if both were inside, and gives the area 0. `ST_IsValidDetail` says "Self-intersection" with the place of the crossing |
+| More than a border | `ST_Relate(…, 'T********')` over the flat forms: no for a shared side, for a side on which one zone has one more corner, and for one common corner. Yes for an overlap of 0.4 m |
+| The same with `ST_Intersects` of `geography` first | **33 s** for 200 zones of 500 corners against each other. `ST_Relate` alone takes 0.3 s |
+| The middle | `ST_Centroid` takes `geography`, but only one value. For several zones they would be collected as flat forms first |
+| The index | A question with `ST_DWithin` uses it: 0.1 ms with 20,000 rows |
+
+How far a side on the earth lies from the flat one and from the line that the map draws, at its worst, near the latitude 36:
+
+| Length of the side | 1 km | 10 km | 20 km | 50 km | 100 km | 500 km |
+| --- | --- | --- | --- | --- | --- | --- |
+| Metres | 0.02 | 1.5 | 6.2 | 39 | 156 | 4,068 |
+
+It is the length of one side that matters, and not the size of the zone. So the 500 km between the two farthest corners stay, and a side gets an upper limit of 50 km (PLAN-14 section 7 item 14).
+
+### Entity Framework
+
+A type of our own with a converter to `Polygon` and the column type `geography (polygon, 4326)` gives a migration with an index of the kind `gist`. A write and a read are equal, and nothing counts as changed after a read. Functions of the database take the types of our own, also with a constant and with a change to `geometry`. All of it is the same under `ar-SA` and `en-US`.
+
+### The drawing
+
+Under the policy of a page with a map as the server sends it today, the browser refused nothing.
+
+| Row of PLAN-14 section 3.12 | Seen |
+| --- | --- |
+| A click adds a corner | Six clicks, six corners |
+| A corner is dragged | It moves and the map stays. No click follows it. A drag that ends where it began gives a click of the map, but not one on its picture, so the script can tell them apart |
+| The mark in the middle of a side | A new corner there |
+| A corner goes | With the key and with both buttons. **A click on a marker does not give it the focus**, because the library stops that, so the script has to do it |
+| A double click | Two clicks at one place. The second one says so, and the script leaves it out |
+| Below the names | Yes, before the first layer `name-` |
+| 500 corners | As marks of the page: 19 ms to make, 8 ms for a picture while the map moves, 6 ms while a corner is dragged. As layers of the map: 6 ms and 6 ms. Both are smooth |
+| Without scripts | The buttons are hidden, the words are there, and the field is there |
+
+Marks of the page win: a keyboard and a screen reader reach them.
+
+No fact of PLAN-14 section 2 was wrong. Two were not enough: `ST_Covers` alone does not keep the promise about a shared side, and a member of NetTopologySuite is not needed for any question.
