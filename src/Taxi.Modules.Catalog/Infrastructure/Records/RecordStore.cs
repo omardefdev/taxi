@@ -6,8 +6,12 @@ using Taxi.Shared.Primitives;
 namespace Taxi.Modules.Catalog.Infrastructure.Records;
 
 /// <summary>Keeps the records of one kind in their table, and runs every change of the catalog one after the other.</summary>
-internal abstract class RecordStore<TRecord>(CatalogDbContext context) : IRecordStore<TRecord>
-    where TRecord : CatalogRecord
+/// <typeparam name="TStored">
+/// The record. It has another name than in the interface, because the tool of ARCH-4 tells two type
+/// parameters apart by their name alone, and would see the interface use this class.
+/// </typeparam>
+internal abstract class RecordStore<TStored>(CatalogDbContext context) : IRecordStore<TStored>
+    where TStored : CatalogRecord
 {
     /// <summary>
     /// The one lock of the catalog. A rule can join two tables, and a row that does not exist yet cannot be
@@ -18,7 +22,7 @@ internal abstract class RecordStore<TRecord>(CatalogDbContext context) : IRecord
     protected CatalogDbContext Context { get; } = context;
 
     /// <summary>The rows, only to read.</summary>
-    protected IQueryable<TRecord> Rows => Context.Set<TRecord>().AsNoTracking();
+    protected IQueryable<TStored> Rows => Context.Set<TStored>().AsNoTracking();
 
     public async Task<T> ChangeAsync<T>(Func<Task<T>> step, CancellationToken cancellationToken)
     {
@@ -38,15 +42,15 @@ internal abstract class RecordStore<TRecord>(CatalogDbContext context) : IRecord
         }
     }
 
-    public virtual Task<TRecord?> FindAsync(Guid id, CancellationToken cancellationToken) =>
-        Context.Set<TRecord>().SingleOrDefaultAsync(record => record.Id == id, cancellationToken);
+    public virtual Task<TStored?> FindAsync(Guid id, CancellationToken cancellationToken) =>
+        Context.Set<TStored>().SingleOrDefaultAsync(record => record.Id == id, cancellationToken);
 
-    public void Add(TRecord record) => Context.Add(record);
+    public void Add(TStored record) => Context.Add(record);
 
-    public void Remove(TRecord record) => Context.Remove(record);
+    public void Remove(TStored record) => Context.Remove(record);
 
     /// <summary>The order of a list that staff look through. Between two records of one moment the identifier decides.</summary>
-    protected static IQueryable<TRecord> NewestFirst(IQueryable<TRecord> records) =>
+    protected static IQueryable<TStored> NewestFirst(IQueryable<TStored> records) =>
         records.OrderByDescending(record => record.CreatedAt).ThenByDescending(record => record.Id);
 
     /// <summary>One page of a question.</summary>
@@ -55,7 +59,7 @@ internal abstract class RecordStore<TRecord>(CatalogDbContext context) : IRecord
     /// <param name="read">Makes the rows of the page from its records.</param>
     /// <param name="cancellationToken">Ends the question.</param>
     protected Task<ListPage<TRow>> ReadAsync<TRow>(
-        IQueryable<TRecord> matching, PageRequest page, Func<IQueryable<TRecord>, IQueryable<TRow>> read, CancellationToken cancellationToken) =>
+        IQueryable<TStored> matching, PageRequest page, Func<IQueryable<TStored>, IQueryable<TRow>> read, CancellationToken cancellationToken) =>
         ListPages.ReadAsync<TRow>(
             page,
             () => matching.CountAsync(cancellationToken),
