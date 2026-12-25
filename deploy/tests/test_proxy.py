@@ -296,6 +296,7 @@ class Proxy(unittest.TestCase):
         for path in ("/tiles/style/taxi-ar", "/tiles/" + BUILD, "/tiles/" + BUILD + "/11/1235/803"):
             answer = self.ask("GET", path)
             self.assertEqual((answer.status, answer.header("Cache-Control")), (503, None), path)
+        wait_until(lambda: "health_checker" in self.stage.log("proxy"), "the line of the proxy about a service that is down")
         docker("start", self.stage.full("server"), self.stage.full("maps"))
         wait_until(lambda: self.ask("GET", "/api/v1/account").status == 200, "the server again", 20)
 

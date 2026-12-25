@@ -32,6 +32,7 @@ class Certificate(unittest.TestCase):
         folder = tempfile.TemporaryDirectory()
         cls.addClassCleanup(folder.cleanup)
         cls.folder = Path(folder.name)
+        cls.folder.chmod(0o755)  # On Linux it is closed to the user of a container.
         cls.outer, cls.inner = cls.stage.network("outer"), cls.stage.network("inner", "--internal")
         cls.stage.python("server", "/tests/played.py", "server", "8080", options=("--network", cls.inner, "--network-alias", "server"))
         cls.client = cls.stage.client("client", options=("--network", cls.outer))
