@@ -24,7 +24,7 @@
 | P-11 | Done |
 | P-12 | Done |
 | P-13 | Done |
-| P-14 | Open |
+| P-14 | Done |
 | P-15 | Open |
 | P-16 | Open |
 
@@ -222,3 +222,12 @@ A trial in a browser, and no test. `python tools/browser_trial.py` with Chrome 1
 - The first runs stopped at two steps of the trial itself: a zone 300 km away opened the next map so wide that a side was longer than 50 km, and a corner taken from the far side of a zone made a border that really crossed itself.
 - Against an environment the new parts do not run (PLAN-14 section 7 item 13). A zone would change where every trip of the environment can start.
 - The services are stopped, and the profile is gone.
+
+## P-14 (AC-14-x)
+
+- Guide: a kind of record with its list and forms, a page with a drawing, a record of the catalog, a record that another module uses, a question about a zone. The new pages and what the trial draws, the folders, five messages.
+- Specification: the glossary, the conventions 9, 14 and 16, the settings, the screens, F-15, F-02, F-03, C-02, C-03 and R-19. No header changed.
+- Decisions D-260 to D-282, all `Proposed (PLAN-14)`. The pending decisions are section 20 now.
+- Questions Q-108 to Q-113: five for the team, one for the authority. Q-12, Q-29 and Q-37 stay open and say what was built on them.
+- `docs/licensing/` and `docs/client/` have no difference to `main`.
+- `python tools/spec_check.py`: 24 of 24.

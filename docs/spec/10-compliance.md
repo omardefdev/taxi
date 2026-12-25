@@ -307,6 +307,8 @@ R-01 to R-20 come from the compliance table of BUILD-PLAN, in its order. R-21 to
 
 **Evidence expected:** A driver file with permit, expiry and contract, a vehicle with its mark, and a reminder before the expiry.
 
+**Built so far:** PLAN-14 built the record of a vehicle with a text field for its mark, which may stay empty. The list of the vehicles shows which ones have none. A field is no mark on a vehicle, and nobody has checked one. The driver file with permit, contract and reminder waits for PLAN-33. `Q-108` asks what the mark is, and whether a vehicle may work without one.
+
 **Company action:** Get the permits, contracts and marks. `Q-18` asks whether vehicles need their own tracking device.
 
 **Status:** to be confirmed with the authority

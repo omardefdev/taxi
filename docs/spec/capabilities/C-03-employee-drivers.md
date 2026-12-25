@@ -52,7 +52,7 @@ The drivers are employees of the company. Staff create their accounts, record th
 ## 6. Data
 
 - `Driver`: phone, name, permit number and expiry, vehicle, status, average rating. The contract number is a field that BUILD-PLAN names only in the compliance table.
-- `Vehicle`: plate, model, colour, service type, distinguishing mark.
+- `Vehicle`: plate, model, colour, service type, distinguishing mark. PLAN-14 built it, and nothing in it says who drives it. PLAN-33 joins it with the driver.
 - The activity log reads `TripOffer`, `TripEvent`, `CashHandover` and `AuditLog`.
 
 ## 7. Interfaces
