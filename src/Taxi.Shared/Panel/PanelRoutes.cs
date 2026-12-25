@@ -35,6 +35,12 @@ public static class PanelRoutes
     /// <summary>The service types, S-A-11.</summary>
     public const string ServiceTypes = Prefix + "/service-types";
 
+    /// <summary>The vehicle types, S-A-09.</summary>
+    public const string VehicleTypes = Prefix + "/vehicle-types";
+
+    /// <summary>The vehicles, S-A-09.</summary>
+    public const string Vehicles = Prefix + "/vehicles";
+
     public static bool Contains(PathString path) => path.StartsWithSegments(Prefix, StringComparison.OrdinalIgnoreCase);
 }
 

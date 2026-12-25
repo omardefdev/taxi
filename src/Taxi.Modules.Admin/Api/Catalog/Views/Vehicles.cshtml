@@ -1,0 +1,50 @@
+@model RecordList<VehicleView>
+@{
+    Panel.Title = Panel[PanelText.Vehicles];
+}
+<p class="links"><a href="@PanelRoutes.VehicleTypes">@Panel[PanelText.VehicleTypes]</a></p>
+@{
+    await Html.RenderPartialAsync("_ListTop", Model.Frame);
+}
+@if (Model.Rows.Count > 0)
+{
+    <div class="table">
+        <table>
+            <thead>
+                <tr>
+                    <th scope="col">@Panel[PanelText.Plate]</th>
+                    <th scope="col">@Panel[PanelText.VehicleType]</th>
+                    <th scope="col">@Panel[PanelText.Seats]</th>
+                    <th scope="col">@Panel[PanelText.Colour]</th>
+                    <th scope="col">@Panel[PanelText.ServiceType]</th>
+                    <th scope="col">@Panel[PanelText.DistinguishingMark]</th>
+                    <th scope="col">@Panel[PanelText.State]</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var vehicle in Model.Rows)
+                {
+                    <tr>
+                        <td><a id="@PanelList.IdOf(vehicle.Id)" href="@Model.Frame.AddressOf(vehicle.Id)"><bdi>@vehicle.Plate</bdi></a></td>
+                        <td><bdi>@vehicle.VehicleType.Names.In(Panel.Language)</bdi></td>
+                        <td>@vehicle.VehicleType.Places</td>
+                        <td>@Panel[VehicleColours.NameOf(vehicle.Colour)]</td>
+                        <td><bdi>@vehicle.ServiceType.Names.In(Panel.Language)</bdi></td>
+                        @if (vehicle.Mark is { } mark)
+                        {
+                            <td><bdi>@mark</bdi></td>
+                        }
+                        else
+                        {
+                            <td>@Panel[PanelText.MarkNone]</td>
+                        }
+                        <td>@await Html.PartialAsync("_State", Model.Frame.StateOf(vehicle.Id, vehicle.IsActive, vehicle.RowVersion))</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+@{
+    await Html.RenderPartialAsync("_ListEnd", Model.Frame);
+}

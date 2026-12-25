@@ -12,6 +12,7 @@ internal sealed partial class PanelErrorWriter(ILogger<PanelErrorWriter> logger)
     public async Task WriteAsync(HttpContext context, AppException failure)
     {
         var trace = TraceIds.Current ?? context.TraceIdentifier;
+        FormShownAgain.TakeBack(context);
         try
         {
             await context.RequestServices.GetRequiredService<IPanelErrorPage>().WriteAsync(context, failure, trace);

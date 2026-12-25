@@ -18,7 +18,7 @@
 | P-5 | Done |
 | P-6 | Done |
 | P-7 | Done |
-| P-8 | Open |
+| P-8 | Done |
 | P-9 | Open |
 | P-10 | Open |
 | P-11 | Open |
@@ -138,7 +138,7 @@ No fact of PLAN-14 section 2 was wrong. Two were not enough: `ST_Covers` alone d
 | Database away | The last known middle stays in use, as the settings do |
 | Tests | 28 without a database, 14 with it, under both cultures |
 | Seen to fail in a scratch copy | A side that goes back, no upper limit of a side, the edge of the sheet, a zone that is switched off and covers, the limit of 200, a setting that is not asked, a change that this server does not see, a copy that lives two minutes, a failure of the database that reaches an app. The border that belongs to no zone is seen by the test of P-3 |
-| Made simpler | One change was seen by no test, because half of the four questions about a corner that touches a side were asked twice. Two are left, and a test sees each of them |
+| Made simpler | One change was seen by no test: two of the four questions about a corner that touches a side were asked twice. Two are left, and a test sees each of them |
 
 ## P-7 (AC-14-m, AC-14-n, AC-14-o, AC-14-s for the service types)
 
@@ -149,3 +149,11 @@ No fact of PLAN-14 section 2 was wrong. Two were not enough: `ST_Covers` alone d
 | Service types | Seven addresses of PLAN-14 section 3.10, S-A-11 |
 | Found on the way | A text with a zero in it made the filter of a list fail in the database. It finds nothing now |
 | Tests | 105 of the panel, under both cultures |
+
+## P-8 (AC-14-m, AC-14-n, AC-14-o, AC-14-s for the vehicles and their types)
+
+| What | Result |
+| --- | --- |
+| Pages | Vehicle types with six addresses, vehicles with seven, S-A-09. A choice is a list of the form, with the seats or the capacity beside the name |
+| Refusals as pages | F-15/AC-10, F-15/AC-11, and a deletion of a type that vehicles have. F-15/AC-12 for `Auditor` |
+| Tests | 9 for the vehicles, and 9 for what every kind of record has in common, under both cultures |

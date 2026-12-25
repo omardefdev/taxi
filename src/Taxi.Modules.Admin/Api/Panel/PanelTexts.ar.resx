@@ -288,4 +288,94 @@
   <data name="NoFareRule" xml:space="preserve">
     <value>لا يراه الركاب بعد، لأنه بلا قاعدة أجرة سارية.</value>
   </data>
+  <data name="VehicleTypes" xml:space="preserve">
+    <value>أنواع المركبات</value>
+  </data>
+  <data name="VehicleType" xml:space="preserve">
+    <value>نوع المركبة</value>
+  </data>
+  <data name="VehicleTypeNew" xml:space="preserve">
+    <value>نوع مركبة جديد</value>
+  </data>
+  <data name="VehicleTypeDelete" xml:space="preserve">
+    <value>حذف نوع المركبة</value>
+  </data>
+  <data name="Seats" xml:space="preserve">
+    <value>المقاعد</value>
+  </data>
+  <data name="SeatLimits" xml:space="preserve">
+    <value>عدد المقاعد دون مقعد السائق، من {0} إلى {1}</value>
+  </data>
+  <data name="Vehicles" xml:space="preserve">
+    <value>المركبات</value>
+  </data>
+  <data name="Vehicle" xml:space="preserve">
+    <value>المركبة</value>
+  </data>
+  <data name="VehicleNew" xml:space="preserve">
+    <value>مركبة جديدة</value>
+  </data>
+  <data name="VehicleDelete" xml:space="preserve">
+    <value>حذف المركبة</value>
+  </data>
+  <data name="Plate" xml:space="preserve">
+    <value>اللوحة</value>
+  </data>
+  <data name="Colour" xml:space="preserve">
+    <value>اللون</value>
+  </data>
+  <data name="DistinguishingMark" xml:space="preserve">
+    <value>العلامة المميزة</value>
+  </data>
+  <data name="MarkHint" xml:space="preserve">
+    <value>يمكن أن يبقى الحقل فارغاً.</value>
+  </data>
+  <data name="MarkNone" xml:space="preserve">
+    <value>بلا علامة مميزة</value>
+  </data>
+  <data name="FilterVehicle" xml:space="preserve">
+    <value>جزء من اللوحة أو العلامة</value>
+  </data>
+  <data name="ChoiceWithSeats" xml:space="preserve">
+    <value>{0} (المقاعد: {1})</value>
+  </data>
+  <data name="ChoiceWithCapacity" xml:space="preserve">
+    <value>{0} (السعة: {1})</value>
+  </data>
+  <data name="ChoiceInactive" xml:space="preserve">
+    <value>{0}، موقوف</value>
+  </data>
+  <data name="ChoiceEmpty" xml:space="preserve">
+    <value>لا يوجد ما تختاره بعد. أضف سجلاً من هذا النوع أولاً.</value>
+  </data>
+  <data name="Corner" xml:space="preserve">
+    <value>النقطة</value>
+  </data>
+  <data name="CornerNew" xml:space="preserve">
+    <value>نقطة جديدة في وسط الضلع</value>
+  </data>
+  <data name="CornerRemove" xml:space="preserve">
+    <value>حذف النقطة المختارة</value>
+  </data>
+  <data name="CornerUndo" xml:space="preserve">
+    <value>حذف أحدث نقطة</value>
+  </data>
+  <data name="CornerClear" xml:space="preserve">
+    <value>البدء من جديد</value>
+  </data>
+  <data name="BorderCrossesHere" xml:space="preserve">
+    <value>الحدود تتقاطع هنا</value>
+  </data>
+  <data name="DrawHint" xml:space="preserve">
+    <value>انقر على الخريطة لإضافة نقطة بعد الأخيرة، واسحب أي نقطة لنقلها. العلامة الصغيرة في وسط الضلع تضيف نقطة هناك. عند الإفلات قرب نقطة من منطقة أخرى تأخذ النقطة مكانها تماماً.</value>
+  </data>
+  <data name="DrawKeys" xml:space="preserve">
+    <value>من لوحة المفاتيح: الأسهم تنقل النقطة المختارة، ومع مفتاح Shift تنقلها أبعد. مفتاحا Page Up وPage Down يختاران النقطة السابقة أو التالية، ومفتاح Insert يضيف نقطة بعدها، ومفتاح Delete يحذفها.</value>
+  </data>
+  <data name="Corners" xml:space="preserve">
+    <value>نقاط الحدود</value>
+  </data>
+  <data name="CornersHint" xml:space="preserve">
+    <value>نقطة في كل سطر: خط العرض ثم خط الطول، بينهما فاصلة أو مسافة، ولكل منهما ستة أرقام عشرية على الأكثر. مثال: 33.513800, 36.276500</value>
+  </data>
 </root>

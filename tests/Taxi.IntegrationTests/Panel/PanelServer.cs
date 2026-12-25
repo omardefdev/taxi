@@ -2,8 +2,10 @@ using System.Net;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.DependencyInjection;
+using Taxi.IntegrationTests.Catalog;
 using Taxi.IntegrationTests.Staff;
 using Taxi.IntegrationTests.Support;
+using Taxi.Shared.Panel;
 using Taxi.Shared.Staff;
 
 namespace Taxi.IntegrationTests.Panel;
@@ -41,6 +43,16 @@ public sealed class PanelServer(PostgresServer postgres) : IAsyncLifetime
             Actor.System, new("دور " + name, name, permissions), TestContext.Current.CancellationToken));
         return await SignInAsync(name);
     }
+
+    /// <summary>A record of the kind that has its list at an address.</summary>
+    internal async Task<Guid> AddRecordAsync(string address) => address switch
+    {
+        PanelRoutes.ServiceTypes => await Staff.AddAsync(CatalogCalls.TypeForm()),
+        PanelRoutes.VehicleTypes => await Staff.AddAsync(CatalogCalls.SeatsForm()),
+        PanelRoutes.Vehicles => await Staff.AddAsync(CatalogCalls.VehicleForm(
+            await AddRecordAsync(PanelRoutes.VehicleTypes), await AddRecordAsync(PanelRoutes.ServiceTypes))),
+        _ => throw new ArgumentOutOfRangeException(nameof(address)),
+    };
 
     /// <summary>The refused pages of a person, with what was missing.</summary>
     internal async Task<List<string>> RefusalsAsync(Person person) =>

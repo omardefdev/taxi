@@ -16,6 +16,8 @@ public sealed class RecordPageTests(PanelServer server) : IClassFixture<PanelSer
     private static readonly Kind[] Kinds =
     [
         new(PanelRoutes.ServiceTypes, Permissions.Catalog.ServiceTypeView, Permissions.Catalog.ServiceTypeManage, HasFlag: true),
+        new(PanelRoutes.VehicleTypes, Permissions.Catalog.ServiceTypeView, Permissions.Catalog.VehicleManage, HasFlag: false),
+        new(PanelRoutes.Vehicles, Permissions.Catalog.ServiceTypeView, Permissions.Catalog.VehicleManage, HasFlag: true),
     ];
 
     public static TheoryData<string> Addresses => [.. Kinds.Select(kind => kind.Address)];
@@ -25,7 +27,7 @@ public sealed class RecordPageTests(PanelServer server) : IClassFixture<PanelSer
     public async Task Each_role_sees_and_changes_what_its_permissions_say(string address)
     {
         var kind = Kinds.Single(kind => kind.Address == address);
-        var id = await AddAsync(address);
+        var id = await server.AddRecordAsync(address);
         foreach (var role in EveryRole)
         {
             var (person, browser) = await server.SignInAsync(role);
@@ -43,7 +45,7 @@ public sealed class RecordPageTests(PanelServer server) : IClassFixture<PanelSer
     public async Task One_permission_alone_is_enough_for_what_it_says(string address)
     {
         var kind = Kinds.Single(kind => kind.Address == address);
-        var id = await AddAsync(address);
+        var id = await server.AddRecordAsync(address);
         var (changer, first) = await server.SignInWithAsync(kind.Change);
         var (other, second) = await server.SignInWithAsync(Permissions.Identity.StaffView);
         using (first)
@@ -101,7 +103,9 @@ public sealed class RecordPageTests(PanelServer server) : IClassFixture<PanelSer
             if (maySee)
             {
                 // Nothing in the middle of a page of somebody who may only see changes anything, and no link leads to a form.
-                Assert.Equal((who, address, mayChange), (who, address, page.Forms.Any(form => form.IsInTheMiddle && form.IsPost)));
+                // A list has a form for the flag of each record alone.
+                var hasForm = mayChange && (address == one || kind.HasFlag);
+                Assert.Equal((who, address, hasForm), (who, address, page.Forms.Any(form => form.IsInTheMiddle && form.IsPost)));
                 Assert.Equal((who, address, mayChange), (who, address, Regex.IsMatch(page.Html, $"href=\"{kind.Address}/(new|{id}/delete)\"")));
                 Assert.Equal((who, address, address == one && !mayChange), (who, address, page.Values.Count > 0));
             }
@@ -141,12 +145,6 @@ public sealed class RecordPageTests(PanelServer server) : IClassFixture<PanelSer
     /// <summary>The version of the record, and how many of its kind there are.</summary>
     private async Task<string> StateAsync(Kind kind, Guid id) => Assert.Single(await server.Staff.QueryAsync<string>(
         $"SELECT concat((SELECT row_version FROM catalog.{kind.Table} WHERE id = '{id}'), ' of ', count(*)) FROM catalog.{kind.Table}"));
-
-    private Task<Guid> AddAsync(string address) => address switch
-    {
-        PanelRoutes.ServiceTypes => server.Staff.AddAsync(CatalogCalls.TypeForm()),
-        _ => throw new ArgumentOutOfRangeException(nameof(address)),
-    };
 
     private sealed record Kind(string Address, string See, string Change, bool HasFlag)
     {

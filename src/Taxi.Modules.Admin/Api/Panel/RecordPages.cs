@@ -2,7 +2,9 @@ using System.Globalization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Taxi.Modules.Admin.Application;
+using Taxi.Shared.Catalog;
 using Taxi.Shared.Errors;
+using Taxi.Shared.Panel;
 using Taxi.Shared.Primitives;
 using Taxi.Shared.Requests;
 using Taxi.Shared.Settings;
@@ -121,8 +123,24 @@ internal abstract class RecordPages<TRecord>(IRequestContext request, ISettings 
         new(name, label, PanelFieldKind.Number, values(name)) { IsRequired = true, Hint = Say(limits, from, to) };
 
     /// <summary>A field with a list. Its first line chooses nothing, and the server refuses it.</summary>
-    protected PanelField ChoiceField(string name, PanelText label, IEnumerable<PanelOption> options, Func<string, string?> values) =>
-        new(name, label, PanelFieldKind.Choice, values(name)) { IsRequired = true, Options = [new("", Say(PanelText.Choose)), .. options] };
+    protected PanelField ChoiceField(string name, PanelText label, IReadOnlyList<PanelOption> options, Func<string, string?> values) =>
+        new(name, label, PanelFieldKind.Choice, values(name))
+        {
+            IsRequired = true,
+            Options = [new("", Say(PanelText.Choose)), .. options],
+            Hint = options.Count == 0 ? Say(PanelText.ChoiceEmpty) : null,
+        };
+
+    /// <summary>The records that a form or a filter offers, with their places.</summary>
+    protected IReadOnlyList<PanelOption> OptionsOf(IEnumerable<RecordChoice> records, PanelText words) =>
+    [
+        .. records.Select(record => new PanelOption(record.Id.ToString(), record.IsActive
+            ? NameWithPlaces(record, words)
+            : Say(PanelText.ChoiceInactive, NameWithPlaces(record, words)))),
+    ];
+
+    /// <summary>The name keeps its direction, although an option of a list takes no element inside.</summary>
+    private string NameWithPlaces(RecordChoice record, PanelText words) => Say(words, $"\u2068{record.Names.In(Language)}\u2069", record.Places);
 
     protected static PanelField ActiveField(Func<string, string?> values) =>
         new(PanelForm.Active, PanelText.Active, PanelFieldKind.Flag, values(PanelForm.Active));
@@ -284,6 +302,7 @@ internal abstract class RecordPages<TRecord>(IRequestContext request, ISettings 
     {
         if (refusal is not null)
         {
+            FormShownAgain.Say(HttpContext);
             // Whatever is wrong with a form is 400. Only a state that somebody else can change is 409.
             Response.StatusCode = refusal.Error.Status == StatusCodes.Status409Conflict ? StatusCodes.Status409Conflict : StatusCodes.Status400BadRequest;
         }

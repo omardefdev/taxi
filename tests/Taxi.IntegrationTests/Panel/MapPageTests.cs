@@ -5,7 +5,6 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
-using Taxi.IntegrationTests.Catalog;
 using Taxi.IntegrationTests.Support;
 using Taxi.Modules.Admin.Api.Panel;
 using Taxi.Shared.Panel;
@@ -38,18 +37,15 @@ public sealed partial class MapPageTests(PanelServer server) : IClassFixture<Pan
 
         Assert.Equal([PanelRoutes.File, PanelRoutes.Map, Trial], pages.Where(page => page.Value).Select(page => page.Key).Order(StringComparer.Ordinal));
         Assert.Contains(PanelRoutes.Home, pages.Keys);
-        var records = new Dictionary<string, Guid>
-        {
-            [PanelRoutes.ServiceTypes] = await server.Staff.AddAsync(CatalogCalls.TypeForm()),
-        };
         foreach (var (template, hasMap) in pages)
         {
             // A page of a record is opened with one, because a page of a failure has no map.
-            var id = records.FirstOrDefault(record => template.StartsWith(record.Key + "/{", StringComparison.Ordinal)).Value;
+            var ofRecord = template.IndexOf("/{id:guid}", StringComparison.Ordinal);
             var address = template == PanelRoutes.File ? PanelFiles.Script
-                : template.Replace("{token}", "x", StringComparison.Ordinal).Replace("{id:guid}", id.ToString(), StringComparison.Ordinal);
+                : ofRecord < 0 ? template.Replace("{token}", "x", StringComparison.Ordinal)
+                : template.Replace("{id:guid}", (await server.AddRecordAsync(template[..ofRecord])).ToString(), StringComparison.Ordinal);
             var answer = await browser.GetAsync(address);
-            Assert.True(!template.Contains("{id", StringComparison.Ordinal) || answer.Status == 200, address);
+            Assert.True(ofRecord < 0 || answer.Status == 200, address);
             Assert.Equal(
                 (address, hasMap ? PolicyWithMap : PolicyWithoutMap),
                 (address, Assert.Single(answer.Headers.GetValues("Content-Security-Policy"))));

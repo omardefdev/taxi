@@ -288,4 +288,94 @@
   <data name="NoFareRule" xml:space="preserve">
     <value>Riders do not see it yet, because it has no fare rule in force.</value>
   </data>
+  <data name="VehicleTypes" xml:space="preserve">
+    <value>Vehicle types</value>
+  </data>
+  <data name="VehicleType" xml:space="preserve">
+    <value>Vehicle type</value>
+  </data>
+  <data name="VehicleTypeNew" xml:space="preserve">
+    <value>New vehicle type</value>
+  </data>
+  <data name="VehicleTypeDelete" xml:space="preserve">
+    <value>Delete the vehicle type</value>
+  </data>
+  <data name="Seats" xml:space="preserve">
+    <value>Seats</value>
+  </data>
+  <data name="SeatLimits" xml:space="preserve">
+    <value>Seats without the one of the driver, from {0} to {1}</value>
+  </data>
+  <data name="Vehicles" xml:space="preserve">
+    <value>Vehicles</value>
+  </data>
+  <data name="Vehicle" xml:space="preserve">
+    <value>Vehicle</value>
+  </data>
+  <data name="VehicleNew" xml:space="preserve">
+    <value>New vehicle</value>
+  </data>
+  <data name="VehicleDelete" xml:space="preserve">
+    <value>Delete the vehicle</value>
+  </data>
+  <data name="Plate" xml:space="preserve">
+    <value>Plate</value>
+  </data>
+  <data name="Colour" xml:space="preserve">
+    <value>Colour</value>
+  </data>
+  <data name="DistinguishingMark" xml:space="preserve">
+    <value>Distinguishing mark</value>
+  </data>
+  <data name="MarkHint" xml:space="preserve">
+    <value>The field may stay empty.</value>
+  </data>
+  <data name="MarkNone" xml:space="preserve">
+    <value>No distinguishing mark</value>
+  </data>
+  <data name="FilterVehicle" xml:space="preserve">
+    <value>A part of the plate or of the mark</value>
+  </data>
+  <data name="ChoiceWithSeats" xml:space="preserve">
+    <value>{0} (seats: {1})</value>
+  </data>
+  <data name="ChoiceWithCapacity" xml:space="preserve">
+    <value>{0} (capacity: {1})</value>
+  </data>
+  <data name="ChoiceInactive" xml:space="preserve">
+    <value>{0}, switched off</value>
+  </data>
+  <data name="ChoiceEmpty" xml:space="preserve">
+    <value>There is nothing to choose yet. Add a record of this kind first.</value>
+  </data>
+  <data name="Corner" xml:space="preserve">
+    <value>Corner</value>
+  </data>
+  <data name="CornerNew" xml:space="preserve">
+    <value>New corner in the middle of the side</value>
+  </data>
+  <data name="CornerRemove" xml:space="preserve">
+    <value>Remove the chosen corner</value>
+  </data>
+  <data name="CornerUndo" xml:space="preserve">
+    <value>Remove the newest corner</value>
+  </data>
+  <data name="CornerClear" xml:space="preserve">
+    <value>Start again</value>
+  </data>
+  <data name="BorderCrossesHere" xml:space="preserve">
+    <value>The border crosses itself here</value>
+  </data>
+  <data name="DrawHint" xml:space="preserve">
+    <value>Click the map to add a corner after the last one, and drag a corner to move it. The small mark in the middle of a side adds a corner there. A corner that is dropped near a corner of another zone takes exactly its place.</value>
+  </data>
+  <data name="DrawKeys" xml:space="preserve">
+    <value>With the keyboard: the arrows move the chosen corner, and with Shift they move it farther. Page Up and Page Down choose the corner before or after it, Insert adds a corner after it, and Delete removes it.</value>
+  </data>
+  <data name="Corners" xml:space="preserve">
+    <value>Corners of the border</value>
+  </data>
+  <data name="CornersHint" xml:space="preserve">
+    <value>One corner in a line: the latitude and then the longitude, with a comma or a space between them, and each with at most six decimals. For example: 33.513800, 36.276500</value>
+  </data>
 </root>

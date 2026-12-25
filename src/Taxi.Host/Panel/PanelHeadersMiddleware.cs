@@ -29,9 +29,13 @@ internal sealed class PanelHeadersMiddleware(RequestDelegate next, ClientMap map
     {
         var context = (HttpContext)state;
         // An error answers with a page of its own, also at an address with a mark.
-        var marks = context.Response.StatusCode == StatusCodes.Status200OK ? context.GetEndpoint()?.Metadata : null;
+        var status = context.Response.StatusCode;
+        var marks = status == StatusCodes.Status200OK ? context.GetEndpoint()?.Metadata : null;
+        var showsItself = marks is not null
+            || (status is StatusCodes.Status400BadRequest or StatusCodes.Status409Conflict && FormShownAgain.IsSaid(context));
+        var hasMap = showsItself && context.GetEndpoint()?.Metadata.GetMetadata<ShowsMapAttribute>() is not null;
         var headers = context.Response.Headers;
-        headers.ContentSecurityPolicy = marks?.GetMetadata<ShowsMapAttribute>() is null ? ContentPolicy : _policyWithMap;
+        headers.ContentSecurityPolicy = hasMap ? _policyWithMap : ContentPolicy;
         headers.XFrameOptions = "DENY";
         headers.XContentTypeOptions = "nosniff";
         headers["Referrer-Policy"] = "no-referrer";

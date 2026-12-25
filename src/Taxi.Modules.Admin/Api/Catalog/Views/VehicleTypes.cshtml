@@ -1,0 +1,37 @@
+@model RecordList<VehicleTypeView>
+@{
+    Panel.Title = Panel[PanelText.VehicleTypes];
+}
+<p class="links"><a href="@PanelRoutes.Vehicles">@Panel[PanelText.Vehicles]</a></p>
+@{
+    await Html.RenderPartialAsync("_ListTop", Model.Frame);
+}
+@if (Model.Rows.Count > 0)
+{
+    <div class="table">
+        <table>
+            <thead>
+                <tr>
+                    <th scope="col">@Panel[PanelText.NameArabic]</th>
+                    <th scope="col">@Panel[PanelText.NameEnglish]</th>
+                    <th scope="col">@Panel[PanelText.Seats]</th>
+                    <th scope="col">@Panel[PanelText.VehicleCount]</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var type in Model.Rows)
+                {
+                    <tr>
+                        <td><a href="@Model.Frame.AddressOf(type.Id)"><bdi>@type.Names.Arabic</bdi></a></td>
+                        <td><bdi>@type.Names.English</bdi></td>
+                        <td>@type.Seats</td>
+                        <td>@type.Vehicles</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+@{
+    await Html.RenderPartialAsync("_ListEnd", Model.Frame);
+}

@@ -40,6 +40,9 @@ internal sealed class PanelView(IRequestContext request, IHttpContextAccessor ht
 
     public string this[PanelText text] => PanelTexts.Read(text, Language);
 
+    /// <summary>A text of another module in the language of the page.</summary>
+    public string this[LocalizedText text] => text.In(Language);
+
     /// <summary>A text with values in it. A number has Western digits in both languages.</summary>
     public string Say(PanelText text, params object[] values) => string.Format(CultureInfo.InvariantCulture, this[text], values);
 }
