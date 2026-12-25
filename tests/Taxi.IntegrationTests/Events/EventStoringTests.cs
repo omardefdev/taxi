@@ -124,7 +124,7 @@ public sealed class EventStoringTests(TestDatabase database) : EventTestBase(dat
 
         var tables = scope.ServiceProvider.GetRequiredService<ProbeDbContext>().Model.GetEntityTypes().Select(type => type.GetTableName());
 
-        Assert.Equal(["probe_records"], tables.Distinct());
+        Assert.Equal(["probe_areas", "probe_records"], tables.Distinct().Order());
     }
 
     /// <summary>Adds a record and its event in one transaction, then runs a step before the commit.</summary>

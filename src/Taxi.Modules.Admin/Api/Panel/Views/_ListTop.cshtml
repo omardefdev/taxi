@@ -1,0 +1,43 @@
+@model PanelList
+@{
+    // An address that somebody keeps, or that the language switch comes back to, says nothing of what was done.
+    Panel.ReturnTo = Model.Own;
+}
+@if (Model.Notice is { } notice)
+{
+    <p class="notice" role="status">@Panel[notice]</p>
+}
+@if (Model.Map is { } map)
+{
+    @await Html.PartialAsync("_Map", map)
+}
+@if (Model.MayChange)
+{
+    <p><a class="button" href="@Model.NewAddress">@Panel[Model.New]</a></p>
+}
+@if (Model.HasRecords)
+{
+    <form class="filter" method="get" action="@Model.Address" role="search">
+        @foreach (var field in Model.Filter)
+        {
+            <div>@await Html.PartialAsync("_Field", field)</div>
+        }
+        <button class="second">@Panel[PanelText.Filter]</button>
+        @if (Model.IsFiltered)
+        {
+            <a href="@Model.Address">@Panel[PanelText.FilterClear]</a>
+        }
+    </form>
+    @if (Model.Matching > 0)
+    {
+        <p>@Panel.Say(PanelText.ListCount, Model.Matching, Model.Number, Model.Pages)</p>
+    }
+    else
+    {
+        <p class="notice">@Panel[PanelText.ListNoMatch]</p>
+    }
+}
+else
+{
+    <p class="notice">@Panel[PanelText.ListEmpty]</p>
+}

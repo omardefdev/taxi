@@ -1,0 +1,16 @@
+@model PanelList
+@if (Model.Pages > 1)
+{
+    <nav class="pages" aria-label="@Panel[PanelText.ListPages]">
+        @if (Model.Number > 1)
+        {
+            <a href="@Model.First">@Panel[PanelText.PageFirst]</a>
+            <a href="@Model.Previous" rel="prev">@Panel[PanelText.PagePrevious]</a>
+        }
+        @if (Model.Number < Model.Pages)
+        {
+            <a href="@Model.Next" rel="next">@Panel[PanelText.PageNext]</a>
+            <a href="@Model.Last">@Panel[PanelText.PageLast]</a>
+        }
+    </nav>
+}

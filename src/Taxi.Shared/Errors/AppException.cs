@@ -1,3 +1,5 @@
+using Taxi.Shared.Primitives;
+
 namespace Taxi.Shared.Errors;
 
 /// <summary>
@@ -26,4 +28,13 @@ public sealed class AppException : Exception
 
     /// <summary>For <c>common.rate_limited</c>: when the same request can work. It is the header <c>Retry-After</c>.</summary>
     public TimeSpan? RetryAfter { get; init; }
+
+    /// <summary>
+    /// For a border that is refused: where. No path of the interface answers with it yet, so the problem
+    /// document has no such member. It is a place, so it goes to the person who sent it and into no log.
+    /// </summary>
+    public GeoPoint? At { get; init; }
+
+    /// <summary>For a refusal because of other records: how many of them stand in the way.</summary>
+    public int? InTheWay { get; init; }
 }

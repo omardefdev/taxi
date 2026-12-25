@@ -1,0 +1,6 @@
+@model PanelSwitch
+<form method="post" action="@Model.Address">
+    @Html.AntiForgeryToken()
+    <input type="hidden" name="@PanelForm.Version" value="@Model.RowVersion">
+    <button class="second" name="@PanelForm.Active" value="@Model.Next" aria-describedby="@Model.DescribedBy">@Panel[Model.Text]</button>
+</form>

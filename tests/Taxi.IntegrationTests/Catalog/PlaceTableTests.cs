@@ -36,8 +36,12 @@ public sealed class PlaceTableTests(StaffServer server) : IClassFixture<StaffSer
         await CallAsync(places => places.ChangeAsync(sara, id, Form("مكتب الشركة", "Company office", new(33.5, -36.25)), 2, Cancellation));
         Assert.Equal("common.version_conflict", await RefusalAsync(places => places.ChangeAsync(sara, id, Form("آخر", null, Square), 1, Cancellation)));
 
-        await CallAsync(places => places.RemoveAsync(sara, id, Cancellation));
+        Assert.Equal("common.version_conflict", await RefusalAsync(places => places.RemoveAsync(sara, id, 1, Cancellation)));
+        Assert.Equal(2, (await CallAsync(places => places.GetAsync(sara, id, Cancellation))).RowVersion);
+
+        await CallAsync(places => places.RemoveAsync(sara, id, 2, Cancellation));
         Assert.Empty(await ListAsync());
+        Assert.Equal("common.not_found", await RefusalAsync(places => places.GetAsync(sara, id, Cancellation)));
         Assert.Equal("common.not_found", await RefusalAsync(places => places.RemoveAsync(sara, id, Cancellation)));
         Assert.Equal("common.not_found", await RefusalAsync(places => places.ChangeAsync(sara, id, Form("آخر", null, Square), 1, Cancellation)));
 
@@ -63,6 +67,9 @@ public sealed class PlaceTableTests(StaffServer server) : IClassFixture<StaffSer
                 await RefusalAsync(places => places.AddMissingAsync(omar, [Form("آخر", null, Square)], Cancellation)),
                 await RefusalAsync(places => places.ChangeAsync(omar, id, Form("آخر", null, Square), 1, Cancellation)),
                 await RefusalAsync(places => places.RemoveAsync(omar, id, Cancellation)),
+                await RefusalAsync(places => places.RemoveAsync(omar, id, 1, Cancellation)),
+                await RefusalAsync(places => places.GetAsync(omar, id, Cancellation)),
+                await RefusalAsync(places => places.ListAsync(omar, null, new(1, 25), Cancellation)),
             ],
             refusal => Assert.Equal("common.permission_denied", refusal));
         Assert.Equal("مكتب", Assert.Single(await ListAsync()).NameArabic);

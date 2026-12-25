@@ -134,6 +134,17 @@ Every table page also has the states "no permission" and "too many rows for an e
 | S-A-23 | الإعدادات وأعلام الميزات | Settings and feature flags | Values with limits, dispatch values, minimum app version, retention jobs | C-12, C-02, C-10 | loading, error, value refused |
 | S-A-24 | الرسائل والقوالب | Messages and templates | SMS delivery, failures, texts in both languages | C-16, F-12 | loading, empty, error |
 
+**Built by PLAN-14:**
+
+| Addresses | Screen | States as they are built |
+| --- | --- | --- |
+| `/admin/vehicles` and `/admin/vehicle-types`, two lists that link to each other, with the pages of a record | S-A-09 | No record yet. Nothing matches the filter. A vehicle without a mark says so |
+| `/admin/service-types`, with the pages of a record | S-A-11 | As above. An active type without a fare rule in force says that riders do not see it yet. Until PLAN-15 every active type says so |
+| `/admin/zones`, with the pages of a record. The map of the list shows every zone, and the form draws one | S-A-12 | As above. The list names the zones that overlap. While no zone is active and the service area is required, a warning says that no trip can start |
+| `/admin/places`, with the pages of a record. The map of the list shows the places of its page | S-A-14 | As above |
+
+The server sends each of these pages whole, so the state "loading" has no page. A failure is the page of the panel for a failure. Until the shell of PLAN-31 the home page has a link to each page that the signed-in person may open.
+
 ### Release 2
 
 | ID | Arabic name | English name | Purpose and content | Serves | States |

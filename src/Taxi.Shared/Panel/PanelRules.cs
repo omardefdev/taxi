@@ -3,14 +3,15 @@ using Taxi.Shared.Staff;
 namespace Taxi.Shared.Panel;
 
 /// <summary>
-/// The mark of a page or an action of the panel: the staff member needs this permission. Several marks
-/// add up, and a mark on a controller counts for each of its actions.
+/// The mark of a page or an action of the panel: the staff member needs this permission. A mark with
+/// several of them opens for any one, so who may change a record may also see it. Several marks add up,
+/// and a mark on a controller counts for each of its actions.
 /// </summary>
 [AttributeUsage(AttributeTargets.Class | AttributeTargets.Method, AllowMultiple = true)]
-public sealed class NeedsPermissionAttribute(string permission) : Attribute
+public sealed class NeedsPermissionAttribute(params string[] anyOf) : Attribute
 {
-    /// <summary>One of <see cref="Permissions"/>.</summary>
-    public string Permission { get; } = permission;
+    /// <summary>One or several of <see cref="Permissions"/>. The staff member needs one of them.</summary>
+    public IReadOnlyList<string> AnyOf { get; } = anyOf;
 }
 
 /// <summary>
@@ -22,8 +23,8 @@ public sealed record NoActivity;
 
 /// <summary>What a page of the panel asks of whoever opens it.</summary>
 /// <param name="NeedsSession">Whether somebody has to be signed in.</param>
-/// <param name="Permissions">The permissions, all of them.</param>
-public sealed record PanelRule(bool NeedsSession, IReadOnlyList<string> Permissions);
+/// <param name="Permissions">One permission of each group.</param>
+public sealed record PanelRule(bool NeedsSession, IReadOnlyList<IReadOnlyList<string>> Permissions);
 
 /// <summary>
 /// Who may open a page. Every page and every action names its permission with
@@ -44,10 +45,13 @@ public static class PanelRules
     /// <param name="marks">The metadata of the endpoint.</param>
     public static PanelRule? Find(string page, IEnumerable<object> marks)
     {
-        var permissions = marks.OfType<NeedsPermissionAttribute>().Select(mark => mark.Permission).Distinct().ToList();
+        var permissions = marks.OfType<NeedsPermissionAttribute>().Select(mark => mark.AnyOf).ToList();
         if (permissions.Count > 0)
         {
-            return permissions.All(permission => Permissions.All.Contains(permission)) ? new(NeedsSession: true, permissions) : null;
+            // One unknown name closes the page, also beside a known one.
+            return permissions.All(anyOf => anyOf.Count > 0 && anyOf.All(permission => Permissions.All.Contains(permission)))
+                ? new(NeedsSession: true, permissions)
+                : null;
         }
 
         return WithoutSession.Contains(page) ? new(NeedsSession: false, [])

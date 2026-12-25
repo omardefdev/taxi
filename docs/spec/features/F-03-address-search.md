@@ -61,7 +61,7 @@
 
 - `GET /maps/search`, `GET /maps/reverse`
 - `GET /rider/saved-addresses`, `POST /rider/saved-addresses`, `PATCH /rider/saved-addresses/{id}`, `DELETE /rider/saved-addresses/{id}`
-- `/admin/places` for the places table
+- `/admin/places` for the places table, since PLAN-14. The commands of the server stay for a whole file of places.
 
 ## 8. Permissions
 

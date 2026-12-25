@@ -26,6 +26,7 @@ public sealed class AdminModule : IModule
         services.AddSettings(AppSettings.All);
         services.AddSettingOrders(AppSettings.Orders);
         services.AddSettings(FeatureFlags.All);
+        services.AddSettings(PanelSettings.All);
         services.AddSingleton<SettingCatalog>();
         services.AddSingleton<SettingCache>();
         services.AddSingleton<ISettings>(provider => provider.GetRequiredService<SettingCache>());
@@ -33,6 +34,7 @@ public sealed class AdminModule : IModule
         services.AddHostedService<SettingRefresher>();
         services.AddScoped<ISettingStore, SettingStore>();
         services.AddScoped<SettingService>();
+        services.AddScoped<FirstView>();
         services.AddScoped<AppConfigQuery>();
         ClientMapSettings.AddTo(services);
         services.AddEventHandler<SettingChanged, SettingChangedHandler>();

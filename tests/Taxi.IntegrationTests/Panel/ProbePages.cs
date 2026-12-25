@@ -17,9 +17,11 @@ internal sealed class ProbePages(ProbeState state, IRequestContext request, ISta
     public const string Handovers = "/admin/probe/handovers";
     public const string Staff = "/admin/probe/staff";
     public const string Both = "/admin/probe/both";
+    public const string Either = "/admin/probe/either";
     public const string Broken = "/admin/probe/broken";
     public const string BehindIt = "/admin/probe/behind";
     public const string Setting = "/admin/probe/setting";
+    public const string Drawing = "/admin/probe/drawing";
 
     [HttpGet(Handovers)]
     [NeedsPermission(Permissions.Payments.HandoverView)]
@@ -41,6 +43,12 @@ internal sealed class ProbePages(ProbeState state, IRequestContext request, ISta
     [NeedsPermission(Permissions.Payments.HandoverView)]
     [NeedsPermission(Permissions.Identity.StaffView)]
     public IActionResult ReadBoth() => Content("both");
+
+    /// <summary>One of two is enough, and a third one is needed beside it.</summary>
+    [HttpGet(Either)]
+    [NeedsPermission(Permissions.Catalog.ServiceTypeView, Permissions.Catalog.VehicleManage)]
+    [NeedsPermission(Permissions.Payments.HandoverView)]
+    public IActionResult ReadEither() => Content("either");
 
     [HttpGet(Broken)]
     [NeedsPermission(Permissions.Payments.HandoverView)]
@@ -64,6 +72,40 @@ internal sealed class ProbePages(ProbeState state, IRequestContext request, ISta
         return Content("changed");
     }
 
+    /// <summary>
+    /// A form with a map. It comes back as a page of a record does, it fails after it said so, or it leads to
+    /// another page.
+    /// </summary>
+    [HttpPost(Drawing)]
+    [NeedsPermission(Permissions.Payments.HandoverView)]
+    [ShowsMap]
+    public IActionResult Draw([FromForm] string outcome)
+    {
+        if (outcome is not "refused")
+        {
+            FormShownAgain.Say(HttpContext);
+        }
+
+        return outcome switch
+        {
+            "400" => new ContentResult { StatusCode = 400, Content = "the form again" },
+            "409" => new ContentResult { StatusCode = 409, Content = "the form again" },
+            "404" => new ContentResult { StatusCode = 404, Content = "no form" },
+            "redirect" => new RedirectResult(Handovers) { Permanent = false },
+            "fails" or "refused" => throw new AppException(CommonErrors.VersionConflict),
+            _ => Content("saved"),
+        };
+    }
+
+    /// <summary>The same words of a page without a map.</summary>
+    [HttpPost(Drawing + "/without")]
+    [NeedsPermission(Permissions.Payments.HandoverView)]
+    public IActionResult DrawWithoutMap()
+    {
+        FormShownAgain.Say(HttpContext);
+        return new ContentResult { StatusCode = 400, Content = "the form again" };
+    }
+
     /// <summary>A refusal of a service that is no question of permission.</summary>
     [HttpGet("/admin/probe/conflict")]
     [NeedsPermission(Permissions.Payments.HandoverView)]
@@ -85,6 +127,15 @@ internal sealed class WrongPages : Controller
     [HttpGet("/admin/wrong/unknown")]
     [NeedsPermission("perm.identity.staff.delete")]
     public IActionResult Unknown() => Content("open to nobody");
+
+    /// <summary>One of the two names is known.</summary>
+    [HttpGet("/admin/wrong/half-known")]
+    [NeedsPermission(Permissions.Identity.StaffView, "perm.identity.staff.delete")]
+    public IActionResult HalfKnown() => Content("open to nobody");
+
+    [HttpGet("/admin/wrong/empty")]
+    [NeedsPermission]
+    public IActionResult NoNameAtAll() => Content("open to nobody");
 
     [HttpGet("/outside")]
     [NeedsPermission(Permissions.Identity.StaffView)]

@@ -50,7 +50,7 @@ internal sealed record AppMap
 }
 
 /// <summary>Collects the settings of one app. Only a declaration with this receiver is sent (BR-2).</summary>
-internal sealed class AppConfigQuery(SettingCatalog catalog, ISettings settings, ISettingCache cache, ClientMap map)
+internal sealed class AppConfigQuery(SettingCatalog catalog, ISettings settings, ISettingCache cache, ClientMap map, FirstView view)
 {
     public async Task<AppConfig> GetAsync(AppClient app, CancellationToken cancellationToken)
     {
@@ -78,7 +78,7 @@ internal sealed class AppConfigQuery(SettingCatalog catalog, ISettings settings,
             DownloadUrl = update.DownloadUrl,
             Settings = values,
             Flags = flags,
-            Map = new() { Address = map.Address, FirstPlace = map.FirstPlace, FirstZoom = map.FirstZoom },
+            Map = new() { Address = map.Address, FirstPlace = await view.GetPlaceAsync(cancellationToken), FirstZoom = view.Zoom },
         };
     }
 }

@@ -25,6 +25,8 @@ Every configurable value of the system. The server holds them, the panel changes
 | `cfg.dispatch.manual_search_timeout_s` | 600 | seconds | global | Dispatch | 1 | proposed | F-16, C-02 |
 | `cfg.dispatch.favorite_max_eta_min` | 10 | minutes | global | Dispatch | 3 | proposed, `Q-55` | F-28 |
 
+`[proposed]` `cfg.dispatch.mode` is a field of the service type, and staff change it in its form. Its default is what the form of a new type offers. The store of the settings has no row for it.
+
 ## Location and tracking
 
 | Key | Default | Unit | Scope | Changed by | Release | Source | Used by |
@@ -257,3 +259,5 @@ A flag hides a feature in the apps and refuses its requests. `[proposed]` Every 
 | 1 to 72 | `cfg.tracking.queue_max_h` |
 | 1 to 5 | `cfg.maps.search_min_chars` |
 | 3 to 20 | `cfg.maps.search_results` |
+| on or off | `cfg.maps.service_area_required` |
+| 10 to 100 | `cfg.admin.page_size` |

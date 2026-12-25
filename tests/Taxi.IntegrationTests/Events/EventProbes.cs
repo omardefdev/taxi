@@ -163,6 +163,7 @@ internal static class EventHost
                 services.AddModuleDbContext<SenderDbContext>(SenderDbContext.Module);
                 services.AddModuleDbContext<ReceiverDbContext>(ReceiverDbContext.Module);
                 services.AddSingleton(recorder).AddSingleton(new HostName(name));
+                services.Configure<EventOptions>(events => events.Workers = new EventOptions().Workers);
                 handlers?.Invoke(services);
                 if (options is not null)
                 {

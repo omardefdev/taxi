@@ -2,9 +2,11 @@ using System.Globalization;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.DependencyInjection;
 using Taxi.IntegrationTests.Support;
+using Taxi.Modules.Admin.Application;
 using Taxi.Persistence.Events;
 using Taxi.Shared.Errors;
 using Taxi.Shared.Requests;
+using Taxi.Shared.Settings;
 using Taxi.Shared.Staff;
 
 namespace Taxi.IntegrationTests.Staff;
@@ -144,7 +146,7 @@ public sealed class StaffServer(PostgresServer postgres) : IAsyncLifetime
     /// the test stands still: the action, and the fields with the values before and after. It reads the
     /// outbox, so it does not wait for the log.
     /// </summary>
-    internal async Task<List<string>> RecordedAsync(string subjectId) =>
+    internal async Task<List<string>> RecordedAsync(string subjectId, string module = "identity") =>
         [.. (await QueryAsync<string>(
             $"""
             SELECT concat_ws(' ', body ->> 'action', (
@@ -153,8 +155,8 @@ public sealed class StaffServer(PostgresServer postgres) : IAsyncLifetime
                     (SELECT string_agg(value, ',') FROM jsonb_array_elements_text(change -> 'before') AS value), '>',
                     (SELECT string_agg(value, ',') FROM jsonb_array_elements_text(change -> 'after') AS value)), ' ')
                 FROM jsonb_array_elements(body -> 'changes') AS change))
-            FROM identity.outbox_events
-            WHERE type = 'identity.audit.recorded.v1' AND body ->> 'subjectId' = '{subjectId}'
+            FROM {module}.outbox_events
+            WHERE type = '{module}.audit.recorded.v1' AND body ->> 'subjectId' = '{subjectId}'
             """)).Order(StringComparer.Ordinal)];
 
     internal Task<StaffAccountView> ViewAsync(Guid id) =>
@@ -162,6 +164,13 @@ public sealed class StaffServer(PostgresServer postgres) : IAsyncLifetime
 
     /// <summary>The refusal of a call, by its code.</summary>
     internal static async Task<string> CodeOfAsync(Func<Task> call) => (await Assert.ThrowsAsync<AppException>(call)).Error.Code;
+
+    /// <summary>Changes a setting of the whole system. This server uses the new value at once.</summary>
+    internal async Task ChangeSettingAsync(Setting setting, string value)
+    {
+        var version = (await QueryAsync<long>($"SELECT row_version FROM admin.settings WHERE key = '{setting.Key}' AND scope = 'global'")).SingleOrDefault();
+        await CallAsync<SettingService>(service => service.ChangeAsync(new(setting.Key, "global", value, version), Cancellation));
+    }
 
     internal Task<List<T>> QueryAsync<T>(string sql) => TestDatabase.QueryAsync<T>(Connection, sql);
 

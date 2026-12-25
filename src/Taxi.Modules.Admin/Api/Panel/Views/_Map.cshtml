@@ -1,14 +1,21 @@
 @model PanelMap
 @inject ClientMap Client
+@inject FirstView First
 @{
-    var place = Model.Place ?? Client.FirstPlace;
-    var zoom = Model.Zoom ?? Client.FirstZoom;
+    var place = Model.Place ?? await First.GetPlaceAsync(Context.RequestAborted);
+    var zoom = Model.Zoom ?? First.Zoom;
     var markers = Model.Markers.Select(marker => new
     {
         kind = marker.Kind.ToString().ToLowerInvariant(),
         lat = marker.Place.Lat,
         lng = marker.Place.Lng,
         text = marker.Text,
+    });
+    var areas = Model.Areas.Select(area => new
+    {
+        kind = area.Kind.ToString().ToLowerInvariant(),
+        text = area.Text,
+        line = RouteLine.Write(area.Corners),
     });
 }
 <link rel="stylesheet" href="@PanelFiles.LibraryStyle">
@@ -24,11 +31,28 @@
      data-line="@Model.Line"
      data-pick-lat="@Model.Pick?.LatitudeField"
      data-pick-lng="@Model.Pick?.LongitudeField"
+     data-fits="@RouteLine.Write(Model.Fits)"
+     data-areas="@JsonSerializer.Serialize(areas)"
+     data-draw="@Model.Draw?.Field"
+     data-crossing="@(Model.Draw?.Crossing is { } crossing ? RouteLine.Write([crossing]) : null)"
      data-text-map="@Panel[PanelText.Map]"
      data-text-zoom-in="@Panel[PanelText.MapZoomIn]"
      data-text-zoom-out="@Panel[PanelText.MapZoomOut]"
-     data-text-picked="@Panel[PanelText.MapPickedPlace]">
+     data-text-picked="@Panel[PanelText.MapPickedPlace]"
+     data-text-corner="@Panel[PanelText.Corner]"
+     data-text-corner-new="@Panel[PanelText.CornerNew]"
+     data-text-crossing="@Panel[PanelText.BorderCrossesHere]">
     <p class="wrong">@Panel[PanelText.MapNotShown]</p>
     <div class="map-area"></div>
+    @if (Model.Draw is not null)
+    {
+        <div class="map-tools" hidden>
+            <button type="button" class="second" data-do="remove">@Panel[PanelText.CornerRemove]</button>
+            <button type="button" class="second" data-do="undo">@Panel[PanelText.CornerUndo]</button>
+            <button type="button" class="second" data-do="clear">@Panel[PanelText.CornerClear]</button>
+            <p class="hint">@Panel[PanelText.DrawHint]</p>
+            <p class="hint">@Panel[PanelText.DrawKeys]</p>
+        </div>
+    }
 </div>
 <script type="module" src="@PanelFiles.Script"></script>

@@ -65,3 +65,102 @@ VALUES ('20261224111848_Initial', '10.0.16');
 
 COMMIT;
 
+START TRANSACTION;
+CREATE TABLE catalog.service_types (
+    id uuid NOT NULL,
+    capacity integer NOT NULL,
+    "order" integer NOT NULL,
+    mode text NOT NULL,
+    is_active boolean NOT NULL,
+    created_at timestamp with time zone NOT NULL,
+    updated_at timestamp with time zone NOT NULL,
+    row_version bigint NOT NULL,
+    name_arabic character varying(60) NOT NULL,
+    name_english character varying(60) NOT NULL,
+    name_arabic_form text NOT NULL,
+    name_english_form text NOT NULL,
+    CONSTRAINT pk_service_types PRIMARY KEY (id)
+);
+
+CREATE UNIQUE INDEX ix_service_types_name_arabic_form ON catalog.service_types (name_arabic_form);
+
+CREATE UNIQUE INDEX ix_service_types_name_english_form ON catalog.service_types (name_english_form);
+
+INSERT INTO catalog.__ef_migrations_history (migration_id, product_version)
+VALUES ('20261225094925_ServiceTypes', '10.0.16');
+
+COMMIT;
+
+START TRANSACTION;
+CREATE TABLE catalog.vehicle_types (
+    id uuid NOT NULL,
+    seats integer NOT NULL,
+    created_at timestamp with time zone NOT NULL,
+    updated_at timestamp with time zone NOT NULL,
+    row_version bigint NOT NULL,
+    name_arabic character varying(60) NOT NULL,
+    name_english character varying(60) NOT NULL,
+    name_arabic_form text NOT NULL,
+    name_english_form text NOT NULL,
+    CONSTRAINT pk_vehicle_types PRIMARY KEY (id)
+);
+
+CREATE TABLE catalog.vehicles (
+    id uuid NOT NULL,
+    plate character varying(20) NOT NULL,
+    plate_form text NOT NULL,
+    vehicle_type_id uuid NOT NULL,
+    service_type_id uuid NOT NULL,
+    colour text NOT NULL,
+    mark character varying(50),
+    mark_form text,
+    is_active boolean NOT NULL,
+    created_at timestamp with time zone NOT NULL,
+    updated_at timestamp with time zone NOT NULL,
+    row_version bigint NOT NULL,
+    CONSTRAINT pk_vehicles PRIMARY KEY (id),
+    CONSTRAINT fk_vehicles_service_types_service_type_id FOREIGN KEY (service_type_id) REFERENCES catalog.service_types (id) ON DELETE RESTRICT,
+    CONSTRAINT fk_vehicles_vehicle_types_vehicle_type_id FOREIGN KEY (vehicle_type_id) REFERENCES catalog.vehicle_types (id) ON DELETE RESTRICT
+);
+
+CREATE UNIQUE INDEX ix_vehicle_types_name_arabic_form ON catalog.vehicle_types (name_arabic_form);
+
+CREATE UNIQUE INDEX ix_vehicle_types_name_english_form ON catalog.vehicle_types (name_english_form);
+
+CREATE UNIQUE INDEX ix_vehicles_plate_form ON catalog.vehicles (plate_form) WHERE is_active;
+
+CREATE INDEX ix_vehicles_service_type_id ON catalog.vehicles (service_type_id);
+
+CREATE INDEX ix_vehicles_vehicle_type_id ON catalog.vehicles (vehicle_type_id);
+
+INSERT INTO catalog.__ef_migrations_history (migration_id, product_version)
+VALUES ('20261225095342_Vehicles', '10.0.16');
+
+COMMIT;
+
+START TRANSACTION;
+CREATE TABLE catalog.zones (
+    id uuid NOT NULL,
+    border geography (polygon, 4326) NOT NULL,
+    is_active boolean NOT NULL,
+    created_at timestamp with time zone NOT NULL,
+    updated_at timestamp with time zone NOT NULL,
+    row_version bigint NOT NULL,
+    name_arabic character varying(100) NOT NULL,
+    name_english character varying(100),
+    name_arabic_form text NOT NULL,
+    name_english_form text,
+    CONSTRAINT pk_zones PRIMARY KEY (id)
+);
+
+CREATE INDEX ix_zones_border ON catalog.zones USING gist (border);
+
+CREATE UNIQUE INDEX ix_zones_name_arabic_form ON catalog.zones (name_arabic_form);
+
+CREATE UNIQUE INDEX ix_zones_name_english_form ON catalog.zones (name_english_form);
+
+INSERT INTO catalog.__ef_migrations_history (migration_id, product_version)
+VALUES ('20261225100011_Zones', '10.0.16');
+
+COMMIT;
+

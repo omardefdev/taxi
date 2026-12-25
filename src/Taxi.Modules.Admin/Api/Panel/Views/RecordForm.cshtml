@@ -1,0 +1,29 @@
+@model PanelForm
+@{
+    Panel.Title = Panel[Model.Title];
+    Panel.ReturnTo = Model.Address;
+    await Html.RenderPartialAsync("_Refusal", Model);
+    if (Model.Map is not null)
+    {
+        await Html.RenderPartialAsync("_Map", Model.Map);
+    }
+}
+<form method="post" action="@Model.Address">
+    @Html.AntiForgeryToken()
+    @if (Model.RowVersion is { } version)
+    {
+        <input type="hidden" name="@PanelForm.Version" value="@version">
+    }
+    @foreach (var field in Model.Fields)
+    {
+        @await Html.PartialAsync("_Field", field)
+    }
+    <button>@Panel[PanelText.Save]</button>
+</form>
+<p class="links">
+    <a href="@Model.ListAddress">@Panel[Model.ListTitle]</a>
+    @if (Model.DeleteAddress is { } delete)
+    {
+        <a href="@delete">@Panel[PanelText.Delete]</a>
+    }
+</p>

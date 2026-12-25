@@ -103,9 +103,15 @@ The identifier is the name to use in code. The Arabic term is the one to use on 
 | `RatingCriteria` | Rating criteria | معايير التقييم | The defined points a rider can mark in a rating |
 | `ServiceType` | Service type | نوع الخدمة | A class of trip with a vehicle capacity and its own fare rules |
 | `Vehicle` | Vehicle | المركبة | A car of the company |
+| `VehicleType` | Vehicle type | نوع المركبة | A model with its number of seats |
+| `DispatchMode` | Dispatch mode | نمط الإسناد | How a trip of a service type looks for its driver: `Broadcast`, `Sequential` or `Manual` |
 | `DistinguishingMark` | Distinguishing mark | العلامة المميزة | The mark on the vehicle that identifies it |
 | `Permit` | Transport permit | تصريح وزارة النقل | The driver's permit, with a number and an expiry date |
 | `Zone` | Zone | المنطقة | A polygon on the map that fare rules and the service area use |
+| `Corner` | Corner | نقطة | One point of the border of a zone |
+| `ServiceArea` | Service area | منطقة الخدمة | The active zones together, while `cfg.maps.service_area_required` is on |
+| — | Covered | داخل منطقة | A point that an active zone holds |
+| — | Served | داخل منطقة الخدمة | A point where a trip may start |
 | `SavedAddress` | Saved address | العنوان المحفوظ | A point the rider keeps with a type and a description |
 | `Pin` | Pin | الدبوس | The marker that sets a point on the map by hand |
 | `Map` | The map | الخريطة | The part, the screen and the page that show the map |

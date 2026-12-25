@@ -354,7 +354,43 @@ On 2026-12-24 the owner named the governorate and left the other answers to the 
 | D-257 | Scan | From beside the box all 65,535 ports, and against a host 1,179 ports with 40 in a second. Both ask 40 paths that nobody may see. `tools/deploy_scan.py` has the lists | The provider of a host may take a fast scan for an attack | Proposed (PLAN-13) |
 | D-258 | Record of the gate | `reports/gate-g0.md` has one word for each condition: `Proven`, `Not proven` or `Failed`. The brief of the review stands in `reports/gate-g0-review-brief.md`. The owner declares the gate, and his sentence becomes a decision | A rehearsal, an emulator and the code of the apps are no phone at the test environment | Proposed (PLAN-13) |
 
-## 18. Pending decisions
+## 18. Decisions of the owner before PLAN-14
+
+On 2026-12-25 the owner put off the host and the phone, and let wave 1 begin.
+
+| ID | Subject | Decision | Reason | Status |
+| --- | --- | --- | --- | --- |
+| D-259 | Wave 1 before gate G0 | The host of the test environment and the real phone wait for a later time. Wave 1 starts with PLAN-14 while gate G0 stays open. Its three conditions keep the word `Not proven`, and nobody declares the gate. It is checked later with the prompt of PLAN-13 and the four lines of the owner | The owner said on 2026-12-25: «نريد تأجيل الخادم والهاتف الحقيقي الى وقت لاحق». The rule of the roadmap that no wave starts before the gate before it gives way here by his decision alone | Approved (owner, 2026-12-25) |
+
+## 19. Decisions taken in PLAN-14
+
+| ID | Subject | Decision | Reason | Status |
+| --- | --- | --- | --- | --- |
+| D-260 | Dispatch mode | A field of the service type, `Broadcast`, `Sequential` or `Manual`. `cfg.dispatch.mode` names the field, and its default is what a new form offers. The store of the settings has no row for it | A scope "per service type" would keep one value of a record in another table, without its version and its deletion | Proposed (PLAN-14) |
+| D-261 | Limits of the records | The ones of PLAN-14 sections 3.2 and 3.3, and one more: a side of a border is at most 50 km long. The corners are looked at in this order: their number, the sides, the width, a crossing, the area. The words of a limit name it | P-2 measured that the side on the earth and the one on the map lie up to 39 metres apart on 50 km, and more than 4 km on 500 km. A person would see another border than the one that counts | Proposed (PLAN-14) |
+| D-262 | A border that crosses itself | Own code in the Domain of `Catalog`, with whole millionths of a degree. It finds the first place where two sides cross or touch, also where a side goes back. No library and no question to the database | Whole numbers are never rounded, so the answer is the same on every computer. The database takes such a border without a word | Proposed (PLAN-14) |
+| D-263 | Form of a polygon | The corners are stored in the order and in the direction in which they were drawn. In the audit log a border is one value, the latitude and the longitude of each corner with a comma after it, in the field `border` | Whoever opens a zone finds the corners that they drew. The entry of 500 corners that all moved has at most 30,000 signs, and the limit is 65,536 bytes | Proposed (PLAN-14) |
+| D-264 | Point in a zone | `ST_DWithin` with 1 cm on `geography`. Two zones overlap when `ST_Relate` finds a common inside on the flat forms | `ST_Covers` and a distance of zero lose points on a side that two zones share. 1 cm loses none of 51,000, and nobody measures a trip in centimetres. `ST_Relate` takes 0.3 s for 200 zones of 500 corners, and `ST_Intersects` before it 33 s | Proposed (PLAN-14) |
+| D-265 | One lock for every change | `pg_advisory_xact_lock` with one key for the service types, vehicle types, vehicles and zones. It ends with its transaction. A test sends two changes at one moment and sees one wait in `pg_locks` | A rule joins several tables, and a row that does not exist yet cannot be locked. Staff change these records seldom, and who reads never waits | Proposed (PLAN-14) |
+| D-266 | Same name, same plate | Upper and lower case, the number of spaces between two words, signs of direction, marks of the vowels, the spellings of an Arabic letter that the search joins, and the form of the digits make no other name. Every other sign counts. Of a plate only the letters and digits count. An index of the database is the second guard | "أ" and "ا" look the same to a reader of a list. "Van+" and "Van" may be two types. A plate is written with and without a space | Proposed (PLAN-14) |
+| D-267 | Colours | Twelve in the code: white, black, silver, grey, yellow, red, blue, green, brown, beige, orange and gold, with both names. The database has the name of the value | A rider reads the colour in the own language. Q-109 asks whether the list fits | Proposed (PLAN-14) |
+| D-268 | What other modules ask | Six interfaces in `src/Taxi.Shared/Catalog/`. A method for staff takes the `Actor`, the others take none. `ListPage` and `PageRequest` in `Taxi.Shared` are a list of pages. A list for a form gives `RecordChoice`: identifier, names, places and flag | One interface for each kind keeps the rules of a kind together. No module reads a table of another one | Proposed (PLAN-14) |
+| D-269 | Use by others | `ICatalogUse.IsUsedAsync(kind, id)`, with the kinds service type, vehicle and zone. Several modules may register one. A refused deletion says how many vehicles use the record, or that another part of the system does | The module that keeps an identifier knows it best. The catalog does not know the others | Proposed (PLAN-14) |
+| D-270 | First view | The place is the middle of the middles of the active zones, in which a larger zone counts more. The zoom stays the one of the configuration. Each server keeps the answer for 30 seconds, and the last one while the database is away. This adds to D-229 | A town with one zone and a far one opens where most of the service is. A zoom from the size would change what a rider sees with each new zone. 30 seconds keep the promise of one minute with several servers | Proposed (PLAN-14) |
+| D-271 | A list of the panel | Fixed order, filters and page in the address: `text`, `active` with `yes` or `no`, `serviceType`, `vehicleType`, `page`. A page above the last one shows the last, and no number shows the first. A value that the filter does not offer filters nothing | An address can be kept and sent. A record that was deleted meanwhile leads to a list and to no failure | Proposed (PLAN-14) |
+| D-272 | A form of the panel | One base class, `RecordPages`, with the addresses of PLAN-14 section 3.10. The fields are named as in the form object. The page reads numbers itself, in both forms of the digits, and refuses fields that nobody can read together with the other limits. The form carries the row version, also for the flag and for the deletion. A new service type offers order 1, `Broadcast` and active, a new vehicle and a new zone active | Five kinds of records behave the same, and a sixth one needs only its fields. The culture of the server has no say in a number | Proposed (PLAN-14) |
+| D-273 | Words after a change | The browser goes to the list with `?done=added`, `changed` or `removed`, and the list says so | It needs no script and no cookie. Whoever loads the page again reads the same words, which harms nothing | Proposed (PLAN-14) |
+| D-274 | Permission to see or to change | `[NeedsPermission]` takes several permissions, and one of them is enough. Who may only see gets the values as a text | Who may change zones and may not see service types has to reach the zones. No permission is new | Proposed (PLAN-14) |
+| D-275 | Links of the home page | `HomeLinks` has the addresses and their words. Who may open a page is read from the marks of the page | The permission of a page stands in one place | Proposed (PLAN-14) |
+| D-276 | Drawing on the map | Corners and middles are marks of the page, the areas are layers of the map below its names. With the keyboard: arrows move a corner, with Shift farther, Page Up and Page Down choose another one, Insert adds, Delete removes. A crossing shows a red mark with words. A corner that is dropped within 12 points of a corner of another zone takes its place. The field with the corners is what the form sends, and the server judges it | A keyboard and a screen reader reach a mark of the page and no layer. 500 corners stay smooth. Without the script the same form works | Proposed (PLAN-14) |
+| D-277 | Policy of a form with a map that comes back | A page marks a form that it shows again with `FormShownAgain`. Only then an answer with 400 or 409 keeps the content policy of a map. A failure, a redirect and every other page have the narrow one. This widens D-223 | Without it the map would be gone at the moment at which it has to show the place of the crossing | Proposed (PLAN-14) |
+| D-278 | List of the places | Its map shows the rows of its page, never all of them. Its filter compares a name as the other lists do. `IPlaces` got a page of the list, one place, and a removal with the version. The commands of PLAN-11 stay as they were | 2,000 marks on one map help nobody, and the exception of PLAN-14 section 3.9 is for the zones alone | Proposed (PLAN-14) |
+| D-279 | Fare rule of a service type | One seam, `IFareRulesInForce` in the module `Catalog`. It answers "none" until PLAN-15 puts the fare rules there | The page of the service types needs no change then | Proposed (PLAN-14) |
+| D-280 | Migrations | Three: `ServiceTypes`, `Vehicles` and `Zones`. They create four tables and change none | Each step of the plan had its own, and each script can be read alone | Proposed (PLAN-14) |
+| D-281 | Words of the pages | The titles are the names of `08-screens.md`. The table of the places is called «الأماكن الخاصة» and "Own places" | One name for one thing | Proposed (PLAN-14) |
+| D-282 | Trial of the pages | `tools/browser_records.py` is a part of `tools/browser_trial.py`, and runs in both languages on a server and a database of the trial alone. It does not run against an environment. The window becomes as high as the page for a picture | A zone would change where every trip of an environment can start, and a vehicle would stand in its lists. A picture beyond the window makes a map small for a moment | Proposed (PLAN-14) |
+
+## 20. Pending decisions
 
 One row per plan that needs an answer. The questions are in [spec/11-open-questions.md](spec/11-open-questions.md).
 
@@ -367,7 +403,7 @@ One row per plan that needs an answer. The questions are in [spec/11-open-questi
 | PLAN-11 | Q-01 | Team | Pending |
 | PLAN-12 | Q-93 | Team | Pending |
 | PLAN-14 | Q-12, Q-29, Q-37 | Company | Pending |
-| PLAN-15 | Q-05, Q-06 | Company | Pending |
+| PLAN-15 | Q-05, Q-06, Q-110 | Company, Team | Pending |
 | PLAN-16 | Q-02, Q-03, Q-04, Q-33 | Company | Pending |
 | PLAN-17 | Q-18, Q-59, Q-85, Q-89 | Team, Authority | Pending |
 | PLAN-18 | Q-27, Q-28 | Company, Team | Pending |
@@ -376,12 +412,12 @@ One row per plan that needs an answer. The questions are in [spec/11-open-questi
 | PLAN-21 | Q-42 | Company | Pending |
 | PLAN-22 | Q-69 | Authority | Pending |
 | PLAN-23 | Q-10, Q-95 | Team | Pending |
-| PLAN-25 | Q-36 | Company | Pending |
+| PLAN-25 | Q-36, Q-109 | Company, Team | Pending |
 | PLAN-27 | Q-87, Q-88 | Team | Pending |
 | PLAN-29 | Q-64, Q-92 | Company, Team | Pending |
 | PLAN-30 | Q-30 | Company | Pending |
 | PLAN-31 | Q-76 | Team | Pending |
-| PLAN-33 | Q-62 | Company | Pending |
+| PLAN-33 | Q-62, Q-108, Q-111 | Company, Team, Authority | Pending |
 | PLAN-34 | Q-77, Q-81 | Team | Pending |
 | PLAN-35 | Q-31 | Company | Pending |
 | PLAN-37 | Q-22 | Company | Pending |
@@ -390,7 +426,8 @@ One row per plan that needs an answer. The questions are in [spec/11-open-questi
 | PLAN-40 | Q-21, Q-38 | Team, Authority | Pending |
 | PLAN-41 | Q-63, Q-67, Q-78, Q-80, Q-84, Q-105 | Team, Authority | Pending |
 | PLAN-42 | Q-17, Q-19, Q-23, Q-68, Q-72, Q-75, Q-79, Q-90, Q-96, Q-97, Q-101, Q-102, Q-103, Q-104, Q-107 | Company, Team, Authority | Pending |
-| PLAN-44 | Q-16, Q-70, Q-71, Q-91, Q-94, Q-100, Q-106 | Company, Team | Pending |
+| PLAN-43 | Q-113 | Team | Pending |
+| PLAN-44 | Q-16, Q-70, Q-71, Q-91, Q-94, Q-100, Q-106, Q-112 | Company, Team | Pending |
 | PLAN-45 | Q-65, Q-66, Q-82 | Authority | Pending |
 | PLAN-47 | Q-46 | Company | Pending |
 | PLAN-49 | Q-24 | Company | Pending |

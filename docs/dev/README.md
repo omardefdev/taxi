@@ -63,7 +63,7 @@ Run them in the root folder.
 | Check the letters, the styles with the order of their names, the pins, the lists and the credit of the maps, and that no output of them is in git | `python tools/maps.py check` |
 | Try the sending of the location on an emulator or on a phone with a cable, for half an hour | `python tools/device_trial.py`. See section 6 |
 | Try the map of both apps on an emulator or on a phone with a cable, in nine minutes | `python tools/map_trial.py`, or one app with `rider` or `driver`. See section 6 |
-| Try the map of the panel in a browser of this computer, in one minute | `python tools/browser_trial.py`. See section 6 |
+| Try the maps, the lists and the forms of the panel in a browser of this computer, in two minutes | `python tools/browser_trial.py`. See section 6 |
 
 `tools/ci.py` prints every command before it runs, so a failed step can be repeated alone.
 
@@ -76,7 +76,9 @@ Run them in the root folder.
 | `src/Taxi.Shared` | What modules may know of each other: contracts, events, errors, settings, primitives, `IModule` and the names of the modules |
 | `src/Taxi.Persistence` | What the `Infrastructure` of every module uses to store data: conventions, migrations, outbox, inbox and dispatcher |
 | `src/Taxi.Modules.<Name>` | One module. There are nine |
-| `src/Taxi.Modules.Admin/Api/` | The pages of the panel. `Panel/` has the layout, the texts and what all pages share, and each other folder has the pages for the work of one module |
+| `src/Taxi.Modules.Admin/Api/` | The pages of the panel. `Panel/` has the layout, the texts and what all pages share, and each other folder has the pages for the work of one module. `Catalog/` has the service types, the vehicles, the zones and the places |
+| `src/Taxi.Shared/Catalog` | What another module may ask the module `Catalog`: about a service type, a vehicle, a zone and the service area, and how it says that it uses a record |
+| `src/Taxi.Modules.Catalog` | Beside the maps and the places: the records of the catalog. Their rules are in `Domain/`, their services with the one lock in `Application/Records/`, their tables in `Infrastructure/Records/` |
 | `src/Taxi.Modules.Admin/Api/Panel/MapLibre` | The files of MapLibre GL JS as its project publishes them, with their licence, and `files.json` with the version and the hashes |
 | `tests/Taxi.UnitTests` | Logic without a host |
 | `tests/Taxi.IntegrationTests` | Tests that start the host in memory, with a real database in a container |
@@ -100,7 +102,7 @@ Run them in the root folder.
 | `tools/app_rules.py`, `tools/apk_check.py` | The rules of the apps, and the check of the built apps |
 | `tools/deploy.py` | The environments. `deploy_images.py`, `deploy_proxy.py`, `deploy_host.py`, `deploy_box.py`, `deploy_scan.py`, `deploy_trial.py` and `deploy_rehearsal.py` are its parts |
 | `tools/maps.py` | The maps. `map_sources.py`, `map_tiles.py`, `map_fonts.py`, `map_style.py`, `map_services.py` and `map_cases.py` are its parts |
-| `tools/pictures.py`, `tools/live_trial.py`, `tools/device_trial.py`, `tools/map_trial.py`, `tools/browser_trial.py` | Five trials that no stage runs |
+| `tools/pictures.py`, `tools/live_trial.py`, `tools/device_trial.py`, `tools/map_trial.py`, `tools/browser_trial.py` | Five trials that no stage runs. `browser_records.py` is a part of the last one |
 | `.github/` | The CI jobs, and how CI installs Flutter |
 | `docs/`, `reports/` | Specification, plans, decisions and reports. See the [documentation map](../README.md) |
 
@@ -268,11 +270,20 @@ By hand: start the server, the map services and an app as above, sign in, and pr
 
 ### The map of the panel in a browser
 
-`python tools/browser_trial.py` takes Chrome, Edge or Chromium of this computer, without a window and with a profile of its own that is gone afterwards. A staff member of the trial sets the account up, signs in, opens `/admin/map` and the trial page in both languages, and picks a place. The tool lists every request, stops at a breach of the content policy, and puts the pictures into `build/browser_trial`. Look at each.
+`python tools/browser_trial.py` takes Chrome, Edge or Chromium of this computer, without a window and with a profile of its own that is gone afterwards. It needs the running map services. A staff member of the trial sets the account up, signs in, and does this in both languages:
 
-By hand: sign in to the panel, press "الخريطة" on the home, or open `http://localhost:5135/admin/map/trial`, which exists in `Development` only. Its query shows each ability: `?place=33.51,36.28&zoom=13&marker=start,33.51,36.28,Here&line=<line of a route>`.
+- opens `/admin/map` and the trial page, and picks a place;
+- adds a service type, a vehicle type and a vehicle, after a wrong field and after a vehicle with too few seats;
+- draws a zone with six clicks, drags a corner, adds one in the middle of a side, removes one, saves, and finds the same corners again;
+- draws a border that crosses itself, and finds the mark at the crossing, first from the script and then from the server;
+- picks a place of the company, saves it, changes it and removes it;
+- types the corners of a zone while no script runs.
 
-`python tools/browser_trial.py --environment <name>` opens the panel of an environment, with a staff member of its own. The trial page does not exist there.
+The tool lists every request, stops at a breach of the content policy or when a map does not fill its area, and puts the pictures into `build/browser_trial`. **Look at each.** It is no test: a change of the drawing needs a run by hand.
+
+By hand: sign in to the panel. The home page has a link to each page that you may open. The addresses are `/admin/map`, `/admin/service-types`, `/admin/vehicle-types`, `/admin/vehicles`, `/admin/zones` and `/admin/places`. Without the map services all of them work, and a map stays empty. To see every ability of the map, open `http://localhost:5135/admin/map/trial`, which exists in `Development` only. Its query shows each ability: `?place=33.51,36.28&zoom=13&marker=start,33.51,36.28,Here&line=<line of a route>`.
+
+`python tools/browser_trial.py --environment <name>` opens the panel of an environment, with a staff member of its own. It looks at `/admin/map` alone there. The trial page does not exist in an environment, and a zone would change where every trip of it can start.
 
 A security program can put a script of its own into every page of a browser of its computer, and widen the content policy for it. The trial lists such requests apart.
 
@@ -395,14 +406,62 @@ The rules are in `src/Taxi.Shared/Api/CallerRules.cs`. To end every session of a
 
 Test it with `PanelServer` and `Browser` in `tests/Taxi.IntegrationTests/Panel/`. `SignInAsync("Accountant")` gives somebody with this role and an open session.
 
+### A kind of record with its list and its forms
+
+`VehicleTypePages.cs` with `Views/VehicleTypes.cshtml` in `src/Taxi.Modules.Admin/Api/Catalog/` is the shortest example. `ServiceTypePages.cs` has a flag, and `VehiclePages.cs` has lists to choose from.
+
+1. **The service** in the module that owns the record: a page of the list with `PageRequest` and `ListPage`, one record, add, change, delete, and a switch when the record has a flag. Each takes the `Actor` and asks for the permission in its first line. A change takes the row version that the form carried.
+2. **The form object** stands beside the interface in `src/Taxi.Shared/`, with a method `Check(Validation)` for its limits. Its field names are the names in the page.
+3. **The addresses** are one constant in `PanelRoutes`, and the ends come from `RecordRoutes`: `/new`, `/{id}`, `/{id}/active`, `/{id}/delete`.
+4. **The controller** derives from `RecordPages<TRecord>`. It names its address, its permission, its fields, how a record becomes values, and how the typed values become the form object. Each action is one line with its method, its address and its permissions. `[NeedsPermission(a, b)]` opens a page for who has one of the two.
+5. `RecordPages` does the rest: 400 and 409 with the form again, 303 after a change, the values as a text for who may only see, the question before a deletion, and the offer to switch off.
+6. **The numbers** come from `TypedForm`, which takes both forms of the digits and is the same under every culture. Never read a number of a form with the culture of the server. `ThrowIfUnread` refuses fields that nobody can read, together with the limits.
+7. **The view of the list** writes its table between the parts `_ListTop` and `_ListEnd`, with `Model.Frame`. A name stands in `<bdi>`, and the flag comes from the part `_State`. The form has no view of its own.
+8. Add the address to `HomeLinks`. The home page shows it to who may open it, and reads that from the marks of the page.
+9. Add the kind to the list in `RecordPageTests`. The tests of who may open and change what, and of an empty list, then run for it. Its own rules, a stale save and a refused deletion need tests of their own, as in `VehiclePageTests`.
+
+The page of a list has at most `cfg.admin.page_size` rows. The database filters and counts, with `ListPages.ReadAsync`. A page never reads all rows to show some.
+
+### A page with a drawing
+
+`ZonePages.cs` is the example. The drawing is one polygon.
+
+1. Do what the next section says for a page with a map. Put `[ShowsMap]` on the actions with `POST` that show the form again, too. The form then keeps the policy of a map, and no other failure does.
+2. Give the form a field of the kind `PanelFieldKind.Lines`, and read it with `CornerText.Read`. Its first wrong line becomes the words of the field.
+3. Give `PanelMap` a `Draw` with the name of the field, its corners, and the place of the refusal, where the server found a crossing. `Areas` with the look `Beside` are the other polygons. A corner that is dropped within 12 points of one of theirs takes its place.
+4. Check the border in the Domain of the module. The script shows a hint and decides nothing. `ZoneBorder` checks the one of a zone, with whole numbers, so no rounding changes the answer.
+5. Look at it with `python tools/browser_trial.py`. No test of the server runs the script.
+
+### A record of the catalog
+
+1. The entity derives from `CatalogRecord`, or from `NamedRecord` when it has names. Its `Values` are what the audit log writes, each as one text.
+2. Its store derives from `RecordStore`, and its service sends every change through `RecordChanges`. There is the one lock, the row version, the entry in the audit log, and the question who uses the record.
+3. A rule that joins two records is asked inside the change, where the lock holds. An index of the database that is unique is the second guard for a name and a plate.
+
+### A record of the catalog that your module uses
+
+1. Take `IServiceTypes`, `IVehicles` or `IZones` of `Taxi.Shared/Catalog` in the constructor. The methods without an `Actor` are for modules.
+2. Keep the identifier, and copy what must stay as it was. A record may change one second later. A trip keeps the names, the capacity and the mode of its type (F-02 BR-7).
+3. **Implement `ICatalogUse` and register it.** Say yes for each identifier that one of your rows holds. Without it staff can delete a record that you need. PLAN-15 does this for a fare rule and its zone.
+4. The names come as `RecordNames`. `In(language)` gives the one to show, and the Arabic one when no English name exists.
+5. `VehicleColours` has the names of the colours. Store the value of the list and never its name.
+
+### A question about a zone or the service area
+
+- **May a trip start here?** `IServiceArea.IsServedAsync`. It knows the setting. Do not ask the zones for that.
+- **In which zones is a point?** `IZones.ListCoveringAsync`. Several zones can hold it, the oldest comes first. The border belongs to a zone.
+- **Do two zones overlap?** `GeoPolygons.Overlap` in a question of the module `Catalog`. A shared side is no overlap.
+- All three go to the database each time. Calculate none of them again: a flat calculation gives another answer near a border.
+- Store no copy of a zone. The middle of the active zones for a first view is `IServiceArea.GetMiddleAsync`, and it is at most half a minute old.
+
 ### A page of the panel with a map
 
 `Api/Panel/MapTrialPages.cs` with `Views/MapTrial.cshtml` in the module `Admin` shows every ability.
 
-1. Put `[ShowsMap]` on the action. Only then the page gets the content policy with which a browser loads a map. An action without a map never has it.
+1. Put `[ShowsMap]` on the action. Only then the page gets the content policy with which a browser loads a map. An action without a map never has it. A test has the list of these addresses.
 2. Give the view a `PanelMap`, and call the part from code: `await Html.RenderPartialAsync("_Map", map);`. The panel has no tag helpers, so `<partial>` stays a word in the page.
 3. A `PanelMap` has the place and the zoom of its first view, or takes those of the configuration. `Markers` have a kind, a place and a text in the language of the page. `Line` is the text of a route as the server stores it.
-4. **To pick a place**, put two inputs with the type `number` into a form of the page, and give their identifiers as `Pick`. A click fills them with six decimals. They take numbers by hand too, so the form works without the map. The server checks the numbers as every other field.
+4. **To pick a place**, put two inputs with the type `number` into a form of the page, and give their identifiers as `Pick`. A click fills them with six decimals. They take numbers by hand too, so the form works without the map. The server checks the numbers as every other field. `PlacePages.cs` is the example.
 5. The page itself says that the map cannot be shown, and the script takes the words away. Write no words of your own for that.
 6. `python tools/browser_trial.py` shows whether a browser still draws it.
 
@@ -476,11 +535,11 @@ The map services are the first ones that the server calls. `MapService` in `src/
 
 ### Places of the company
 
-The places table holds what the map does not know, or knows under another name. Its places come first in a search, and name a point within 50 metres. PLAN-14 brings the page of the panel. Until then:
+The places table holds what the map does not know, or knows under another name. Its places come first in a search, and name a point within 50 metres. Staff add, change and remove them on `/admin/places`. For many places at once:
 
 1. Write a file in a spreadsheet, with one place in a row: the Arabic name, the English name or nothing, the latitude, the longitude. No row with titles. Save it as CSV in UTF-8.
 2. `add-places <file>` checks every line before it writes anything, and names each wrong line. A place that is there already, with the same Arabic name within 50 metres, is left out. So a corrected file can run again.
-3. `list-places` shows every place with its identifier, and `remove-place <identifier>` removes one. To correct a place, remove it and add it again.
+3. `list-places` shows every place with its identifier, and `remove-place <identifier>` removes one. To correct a place, use its page.
 
 The table takes 2,000 places. A running server finds a new place after 30 seconds. The audit log has every change. A place is an address of the public and never the home of a customer.
 
@@ -697,6 +756,10 @@ How to read a failure: open the failed job and go to the last line that begins w
 | `The_files_of_the_library_are_byte_for_byte_the_published_ones` | A file of MapLibre GL JS changed, or one came without its entry in `files.json`. Nobody changes such a file. See "A new version of the library of the panel" |
 | `No_view_holds_a_script_or_a_style_or_a_handler` | See "A script of the panel" in section 7 |
 | `Every_page_without_a_map_has_the_policy_of_before…` | A page got the content policy of a map without `[ShowsMap]`, or a new page has the mark. Then add it to the test |
+| `… uses Taxi.Modules.….Infrastructure.…+<T…>` from ARCH-4, and no code does | Two generic types have a type parameter with the same name, and the tool of the rule takes one for the other. Give the one in `Infrastructure` another name |
+| `RecordLeakTests` names a word | This planted name, plate, corner or place is in the log. A page or a service wrote it there, or gave it to an exception |
+| `browser_trial.py: … the map does not fill its area` | The map took the size of its area at a moment when the area had none. Look at `map.mjs` and at the heights in `panel.css` |
+| `browser_trial.py: … a form led to …` | The form came back or went elsewhere. The message has the words of the page |
 | A map without names in the pictures of `map_trial.py` | The emulator draws by software. Start it with `-gpu host` |
 | `browser_trial.py: … a breach of the content policy` | The message has the word of the policy and the address. A script or a style asks for something that no page may load |
 | `The map service … failed: …` in the log of the server | The service gave no answer, or one that nobody can read. The line has the kind and how many failures came in a row. From the fifth on the server leaves the service alone for 10 seconds |

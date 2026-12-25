@@ -55,7 +55,7 @@ Each service type has one of three dispatch modes: `Broadcast`, `Sequential` or 
 
 ## 6. Data
 
-- `ServiceType`: the dispatch mode is a field that BUILD-PLAN does not list there.
+- `ServiceType`: the dispatch mode is a field that BUILD-PLAN does not list there. PLAN-14 built it: `Broadcast`, `Sequential` or `Manual`. PLAN-18 reads it.
 - `TripOffer`: trip, driver, sent at, deadline, result.
 - The available drivers live in Redis.
 

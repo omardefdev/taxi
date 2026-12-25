@@ -1,0 +1,51 @@
+@model ZoneList
+@{
+    Panel.Title = Panel[PanelText.Zones];
+}
+@if (Model.IsClosed)
+{
+    <p class="wrong" role="alert">@Panel[PanelText.ServiceAreaClosed]</p>
+}
+@{
+    await Html.RenderPartialAsync("_ListTop", Model.List.Frame);
+}
+@if (Model.List.Rows.Count > 0)
+{
+    <div class="table">
+        <table>
+            <thead>
+                <tr>
+                    <th scope="col">@Panel[PanelText.Name]</th>
+                    <th scope="col">@Panel[PanelText.CornerCount]</th>
+                    <th scope="col">@Panel[PanelText.SquareKilometres]</th>
+                    <th scope="col">@Panel[PanelText.Overlaps]</th>
+                    <th scope="col">@Panel[PanelText.State]</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var zone in Model.List.Rows)
+                {
+                    <tr>
+                        <td><a id="@PanelList.IdOf(zone.Id)" href="@Model.List.Frame.AddressOf(zone.Id)"><bdi>@zone.Names.In(Panel.Language)</bdi></a></td>
+                        <td>@zone.Corners</td>
+                        <td>@PanelView.SquareKilometres(zone.SquareMetres)</td>
+                        <td>
+                            @foreach (var other in zone.Overlaps)
+                            {
+                                <div><bdi>@other.In(Panel.Language)</bdi></div>
+                            }
+                            @if (zone.Overlaps.Count == 0)
+                            {
+                                @Panel[PanelText.NoValue]
+                            }
+                        </td>
+                        <td>@await Html.PartialAsync("_State", Model.List.Frame.StateOf(zone.Id, zone.IsActive, zone.RowVersion))</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+@{
+    await Html.RenderPartialAsync("_ListEnd", Model.List.Frame);
+}

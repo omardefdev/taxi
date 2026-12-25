@@ -3,6 +3,7 @@ using Taxi.Modules.Catalog.Domain;
 using Taxi.Shared.Audit;
 using Taxi.Shared.Errors;
 using Taxi.Shared.Maps;
+using Taxi.Shared.Primitives;
 using Taxi.Shared.Staff;
 
 namespace Taxi.Modules.Catalog.Application.Places;
@@ -23,14 +24,22 @@ internal sealed class PlaceService(IPlaceStore store, IPlaceMemory memory, IAudi
         return
         [.. (await store.ReadAsync(cancellationToken))
             .OrderBy(place => place.NameArabic, StringComparer.Ordinal).ThenBy(place => place.Id)
-            .Select(place => new PlaceView
-            {
-                Id = place.Id,
-                NameArabic = place.NameArabic,
-                NameEnglish = place.NameEnglish,
-                Point = place.Point,
-                RowVersion = place.RowVersion,
-            })];
+            .Select(ViewOf)];
+    }
+
+    public async Task<ListPage<PlaceView>> ListAsync(Actor actor, string? text, PageRequest page, CancellationToken cancellationToken)
+    {
+        var part = RecordText.PartOf(text ?? "");
+        return ListPages.Of(
+            await ListAsync(actor, cancellationToken), place => Has(place.NameArabic) || (place.NameEnglish is { } name && Has(name)), page);
+
+        bool Has(string name) => RecordText.FormOf(name).Contains(part, StringComparison.Ordinal);
+    }
+
+    public async Task<PlaceView> GetAsync(Actor actor, Guid id, CancellationToken cancellationToken)
+    {
+        actor.Require(Permissions.Catalog.PlaceManage);
+        return ViewOf(Find(await store.ReadAsync(cancellationToken), id));
     }
 
     public Task<Guid> AddAsync(Actor actor, PlaceForm form, CancellationToken cancellationToken)
@@ -87,12 +96,7 @@ internal sealed class PlaceService(IPlaceStore store, IPlaceMemory memory, IAudi
         return ChangeAsync(
             table =>
             {
-                var place = Find(table, id);
-                if (place.RowVersion != rowVersion)
-                {
-                    throw new AppException(CommonErrors.VersionConflict);
-                }
-
+                var place = Find(table.Rows, id, rowVersion);
                 var changes = ChangesOf(place, wanted);
                 if (changes.Count > 0)
                 {
@@ -106,13 +110,19 @@ internal sealed class PlaceService(IPlaceStore store, IPlaceMemory memory, IAudi
             cancellationToken);
     }
 
-    public Task RemoveAsync(Actor actor, Guid id, CancellationToken cancellationToken)
+    public Task RemoveAsync(Actor actor, Guid id, CancellationToken cancellationToken) =>
+        RemoveAsync(actor, id, version: null, cancellationToken);
+
+    public Task RemoveAsync(Actor actor, Guid id, long rowVersion, CancellationToken cancellationToken) =>
+        RemoveAsync(actor, id, version: rowVersion, cancellationToken);
+
+    private Task<bool> RemoveAsync(Actor actor, Guid id, long? version, CancellationToken cancellationToken)
     {
         actor.Require(Permissions.Catalog.PlaceManage);
         return ChangeAsync(
             table =>
             {
-                var place = Find(table, id);
+                var place = Find(table.Rows, id, version);
                 table.Removed.Add(place);
                 audit.Record(actor, new(Removed, Subject, id.ToString(), ChangesOf(place, null)));
                 return true;
@@ -138,8 +148,21 @@ internal sealed class PlaceService(IPlaceStore store, IPlaceMemory memory, IAudi
         audit.Record(actor, new(Added, Subject, place.Id.ToString(), ChangesOf(null, place)));
     }
 
-    private static Place Find(PlaceTable table, Guid id) =>
-        table.Rows.SingleOrDefault(place => place.Id == id) ?? throw new AppException(CommonErrors.NotFound);
+    /// <summary>The place, in the version that somebody saw. Null for who saw none.</summary>
+    private static Place Find(IEnumerable<Place> rows, Guid id, long? version = null)
+    {
+        var place = rows.SingleOrDefault(place => place.Id == id) ?? throw new AppException(CommonErrors.NotFound);
+        return version is null || place.RowVersion == version ? place : throw new AppException(CommonErrors.VersionConflict);
+    }
+
+    private static PlaceView ViewOf(Place place) => new()
+    {
+        Id = place.Id,
+        NameArabic = place.NameArabic,
+        NameEnglish = place.NameEnglish,
+        Point = place.Point,
+        RowVersion = place.RowVersion,
+    };
 
     /// <summary>The fields that differ. Null stands for a place that is not there.</summary>
     private static List<AuditChange> ChangesOf(Place? before, Place? after)

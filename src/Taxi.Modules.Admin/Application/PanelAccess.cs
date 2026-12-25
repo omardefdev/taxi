@@ -14,7 +14,8 @@ internal sealed class PanelAccess(IAccessRecords records) : IPanelAccess
 
     public async Task<bool> AllowsAsync(StaffCaller staff, PanelRule rule, string page, CancellationToken cancellationToken)
     {
-        var missing = rule.Permissions.Where(permission => !staff.May(permission)).ToList();
+        // Of a group from which one is enough, the entry names all.
+        var missing = rule.Permissions.Where(anyOf => !anyOf.Any(staff.May)).SelectMany(anyOf => anyOf).Distinct().ToList();
         if (missing.Count == 0)
         {
             return true;

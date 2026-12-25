@@ -49,7 +49,8 @@ public sealed class PanelRuleTests(PanelServer server) : IClassFixture<PanelServ
             Assert.NotEmpty(actions);
             foreach (var (method, template) in actions)
             {
-                var answer = await browser.RequestAsync(new(new(method), template.Replace("{token}", "x", StringComparison.Ordinal)));
+                var address = template.Replace("{token}", "x", StringComparison.Ordinal).Replace("{id:guid}", Guid.NewGuid().ToString(), StringComparison.Ordinal);
+                var answer = await browser.RequestAsync(new(new(method), address));
                 Assert.Equal((template, 400, "انتهت صلاحية الصفحة"), (template, answer.Status, answer.Title));
             }
         }
@@ -62,7 +63,10 @@ public sealed class PanelRuleTests(PanelServer server) : IClassFixture<PanelServ
         var pages = EndpointsOf(host);
 
         Assert.Equal(
-            ["/admin/wrong/nameless names no permission", "/admin/wrong/unknown names no permission", "/outside is a page outside the panel"],
+            [
+                "/admin/wrong/empty names no permission", "/admin/wrong/half-known names no permission", "/admin/wrong/nameless names no permission",
+                "/admin/wrong/unknown names no permission", "/outside is a page outside the panel",
+            ],
             Nameless(pages).Order(StringComparer.Ordinal));
         Assert.Equal(
             ["/admin/wrong/any-method names no method", "/admin/wrong/unchecked switches the check of the token off"],
@@ -72,6 +76,8 @@ public sealed class PanelRuleTests(PanelServer server) : IClassFixture<PanelServ
     [Theory]
     [InlineData("/admin/wrong/nameless")]
     [InlineData("/admin/wrong/unknown")]
+    [InlineData("/admin/wrong/half-known")]
+    [InlineData("/admin/wrong/empty")]
     public async Task A_page_that_names_nothing_stays_closed_for_everybody(string page)
     {
         await using var host = server.Staff.Start(builder => PanelProbe.AddTo(builder, typeof(WrongPages)));

@@ -8,7 +8,7 @@ namespace Taxi.Shared.Maps;
 /// the server says both. The apps get them with their settings, and the panel reads them here.
 /// </summary>
 /// <param name="Address">The address of the map service as a client reaches it, without a slash at its end.</param>
-/// <param name="FirstPlace">The place in the middle of the first view.</param>
+/// <param name="FirstPlace">The place in the middle of the first view while no zone is active.</param>
 /// <param name="FirstZoom">The zoom of the first view, from <see cref="SmallestZoom"/> to <see cref="LargestZoom"/>.</param>
 public sealed record ClientMap(string Address, GeoPoint FirstPlace, double FirstZoom)
 {

@@ -175,7 +175,39 @@ public sealed class PanelAccessTests(PanelServer server) : IClassFixture<PanelSe
                 "GET /admin/probe/staff missing_permissions=>perm.identity.staff.view",
                 "GET /admin/probe/staff missing_permissions=>perm.identity.staff.view",
             ],
-            await RefusalsAsync(person));
+            await server.RefusalsAsync(person));
+    }
+
+    [Theory]
+    [InlineData("Accountant", true)] // sees service types and handovers
+    [InlineData("CustomerService", false)] // sees service types only
+    public async Task Of_a_mark_with_two_permissions_one_is_enough(string role, bool isOpen)
+    {
+        var (person, browser) = await server.SignInAsync(role);
+        using (browser)
+        {
+            var answer = await browser.GetAsync(ProbePages.Either);
+            Assert.Equal(isOpen ? (200, null) : (303, "/admin/access-denied"), (answer.Status, answer.Location));
+        }
+
+        Assert.Equal(isOpen ? [] : ["GET /admin/probe/either missing_permissions=>perm.payments.handover.view"], await server.RefusalsAsync(person));
+    }
+
+    [Fact]
+    public async Task The_other_permission_of_a_mark_opens_the_page_too_and_a_refusal_names_both()
+    {
+        var (_, browser) = await server.SignInWithAsync(Permissions.Catalog.VehicleManage, Permissions.Payments.HandoverView);
+        var (stranger, other) = await server.SignInWithAsync(Permissions.Payments.HandoverView);
+        using (browser)
+        using (other)
+        {
+            Assert.Equal((200, "either"), await OpenAsync(browser, ProbePages.Either));
+            Assert.Equal("/admin/access-denied", (await other.GetAsync(ProbePages.Either)).Location);
+        }
+
+        Assert.Equal(
+            ["GET /admin/probe/either missing_permissions=>perm.catalog.service_type.view,perm.catalog.vehicle.manage"],
+            await server.RefusalsAsync(stranger));
     }
 
     [Fact]
@@ -197,8 +229,8 @@ public sealed class PanelAccessTests(PanelServer server) : IClassFixture<PanelSe
             Assert.Equal(before + 1, state.Changes);
         }
 
-        Assert.Equal(["POST /admin/probe/handovers missing_permissions=>perm.payments.handover.record"], await RefusalsAsync(auditor));
-        Assert.Empty(await RefusalsAsync(accountant));
+        Assert.Equal(["POST /admin/probe/handovers missing_permissions=>perm.payments.handover.record"], await server.RefusalsAsync(auditor));
+        Assert.Empty(await server.RefusalsAsync(accountant));
     }
 
     [Fact]
@@ -221,7 +253,7 @@ public sealed class PanelAccessTests(PanelServer server) : IClassFixture<PanelSe
             Assert.Equal(before, state.Changes);
         }
 
-        Assert.Empty(await RefusalsAsync(person));
+        Assert.Empty(await server.RefusalsAsync(person));
     }
 
     [Fact]
@@ -268,7 +300,7 @@ public sealed class PanelAccessTests(PanelServer server) : IClassFixture<PanelSe
             Assert.Equal((403, "لا تملك الصلاحية"), (await browser.OpenAsync(ProbePages.BehindIt) is var page ? page.Status : 0, page.Title));
         }
 
-        Assert.Equal(["GET /admin/probe/behind"], await RefusalsAsync(person));
+        Assert.Equal(["GET /admin/probe/behind"], await server.RefusalsAsync(person));
     }
 
     [Fact]
@@ -304,14 +336,4 @@ public sealed class PanelAccessTests(PanelServer server) : IClassFixture<PanelSe
         Assert.Contains(reason, await server.Staff.QueryAsync<string>(
             $"SELECT end_reason FROM identity.staff_sessions WHERE account_id = '{person.Id}' AND ended_at IS NOT NULL"));
     }
-
-    /// <summary>The refused pages of a person, with what was missing.</summary>
-    private async Task<List<string>> RefusalsAsync(Person person) =>
-        [.. (await server.Staff.QueryAsync<string>(
-            $"""
-            SELECT concat_ws(' ', body ->> 'subjectId', (
-                SELECT string_agg(concat(change ->> 'field', '=>', (SELECT string_agg(value, ',') FROM jsonb_array_elements_text(change -> 'after') AS value)), ' ')
-                FROM jsonb_array_elements(body -> 'changes') AS change))
-            FROM admin.outbox_events WHERE body ->> 'action' = 'admin.access.refused' AND body ->> 'actorId' = '{person.Id}'
-            """)).Order(StringComparer.Ordinal)];
 }

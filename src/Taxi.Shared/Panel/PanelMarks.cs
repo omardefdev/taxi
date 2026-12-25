@@ -1,3 +1,5 @@
+using Microsoft.AspNetCore.Http;
+
 namespace Taxi.Shared.Panel;
 
 /// <summary>
@@ -8,6 +10,28 @@ namespace Taxi.Shared.Panel;
 /// </summary>
 [AttributeUsage(AttributeTargets.Method)]
 public sealed class ShowsMapAttribute : Attribute;
+
+/// <summary>
+/// The mark of an answer, and not of an address: a page shows its own form again, because the server refused
+/// what was in it. Such an answer is no page of a failure, so a form with a map keeps the policy of its map
+/// although its status is 400 or 409.
+/// </summary>
+public sealed class FormShownAgain
+{
+    private static readonly FormShownAgain Mark = new();
+
+    private FormShownAgain()
+    {
+    }
+
+    /// <summary>A page says it about the answer that it is going to write.</summary>
+    public static void Say(HttpContext context) => context.Features.Set(Mark);
+
+    /// <summary>The page of a failure takes the word back, because it is written in the place of that answer.</summary>
+    public static void TakeBack(HttpContext context) => context.Features.Set<FormShownAgain>(null);
+
+    public static bool IsSaid(HttpContext context) => context.Features.Get<FormShownAgain>() is not null;
+}
 
 /// <summary>
 /// The mark of an address with a version in its name. A browser may keep what it got from there. No page

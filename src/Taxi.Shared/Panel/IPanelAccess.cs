@@ -7,7 +7,7 @@ namespace Taxi.Shared.Panel;
 /// <summary>Decides whether a staff member may open a page, and records what it refuses. The module Admin implements it.</summary>
 public interface IPanelAccess
 {
-    /// <summary>Whether the staff member has every permission of the rule. A refusal is in the audit log.</summary>
+    /// <summary>Whether the staff member has one permission of each group of the rule. A refusal is in the audit log.</summary>
     /// <param name="staff">Who asks, with the rights of this moment.</param>
     /// <param name="rule">What the page asks for.</param>
     /// <param name="page">The method and the template of the route, for the entry.</param>

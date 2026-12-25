@@ -1,0 +1,32 @@
+@model RecordList<PlaceView>
+@{
+    Panel.Title = Panel[PanelText.Places];
+    await Html.RenderPartialAsync("_ListTop", Model.Frame);
+}
+@if (Model.Rows.Count > 0)
+{
+    <div class="table">
+        <table>
+            <thead>
+                <tr>
+                    <th scope="col">@Panel[PanelText.NameArabic]</th>
+                    <th scope="col">@Panel[PanelText.NameEnglish]</th>
+                    <th scope="col">@Panel[PanelText.Point]</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var place in Model.Rows)
+                {
+                    <tr>
+                        <td><a href="@Model.Frame.AddressOf(place.Id)"><bdi>@place.NameArabic</bdi></a></td>
+                        <td><bdi>@(place.NameEnglish ?? Panel[PanelText.NoValue])</bdi></td>
+                        <td><bdi dir="ltr">@FormattableString.Invariant($"{place.Point.Lat}, {place.Point.Lng}")</bdi></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+@{
+    await Html.RenderPartialAsync("_ListEnd", Model.Frame);
+}

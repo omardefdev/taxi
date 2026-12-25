@@ -20,23 +20,39 @@ internal sealed class MapTrialPages : PanelPages
     public const string Latitude = "lat";
     public const string Longitude = "lng";
 
-    /// <summary><c>place=33.5,36.3&amp;zoom=14&amp;marker=start,33.5,36.3,text&amp;line=…</c>, with any number of markers.</summary>
+    /// <summary>
+    /// <c>place=33.5,36.3&amp;zoom=14&amp;marker=start,33.5,36.3,text&amp;line=…&amp;area=active,33.5 36.2;33.6 36.2;33.6 36.3,text</c>,
+    /// with any number of markers and areas. With <c>draw=33.5 36.2;33.6 36.2</c>, or with an empty <c>draw=</c>, a
+    /// click draws an area and picks no place, and <c>crossing=33.5,36.3</c> is where the server refused its border.
+    /// </summary>
     [HttpGet(Address)]
     [ShowsMap]
-    public IActionResult Show() => View("MapTrial", new MapTrial(new()
+    public IActionResult Show()
     {
-        Place = PlaceIn(Query("place").Split(',')),
-        Zoom = NumberIn(Query("zoom")) is { } zoom and >= ClientMap.SmallestZoom and <= ClientMap.LargestZoom ? zoom : null,
-        Markers = [.. Request.Query["marker"].Select(MarkerIn).OfType<PanelMarker>()],
-        Line = LineIn(Query("line")),
-        Pick = Pick,
-    }));
+        var corners = Request.Query.ContainsKey("draw") ? CornersIn(Query("draw")) : null;
+        return View("MapTrial", new MapTrial(new()
+        {
+            Place = PlaceIn(Query("place").Split(',')),
+            Zoom = NumberIn(Query("zoom")) is { } zoom and >= ClientMap.SmallestZoom and <= ClientMap.LargestZoom ? zoom : null,
+            Markers = [.. Request.Query["marker"].Select(MarkerIn).OfType<PanelMarker>()],
+            Line = LineIn(Query("line")),
+            Areas = [.. Request.Query["area"].Select(AreaIn).OfType<PanelArea>()],
+            Pick = corners is null ? Pick : null,
+            Draw = corners is null ? null : new(CornerText.Field, corners, PlaceIn(Query("crossing").Split(','))),
+        }));
+    }
 
-    /// <summary>Takes the form of the pick, as a page of PLAN-14 will, and shows what arrived.</summary>
+    /// <summary>Takes the form of the pick or of the drawing, as a page of PLAN-14 does, and shows what arrived.</summary>
     [HttpPost(Address)]
     [ShowsMap]
     public IActionResult Take()
     {
+        if (Request.Form.ContainsKey(CornerText.Field))
+        {
+            var corners = CornerText.Read(Field(CornerText.Field), out _);
+            return View("MapTrial", new MapTrial(new() { Draw = new(CornerText.Field, corners) }));
+        }
+
         var place = PlaceIn([Field(Latitude) ?? "", Field(Longitude) ?? ""]);
         return View("MapTrial", new MapTrial(new() { Place = place, Pick = Pick }, place));
     }
@@ -51,6 +67,16 @@ internal sealed class MapTrialPages : PanelPages
         && PlaceIn([lat, lng]) is { } place
             ? new(known, place, words)
             : null;
+
+    private static PanelArea? AreaIn(string? text) =>
+        text?.Split(',', 3) is [var kind, var corners, var words]
+        && Enum.TryParse<PanelAreaKind>(kind, ignoreCase: true, out var known) && Enum.IsDefined(known)
+        && CornersIn(corners) is { Count: >= GeoPolygon.FewestCorners } border
+            ? new(known, border, words)
+            : null;
+
+    /// <summary>The corners of a query stand between semicolons, because an address has no lines.</summary>
+    private static IReadOnlyList<GeoPoint> CornersIn(string text) => CornerText.Read(text.Replace(';', '\n'), out _);
 
     private static GeoPoint? PlaceIn(string[] numbers) =>
         numbers is [var first, var second]

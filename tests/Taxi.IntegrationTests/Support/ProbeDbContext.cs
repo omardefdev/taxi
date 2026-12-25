@@ -14,7 +14,13 @@ internal sealed class ProbeDbContext(DbContextOptions<ProbeDbContext> options) :
 
     public DbSet<ProbeRecord> ProbeRecords => Set<ProbeRecord>();
 
-    protected override void ConfigureModel(ModelBuilder modelBuilder) => modelBuilder.Entity<ProbeRecord>();
+    public DbSet<ProbeArea> ProbeAreas => Set<ProbeArea>();
+
+    protected override void ConfigureModel(ModelBuilder modelBuilder)
+    {
+        modelBuilder.Entity<ProbeRecord>();
+        modelBuilder.Entity<ProbeArea>();
+    }
 
     /// <summary>The tests have no migrations of their own.</summary>
     public static async Task CreateTablesAsync(IServiceProvider services)
@@ -38,4 +44,13 @@ internal sealed class ProbeRecord : IRowVersioned
     public GeoPoint? Pickup { get; set; }
 
     public long RowVersion { get; private set; }
+}
+
+internal sealed class ProbeArea
+{
+    public Guid Id { get; init; }
+
+    public required string DisplayName { get; init; }
+
+    public required GeoPolygon Border { get; set; }
 }

@@ -39,23 +39,23 @@
 
 ## 5. Business rules
 
-- **BR-1** (F-15.1) — A service type needs an Arabic name, an English name, a capacity and an order. [proposed] The capacity lies between 1 and 60.
-- **BR-2** (F-15.1) — Each service type has its own dispatch mode, `cfg.dispatch.mode` (C-02).
+- **BR-1** (F-15.1) — A service type needs an Arabic name, an English name, a capacity and an order. [proposed] The capacity lies between 1 and 60 passengers and the order between 1 and 999. A name has at most 60 signs, and no other service type has it.
+- **BR-2** (F-15.1) — Each service type has its own dispatch mode, `cfg.dispatch.mode` (C-02). [proposed] It is a field of the type.
 - **BR-3** (F-15.2) — A fare rule has the fields of `FareRule`. A published version is never edited. A change is a new version.
 - **BR-4** (F-15.2) [proposed] — No price is negative, and the rounding unit is above zero.
 - **BR-5** (F-15.2) [proposed] — The page calculates three sample trips with the new version beside the current one before it is published.
-- **BR-6** (F-15.3) — A zone is a polygon with a name, drawn on the map.
-- **BR-7** (F-15.3) [proposed] — Zones with different fare rules of one service type may not overlap. The panel names the zone that is in the way.
+- **BR-6** (F-15.3) — A zone is a polygon with a name, drawn on the map. [proposed] It has 3 to 500 corners and no hole. A side is 1 metre to 50 km long, the two farthest corners are at most 500 km apart, and the area is at least 1,000 square metres. The border neither crosses nor touches itself, and it belongs to the zone. The Arabic name has 1 to 100 signs, the English one may stay empty, and at most 200 zones exist.
+- **BR-7** (F-15.3) [proposed] — Zones with different fare rules of one service type may not overlap. The panel names the zone that is in the way. Since PLAN-14 the page of the zones names every overlap, and PLAN-15 refuses this one.
 - **BR-8** (F-15.3) [proposed] — The active zones together are the service area while `cfg.maps.service_area_required` is on.
-- **BR-9** (F-15.4) — A vehicle has a plate, a model, a colour, a service type and a distinguishing mark.
-- **BR-10** (F-15.4) [proposed] — A vehicle type is a model with its number of seats. A vehicle can only get a service type whose capacity is not above its seats.
-- **BR-11** (F-15.4) [proposed] — A plate is unique among active vehicles.
+- **BR-9** (F-15.4) — A vehicle has a plate, a model, a colour, a service type and a distinguishing mark. [proposed] A plate has 1 to 20 signs. The colour is one of a list: white, black, silver, grey, yellow, red, blue, green, brown, beige, orange or gold. The mark has at most 50 signs and may stay empty.
+- **BR-10** (F-15.4) [proposed] — A vehicle type is a model with its number of seats. A vehicle can only get a service type whose capacity is not above its seats. The rule also holds when the capacity of a service type goes up and when the seats of a vehicle type go down. A vehicle type has 1 to 60 seats without the one of the driver, and a name in both languages.
+- **BR-11** (F-15.4) [proposed] — A plate is unique among active vehicles. Spaces and signs in it do not count. A vehicle that is switched off keeps its plate, and comes back only when no active one has it.
 - **BR-12** (F-15.1) — Every change is written to the audit log with the value before and after.
+- **BR-13** [proposed] — A record that something uses is not deleted. A vehicle uses its service type and its vehicle type. Another module says itself what it uses.
 
 ## 6. Data
 
-- `ServiceType`, `FareRule`, `Zone`, `Vehicle`.
-- The vehicle type with its seats is a new entity.
+- `ServiceType`, `VehicleType`, `Vehicle` and `Zone` are tables of `catalog` since PLAN-14. PLAN-15 adds `FareRule`.
 
 ## 7. Interfaces
 
