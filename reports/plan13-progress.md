@@ -27,6 +27,11 @@
 | P-14 | Done |
 | P-15 | Done |
 | P-16 | Done |
+| P-17 | Done |
+| P-18 | Done |
+| P-19 | Not proven: no host was named |
+| P-20 | Not proven: no phone was named |
+| P-21 | Done with the merge |
 
 ## P-0 (AC-13-a)
 
@@ -195,36 +200,36 @@ The scratch folders, the containers, the networks and the images with the prefix
 
 The search of the logs was seen to find each kind of planted value when the proxy writes a line for each request.
 
-**The last run from nothing, after the last change of code: passed in 806 s.** Nothing of it is left but the image of the box and the images of ours. Section 11 of the guide says how to remove those.
+**The last run from nothing, after the repairs of P-17, in a new copy of the repository where nothing was prepared, on `fbbc14e`: passed in 715 s.** Nothing of it is left but the image of the box and the images of ours. Section 11 of the guide says how to remove those.
 
 | Part | Seconds | What came out |
 | --- | --- | --- |
-| `setup` | 246 | Five secrets in a closed folder, the registry on the loopback, 0.5 GB of images of others. A second setup changed nothing |
+| `setup` | 145 | Five secrets in a closed folder, the registry on the loopback, 0.5 GB of images of others. A second setup changed nothing |
 | `images` | 2 | A pull from outside fails. Another image under a pinned name was refused |
-| `release` | 38 | The first version with 9 migrations |
-| `maps` | 32 | Two builds, each one thing with one hash, in 12 s and 8 s |
-| `team` | 33 | The password, seven commands and no other, the reset |
-| `trials` | 71 | The two trials of P-13. 23 of 23, 10 of 10 and 15 of 15 cases of the maps |
-| `limit` | 61 | 300 connections to a hub in one minute, then 429, free again after 60.1 s |
-| `drills` | 173 | A release with a migration: pause 11.7 s. A version that does not start: back by itself after 16.0 s. The way back: 8.7 s, and 10.0 s with the copy. Two at one time, one that was killed, the key of the pipeline |
-| `exchange` | 25 | Pause of the routes and the search: 6.6 s and 6.7 s |
-| `containers` | 16 | Rights, bounds, ports, networks. After a new start of the host everything was back after 8.6 s |
-| `logs` | 39 | 49 planted values, none in 812 lines of 7 logs |
-| `secrets` | 12 | 11 secrets, none in 979 places |
+| `release` | 31 | The first version with 9 migrations |
+| `maps` | 28 | Two builds, each one thing with one hash, in 11 s and 5 s |
+| `team` | 34 | The password, seven commands and no other, the reset |
+| `trials` | 85 | The two trials of P-13. 23 of 23, 10 of 10 and 15 of 15 cases of the maps |
+| `limit` | 61 | 300 connections to a hub in one minute, then 429, free again after 60.6 s |
+| `drills` | 185 | A release with a migration: pause 12.3 s. A version that does not start: back by itself after 17.1 s. The way back: 9.4 s, and 10.5 s with the copy. Two at one time, one that was killed, a registry that was stopped, the key of the pipeline |
+| `exchange` | 27 | Pause of the routes and the search: 7.7 s and 6.6 s |
+| `containers` | 16 | Rights, bounds, ports, networks. After a new start of the host everything was back after 8.4 s |
+| `logs` | 39 | 49 planted values, none in 825 lines of 7 logs |
+| `secrets` | 11 | 11 secrets, none in 981 places |
 | `scan` | 9 | Of 65,535 ports 22, 80 and 443 answer. 40 hidden paths are 404 |
 | `off` | 5 | The host is as before the setup |
 
 | Container | Memory | Bound |
 | --- | --- | --- |
-| routes | 421 MiB | 768 MiB |
-| search | 310 MiB | 1 GiB |
-| registry | 173 MiB | 256 MiB |
-| server | 96 MiB | 512 MiB |
-| database | 91 MiB | 768 MiB |
+| routes | 420 MiB | 768 MiB |
+| search | 340 MiB | 1 GiB |
+| registry | 214 MiB | 256 MiB |
+| server | 97 MiB | 512 MiB |
+| database | 87 MiB | 768 MiB |
 | maps | 47 MiB | 256 MiB |
 | proxy | 17 MiB | 128 MiB |
 
-Together 1.13 GiB, without a load.
+Together 1.19 GiB, without a load. The registry stands nearest to its bound, after it took several versions and two maps.
 
 ## P-15 The pipeline (AC-13-u)
 
@@ -238,3 +243,52 @@ Together 1.13 GiB, without a load.
 - The guide has section 11, "The environments". Sections 1, 2, 3, 6, 7, 8 and 9 name the new commands, files, jobs and failures.
 - Conventions section 18, eight words in the glossary, "Environments" in the overview, and a note on N-16, N-33 and N-34.
 - D-235 to D-258, all `Proposed (PLAN-13)`, and Q-101 to Q-107.
+
+## P-17 The independent review (AC-13-x)
+
+A new agent got the brief alone and wrote `reports/gate-g0-review.md`. It is committed as it came, `31950ca`. It planted ten faults of its own, attacked a running box, and found nine things. **Two stood before the gate, and both were true:**
+
+| Finding | What became of it |
+| --- | --- |
+| R-1 the check of a release asked less than the guide promised | Repaired, `1bea353`. It asks the sign-in page of the panel, the door of the team, two hidden paths, and with a map a style, the tile of the first view and a search. 12 wrong answers were each seen to stop a release. **In the rehearsal it stopped a good one at once:** the map was gone for up to 5 s after each release, because the proxy asked it too early and then waited. It asks every 2 s now, and the check waits for the map, `fbbc14e` |
+| R-2 a rehearsal from a fresh copy failed at the apps | Repaired, `ea6906c`. The trials asked for packages that only a used copy has. **The agent had not seen it, because its own way to start the rehearsal fetched them first** |
+| R-3 two decisions said too much about the key of the pipeline | The words are corrected, `c6354a1` |
+| R-4 an exchange of the map that fails in an unexpected way did not go back | Repaired, `0425d00` |
+| R-5 the reset could leave half a copy of the database | Repaired, `0425d00` |
+| R-6 a way back that fails left no line in the record | Repaired, `0425d00` |
+| R-7 the stage left networks behind | Repaired, `6c09539`. The stage fails now when it leaves something |
+| R-8 the examples of phone numbers use a prefix that exists | **Not repaired.** 0955, which the review proposes, is a prefix in use too, as far as the agent knows, and it knows of no range that is kept for examples. The test sheets of the client have the same numbers and are his. Nothing sends an SMS before PLAN-37 |
+| R-9 a cleaning that is killed leaves the registry stopped | Repaired, `0425d00`. A drill of the rehearsal stops it |
+| The guide: the list of settings, the size of the disk | Corrected, `0425d00` |
+
+The tests of the repairs were seen to fail with the code of before.
+
+**Found while repairing, `2a90ed3`:** one run of the stage saw 301 requests in a window of 300. The module for the limits reads the clock twice, and a request between the two readings, on the very edge of the window, passed without being counted. Its newest code has this too. With a clock that is played it happens every time. The image changes that one line at its build, after the hash was checked, and the build stops when the line is another one. Then six clients over 100 s: never one too many. PLAN-13 forbids only twice the number, so no criterion had failed.
+
+## P-18 Pipeline, request and green checks
+
+| Stage | Here |
+| --- | --- |
+| `spec` | 1 s |
+| `server`, both cultures | 147 s |
+| `apps` | 112 s |
+| `deploy` | 131 s |
+| `apk` with both test apps | 51 s. The first time, with an empty store of Gradle for them, 6:42 |
+
+The request is <https://github.com/omardefdev/taxi/pull/16>. Nothing in it is an image, a build of a map, a key or a certificate. Its largest new file is the plan itself.
+
+**The first runs on Linux found three things that Windows does not show:**
+
+- OSRM closes one file of the route data to everybody but the person who built. The route service is another user, without a right to pass over that, and did not start. The first build of a map in the pipeline stopped there, and so would one on a developer's computer with Linux. `maps.py` opens the files now. Its test was seen to fail on Linux without that.
+- The test of the certificate gave a container a temporary folder, which is closed on Linux.
+- The test of the log of the proxy started the services again before the proxy had asked for them once.
+
+The run on `c1ae797` was green in every job, and so was the build of a map in the pipeline, in 7:25. The repairs of P-17 and the reports are one more run. The final report has the links and the times.
+
+## P-19, P-20 The host and the phone (AC-13-v, AC-13-w)
+
+The owner's message named no host, no public name, no certificate and no phone. Nothing was done on any host. The three conditions of the gate are `Not proven`.
+
+## P-21 The record and the final report
+
+`reports/gate-g0.md` declares nothing. `reports/plan13-final-report.md` has the evidence of every criterion.
