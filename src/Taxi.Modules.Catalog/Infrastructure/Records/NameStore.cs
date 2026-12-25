@@ -22,7 +22,7 @@ internal abstract class NameStore<TRecord>(CatalogDbContext context) : RecordSto
             return Rows;
         }
 
-        var form = RecordText.FormOf(text);
+        var form = RecordText.PartOf(text);
         return Rows.Where(record => record.NameArabicForm.Contains(form) || record.NameEnglishForm!.Contains(form));
     }
 }

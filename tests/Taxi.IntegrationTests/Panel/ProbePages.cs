@@ -17,6 +17,7 @@ internal sealed class ProbePages(ProbeState state, IRequestContext request, ISta
     public const string Handovers = "/admin/probe/handovers";
     public const string Staff = "/admin/probe/staff";
     public const string Both = "/admin/probe/both";
+    public const string Either = "/admin/probe/either";
     public const string Broken = "/admin/probe/broken";
     public const string BehindIt = "/admin/probe/behind";
     public const string Setting = "/admin/probe/setting";
@@ -41,6 +42,12 @@ internal sealed class ProbePages(ProbeState state, IRequestContext request, ISta
     [NeedsPermission(Permissions.Payments.HandoverView)]
     [NeedsPermission(Permissions.Identity.StaffView)]
     public IActionResult ReadBoth() => Content("both");
+
+    /// <summary>One of two is enough, and a third one is needed beside it.</summary>
+    [HttpGet(Either)]
+    [NeedsPermission(Permissions.Catalog.ServiceTypeView, Permissions.Catalog.VehicleManage)]
+    [NeedsPermission(Permissions.Payments.HandoverView)]
+    public IActionResult ReadEither() => Content("either");
 
     [HttpGet(Broken)]
     [NeedsPermission(Permissions.Payments.HandoverView)]
@@ -85,6 +92,15 @@ internal sealed class WrongPages : Controller
     [HttpGet("/admin/wrong/unknown")]
     [NeedsPermission("perm.identity.staff.delete")]
     public IActionResult Unknown() => Content("open to nobody");
+
+    /// <summary>One of the two names is known.</summary>
+    [HttpGet("/admin/wrong/half-known")]
+    [NeedsPermission(Permissions.Identity.StaffView, "perm.identity.staff.delete")]
+    public IActionResult HalfKnown() => Content("open to nobody");
+
+    [HttpGet("/admin/wrong/empty")]
+    [NeedsPermission]
+    public IActionResult NoNameAtAll() => Content("open to nobody");
 
     [HttpGet("/outside")]
     [NeedsPermission(Permissions.Identity.StaffView)]

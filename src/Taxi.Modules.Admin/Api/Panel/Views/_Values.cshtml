@@ -1,0 +1,22 @@
+@model IReadOnlyList<PanelField>
+<dl>
+    @foreach (var field in Model)
+    {
+        <dt>@Panel[field.Label]</dt>
+        @if (field.Kind == PanelFieldKind.Flag)
+        {
+            <dd>@Panel[field.IsOn ? PanelText.Active : PanelText.Inactive]</dd>
+        }
+        else
+        {
+            @if (string.IsNullOrEmpty(field.Shown))
+            {
+                <dd>@Panel[PanelText.NoValue]</dd>
+            }
+            else
+            {
+                <dd class="lines"><bdi>@field.Shown</bdi></dd>
+            }
+        }
+    }
+</dl>

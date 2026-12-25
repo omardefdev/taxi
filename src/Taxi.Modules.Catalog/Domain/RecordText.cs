@@ -19,6 +19,12 @@ internal static class RecordText
         PlaceName.Clean(Digits.ToWestern(PlaceText.ForMap(PlaceName.Clean(name)).ToLowerInvariant()));
 
     /// <summary>
+    /// The form of a text that somebody looks for in names. The database takes no text with a zero in it, and
+    /// no name has one, so the sign for a broken letter stands there and nothing is found.
+    /// </summary>
+    public static string PartOf(string text) => FormOf(text).Replace('\0', '\uFFFD');
+
+    /// <summary>
     /// The form of a plate: its letters and digits alone. What stands between its parts does not count, so
     /// "12-345 A" and "١٢٣٤٥a" are one plate. A text without a letter and a digit has an empty form.
     /// </summary>

@@ -1,0 +1,46 @@
+@model RecordList<ServiceTypeView>
+@{
+    Panel.Title = Panel[PanelText.ServiceTypes];
+    await Html.RenderPartialAsync("_ListTop", Model.Frame);
+}
+@if (Model.Rows.Count > 0)
+{
+    <div class="table">
+        <table>
+            <thead>
+                <tr>
+                    <th scope="col">@Panel[PanelText.Order]</th>
+                    <th scope="col">@Panel[PanelText.NameArabic]</th>
+                    <th scope="col">@Panel[PanelText.NameEnglish]</th>
+                    <th scope="col">@Panel[PanelText.Capacity]</th>
+                    <th scope="col">@Panel[PanelText.DispatchMode]</th>
+                    <th scope="col">@Panel[PanelText.VehicleCount]</th>
+                    <th scope="col">@Panel[PanelText.State]</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var type in Model.Rows)
+                {
+                    <tr>
+                        <td>@type.Order</td>
+                        <td><a id="@PanelList.IdOf(type.Id)" href="@Model.Frame.AddressOf(type.Id)"><bdi>@type.Names.Arabic</bdi></a></td>
+                        <td><bdi>@type.Names.English</bdi></td>
+                        <td>@type.Capacity</td>
+                        <td>@Panel[ServiceTypePages.WordsOf(type.Mode)]</td>
+                        <td>@type.Vehicles</td>
+                        <td>
+                            @await Html.PartialAsync("_State", Model.Frame.StateOf(type.Id, type.IsActive, type.RowVersion))
+                            @if (type.IsActive && !type.HasFareRule)
+                            {
+                                <p class="hint">@Panel[PanelText.NoFareRule]</p>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+@{
+    await Html.RenderPartialAsync("_ListEnd", Model.Frame);
+}

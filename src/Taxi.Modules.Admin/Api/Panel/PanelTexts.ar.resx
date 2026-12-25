@@ -150,4 +150,142 @@
   <data name="Longitude" xml:space="preserve">
     <value>خط الطول</value>
   </data>
+  <data name="State" xml:space="preserve">
+    <value>الحالة</value>
+  </data>
+  <data name="Active" xml:space="preserve">
+    <value>مفعّل</value>
+  </data>
+  <data name="Inactive" xml:space="preserve">
+    <value>موقوف</value>
+  </data>
+  <data name="SwitchOn" xml:space="preserve">
+    <value>تفعيل</value>
+  </data>
+  <data name="SwitchOff" xml:space="preserve">
+    <value>إيقاف</value>
+  </data>
+  <data name="SwitchOffInstead" xml:space="preserve">
+    <value>يمكنك إيقاف السجل بدلاً من حذفه، فلا يُعرض بعد ذلك على أحد.</value>
+  </data>
+  <data name="Filter" xml:space="preserve">
+    <value>تصفية</value>
+  </data>
+  <data name="FilterAll" xml:space="preserve">
+    <value>الكل</value>
+  </data>
+  <data name="FilterClear" xml:space="preserve">
+    <value>إلغاء التصفية</value>
+  </data>
+  <data name="FilterName" xml:space="preserve">
+    <value>جزء من الاسم</value>
+  </data>
+  <data name="ListCount" xml:space="preserve">
+    <value>عدد السجلات: {0}. الصفحة {1} من {2}.</value>
+  </data>
+  <data name="ListEmpty" xml:space="preserve">
+    <value>لا يوجد أي سجل بعد.</value>
+  </data>
+  <data name="ListNoMatch" xml:space="preserve">
+    <value>لا يوجد سجل يطابق التصفية.</value>
+  </data>
+  <data name="ListPages" xml:space="preserve">
+    <value>صفحات القائمة</value>
+  </data>
+  <data name="PageFirst" xml:space="preserve">
+    <value>الأولى</value>
+  </data>
+  <data name="PagePrevious" xml:space="preserve">
+    <value>السابقة</value>
+  </data>
+  <data name="PageNext" xml:space="preserve">
+    <value>التالية</value>
+  </data>
+  <data name="PageLast" xml:space="preserve">
+    <value>الأخيرة</value>
+  </data>
+  <data name="Added" xml:space="preserve">
+    <value>أُضيف السجل.</value>
+  </data>
+  <data name="Changed" xml:space="preserve">
+    <value>حُفظ التغيير.</value>
+  </data>
+  <data name="Removed" xml:space="preserve">
+    <value>حُذف السجل.</value>
+  </data>
+  <data name="Save" xml:space="preserve">
+    <value>حفظ</value>
+  </data>
+  <data name="Delete" xml:space="preserve">
+    <value>حذف</value>
+  </data>
+  <data name="DeleteQuestion" xml:space="preserve">
+    <value>هل تريد حذف هذا السجل نهائياً؟ لا يمكن التراجع عن ذلك.</value>
+  </data>
+  <data name="NewerValues" xml:space="preserve">
+    <value>عدّل شخص آخر هذا السجل بعد أن فتحت الصفحة. تعرض الصفحة الآن القيم الأحدث. أعد ما أردته إن كان لا يزال لازماً.</value>
+  </data>
+  <data name="VehiclesInTheWay" xml:space="preserve">
+    <value>عدد المركبات التي تمنع ذلك: {0}</value>
+  </data>
+  <data name="UsedElsewhere" xml:space="preserve">
+    <value>يستخدم هذا السجل جزء آخر من النظام.</value>
+  </data>
+  <data name="Choose" xml:space="preserve">
+    <value>اختر</value>
+  </data>
+  <data name="Limits" xml:space="preserve">
+    <value>من {0} إلى {1}</value>
+  </data>
+  <data name="NoValue" xml:space="preserve">
+    <value>لا يوجد</value>
+  </data>
+  <data name="NameArabic" xml:space="preserve">
+    <value>الاسم بالعربية</value>
+  </data>
+  <data name="NameEnglish" xml:space="preserve">
+    <value>الاسم بالإنكليزية</value>
+  </data>
+  <data name="ServiceTypes" xml:space="preserve">
+    <value>أنواع الخدمة</value>
+  </data>
+  <data name="ServiceType" xml:space="preserve">
+    <value>نوع الخدمة</value>
+  </data>
+  <data name="ServiceTypeNew" xml:space="preserve">
+    <value>نوع خدمة جديد</value>
+  </data>
+  <data name="ServiceTypeDelete" xml:space="preserve">
+    <value>حذف نوع الخدمة</value>
+  </data>
+  <data name="Capacity" xml:space="preserve">
+    <value>السعة</value>
+  </data>
+  <data name="CapacityLimits" xml:space="preserve">
+    <value>عدد الركاب دون السائق، من {0} إلى {1}</value>
+  </data>
+  <data name="Order" xml:space="preserve">
+    <value>الترتيب</value>
+  </data>
+  <data name="OrderLimits" xml:space="preserve">
+    <value>من {0} إلى {1}. الرقم الأصغر يظهر أولاً.</value>
+  </data>
+  <data name="DispatchMode" xml:space="preserve">
+    <value>نمط الإسناد</value>
+  </data>
+  <data name="ModeBroadcast" xml:space="preserve">
+    <value>التعميم</value>
+  </data>
+  <data name="ModeSequential" xml:space="preserve">
+    <value>الإسناد الآلي المتتابع</value>
+  </data>
+  <data name="ModeManual" xml:space="preserve">
+    <value>الإسناد اليدوي</value>
+  </data>
+  <data name="VehicleCount" xml:space="preserve">
+    <value>عدد المركبات</value>
+  </data>
+  <data name="NoFareRule" xml:space="preserve">
+    <value>لا يراه الركاب بعد، لأنه بلا قاعدة أجرة سارية.</value>
+  </data>
 </root>

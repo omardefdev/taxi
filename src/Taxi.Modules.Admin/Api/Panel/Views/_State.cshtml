@@ -1,0 +1,6 @@
+@model PanelState
+<span class="state" data-state="@Model.Mark">@Panel[Model.IsActive ? PanelText.Active : PanelText.Inactive]</span>
+@if (Model.Switch is { } change)
+{
+    @await Html.PartialAsync("_Switch", change)
+}

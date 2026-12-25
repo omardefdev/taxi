@@ -1,0 +1,36 @@
+@model PanelField
+@if (Model.Kind == PanelFieldKind.Flag)
+{
+    <label class="flag"><input id="@Model.Name" name="@Model.Name" type="checkbox" value="@PanelField.On" checked="@Model.IsOn"> @Panel[Model.Label]</label>
+}
+else
+{
+    <label for="@Model.Name">@Panel[Model.Label]</label>
+}
+@if (Model.Kind is PanelFieldKind.Text or PanelFieldKind.Number)
+{
+    <input id="@Model.Name" name="@Model.Name" type="text" dir="@Model.Direction" inputmode="@Model.Keyboard" maxlength="@Model.Longest"
+           required="@Model.IsRequired" autocomplete="off" aria-invalid="@Model.Invalid" aria-describedby="@Model.DescribedBy" value="@Model.Value">
+}
+@if (Model.Kind == PanelFieldKind.Lines)
+{
+    <textarea id="@Model.Name" name="@Model.Name" rows="8" dir="@Model.Direction" required="@Model.IsRequired" autocomplete="off" spellcheck="false"
+              aria-invalid="@Model.Invalid" aria-describedby="@Model.DescribedBy">@Model.Value</textarea>
+}
+@if (Model.Kind == PanelFieldKind.Choice)
+{
+    <select id="@Model.Name" name="@Model.Name" required="@Model.IsRequired" aria-invalid="@Model.Invalid" aria-describedby="@Model.DescribedBy">
+        @foreach (var option in Model.Options)
+        {
+            <option value="@option.Value" selected="@(option.Value == Model.Value)">@option.Text</option>
+        }
+    </select>
+}
+@if (Model.Hint is { } hint)
+{
+    <p class="hint" id="@Model.HintId">@hint</p>
+}
+@if (Model.Error is { } error)
+{
+    <p class="field-error" id="@Model.ErrorId" role="alert">@error.In(Panel.Language)</p>
+}

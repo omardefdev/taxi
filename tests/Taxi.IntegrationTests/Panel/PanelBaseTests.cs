@@ -219,7 +219,8 @@ public sealed partial class PanelBaseTests(PanelServer server) : IClassFixture<P
     [GeneratedRegex(@">([^<>]*)<")]
     private static partial Regex BetweenTags();
 
-    [GeneratedRegex(@"@(if|foreach) \([^\n]*|@[\w.!]+(\[[^\]]*\]|\([^)]*\))?|\belse\b")]
+    // The name of another view is no text of the page.
+    [GeneratedRegex(@"@await Html\.PartialAsync\(""\w+"", [^\n]*\)|@(if|foreach) \([^\n]*|@[\w.!]+(\[[^\]]*\]|\([^)]*\))?|\belse\b")]
     private static partial Regex Expression();
 
     [GeneratedRegex("(?:href|src|action)=\"([^\"]*)\"")]

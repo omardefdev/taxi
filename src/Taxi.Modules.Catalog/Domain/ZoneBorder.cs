@@ -116,9 +116,8 @@ internal static class ZoneBorder
             return new((a.Lat + (part * (b.Lat - a.Lat))) / Corner.Parts, (a.Lng + (part * (b.Lng - a.Lng))) / Corner.Parts);
         }
 
-        return first == 0 && IsBetween(a, b, c) ? c.Place
-            : second == 0 && IsBetween(a, b, d) ? d.Place
-            : third == 0 && IsBetween(c, d, a) ? a.Place
+        // A corner that touches a side is the end of one side and the start of another one. The ends are enough.
+        return second == 0 && IsBetween(a, b, d) ? d.Place
             : fourth == 0 && IsBetween(c, d, b) ? b.Place
             : null;
     }

@@ -1,0 +1,11 @@
+@model PanelForm
+@{
+    Panel.Title = Panel[Model.Title];
+    if (Model.Map is not null)
+    {
+        await Html.RenderPartialAsync("_Map", Model.Map);
+    }
+
+    await Html.RenderPartialAsync("_Values", Model.Fields);
+}
+<p class="links"><a href="@Model.ListAddress">@Panel[Model.ListTitle]</a></p>

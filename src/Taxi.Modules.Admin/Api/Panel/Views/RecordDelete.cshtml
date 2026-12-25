@@ -1,0 +1,21 @@
+@model PanelForm
+@{
+    Panel.Title = Panel[Model.Title];
+    Panel.ReturnTo = Model.Address;
+    await Html.RenderPartialAsync("_Refusal", Model);
+}
+@if (Model.SwitchOff is { } switchOff)
+{
+    <p>@Panel[PanelText.SwitchOffInstead]</p>
+    @await Html.PartialAsync("_Switch", switchOff)
+}
+@{
+    await Html.RenderPartialAsync("_Values", Model.Fields);
+}
+<form method="post" action="@Model.Address">
+    @Html.AntiForgeryToken()
+    <p>@Panel[PanelText.DeleteQuestion]</p>
+    <input type="hidden" name="@PanelForm.Version" value="@Model.RowVersion">
+    <button class="danger">@Panel[PanelText.Delete]</button>
+</form>
+<p class="links"><a href="@Model.ListAddress">@Panel[Model.ListTitle]</a></p>

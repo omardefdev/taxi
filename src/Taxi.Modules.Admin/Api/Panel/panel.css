@@ -53,12 +53,37 @@ label {
   font-weight: 600;
 }
 
-input {
+input,
+select,
+textarea {
   width: 100%;
   padding: 0.5rem 0.75rem;
   border: 1px solid #8a93a3;
   border-radius: 0.375rem;
+  background: #fff;
+  color: inherit;
   font: inherit;
+}
+
+/* A number runs from left to right, and it still stands where the words of the page begin. */
+[dir="rtl"] input[dir="ltr"][inputmode] {
+  text-align: right;
+}
+
+[aria-invalid="true"] {
+  border-color: #b3261e;
+  box-shadow: 0 0 0 1px #b3261e;
+}
+
+.flag input {
+  width: auto;
+  margin-inline-end: 0.25rem;
+}
+
+.hint {
+  margin: 0.25rem 0 0;
+  color: #5b6472;
+  font-size: 0.9rem;
 }
 
 /* The browser would add a button that shows what is typed. */
@@ -77,13 +102,33 @@ button {
   cursor: pointer;
 }
 
-.tools button {
+.tools button,
+button.second {
   background: #fff;
   color: #1c4fa0;
 }
 
+button.danger {
+  border-color: #b3261e;
+  background: #b3261e;
+}
+
+/* A link to a form looks like the button that opens one. */
+a.button {
+  display: inline-block;
+  padding: 0.5rem 1rem;
+  border-radius: 0.375rem;
+  background: #1c4fa0;
+  color: #fff;
+  text-decoration: none;
+}
+
 main form > button {
   margin-block-start: 1.25rem;
+}
+
+main form > button.second {
+  margin-block-start: 0;
 }
 
 :focus-visible {
@@ -141,8 +186,87 @@ dd {
   margin: 0 0 0.75rem;
 }
 
-main:has(.map) {
+main:has(.map),
+main:has(.filter),
+main:has(table) {
   max-width: 75rem;
+}
+
+.wrong > :first-child,
+.wrong > p:only-child {
+  margin-block-start: 0;
+}
+
+.wrong > :last-child {
+  margin-block-end: 0;
+}
+
+.lines {
+  white-space: pre-line;
+}
+
+.links,
+.pages {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.25rem;
+  margin-block: 1.25rem 0;
+}
+
+.filter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 0.5rem 1rem;
+  margin-block-end: 1rem;
+}
+
+.filter > div {
+  flex: 0 1 14rem;
+}
+
+/* A wide table moves inside its frame, and the page stays. */
+.table {
+  overflow-x: auto;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+th,
+td {
+  padding: 0.5rem 0.75rem;
+  border-block-end: 1px solid #d5d9e0;
+  text-align: start;
+  vertical-align: top;
+}
+
+th {
+  background: #f4f5f7;
+}
+
+td form {
+  display: inline-block;
+}
+
+td button {
+  padding: 0.1rem 0.6rem;
+}
+
+.state {
+  display: inline-block;
+  margin-inline-end: 0.5rem;
+  padding: 0 0.6rem;
+  border-radius: 1rem;
+  background: #e2f2e6;
+  color: #14532b;
+}
+
+.state[data-state="inactive"] {
+  background: #e8eaee;
+  color: #3d4654;
 }
 
 .map {

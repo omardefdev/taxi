@@ -1,0 +1,16 @@
+@model PanelForm
+@if (Model.Refusal is { } refusal)
+{
+    <div class="wrong" role="alert">
+        <p><strong>@refusal.Title</strong></p>
+        <p>@refusal.Detail</p>
+        @if (refusal.Vehicles is { } vehicles)
+        {
+            <p>@Panel.Say(PanelText.VehiclesInTheWay, vehicles)</p>
+        }
+        @if (refusal.IsUsedElsewhere)
+        {
+            <p>@Panel[PanelText.UsedElsewhere]</p>
+        }
+    </div>
+}

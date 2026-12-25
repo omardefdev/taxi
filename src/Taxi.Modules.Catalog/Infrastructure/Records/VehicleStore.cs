@@ -20,7 +20,7 @@ internal sealed class VehicleStore(CatalogDbContext context) : RecordStore<Vehic
             && (filter.VehicleTypeId == null || vehicle.VehicleTypeId == filter.VehicleTypeId));
         if (!string.IsNullOrWhiteSpace(filter.Text))
         {
-            var (mark, plate) = (RecordText.FormOf(filter.Text), RecordText.PlatePartOf(filter.Text));
+            var (mark, plate) = (RecordText.PartOf(filter.Text), RecordText.PlatePartOf(filter.Text));
             vehicles = plate is null
                 ? vehicles.Where(vehicle => vehicle.MarkForm!.Contains(mark))
                 : vehicles.Where(vehicle => vehicle.MarkForm!.Contains(mark) || vehicle.PlateForm.Contains(plate));
