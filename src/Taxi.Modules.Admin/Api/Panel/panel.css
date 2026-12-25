@@ -272,6 +272,10 @@ td button {
 .map {
   --map-line: #1c4fa0;
   --map-line-edges: #fff;
+  --map-active: #14713a;
+  --map-inactive: #5b6472;
+  --map-beside: #8a4b00;
+  --map-drawn: #1c4fa0;
 }
 
 .map-area {
@@ -292,7 +296,8 @@ td button {
   font-size: 0.75rem;
 }
 
-.map[data-pick-lat]:not([data-pick-lat=""]) .maplibregl-canvas-container.maplibregl-interactive {
+.map[data-pick-lat]:not([data-pick-lat=""]) .maplibregl-canvas-container.maplibregl-interactive,
+.map[data-draw]:not([data-draw=""]) .maplibregl-canvas-container.maplibregl-interactive {
   cursor: crosshair;
 }
 
@@ -321,6 +326,75 @@ td button {
 
 .map-marker[data-kind="picked"] {
   border-color: #8a4b00;
+}
+
+/* The place where a border crosses itself. A click goes through the mark to the map. */
+.map-marker[data-kind="crossing"] {
+  z-index: 2;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-color: #b3261e;
+  background: transparent;
+  pointer-events: none;
+}
+
+.map-marker[data-kind="crossing"] span {
+  background: #b3261e;
+  color: #fff;
+}
+
+.map-area-name {
+  padding: 0 0.4rem;
+  border-radius: 0.25rem;
+  background: rgb(255 255 255 / 85%);
+  color: #14532b;
+  font-size: 0.85rem;
+  font-weight: 600;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.map-area-name[data-kind="inactive"] {
+  color: #3d4654;
+  font-weight: 400;
+}
+
+.map-area-name[data-kind="beside"] {
+  color: #6b3a00;
+}
+
+.map-corner,
+.map-middle {
+  padding: 0;
+  border-radius: 50%;
+}
+
+.map-corner {
+  z-index: 1;
+  width: 1.4rem;
+  height: 1.4rem;
+  border: 2px solid #1c4fa0;
+  background: #fff;
+  color: #1c4fa0;
+  font-size: 0.65rem;
+  line-height: 1;
+  cursor: grab;
+}
+
+.map-corner[aria-pressed="true"] {
+  background: #1c4fa0;
+  color: #fff;
+}
+
+.map-middle {
+  width: 0.8rem;
+  height: 0.8rem;
+  border: 2px solid #fff;
+  background: #6d93d1;
+}
+
+.map-tools {
+  margin-block-start: 0.75rem;
 }
 
 .map-marker span {

@@ -19,7 +19,7 @@
 | P-6 | Done |
 | P-7 | Done |
 | P-8 | Done |
-| P-9 | Open |
+| P-9 | Done |
 | P-10 | Open |
 | P-11 | Open |
 | P-12 | Open |
@@ -157,3 +157,14 @@ No fact of PLAN-14 section 2 was wrong. Two were not enough: `ST_Covers` alone d
 | Pages | Vehicle types with six addresses, vehicles with seven, S-A-09. A choice is a list of the form, with the seats or the capacity beside the name |
 | Refusals as pages | F-15/AC-10, F-15/AC-11, and a deletion of a type that vehicles have. F-15/AC-12 for `Auditor` |
 | Tests | 9 for the vehicles, and 9 for what every kind of record has in common, under both cultures |
+
+## P-9 (the drawing of AC-14-p and AC-14-t)
+
+| What | Result |
+| --- | --- |
+| The component | `PanelMap.Areas` and `PanelMap.Draw`. Corners and middles are marks of the page, areas are layers of the map below the first name. The corners travel as a `RouteLine`, which the script read already |
+| Keyboard | One stop for the key Tab. Arrows move a corner, with Shift farther. Page Up and Page Down choose, Insert adds, Delete removes |
+| Policy | `FormShownAgain` is said by the page about its own answer. The host asks for it at 400 and 409, and the page of a failure takes it back |
+| Seen in Chrome, on the trial page | Areas in three looks, six clicks, a drag, a middle, the keys, each button, a crossing while drawing, corners typed in both forms of the digits, a form that comes back |
+| Repaired after a look at the pictures | The name of an area stood on its edge. A border whose two halves cancel out had no line |
+| Tests | 90 of the map, its text, the files and the rules of the panel, under both cultures |

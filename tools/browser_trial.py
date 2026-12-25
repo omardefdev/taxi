@@ -218,6 +218,28 @@ class Browser:
         for kind in ("mousePressed", "mouseReleased"):
             self.call("Input.dispatchMouseEvent", type=kind, x=across, y=down, button="left", clickCount=1)
 
+    def drag(self, start, end, steps=8):
+        """From one place of the window to another, as a hand does it."""
+        self.call("Input.dispatchMouseEvent", type="mousePressed", x=start[0], y=start[1], button="left", clickCount=1)
+        for step in range(1, steps + 1):
+            self.call("Input.dispatchMouseEvent", type="mouseMoved", button="left", buttons=1,
+                      x=start[0] + (end[0] - start[0]) * step / steps, y=start[1] + (end[1] - start[1]) * step / steps)
+        self.call("Input.dispatchMouseEvent", type="mouseReleased", x=end[0], y=end[1], button="left", clickCount=1)
+
+    def press(self, key, shift=False):
+        """A key that writes nothing, for example `Delete`."""
+        number = {"ArrowLeft": 37, "ArrowUp": 38, "ArrowRight": 39, "ArrowDown": 40, "Delete": 46, "Insert": 45,
+                  "PageUp": 33, "PageDown": 34}[key]
+        for kind in ("rawKeyDown", "keyUp"):
+            self.call("Input.dispatchKeyEvent", type=kind, key=key, code=key, windowsVirtualKeyCode=number,
+                      modifiers=8 if shift else 0)
+
+    def middle_of(self, selector, number=0):
+        """The middle of an element in the window."""
+        return self.value("(() => {{ const box = document.querySelectorAll({})[{}].getBoundingClientRect(); "
+                          "return [box.left + box.width / 2, box.top + box.height / 2]; }})()".format(
+                              json.dumps(selector), number))
+
     def picture(self):
         return base64.b64decode(self.call("Page.captureScreenshot", format="png")["data"])
 

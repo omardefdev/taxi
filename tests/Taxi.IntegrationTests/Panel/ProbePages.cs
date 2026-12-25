@@ -21,6 +21,7 @@ internal sealed class ProbePages(ProbeState state, IRequestContext request, ISta
     public const string Broken = "/admin/probe/broken";
     public const string BehindIt = "/admin/probe/behind";
     public const string Setting = "/admin/probe/setting";
+    public const string Drawing = "/admin/probe/drawing";
 
     [HttpGet(Handovers)]
     [NeedsPermission(Permissions.Payments.HandoverView)]
@@ -69,6 +70,40 @@ internal sealed class ProbePages(ProbeState state, IRequestContext request, ISta
     {
         await settings.ChangeAsync(new("cfg.app.config_refresh_min", "global", value, rowVersion), HttpContext.RequestAborted);
         return Content("changed");
+    }
+
+    /// <summary>
+    /// A form with a map. It comes back as a page of a record does, it fails after it said so, or it leads to
+    /// another page.
+    /// </summary>
+    [HttpPost(Drawing)]
+    [NeedsPermission(Permissions.Payments.HandoverView)]
+    [ShowsMap]
+    public IActionResult Draw([FromForm] string outcome)
+    {
+        if (outcome is not "refused")
+        {
+            FormShownAgain.Say(HttpContext);
+        }
+
+        return outcome switch
+        {
+            "400" => new ContentResult { StatusCode = 400, Content = "the form again" },
+            "409" => new ContentResult { StatusCode = 409, Content = "the form again" },
+            "404" => new ContentResult { StatusCode = 404, Content = "no form" },
+            "redirect" => new RedirectResult(Handovers) { Permanent = false },
+            "fails" or "refused" => throw new AppException(CommonErrors.VersionConflict),
+            _ => Content("saved"),
+        };
+    }
+
+    /// <summary>The same words of a page without a map.</summary>
+    [HttpPost(Drawing + "/without")]
+    [NeedsPermission(Permissions.Payments.HandoverView)]
+    public IActionResult DrawWithoutMap()
+    {
+        FormShownAgain.Say(HttpContext);
+        return new ContentResult { StatusCode = 400, Content = "the form again" };
     }
 
     /// <summary>A refusal of a service that is no question of permission.</summary>
