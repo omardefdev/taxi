@@ -26,6 +26,7 @@ public sealed class AdminModule : IModule
         services.AddSettings(AppSettings.All);
         services.AddSettingOrders(AppSettings.Orders);
         services.AddSettings(FeatureFlags.All);
+        services.AddSettings(PanelSettings.All);
         services.AddSingleton<SettingCatalog>();
         services.AddSingleton<SettingCache>();
         services.AddSingleton<ISettings>(provider => provider.GetRequiredService<SettingCache>());

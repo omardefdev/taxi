@@ -131,6 +131,11 @@ These rules hold for every interface of the system. What BUILD-PLAN decides is m
 | 409 | `catalog.service_type_unavailable` | The service type is switched off or has no price here |
 | 409 | `catalog.preference_unavailable` | The ride preference is switched off or not offered here |
 | 409 | `catalog.place_limit_reached` | The places table has 2,000 places already |
+| 409 | `catalog.name_taken` | Another record of the same kind has this name |
+| 409 | `catalog.plate_taken` | An active vehicle has this plate |
+| 409 | `catalog.capacity_above_seats` | A service type would take more passengers than a vehicle of it has seats |
+| 409 | `catalog.record_in_use` | Something uses the record, so it is not deleted |
+| 409 | `catalog.zone_limit_reached` | 200 zones exist already |
 | 409 | `identity.code_expired` | The verification code has ended, was replaced, or has no attempt left. The app offers a new one |
 | 409 | `identity.driver_exists` | A driver account with this number exists already |
 | 409 | `identity.staff_exists` | A staff account with this user name exists already |
@@ -149,6 +154,7 @@ These rules hold for every interface of the system. What BUILD-PLAN decides is m
 | 422 | `identity.code_wrong` | The verification code is wrong. `attemptsLeft` says how many attempts are left |
 | 422 | `catalog.outside_service_area` | The pickup point is outside the service area |
 | 422 | `catalog.route_not_found` | No road connects the points |
+| 422 | `catalog.zone_border_crosses` | The border of a zone crosses or touches itself. `at` holds the place |
 | 429 | `common.rate_limited` | Too many requests |
 | 500 | `common.unexpected_error` | A failure that nobody expected. The answer shows nothing of the inside |
 | 503 | `common.temporarily_unavailable` | A dependency is down. The app may retry |

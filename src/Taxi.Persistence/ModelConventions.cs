@@ -16,11 +16,13 @@ internal static class ModelConventions
         configuration.Properties<Language>().HaveConversion<LanguageCode>();
         configuration.ComplexProperties<Money>();
         GeoPoints.Configure(configuration);
+        GeoPolygons.Configure(configuration);
     }
 
     public static void AfterTheModel(ModelBuilder modelBuilder)
     {
         GeoPoints.Configure(modelBuilder);
+        GeoPolygons.Configure(modelBuilder);
         foreach (var entity in modelBuilder.Model.GetEntityTypes())
         {
             RefuseDateTime(entity);

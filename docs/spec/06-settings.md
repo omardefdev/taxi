@@ -257,3 +257,5 @@ A flag hides a feature in the apps and refuses its requests. `[proposed]` Every 
 | 1 to 72 | `cfg.tracking.queue_max_h` |
 | 1 to 5 | `cfg.maps.search_min_chars` |
 | 3 to 20 | `cfg.maps.search_results` |
+| on or off | `cfg.maps.service_area_required` |
+| 10 to 100 | `cfg.admin.page_size` |

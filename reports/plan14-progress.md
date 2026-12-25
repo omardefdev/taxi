@@ -13,7 +13,7 @@
 | P-0 | Done |
 | P-1 | Done |
 | P-2 | Done |
-| P-3 | Open |
+| P-3 | Done |
 | P-4 | Open |
 | P-5 | Open |
 | P-6 | Open |
@@ -98,3 +98,14 @@ Under the policy of a page with a map as the server sends it today, the browser 
 Marks of the page win: a keyboard and a screen reader reach them.
 
 No fact of PLAN-14 section 2 was wrong. Two were not enough: `ST_Covers` alone does not keep the promise about a shared side, and a member of NetTopologySuite is not needed for any question.
+
+## P-3 (AC-14-e)
+
+| What | Result |
+| --- | --- |
+| Shared | `GeoPolygon`, `PageRequest` with `ListPage`, the six interfaces of `src/Taxi.Shared/Catalog/`, `DispatchMode` and the 12 colours |
+| Mapping | `geography(Polygon,4326)`, read back equal in both directions of the corners, under both cultures |
+| Shared side | 51,000 points on 1,000 sides of up to 700 m: `ST_Covers` loses 2,917 of them between the two polygons, a distance of zero 2,892, and the 1 cm of this plan none. On sides of up to 70 km the first two lose 1 to 122. This corrects the smaller number of P-2, which had long sides alone |
+| Settings, codes | `cfg.admin.page_size` and `cfg.maps.service_area_required`, and the six codes of §3.8, each equal to its table |
+| Lock and use by others | Written in `RecordChanges` and `RecordStore`. Their tests come with the first record, in P-4 and P-5 |
+| Seen to fail in a scratch copy | The shared side with a distance of zero: 1,161 of 20,400 points lost. The overlap with another pattern of `ST_Relate`: a zone inside another one is missed |

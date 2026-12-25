@@ -4,6 +4,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Taxi.Modules.Catalog.Api;
 using Taxi.Modules.Catalog.Application;
 using Taxi.Modules.Catalog.Application.Places;
+using Taxi.Modules.Catalog.Application.Records;
 using Taxi.Modules.Catalog.Application.Search;
 using Taxi.Modules.Catalog.Infrastructure;
 using Taxi.Modules.Catalog.Infrastructure.Maps;
@@ -37,6 +38,8 @@ public sealed class CatalogModule : IModule
         services.AddSingleton<IPlaceMemory, PlaceMemory>();
         services.AddScoped<IPlaces, PlaceService>();
         services.AddScoped<PlaceSearch>();
+
+        services.AddScoped<RecordChanges>();
     }
 
     /// <inheritdoc />
