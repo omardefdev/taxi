@@ -139,7 +139,11 @@ def is_ours(line):
 
 def missing():
     """Which parts of the images the registry lacks. The question and the answer are JSON."""
-    print(json.dumps(images.missing(json.loads(sys.stdin.read()), Environment(FOLDER).registry)))
+    environment = Environment(FOLDER)
+    if not environment.registry.answers():
+        with environment.lock(wait=600):
+            release.wake_registry(environment)
+    print(json.dumps(images.missing(json.loads(sys.stdin.read()), environment.registry)))
 
 
 def bring():

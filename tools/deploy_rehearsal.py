@@ -391,6 +391,9 @@ class Rehearsal:
         self.tool("back", "box")
         need(self.state()["current"] == first and not self.state()["running"], "the way back left {}".format(self.state()))
         self.trial.ask("/api/v1/public/app-config")
+        # A cleaning that was killed leaves the registry like this.
+        self.in_box("docker stop $(docker ps --quiet --filter label=com.docker.compose.project=taxi-box-registry)")
+        self.tool("bring", "box")
         self.say("of two releases at one time the second was refused, and one that was killed in the middle went back with one command")
         self._pipeline(second.name)
 
@@ -499,6 +502,8 @@ class Rehearsal:
         logs = self._logs()
         need(len(logs) >= 7 and all(logs.values()), "a log is empty: {}".format({name: len(text) for name, text in logs.items()}))
         for name, text in logs.items():
+            # The seconds of a time can look like a coordinate.
+            text = re.sub(r"\d\d:\d\d:\d\d[.,]\d+|\"ts\":\d+\.\d+", "", text)
             for kind, value in planted:
                 need(value not in text, "the log of {} has {}".format(name, kind))
         self.say("{} planted values, with every service stopped once: none of them is in one of {} logs with {:,} lines".format(

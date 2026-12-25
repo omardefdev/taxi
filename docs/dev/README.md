@@ -197,7 +197,7 @@ To begin again with an empty database: `docker compose -f compose.dev.yaml down 
 - An entity that people edit implements `IRowVersioned`. A stale save becomes `common.version_conflict` by itself.
 - The server and the migrations run as the role `taxi_app`, which is not a superuser. Only `db/bootstrap.sql` needs an administrator. It reads the password of the role from the environment variable `TAXI_DB_APP_PASSWORD`.
 - Only in the environment `Development` the server migrates by itself. Elsewhere `Taxi.Host migrate` runs before the new version starts.
-- The server needs settings from outside, and does not start without them: `ConnectionStrings:Taxi`, and outside `Development` the signing key and the key of the panel, both below.
+- The server needs settings from outside, and does not start without them: `ConnectionStrings:Taxi`, and outside `Development` the signing key and the key of the panel, both below, `Public:Address` and `Public:Proxy`, and the four settings `Maps:…` of section 10.
 - **Credentials in the repository** are those of the local database, in `compose.dev.yaml` and `src/Taxi.Host/appsettings.Development.json`. They open nothing else. No other password enters the repository.
 
 ### The first sign-in of an app
@@ -584,7 +584,7 @@ A path of the server below `/api/v1`, `/hubs` or `/admin` is public by itself. E
 
 ### A limit of the proxy
 
-Add a `zone` to `rate_limit` in `deploy/proxy/Caddyfile`, with its number and its window as `TAXI_LIMIT_<NAME>` and `TAXI_WINDOW_<NAME>`. Both go into `deploy/environments/` and into the container `proxy` of `deploy/compose.yaml`. The proxy answers 429 with `common.rate_limited` by itself. Add the row to section 18 of the conventions, and a test with a short window to `deploy/tests/test_proxy.py`. A limit per user or per phone number belongs into the server.
+Add a `zone` to `rate_limit` in `deploy/proxy/Caddyfile`, with its number and its window as `TAXI_LIMIT_<NAME>` and `TAXI_WINDOW_<NAME>`. Both go into `deploy/environments/` and into the container `proxy` of `deploy/compose.yaml`. The proxy answers 429 with `common.rate_limited` by itself. Add the row to section 18 of the conventions, and a test with a short window to `deploy/tests/test_proxy.py`. A limit per user or per phone number belongs into the server. The build changes one line of the module for the limits, and stops when a new version has another line there: `deploy/proxy/limits.sh` says why.
 
 ### A setting or a secret of an environment
 
@@ -870,7 +870,7 @@ Measured with the extract of 2026-12-22 on a computer with 32 processors. Sectio
 | What | Least |
 | --- | --- |
 | System | Linux on x86-64, with Docker Engine 28, Compose 2.24 and Python 3.8. The clock follows a time server |
-| Computer | 2 cores, 4 GB of memory, 20 GB of free disk |
+| Computer | 2 cores, 4 GB of memory, 40 GB of disk. The setup wants 20 GB of it free |
 | Account | One for the environment, with SSH by key. It reaches Docker without a password. **Such an account has all rights of the host.** So the host has no other work, unless its owner says that ours may stand beside it |
 | Network | 80 and 443 are open to everybody, and the port of SSH to those who need it. Docker opens a port past the firewall of the system. Every other container of the environment has no port |
 | Name | A public name whose DNS leads to the host, over IPv4. Without an entry for IPv6: the limits count addresses, and over IPv6 all clients would be one |
@@ -932,7 +932,7 @@ The three commands take the commit that you have checked out. `bring` sends only
 7. The record.
 
 - The pause between step 3 and step 5 is about ten seconds.
-- **When a step fails,** the host brings the version of before back, and the database too when the migrations had begun. The command ends with an error and says what happened.
+- **When a step fails,** the host brings the version of before back, and the database too when the migrations had begun. The command ends with an error and says what happened, and the record has a line. When the way back fails too, `back` tries it again. A map that does not answer stops a release, and never a way back.
 - One release runs at a time. A second one is refused.
 - **When the host stopped in the middle,** `python tools/deploy.py state test` says so, and `back` repairs it.
 - `python tools/deploy.py release test <version>` releases one that the registry still has. It keeps the five last ones.

@@ -2,6 +2,7 @@
 (PLAN-13 sections 3.9 to 3.11). Every one of them holds the lock and leaves a line in the record.
 """
 
+import contextlib
 import gzip
 import http.client
 import importlib.util
@@ -224,6 +225,7 @@ def release(environment, version, by):
         if not (environment.folder / "secrets/team/hash").is_file():
             raise Trouble("the page of the team has no password yet. Run: python tools/deploy.py password <environment>")
         begun = time.monotonic()
+        wake_registry(environment)
         say("1 of 7: the images of {}".format(version))
         about, digest = take_release(environment, version)
         line = {"what": "release", "version": version, "from": before, "by": by, "release": digest, "digests": about["images"]}
@@ -252,9 +254,15 @@ def release(environment, version, by):
             check_map(environment, version)
         except FAILURES as failure:
             say("It failed: {}".format(failure))
-            go_back(environment, state, version, copy)
-            environment.add_record({**line, "copy": copy, "pauseSeconds": round(time.monotonic() - stopped, 1) if before else None,
-                                    "end": "failed, and went back" if before else "failed", "why": str(failure)[:500]})
+            failed = {**line, "copy": copy, "why": str(failure)[:500]}
+            try:
+                go_back(environment, state, version, copy)
+            except FAILURES as second:
+                environment.add_record({**failed, "end": "failed, and did not get back: " + str(second)[:500]})
+                raise Trouble("{} was not released, and {} does not run again. Run: python tools/deploy.py back <environment>\n{}\n{}".format(
+                    version, before or "nothing", failure, second))
+            environment.add_record({**failed, "pauseSeconds": round(time.monotonic() - stopped, 1) if before else None,
+                                    "end": "failed, and went back" if before else "failed"})
             environment.write_state({**state, "running": None})
             raise Trouble("{} was not released. {}\n{}".format(
                 version, "{} runs again, with its database".format(before) if before else "Nothing runs, as before", failure))
@@ -296,11 +304,12 @@ def back(environment, with_copy, by):
         if state["running"]:
             running = state["running"]
             say("The release of {} ended in the middle. It goes back whole.".format(running["version"]))
-            go_back(environment, state, running["version"], running["copy"])
+            line = {"what": "back", "version": state["current"], "from": running["version"], "by": by,
+                    "copy": running["copy"] if running["migrated"] else None}
+            with recorded(environment, line):
+                go_back(environment, state, running["version"], running["copy"])
             environment.write_state({**state, "running": None})
-            environment.add_record({"what": "back", "version": state["current"], "from": running["version"], "by": by,
-                                    "copy": running["copy"] if running["migrated"] else None, "seconds": round(time.monotonic() - begun, 1),
-                                    "end": "done"})
+            environment.add_record({**line, "seconds": round(time.monotonic() - begun, 1), "end": "done"})
             return
         if not state["before"]:
             raise Trouble("there is no release before {}".format(state["current"]))
@@ -308,16 +317,28 @@ def back(environment, with_copy, by):
         copy = state["copies"].get(now_there) if with_copy else None
         if with_copy and not (copy and (environment.folder / "copies" / copy).is_file()):
             raise Trouble("the copy of the database of before {} is not there any more".format(now_there))
-        environment.compose(now_there, "stop", "server")
-        if copy:
-            environment.bring_back_database(before, copy)
-        renew_styles(environment, before)
-        start(environment, before)
-        check_of_before(environment, before)
+        line = {"what": "back", "version": before, "from": now_there, "by": by, "copy": copy}
+        with recorded(environment, line):
+            environment.compose(now_there, "stop", "server")
+            if copy:
+                environment.bring_back_database(before, copy)
+            renew_styles(environment, before)
+            start(environment, before)
+            check_of_before(environment, before)
         seconds = round(time.monotonic() - begun, 1)
         environment.write_state({**state, "current": before, "before": state["before"][1:]})
-        environment.add_record({"what": "back", "version": before, "from": now_there, "by": by, "copy": copy, "seconds": seconds, "end": "done"})
+        environment.add_record({**line, "seconds": seconds, "end": "done"})
         say("{} runs again. It took {:.0f} s.".format(before, seconds))
+
+
+@contextlib.contextmanager
+def recorded(environment, line):
+    """A way back that fails leaves its line too. The same command tries it again."""
+    try:
+        yield
+    except FAILURES as failure:
+        environment.add_record({**line, "end": "failed", "why": str(failure)[:500]})
+        raise Trouble("{} does not run again. The same command tries it once more. {}".format(line["version"], failure))
 
 
 def reset(environment, name, by):
@@ -338,8 +359,8 @@ def reset(environment, name, by):
         environment.compose(version, "run", "--rm", "--no-TTY", "command", "migrate")
         start(environment, version)
         check_of_before(environment, version)
-        # A copy holds what was in the database, and that is what had to go.
-        for path in (environment.folder / "copies").glob("*.dump"):
+        # A copy holds what was in the database, and that is what had to go. So does half a copy, of a release that was killed.
+        for path in (environment.folder / "copies").glob("*.dump*"):
             path.unlink()
         environment.write_state({**state, "copies": {}})
         environment.add_record({"what": "reset", "version": version, "by": by, "end": "done"})
@@ -445,17 +466,23 @@ def use_map(environment, build, by):
         if not version:
             raise Trouble("nothing runs yet")
         if not (environment.folder / "maps" / (build + ".json")).is_file():
+            wake_registry(environment)
             take_map(environment, build)
         try:
             pause = exchange(environment, version, build)
-        except Trouble as failure:
-            if before:
-                say("It failed: {}. {} comes back".format(failure, before))
-                exchange(environment, version, before)
-            else:
-                (environment.folder / "maps/live.env").unlink()
-            environment.add_record({"what": "map", "map": build, "from": before, "by": by, "end": "failed, and went back", "why": str(failure)[:500]})
-            raise
+        except FAILURES as failure:
+            line = {"what": "map", "map": build, "from": before, "by": by, "why": str(failure)[:500]}
+            say("It failed: {}. {} comes back".format(failure, before or "No map"))
+            try:
+                if before:
+                    exchange(environment, version, before)
+                elif environment.live_map():
+                    (environment.folder / "maps/live.env").unlink()
+            except FAILURES as second:
+                environment.add_record({**line, "end": "failed, and did not get back: " + str(second)[:500]})
+                raise Trouble("{} is not live, and {} does not answer as it should. {}".format(build, before, second))
+            environment.add_record({**line, "end": "failed, and went back"})
+            raise Trouble("{} is not live. {}".format(build, failure))
         environment.add_record({"what": "map", "map": build, "from": before, "by": by, "pauseSeconds": pause, "end": "done"})
         say("{} is live. The routes and the search were away for {} s.".format(build, pause))
 
@@ -529,6 +556,12 @@ def clean(environment):
 def registry_compose(environment, *words, **options):
     folder = environment.folder / "registry"
     return docker("compose", "--file", folder / "compose.yaml", "--env-file", environment.folder / "host.env", *words, **options)
+
+
+def wake_registry(environment):
+    """A cleaning that was killed in the middle leaves the registry stopped, and a new start of the host does not start it."""
+    if not environment.registry.answers():
+        registry_compose(environment, "up", "--detach", "--wait", "registry")
 
 
 def collect(environment):

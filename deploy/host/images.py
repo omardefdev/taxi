@@ -95,6 +95,13 @@ class Registry:
             told = json.loads(answer.read().decode("utf-8"))
         return told.get("token") or told["access_token"]
 
+    def answers(self):
+        try:
+            with self._ask("GET", "/v2/", ""):
+                return True
+        except OSError:
+            return False
+
     def manifest(self, repository, reference):
         """The bytes and the type of a manifest or of an index, or None."""
         try:

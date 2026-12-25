@@ -1,3 +1,5 @@
+import contextlib
+import http.client
 import io
 import json
 import os
@@ -272,6 +274,66 @@ class TheChecks(WithAFolder):
         self.answers["/admin/sign-in"] = (500, b"")
         with self.assertRaises(here.Trouble):
             release.check_of_before(self.environment, "0123456789ab")
+
+
+class WhatFails(WithAFolder):
+    """Whatever goes wrong, the record has its line, and the way back was tried (R-4 and R-6 of the review)."""
+
+    def setUp(self):
+        super().setUp()
+        self.environment.write_state({"current": "0123456789ab", "before": ["ba9876543210"]})
+        self.wrong, self.exchanged = {}, []
+        lock = mock.patch.object(self.environment, "lock", contextlib.nullcontext)
+        lock.start()
+        self.addCleanup(lock.stop)
+
+    def exchange(self, environment, version, build):
+        self.exchanged.append(build)
+        here.write_settings(self.folder / "maps/live.env", {"TAXI_MAPS_BUILD": build})
+        if build in self.wrong:
+            raise self.wrong[build]
+        return 1.0
+
+    def use(self, build):
+        here.write_file(self.folder / "maps" / (build + ".json"), "{}")
+        with mock.patch.object(release, "exchange", self.exchange):
+            release.use_map(self.environment, build, "a person")
+
+    def test_a_map_that_fails_in_any_way_goes_back(self):
+        self.use("syria-2027-01-01")
+        for failure in (here.Trouble("x"), ConnectionResetError("x"), http.client.IncompleteRead(b""), ValueError("x"), KeyError("tiles"), IndexError("x")):
+            self.wrong = {"syria-2027-02-01": failure}
+            with self.subTest(failure=failure), self.assertRaises(here.Trouble):
+                self.use("syria-2027-02-01")
+            self.assertEqual((self.environment.live_map(), self.environment.record()[-1]["end"]), ("syria-2027-01-01", "failed, and went back"))
+        self.wrong["syria-2027-01-01"] = OSError("the engine is gone")
+        with self.assertRaises(here.Trouble):
+            self.use("syria-2027-02-01")
+        self.assertIn("did not get back", self.environment.record()[-1]["end"])
+
+    def test_a_first_map_that_fails_leaves_none(self):
+        self.wrong = {"syria-2027-02-01": OSError("x")}
+        with self.assertRaises(here.Trouble):
+            self.use("syria-2027-02-01")
+        self.assertIsNone(self.environment.live_map())
+
+    def test_a_way_back_that_fails_is_in_the_record(self):
+        for running in (None, {"version": "ffffffffffff", "copy": "x.dump", "migrated": True}):
+            self.environment.write_state({"current": "0123456789ab", "before": ["ba9876543210"], "running": running})
+            with self.subTest(running=running), mock.patch.object(self.environment, "compose", side_effect=ConnectionResetError("x")), \
+                    self.assertRaises(here.Trouble):
+                release.back(self.environment, False, "a person")
+            self.assertEqual((self.environment.record()[-1]["what"], self.environment.record()[-1]["end"]), ("back", "failed"))
+            self.assertEqual(self.environment.state()["running"], running)
+
+    def test_the_reset_leaves_no_copy_and_no_half_of_one(self):
+        for name in ("20270101-000000.dump", "20270101-000001.dump.new"):
+            (self.folder / "copies" / name).write_bytes(b"where a phone was")
+        with mock.patch.multiple(release, start=mock.DEFAULT, check_of_before=mock.DEFAULT), \
+                mock.patch.multiple(self.environment, compose=mock.DEFAULT, empty_database=mock.DEFAULT, prepare_database=mock.DEFAULT), \
+                mock.patch.object(here.Environment, "is_production", False):
+            release.reset(self.environment, "taxi.example.test", "a person")
+        self.assertEqual(list((self.folder / "copies").iterdir()), [])
 
 
 class TheImages(WithAFolder):
