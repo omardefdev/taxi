@@ -207,6 +207,73 @@ class TheTeam(WithAFolder):
             self.assertIn("production", str(refused.exception))
 
 
+class TheChecks(WithAFolder):
+    """Step 6 of a release: each way of a client is asked, and each wrong answer stops the release (R-1 of the review)."""
+
+    BUILD = "syria-2027-01-01"
+    TILE = "/tiles/syria-2027-01-01/11/1235/802"
+
+    def setUp(self):
+        super().setUp()
+        self.answers = {
+            "/api/v1/public/app-config": (200, b'{"map":{"address":"https://taxi.example.test/tiles"}}'), "/admin/sign-in": (200, b"page"),
+            "/dev/sms": (401, b""), "/health": (404, b""), "/tiles/catalog": (404, b""),
+            "/tiles/style/taxi-ar": (200, b'{"sources":"syria-2027-01-01"}'), self.TILE: (200, b"tile")}
+        self.found, self.kind = {"features": [{}]}, "Staging"
+        here.write_settings(self.folder / "maps/live.env", {"TAXI_MAPS_BUILD": self.BUILD})
+        self.asked = []
+        for name, value in (("ask_through", self.ask), ("ask_inside", lambda *_: None), ("trust", lambda *_: None), ("CHECK_SECONDS", 0)):
+            patch = mock.patch.object(release, name, value)
+            patch.start()
+            self.addCleanup(patch.stop)
+        for name, value in (("compose", lambda *_, **__: json.dumps(self.found)),
+                            ("values", lambda _: {"TAXI_ENVIRONMENT": self.kind, "TAXI_FIRST_VIEW": "36.2021,37.1343,11"})):
+            patch = mock.patch.object(self.environment, name, value)
+            patch.start()
+            self.addCleanup(patch.stop)
+
+    def ask(self, environment, context, path, headers=()):
+        self.asked.append(path)
+        return self.answers[path]
+
+    def whole(self):
+        release.check(self.environment, "0123456789ab")
+        release.check_map(self.environment, "0123456789ab")
+
+    def test_every_way_of_a_client_is_asked_once(self):
+        self.whole()
+        self.assertEqual(sorted(self.asked), sorted(self.answers))
+
+    def test_each_wrong_answer_stops_the_release(self):
+        for path, wrong in (("/api/v1/public/app-config", (503, b"")), ("/api/v1/public/app-config", (200, b'{"map":{"address":"https://other/tiles"}}')),
+                            ("/admin/sign-in", (500, b"")), ("/dev/sms", (200, b"codes")), ("/dev/sms", (404, b"")), ("/health", (200, b"")),
+                            ("/tiles/catalog", (200, b"")), ("/tiles/style/taxi-ar", (503, b"")), ("/tiles/style/taxi-ar", (200, b"syria-2026-12-01")),
+                            (self.TILE, (204, b"")), (self.TILE, (404, b"no"))):
+            with self.subTest(path=path, answer=wrong), mock.patch.dict(self.answers, {path: wrong}), self.assertRaises(here.Trouble):
+                self.whole()
+        self.found = {"features": []}
+        with self.assertRaises(here.Trouble):
+            self.whole()
+
+    def test_production_has_no_door_and_a_host_without_a_map_is_not_asked_for_one(self):
+        self.kind = "Production"
+        with self.assertRaises(here.Trouble):
+            self.whole()
+        self.answers["/dev/sms"] = (404, b"")
+        self.whole()
+        (self.folder / "maps/live.env").unlink()
+        self.asked.clear()
+        self.whole()
+        self.assertNotIn("/tiles/style/taxi-ar", self.asked)
+
+    def test_a_way_back_is_not_held_up_by_a_map(self):
+        self.answers[self.TILE] = (404, b"")
+        release.check_of_before(self.environment, "0123456789ab")
+        self.answers["/admin/sign-in"] = (500, b"")
+        with self.assertRaises(here.Trouble):
+            release.check_of_before(self.environment, "0123456789ab")
+
+
 class TheImages(WithAFolder):
     def test_another_image_under_a_pinned_name_is_refused(self):
         right = b"the image"

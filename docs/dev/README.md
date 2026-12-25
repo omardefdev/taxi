@@ -928,7 +928,7 @@ The three commands take the commit that you have checked out. `bring` sends only
 3. The server stops. The clients see `common.temporarily_unavailable` now, and the apps try again.
 4. The migrations.
 5. The new containers start.
-6. The checks: the version, a sign-in page, the door of the team, the hidden paths, a tile and a search when a map is live.
+6. The checks: the version and a search from inside. Through the proxy the settings of the app, the sign-in page of the panel, the door of the team and two hidden paths, and when a map is live a style and the tile of the first view.
 7. The record.
 
 - The pause between step 3 and step 5 is about ten seconds.

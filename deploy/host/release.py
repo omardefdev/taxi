@@ -6,6 +6,7 @@ import gzip
 import http.client
 import importlib.util
 import json
+import math
 import os
 import shutil
 import ssl
@@ -26,6 +27,8 @@ PATIENCE = "180"
 # A release ends within it, or it goes back. The way back has 15 minutes in all (N-33).
 CHECK_SECONDS = 90
 APP = {"X-App": "rider", "X-App-Version": "1.0.0", "X-App-Platform": "android", "Accept-Language": "ar"}
+# What can go wrong while something changes. Each one leads to the way back, and to a line of the record.
+FAILURES = (Trouble, OSError, ValueError, KeyError, IndexError, http.client.HTTPException)
 
 
 # --- What the registry has
@@ -165,9 +168,50 @@ def check(environment, version):
     told = json.loads(body.decode("utf-8"))
     if told["map"]["address"] != environment.address + "/tiles":
         raise Trouble("the app gets the map from {}".format(told["map"]["address"]))
-    status, body = ask_through(environment, context, "/health", APP)
-    if status != 404:
-        raise Trouble("a path that the proxy must not open answers {}".format(status))
+    # Only the test environment has the door of the team, and it never opens without the password.
+    door = 401 if environment.values(version).get("TAXI_ENVIRONMENT") == "Staging" else 404
+    for path, wanted, what in (("/admin/sign-in", 200, "the sign-in page of the panel"), ("/dev/sms", door, "the door of the team"),
+                               ("/health", 404, "a hidden path of the server"), ("/tiles/catalog", 404, "a hidden path of the map service")):
+        status, _ = ask_through(environment, context, path, APP)
+        if status != wanted:
+            raise Trouble("{} answers {} and not {}".format(what, status, wanted))
+
+
+def check_map(environment, version):
+    """The live map as a phone meets it: a style, and the tile of the first view. And from inside, a search."""
+    build = environment.live_map()
+    if not build:
+        return
+    context = trust(environment, version)
+    status, body = ask_through(environment, context, "/tiles/style/taxi-ar", APP)
+    if status != 200 or build not in body.decode("utf-8"):
+        raise Trouble("the style of the map answers {}, or names another build than {}".format(status, build))
+    path = "/tiles/{}/{}/{}/{}".format(build, *tile_of(environment.values(version)["TAXI_FIRST_VIEW"]))
+    status, body = ask_through(environment, context, path, APP)
+    if status != 200 or not body:
+        raise Trouble("the tile of the first view answers {} with {} bytes".format(status, len(body)))
+    # Only a person who signed in can search through the proxy, and the host has no such person.
+    found = environment.compose(version, "exec", "--no-TTY", "proxy", "wget", "-q", "-O", "-", "-T", "10",
+                                "http://search:2322/api?limit=1&q=" + urllib.parse.quote("حلب"), quiet=True)
+    if not json.loads(found)["features"]:
+        raise Trouble("the search does not find the city of Aleppo")
+
+
+def tile_of(view):
+    """Zoom, column and row of the tile with the middle of a view, which is <latitude>,<longitude>,<zoom>."""
+    latitude, longitude, zoom = (float(part) for part in view.split(","))
+    zoom = min(int(zoom), 14)  # No build has more.
+    rows, angle = 2 ** zoom, math.radians(latitude)
+    return zoom, int((longitude + 180) / 360 * rows), int((1 - math.asinh(math.tan(angle)) / math.pi) / 2 * rows)
+
+
+def check_of_before(environment, version):
+    """After a way back. A map that does not answer never holds it up: the server has to run again."""
+    check(environment, version)
+    try:
+        check_map(environment, version)
+    except FAILURES as failure:
+        say("The server runs, but the map does not answer as it should: {}".format(failure))
 
 
 # --- The release
@@ -205,7 +249,8 @@ def release(environment, version, by):
             start(environment, version)
             say("6 of 7: the check")
             check(environment, version)
-        except (Trouble, OSError, ValueError, KeyError) as failure:
+            check_map(environment, version)
+        except FAILURES as failure:
             say("It failed: {}".format(failure))
             go_back(environment, state, version, copy)
             environment.add_record({**line, "copy": copy, "pauseSeconds": round(time.monotonic() - stopped, 1) if before else None,
@@ -241,7 +286,7 @@ def go_back(environment, state, version, copy):
         environment.bring_back_database(before, copy)
     renew_styles(environment, before)
     start(environment, before)
-    check(environment, before)
+    check_of_before(environment, before)
 
 
 def back(environment, with_copy, by):
@@ -268,7 +313,7 @@ def back(environment, with_copy, by):
             environment.bring_back_database(before, copy)
         renew_styles(environment, before)
         start(environment, before)
-        check(environment, before)
+        check_of_before(environment, before)
         seconds = round(time.monotonic() - begun, 1)
         environment.write_state({**state, "current": before, "before": state["before"][1:]})
         environment.add_record({"what": "back", "version": before, "from": now_there, "by": by, "copy": copy, "seconds": seconds, "end": "done"})
@@ -292,7 +337,7 @@ def reset(environment, name, by):
         environment.prepare_database(version)
         environment.compose(version, "run", "--rm", "--no-TTY", "command", "migrate")
         start(environment, version)
-        check(environment, version)
+        check_of_before(environment, version)
         # A copy holds what was in the database, and that is what had to go.
         for path in (environment.folder / "copies").glob("*.dump"):
             path.unlink()
@@ -430,6 +475,7 @@ def exchange(environment, version, build):
     address = json.loads(body.decode("utf-8"))["tiles"][0]
     if not address.startswith("{}/tiles/{}/".format(environment.address, build)):
         raise Trouble("the description of the build names {}".format(address))
+    check_map(environment, version)
     return pause
 
 
