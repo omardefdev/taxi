@@ -433,6 +433,7 @@ def code_for(server, phone):
 
 def build(name, *values, app="driver", folder=FOLDER):
     """Builds an app and keeps the APK, because the next build takes its place."""
+    live_trial.get_packages()
     print("{}: builds the app for {}".format(Path(sys.argv[0]).name, name), flush=True)
     subprocess.run([live_trial.program("flutter"), "build", "apk", "--debug", "--no-pub",
                     *("--dart-define=" + value for value in values)], cwd=str(ROOT / "apps" / app),
@@ -444,6 +445,7 @@ def build(name, *values, app="driver", folder=FOLDER):
 
 def build_test_app(app, address, folder=FOLDER):
     """The app of the test environment, as the stage apk builds it."""
+    live_trial.get_packages()
     print("{}: builds the {} test app".format(Path(sys.argv[0]).name, app), flush=True)
     subprocess.run([live_trial.program("flutter"), "build", "apk", "--release", "--no-pub", "--android-project-arg=testApp=true",
                     "--dart-define=TAXI_SERVER_URL=" + address], cwd=str(ROOT / "apps" / app), check=True, stdout=subprocess.DEVNULL)

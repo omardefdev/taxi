@@ -320,7 +320,14 @@ def services_again(maps):
             maps.start()
 
 
+def get_packages():
+    """A fresh copy of the repository has none, and the commands below fetch nothing by themselves."""
+    if not (ROOT / ".dart_tool/package_config.json").is_file():
+        run("flutter", "pub", "get", "--enforce-lockfile", cwd=str(ROOT))
+
+
 def run_files(names, server, maps, *values):
+    get_packages()
     address = control(server, maps)
     for name in names:
         folder, file = TRIALS[name]
