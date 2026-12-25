@@ -159,8 +159,8 @@ class Stage:
         return done.stdout.decode("utf-8", "replace")
 
     def close(self):
-        for client in self._clients:
-            client.close()
+        while self._clients:
+            self._clients.pop().close()
         label = "label=taxi-stage=" + self.name
         containers = docker("ps", "--all", "--quiet", "--filter", label).split()
         if containers:

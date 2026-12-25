@@ -56,7 +56,7 @@ class Environment(unittest.TestCase):
             "TAXI_HTTP_PORT": cls.ports["80/tcp"], "TAXI_HTTPS_PORT": cls.ports["443/tcp"],
             "TAXI_INNER_NETWORK": inner + "0/24", "TAXI_INNER_RANGE": inner + "128/25", "TAXI_INNER_PROXY": inner + "2"}
         (cls.folder / "host.env").write_text("".join("{}={}\n".format(*pair) for pair in settings.items()), encoding="utf-8")
-        cls.addClassCleanup(cls.compose, "--profile", "*", "down", "--volumes", "--timeout", "5")
+        cls.addClassCleanup(cls.down)
         # As a release does it: the database, the migrations, and then the rest.
         cls.compose("up", "--detach", "--wait", "database")
         cls.compose("run", "--rm", "--no-TTY", "command", "migrate")
@@ -74,6 +74,15 @@ class Environment(unittest.TestCase):
     def compose(cls, *words):
         return docker("compose", "--file", ROOT / "deploy/compose.yaml", "--env-file", ROOT / "deploy/environments/test.env",
                       "--env-file", cls.folder / "host.env", *words)
+
+    @classmethod
+    def down(cls):
+        """The clients of the stage stand on a network of compose, which stays as long as they do."""
+        cls.stage.close()
+        cls.compose("--profile", "*", "down", "--volumes", "--timeout", "5")
+        for kind in ("container", "network", "volume"):
+            left = docker(kind, "ls", "--quiet", *(["--all"] if kind == "container" else []), "--filter", "label=com.docker.compose.project=" + cls.stage.name)
+            assert not left, "the stage left a {} behind".format(kind)
 
     @classmethod
     def container(cls, service):
