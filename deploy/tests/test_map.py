@@ -106,7 +106,8 @@ class Map(unittest.TestCase):
             self.assertEqual(self.ask("/tiles/" + BUILD + path.partition("?")[0]).status, status, path)
         for path in ("/tiles/font/font-70707/0-255", "/tiles/font/IBM Plex Sans Arabic Regular/70707-70962", "/tiles/other-2070-07-07/11/70707/1"):
             self.assertIn(self.ask(path).status, (400, 404), path)
-        log = self.stage.log("maps")
+        # The time at the start of a line can hold any digits.
+        log = re.sub(r"\d{4}-\d\d-\d\dT[0-9:.]+Z", "", self.stage.log("maps"))
         self.assertIn("Martin server is now active", log)
         for value in ("70707", "707", "2070-07-07", "font-"):
             self.assertNotIn(value, log)

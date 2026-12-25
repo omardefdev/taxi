@@ -1,10 +1,11 @@
 # The reverse proxy of an environment (PLAN-13 section 3.5):  python tools/deploy.py build
-# Caddy with its standard modules and the module for the limits. go.sum holds the hash of every part.
+# Caddy with its standard modules and the module for the limits. go.sum holds the hash of every part, and
+# limits.sh changes one line of the module after that.
 FROM golang:1.26-alpine@sha256:4d2cf55d41880773be5cf6ad35fbdd53d3555d44e476a7892594482eac973bbe AS build
 WORKDIR /proxy
 ENV CGO_ENABLED=0 GOTOOLCHAIN=local GOFLAGS=-mod=readonly GOTELEMETRY=off
-COPY go.mod go.sum main.go ./
-RUN go build -trimpath -ldflags="-w -s" -o /out/caddy .
+COPY go.mod go.sum main.go limits.sh ./
+RUN go mod vendor && sh limits.sh && go build -mod=vendor -trimpath -ldflags="-w -s" -o /out/caddy .
 COPY licenses.sh ./
 RUN sh licenses.sh /out/licenses
 RUN mkdir /out/data
