@@ -22,7 +22,7 @@
 | P-9 | Done |
 | P-10 | Done |
 | P-11 | Done |
-| P-12 | Open |
+| P-12 | Done |
 | P-13 | Open |
 | P-14 | Open |
 | P-15 | Open |
@@ -193,3 +193,14 @@ No fact of PLAN-14 section 2 was wrong. Two were not enough: `ST_Covers` alone d
 | Tests | 107 of the places, the zones and the map, and 65 of the panel, under both cultures |
 
 Seen to fail in scratch copies, P-8 to P-11: 18 of 18 changes, for example a form that comes back and says nothing, a crossing that the map does not get, a zone beside itself, a removal that forgets the version, and a home page that links to everything.
+
+## P-12 (AC-14-u, AC-14-v, AC-14-w)
+
+| What | Result |
+| --- | --- |
+| Log | One test sends every form of this plan with success, with a wrong field, with a stale version and with the refusals of a service, and uses each filter. It looks for 21 parts of names, plates, marks, corners and places in four ways of writing. None is in the log at its finest level |
+| Seen to fail | With a page that writes a name, and with a database that writes its values. An argument of an action does not reach the log, because the format of the log leaves out what the framework says below `Information` |
+| `api/`, `apps/`, `packages/`, `deploy/`, `maps/`, `.github/` | No difference to `main` |
+| Permissions and roles | No difference to `main` |
+| `python tools/db.py check` | Passed. The three migrations of `Catalog` create four tables with ten indexes and change none |
+| `python tools/ci.py deploy` | Passed in 162 s |
