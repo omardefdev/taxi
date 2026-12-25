@@ -32,6 +32,12 @@ public class TaxiHost(string connection, Action<IWebHostBuilder>? configure = nu
     /// <summary>The first view of a map: a latitude, a longitude and a zoom with a fraction.</summary>
     public const string FirstView = "33.5138,36.2765,11.5";
 
+    /// <summary>The public address of an environment. The browser and the apps of the tests ask under it.</summary>
+    public const string PublicAddress = "https://localhost";
+
+    /// <summary>The address of the proxy until a test names its own. Nobody has it.</summary>
+    public const string NoProxy = "192.0.2.1";
+
     /// <summary>The signing key of this run. A constant would be a key in the repository.</summary>
     public static string SigningKey { get; } = NewKey();
 
@@ -46,6 +52,8 @@ public class TaxiHost(string connection, Action<IWebHostBuilder>? configure = nu
         builder.UseSetting("ConnectionStrings:Taxi", connection);
         builder.UseSetting("Identity:SigningKeys:Current", SigningKey);
         builder.UseSetting("Identity:PanelKeys:Current", PanelKey);
+        builder.UseSetting("Public:Address", PublicAddress);
+        builder.UseSetting("Public:Proxy", NoProxy);
         builder.UseSetting("Maps:RouteService", NoMapService);
         builder.UseSetting("Maps:SearchService", NoMapService);
         builder.UseSetting("Maps:MapService", MapOfClients);
@@ -59,6 +67,14 @@ public class TaxiHost(string connection, Action<IWebHostBuilder>? configure = nu
         }
 
         configure?.Invoke(builder);
+    }
+
+    /// <summary>A client asks for the public name, also when the host listens on a real port of its own.</summary>
+    protected override void ConfigureClient(HttpClient client)
+    {
+        ArgumentNullException.ThrowIfNull(client);
+        base.ConfigureClient(client);
+        client.DefaultRequestHeaders.Host = new Uri(PublicAddress).Authority;
     }
 
     /// <summary>Applies the migrations, as the command <c>migrate</c> does.</summary>

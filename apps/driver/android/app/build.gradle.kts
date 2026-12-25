@@ -52,6 +52,13 @@ dependencies {
     compileOnly("org.maplibre.gl:android-sdk-opengl:13.7.1")
 }
 
+// The app of the test environment (PLAN-13 section 3.12): the same code with an identifier, a name and an
+// icon of its own, so that it stands beside the other build. Only a release build becomes one.
+if (project.hasProperty("testApp")) {
+    android.defaultConfig.applicationIdSuffix = ".test"
+    android.sourceSets.getByName("release").res.srcDir("src/testApp/res")
+}
+
 // The stage apk (tools/ci.py) checks the manifest of the release beside the one of the debug build.
 if (project.hasProperty("releaseManifest")) {
     tasks.matching { it.name == "assembleDebug" }.configureEach {

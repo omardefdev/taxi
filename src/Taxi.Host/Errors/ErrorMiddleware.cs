@@ -14,7 +14,7 @@ namespace Taxi.Host.Errors;
 /// <c>/admin</c> a page. Other paths are left alone.
 /// </summary>
 internal sealed partial class ErrorMiddleware(
-    RequestDelegate next, ProblemWriter problems, PanelErrorWriter pages, ILogger<ErrorMiddleware> logger)
+    RequestDelegate next, ProblemWriter problems, PanelErrorWriter pages, IHostApplicationLifetime lifetime, ILogger<ErrorMiddleware> logger)
 {
     private static readonly Dictionary<int, ErrorCode> CodeOfStatus = new()
     {
@@ -27,6 +27,9 @@ internal sealed partial class ErrorMiddleware(
         [StatusCodes.Status429TooManyRequests] = CommonErrors.RateLimited,
         [StatusCodes.Status503ServiceUnavailable] = CommonErrors.TemporarilyUnavailable,
     };
+
+    /// <summary>About as long as a release needs until the next server answers. The proxy says the same in between.</summary>
+    private static readonly TimeSpan PauseOfAStop = TimeSpan.FromSeconds(5);
 
     public Task InvokeAsync(HttpContext context) =>
         context.Request.Path.StartsWithSegments("/api", StringComparison.OrdinalIgnoreCase) || RealtimeRoutes.Contains(context.Request.Path)
@@ -48,6 +51,14 @@ internal sealed partial class ErrorMiddleware(
         catch (OperationCanceledException) when (context.RequestAborted.IsCancellationRequested)
         {
             context.Response.StatusCode = StatusCodes.Status499ClientClosedRequest;
+            return;
+        }
+        catch (OperationCanceledException) when (lifetime.ApplicationStopping.IsCancellationRequested)
+        {
+            // The signal of a stop ends the reading of a body that is still on its way. Nothing was done with
+            // the request, so the app sends it again to the server that comes next.
+            context.Response.Clear();
+            await writer.WriteAsync(context, new AppException(CommonErrors.TemporarilyUnavailable) { RetryAfter = PauseOfAStop });
             return;
         }
         catch (AppException failure)

@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text;
+using Taxi.Host.Deployment;
 using Taxi.Persistence;
 using Taxi.Shared.Errors;
 using Taxi.Shared.Identity;
@@ -57,12 +58,39 @@ internal static partial class HostCommands
     /// <summary>Removes one place of the places table, and ends.</summary>
     public const string RemovePlace = "remove-place";
 
+    /// <summary>
+    /// Asks the server that runs beside it in the same container whether it is ready, and ends. The image has
+    /// no shell and no other program that could ask.
+    /// </summary>
+    public const string Ready = "ready";
+
     /// <summary>More wrong lines of a file are only counted.</summary>
     private const int MostProblems = 20;
 
     /// <summary>Every command.</summary>
     public static readonly string[] All =
-        [Migrate, AddDriver, AddStaff, SendTestEvent, LocationReport, AddPlaces, ListPlaces, RemovePlace];
+        [Migrate, AddDriver, AddStaff, SendTestEvent, LocationReport, AddPlaces, ListPlaces, RemovePlace, Ready];
+
+    /// <summary>Returns the exit code of the process: 0 when the server says that it is ready.</summary>
+    /// <param name="arguments">The command line: the command, and the port when it is not that of the image.</param>
+    public static async Task<int> AskReadyAsync(IReadOnlyList<string> arguments)
+    {
+        if (!ushort.TryParse(WordsOf(arguments).ElementAtOrDefault(0) ?? "8080", NumberStyles.None, CultureInfo.InvariantCulture, out var port))
+        {
+            return await RefuseAsync($"Usage: {Ready} [<port>]");
+        }
+
+        using var client = new HttpClient { Timeout = TimeSpan.FromSeconds(5) };
+        try
+        {
+            using var answer = await client.GetAsync(new Uri(string.Create(CultureInfo.InvariantCulture, $"http://127.0.0.1:{port}{HealthEndpoints.Ready}")));
+            return answer.IsSuccessStatusCode ? 0 : 1;
+        }
+        catch (Exception failure) when (failure is HttpRequestException or TaskCanceledException)
+        {
+            return 1;
+        }
+    }
 
     /// <summary>Returns the exit code of the process: 0 when every module is up to date.</summary>
     public static async Task<int> MigrateAsync(this WebApplication app)
@@ -119,6 +147,8 @@ internal static partial class HostCommands
 
         return await RunAsync(app, async services =>
         {
+            // Before the account exists, because its link is shown once.
+            var address = AddressOf(app);
             var known = await services.GetRequiredService<IStaffRoles>().ListAsync(Actor.System, CancellationToken.None);
             var wanted = words[1].Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
             var roles = wanted.Select(name => known.FirstOrDefault(role => IsNamed(role, name))).ToList();
@@ -138,7 +168,7 @@ internal static partial class HostCommands
             await Console.Out.WriteLineAsync(
                 $"""
                 The account {form.UserName} exists. Its owner opens this link once, within 72 hours, to set the password and the authenticator app:
-                {AddressOf(app)}{PanelRoutes.Setup.Replace("{token}", account.Link.Token, StringComparison.Ordinal)}
+                {address}{PanelRoutes.Setup.Replace("{token}", account.Link.Token, StringComparison.Ordinal)}
                 """);
             return 0;
         });
@@ -331,12 +361,10 @@ internal static partial class HostCommands
         || string.Equals(role.Name.English, name, StringComparison.OrdinalIgnoreCase)
         || role.Name.Arabic == name;
 
-    /// <summary>
-    /// The address of the server of a developer. Another installation has a public address that the
-    /// server does not know, so there the link is only its path.
-    /// </summary>
-    private static string AddressOf(WebApplication app) =>
-        app.Environment.IsDevelopment() ? app.Configuration["urls"]?.Split(';')[0].TrimEnd('/') ?? "" : "";
+    /// <summary>The address of the server of a developer, or the public address of an environment.</summary>
+    private static string AddressOf(WebApplication app) => app.Environment.IsDevelopment()
+        ? app.Configuration["urls"]?.Split(';')[0].TrimEnd('/') ?? ""
+        : app.Services.GetRequiredService<PublicEntrance>().Text;
 
     /// <summary>Runs a command, and turns a refusal of a module into a line for the person at the console.</summary>
     private static async Task<int> RunAsync(WebApplication app, Func<IServiceProvider, Task<int>> command)

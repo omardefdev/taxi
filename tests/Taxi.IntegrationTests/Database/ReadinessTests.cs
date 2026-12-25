@@ -16,6 +16,6 @@ public class ReadinessTests(TestDatabase database) : IClassFixture<TestDatabase>
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Equal(
-            """{"status":"ok"}""", await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
+            """{"status":"ok","version":"none"}""", await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
     }
 }

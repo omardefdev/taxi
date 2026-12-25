@@ -56,9 +56,9 @@ public sealed partial class SmsTests(PostgresServer server)
     [Theory]
     [InlineData("Development", 200)]
     [InlineData("Testing", 404)]
-    [InlineData("Staging", 404)]
+    [InlineData("Staging", 200)]
     [InlineData("Production", 404)]
-    public async Task The_page_with_the_messages_exists_only_in_development(string environment, int status)
+    public async Task The_page_with_the_messages_exists_in_development_and_in_staging_and_never_in_production(string environment, int status)
     {
         var connection = await server.CreateDatabaseAsync();
         await using var host = new TaxiHost(connection, builder =>

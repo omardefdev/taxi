@@ -1,0 +1,142 @@
+using System.Diagnostics;
+using System.Net;
+using System.Net.Sockets;
+using System.Text;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Hosting.Server;
+using Microsoft.AspNetCore.Hosting.Server.Features;
+using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Options;
+using Taxi.Host;
+using Taxi.IntegrationTests.Support;
+
+namespace Taxi.IntegrationTests.Deployment;
+
+/// <summary>AC-13-d: the end of a server, and how its container asks whether it is ready. On a real port.</summary>
+public sealed class StopTests(PostgresServer server)
+{
+    private static CancellationToken Cancellation => TestContext.Current.CancellationToken;
+
+    [Fact]
+    public async Task On_the_signal_the_server_ends_its_open_requests_and_then_itself()
+    {
+        var begun = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var goOn = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        await using var host = new TaxiHost(TaxiHost.NoDatabase, builder => ProbeModule.AddTo(builder, endpoints => endpoints.MapGet("/probe", async () =>
+        {
+            begun.SetResult();
+            await goOn.Task;
+            return "to the end";
+        })));
+        host.UseKestrel(0);
+        host.StartServer();
+        using var client = new HttpClient { BaseAddress = AddressOf(host) };
+        var lifetime = host.Services.GetRequiredService<IHostApplicationLifetime>();
+        var open = AskAsync(client, "/probe");
+        await begun.Task.WaitAsync(Cancellation);
+
+        // The signal of a stop does exactly this.
+        lifetime.StopApplication();
+        await WaitAsync(async () =>
+        {
+            using var second = new HttpClient { BaseAddress = client.BaseAddress };
+            return await Record.ExceptionAsync(() => AskAsync(second, "/health")) is HttpRequestException;
+        });
+        Assert.False(open.IsCompleted);
+        Assert.False(lifetime.ApplicationStopped.IsCancellationRequested);
+        goOn.SetResult();
+
+        Assert.Equal((HttpStatusCode.OK, "to the end"), await open.WaitAsync(Cancellation));
+        await WaitAsync(() => Task.FromResult(lifetime.ApplicationStopped.IsCancellationRequested));
+    }
+
+    [Fact]
+    public async Task A_request_whose_body_is_still_on_its_way_is_told_to_come_again()
+    {
+        await using var host = new TaxiHost(TaxiHost.NoDatabase, DefaultSettings.AddTo);
+        host.UseKestrel(0);
+        host.StartServer();
+        var address = AddressOf(host);
+        using var client = new TcpClient();
+        await client.ConnectAsync(address.Host, address.Port, Cancellation);
+        await using var line = client.GetStream();
+        var headers = string.Join("\r\n", Http.RiderApp.Select(header => $"{header.Name}: {header.Value}"));
+        await line.WriteAsync(Encoding.ASCII.GetBytes(
+            $"POST /api/v1/auth/otp/request HTTP/1.1\r\nHost: localhost\r\n{headers}\r\nContent-Type: application/json\r\nContent-Length: 100\r\n\r\n{{\"phone\": \"+9639"),
+            Cancellation);
+        // The server has read a part of a value. Then the library ends the reading when the stop begins. Between
+        // two values it waits for the rest, as long as the server has time.
+        await Task.Delay(300, Cancellation);
+
+        host.Services.GetRequiredService<IHostApplicationLifetime>().StopApplication();
+
+        // Until the end of the document. What becomes of the connection is the business of the library.
+        var answer = "";
+        var part = new byte[4096];
+        while (!answer.EndsWith("}\r\n0\r\n\r\n", StringComparison.Ordinal))
+        {
+            var count = await line.ReadAsync(part, Cancellation);
+            Assert.True(count > 0, "The connection ended early: " + answer);
+            answer += Encoding.UTF8.GetString(part, 0, count);
+        }
+
+        Assert.StartsWith("HTTP/1.1 503 ", answer, StringComparison.Ordinal);
+        Assert.Contains("\"code\":\"common.temporarily_unavailable\"", answer, StringComparison.Ordinal);
+        Assert.Contains("Retry-After: ", answer, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_request_that_does_not_end_has_twenty_seconds()
+    {
+        await using var host = new TaxiHost(TaxiHost.NoDatabase);
+
+        Assert.Equal(TimeSpan.FromSeconds(20), host.Services.GetRequiredService<IOptions<HostOptions>>().Value.ShutdownTimeout);
+    }
+
+    [Fact]
+    public async Task The_command_ready_says_with_its_exit_code_whether_the_server_beside_it_is_ready()
+    {
+        await using var without = new TaxiHost(TaxiHost.NoDatabase);
+        without.UseKestrel(0);
+        without.StartServer();
+        await using var with = new TaxiHost(await server.CreateDatabaseAsync());
+        with.UseKestrel(0);
+        with.StartServer();
+
+        Assert.Equal(0, await HostCommands.AskReadyAsync(["ready", Port(with)]));
+        Assert.Equal(1, await HostCommands.AskReadyAsync(["ready", Port(without)]));
+        // Nobody listens there.
+        Assert.Equal(1, await HostCommands.AskReadyAsync(["ready", "1"]));
+        Assert.Equal((1, "Usage: ready [<port>]"), await FailureOfAsync("ready", "now"));
+    }
+
+    private static async Task<(int ExitCode, string Errors)> FailureOfAsync(params string[] arguments)
+    {
+        var (exitCode, _, errors) = await HostProcess.RunAsync(arguments);
+        return (exitCode, errors.Trim());
+    }
+
+    private static async Task<(HttpStatusCode Status, string Text)> AskAsync(HttpClient client, string path)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Get, path) { Headers = { Host = "localhost" } };
+        using var answer = await client.SendAsync(request, Cancellation);
+        return (answer.StatusCode, await answer.Content.ReadAsStringAsync(Cancellation));
+    }
+
+    private static Uri AddressOf(TaxiHost host) => new(host.Services.GetRequiredService<IServer>()
+        .Features.Get<IServerAddressesFeature>()!.Addresses.First().Replace("[::]", "127.0.0.1", StringComparison.Ordinal));
+
+    private static string Port(TaxiHost host) => AddressOf(host).Port.ToString(System.Globalization.CultureInfo.InvariantCulture);
+
+    private static async Task WaitAsync(Func<Task<bool>> isTrue)
+    {
+        var clock = Stopwatch.StartNew();
+        while (!await isTrue())
+        {
+            Assert.True(clock.Elapsed < TimeSpan.FromSeconds(15), "It took too long.");
+            await Task.Delay(20, Cancellation);
+        }
+    }
+}

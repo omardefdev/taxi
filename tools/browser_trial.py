@@ -3,7 +3,7 @@
 
 Usage, from any folder, after `python tools/maps.py start`:
 
-  python tools/browser_trial.py [--browser <path of the program>]
+  python tools/browser_trial.py [--browser <path of the program>] [--environment <name>]
 
 It takes Chrome, Edge or Chromium of this computer, without a window and with a profile of its own that is
 gone at the end. It takes one minute, and does this:
@@ -21,8 +21,13 @@ A security program can put a script of its own into every page that a browser of
 address into the content policy. So the tool asks the server for each page once more by itself. What only
 the browser has is not of this server, and is listed apart.
 
-The pictures are in build/browser_trial, which git ignores. Somebody has to look at them. The account lives
-in a database of the trial alone, and nothing of it is printed or kept.
+With --environment it goes to an environment instead (docs/dev/README.md section 11): through its proxy, with
+a staff member whom `tools/deploy.py` makes. There it does `account`, `map` and `requests`, because the trial
+page answers in Development alone. The server and the map service have one address there, and the path tells
+them apart. The account stays, and `tools/deploy.py reset` removes it.
+
+The pictures are in build/browser_trial, which git ignores. Somebody has to look at them. Here the
+account lives in a database of the trial alone. Nothing of it is printed.
 
 Needs Docker, .NET and a browser. Standard library only, Python 3.8 or later, Windows and Linux.
 """
@@ -30,6 +35,7 @@ Needs Docker, .NET and a browser. Standard library only, Python 3.8 or later, Wi
 import argparse
 import base64
 import collections
+import contextlib
 import hashlib
 import hmac
 import json
@@ -38,6 +44,7 @@ import re
 import secrets
 import shutil
 import socket
+import ssl
 import struct
 import subprocess
 import sys
@@ -47,6 +54,7 @@ import urllib.parse
 import urllib.request
 from pathlib import Path
 
+import deploy_trial
 import live_trial
 import map_cases
 import maps
@@ -248,28 +256,58 @@ def code_of(secret, step):
     return "{:06}".format((struct.unpack(">I", made[start:start + 4])[0] & 0x7FFFFFFF) % 10 ** 6)
 
 
+def key_of(certificate):
+    """The part of a certificate that holds its public key, with its kind (RFC 5280)."""
+    def part(place):
+        """Where the content of a part begins, and where it ends."""
+        size, start = certificate[place + 1], place + 2
+        if size & 0x80:
+            start += size & 0x7F
+            size = int.from_bytes(certificate[place + 2:start], "big")
+        return start, start + size
+
+    place = part(part(0)[0])[0]
+    # The version, the number, the way it was signed, who signed it, the days and the name stand before it.
+    for _ in range(6):
+        place = part(place)[1]
+    return certificate[place:part(place)[1]]
+
+
 class Trial:
-    def __init__(self, server, program):
+    def __init__(self, server, program, is_environment=False):
         # The cookies of the panel travel over TLS alone, and a browser makes an exception for this name.
-        self._server, self._program = server, program
-        self._origin = server.url.replace("127.0.0.1", "localhost")
+        self._server, self._program, self._is_environment = server, program, is_environment
+        self._origin = server.url if is_environment else server.url.replace("127.0.0.1", "localhost")
         self._policies, self._requests, self._breaches = [], [], []
 
     def run(self):
-        line = self._route()
-        browser = Browser(self._program)
+        line = None if self._is_environment else self._route()
+        browser = Browser(self._program, *self._trust())
         try:
             print("  {}".format(browser.call("Browser.getVersion")["product"]), flush=True)
             self._sign_in(browser)
             browser.take()
             self._map(browser)
-            self._abilities(browser, *line)
+            if line:
+                self._abilities(browser, *line)
             self._cookies = browser.call("Network.getCookies", urls=[self._origin + "/admin"])["cookies"]
             self._judge()
-            self._refused(browser)
+            if line:
+                self._refused(browser)
         finally:
             browser.close()
-        self._without_webgl()
+        if line:
+            self._without_webgl()
+
+    def _trust(self):
+        """A rehearsal has a certificate that no browser believes. This one gets the hash of that one key, and
+        believes nothing else more than before."""
+        if not self._is_environment or not self._server.root:
+            return []
+        parts = urllib.parse.urlsplit(self._origin)
+        shown = ssl.get_server_certificate((parts.hostname, parts.port or 443))
+        key = hashlib.sha256(key_of(ssl.PEM_cert_to_DER_cert(shown))).digest()
+        return ["--ignore-certificate-errors-spki-list=" + base64.b64encode(key).decode()]
 
     # --- The account ---------------------------------------------------------------------------------
 
@@ -410,8 +448,11 @@ class Trial:
 
     def _of_the_server(self, address):
         """The content policy and the text of a page, as the server sends them to somebody who is no browser."""
-        request = urllib.request.Request(address.replace("localhost", "127.0.0.1"), headers={
-            "Cookie": "; ".join("{}={}".format(one["name"], one["value"]) for one in self._cookies)})
+        headers = {"Cookie": "; ".join("{}={}".format(one["name"], one["value"]) for one in self._cookies)}
+        if self._is_environment:
+            _, told, text = self._server.ask(address[len(self._origin):], headers)
+            return told["Content-Security-Policy"], text
+        request = urllib.request.Request(address.replace("localhost", "127.0.0.1"), headers=headers)
         with urllib.request.urlopen(request, timeout=10) as answer:
             return answer.headers["Content-Security-Policy"], answer.read().decode("utf-8")
 
@@ -424,11 +465,17 @@ class Trial:
         added = {host for address, policy in self._policies if address in own
                  for host in set(re.findall(r"https?://[^\s;/]+", policy)) - set(re.findall(r"https?://[^\s;/]+", own[address]))}
         ours = {"this server": self._origin, "the map service": maps.ADDRESS}
+        if self._is_environment:
+            for cookie in self._cookies:
+                if not cookie["path"].startswith("/admin"):
+                    raise Failed("the cookie {} goes to the map service too".format(cookie["name"]))
         counted = collections.Counter()
         for address, _ in self._requests:
             parts = urllib.parse.urlsplit(address)
             origin = "{}://{}".format(parts.scheme, parts.netloc)
             who = next((name for name, one in ours.items() if one == origin), None)
+            if self._is_environment and who == "this server" and parts.path.startswith("/tiles/"):
+                who, parts = "the map service", parts._replace(path=parts.path[len("/tiles"):])
             if parts.scheme == "data":
                 counted["inside a file of the library", "picture"] += 1
             elif who == "this server":
@@ -481,6 +528,16 @@ def _kind_of(path):
         "tiles" if path.count("/") == 4 else "description" if path.count("/") == 1 else path)
 
 
+@contextlib.contextmanager
+def place(environment):
+    """A server of its own, or an environment."""
+    if environment:
+        yield deploy_trial.Environment(environment)
+        return
+    with live_trial.server_on(live_trial.free_port()) as server:
+        yield server
+
+
 def program_of(wanted):
     for name in [wanted] if wanted else PROGRAMS.get(sys.platform, []):
         found = shutil.which(os.path.expandvars(name))
@@ -492,16 +549,18 @@ def program_of(wanted):
 def main():
     parser = argparse.ArgumentParser(usage=__doc__)
     parser.add_argument("--browser")
-    program = program_of(parser.parse_args().browser)
-    if not maps.answers(maps.SERVICE + "/health"):
+    parser.add_argument("--environment")
+    arguments = parser.parse_args()
+    program = program_of(arguments.browser)
+    if not arguments.environment and not maps.answers(maps.SERVICE + "/health"):
         sys.exit("browser_trial.py: the map service does not answer. Run: python tools/maps.py start")
     FOLDER.mkdir(parents=True, exist_ok=True)
     for old in FOLDER.glob("*.png"):
         old.unlink()
     failure = None
-    with live_trial.server_on(live_trial.free_port()) as server:
+    with place(arguments.environment) as server:
         try:
-            Trial(server, program).run()
+            Trial(server, program, bool(arguments.environment)).run()
         except Failed as problem:
             failure = problem
     if failure:

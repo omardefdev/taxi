@@ -4,6 +4,7 @@
 Usage, from any folder, with one emulator or one phone on a cable:
 
   python tools/device_trial.py [--device <serial>] [--quick] [part ...]
+  python tools/device_trial.py --environment <name> [--device <serial>] [--quick] [--keep]
 
 Without a part it goes through all of them, for about half an hour:
 
@@ -19,6 +20,11 @@ The server runs on this computer with a database of its own, as `tools/live_tria
 it. For each part the tool prints what `location-report` says of it, and at the end whether the server
 has every point that the app recorded. At least 95 percent of the expected points must arrive (N-09).
 With --quick each part takes one minute: it tries the tool, and no number of it counts.
+
+With --environment it does `asks` and `trip` with the driver test app at an environment (docs/dev/README.md
+section 11), for a phone in the hand of a person. Nothing goes through the cable but the questions of this
+tool: the phone reaches the public address by itself, and it has to be on the mobile network (gate G0). The
+driver, the code and `location-report` come through tools/deploy.py. --keep leaves the test app on the phone.
 
 It feeds an emulator with made-up places, one per second. A phone on a cable measures by itself, so
 drive or walk with it for `path`. The tool installs and removes the debug build of the driver app, and
@@ -37,7 +43,6 @@ import subprocess
 import sys
 import threading
 import time
-import urllib.request
 import xml.etree.ElementTree as ElementTree
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -47,7 +52,7 @@ import live_trial
 
 ROOT = live_trial.ROOT
 FOLDER = ROOT / "build" / "device_trial"
-APP = "dev.taxi.driver"
+APP = apk_check.IDENTIFIERS["driver"]
 SERVICE_TYPE = "location"
 PARTS = ("trip", "offline", "path", "manager")
 MINUTES = {"trip": 10, "offline": 3, "path": 5, "manager": 5}
@@ -71,7 +76,10 @@ class Device:
     """A device with one of the two apps, whose pictures go into a folder."""
 
     def __init__(self, serial, app=APP, folder=FOLDER):
-        self._app, self._folder = app, folder
+        self.app, self._folder = app, folder
+        # A test app has an identifier of its own, and the same code.
+        self._activity = "{}/{}.MainActivity".format(
+            app, app[:-len(apk_check.TEST_IDENTIFIER)] if app.endswith(apk_check.TEST_IDENTIFIER) else app)
         name = "adb.exe" if sys.platform == "win32" else "adb"
         self._adb = str(apk_check.sdk_of("driver") / "platform-tools" / name)
         self._serial = serial or self._only_one()
@@ -176,7 +184,7 @@ class Device:
                                   "the unlocked phone", seconds=600)
         # What the icon of the app does.
         self.shell("am start -a android.intent.action.MAIN -c android.intent.category.LAUNCHER "
-                   "-n {}/.MainActivity".format(self._app), must=True)
+                   "-n " + self._activity, must=True)
         time.sleep(2)
 
     def network(self, is_on):
@@ -188,15 +196,22 @@ class Device:
             port = "tcp:{}".format(live_trial.PORT_OF_SERVE)
             self.adb("reverse", *([port, port] if is_on else ["--remove", port]))
 
+    def network_in_use(self):
+        """What carries the requests of the phone: CELLULAR, WIFI, or nothing."""
+        shown = self.shell("dumpsys connectivity")
+        active = re.search(r"Active default network: (\d+)", shown)
+        used = active and re.search(r"network\{%s\}.*?Transports: ([A-Z|_]+)" % active.group(1), shown)
+        return used.group(1) if used else None
+
     def is_service_in_front(self):
         """Whether the service of the app runs in the foreground, with its type."""
-        shown = self.shell("dumpsys activity services " + self._app)
+        shown = self.shell("dumpsys activity services " + self.app)
         return "isForeground=true" in shown and "GeolocatorLocationService" in shown
 
     def asks_location_manager(self):
         """Whether the app itself asks the location manager, and not Google Play services. On a phone that
         has these services, the manager can still take the places from them."""
-        return re.search(r"^ +\d+/{}\S* Request\[".format(re.escape(self._app)), self.shell("dumpsys location"),
+        return re.search(r"^ +\d+/{}\S* Request\[".format(re.escape(self.app)), self.shell("dumpsys location"),
                          flags=re.M) is not None
 
 
@@ -221,8 +236,8 @@ class Drive:
 
 
 class Trial:
-    def __init__(self, device, server, is_quick):
-        self._device, self._server, self._is_quick = device, server, is_quick
+    def __init__(self, device, server, is_quick, phone=live_trial.DRIVER_PHONE):
+        self._device, self._server, self._is_quick, self._phone = device, server, is_quick, phone
         # When the numbers of the app began.
         self._since = None
 
@@ -271,10 +286,10 @@ class Trial:
         device.show()
         self._since = device.now()
         device.look_for(TEXTS["sendCode"], seconds=90)
-        device.type(live_trial.DRIVER_PHONE)
+        device.type(self._phone)
         device.tap_on(TEXTS["sendCode"])
         device.look_for(TEXTS["signIn"])
-        device.type(code_for(self._server, live_trial.DRIVER_PHONE))
+        device.type(code_for(self._server, self._phone))
         device.tap_on(TEXTS["signIn"])
 
         device.look_for(TEXTS["locationSendingText"])
@@ -384,7 +399,7 @@ class Trial:
 
     def _search_log(self):
         """No place of the path may be in the log of the app."""
-        process = self._device.shell("pidof " + APP).strip()
+        process = self._device.shell("pidof " + self._device.app).strip()
         log = self._device.adb("logcat", "-d", "--pid=" + process)
         if "taxi: " not in log:
             raise Failed("the log of the app was not found")
@@ -392,7 +407,7 @@ class Trial:
             raise Failed("a coordinate is in the log of the phone")
 
     def _report(self, start, end, interval):
-        lines = self._server.report(live_trial.DRIVER_PHONE, _in_words(start), _in_words(end), str(interval))
+        lines = self._server.report(self._phone, _in_words(start), _in_words(end), str(interval))
         share = re.search(r"^share +([\d.]+) percent", lines, flags=re.M)
         return {"lines": lines, "points": int(re.search(r"^points +(\d+)", lines, flags=re.M).group(1)),
                 "share": float(share.group(1)) if share else 0.0}
@@ -409,18 +424,16 @@ def _in_words(moment):
 
 
 def code_for(server, phone):
-    """The newest code of a phone number, from the page of the server in Development."""
-    with urllib.request.urlopen(server.url + "/dev/sms", timeout=10) as answer:
-        page = answer.read().decode("utf-8")
-    for row in page.split("<tr>"):
-        code = re.search(r"\b\d{6}\b", row.split("<td")[-1])
-        if phone[1:] in row and code:
-            return code.group()
-    raise Failed("the server sent no code")
+    """The newest code of a phone number, from the page of the codes."""
+    code = server.code_for(phone)
+    if code is None:
+        raise Failed("the server sent no code")
+    return code
 
 
 def build(name, *values, app="driver", folder=FOLDER):
     """Builds an app and keeps the APK, because the next build takes its place."""
+    live_trial.get_packages()
     print("{}: builds the app for {}".format(Path(sys.argv[0]).name, name), flush=True)
     subprocess.run([live_trial.program("flutter"), "build", "apk", "--debug", "--no-pub",
                     *("--dart-define=" + value for value in values)], cwd=str(ROOT / "apps" / app),
@@ -430,17 +443,72 @@ def build(name, *values, app="driver", folder=FOLDER):
     return apk
 
 
+def build_test_app(app, address, folder=FOLDER):
+    """The app of the test environment, as the stage apk builds it."""
+    live_trial.get_packages()
+    print("{}: builds the {} test app".format(Path(sys.argv[0]).name, app), flush=True)
+    subprocess.run([live_trial.program("flutter"), "build", "apk", "--release", "--no-pub", "--android-project-arg=testApp=true",
+                    "--dart-define=TAXI_SERVER_URL=" + address], cwd=str(ROOT / "apps" / app), check=True, stdout=subprocess.DEVNULL)
+    apk = folder / (app + "-test.apk")
+    shutil.copyfile(ROOT / "apps" / app / "build/app/outputs/flutter-apk/app-release.apk", apk)
+    return apk
+
+
+def wait_for_the_mobile_network(device):
+    """The gate asks for the mobile network, and the tool changes no setting of a phone. So the person does it."""
+    if device.network_in_use() != "CELLULAR":
+        print("  Switch the Wi-Fi of the phone off, please. It has to use the mobile network.", flush=True)
+        live_trial.wait_until(lambda: device.network_in_use() == "CELLULAR", "the mobile network", seconds=600)
+    print("  the phone is on the mobile network", flush=True)
+
+
+def at_environment(arguments):
+    """A driver signs in on a phone, and the phone sends its places from the background to an environment."""
+    from deploy_trial import Environment
+    server = Environment(arguments.environment)
+    device = Device(arguments.device, app=APP + apk_check.TEST_IDENTIFIER)
+    phone = server.number(live_trial.DRIVER_PHONE)
+    apk = build_test_app("driver", server.url)
+    server.run("add-driver", phone, live_trial.DRIVER_NAME)
+    print("a {} with Android {}, at {}".format(
+        device.shell("getprop ro.product.model").strip(), device.shell("getprop ro.build.version.release").strip(), server.url), flush=True)
+    device.adb("uninstall", device.app, must=False)
+    trial, result = Trial(device, server, arguments.quick, phone), "passed"
+    try:
+        trial.install(apk)
+        wait_for_the_mobile_network(device)
+        trial.asks()
+        trial.trip()
+        # Not only at the beginning.
+        if device.network_in_use() != "CELLULAR":
+            raise Failed("the phone left the mobile network")
+    except Failed as failure:
+        result = "FAILED, {}".format(failure)
+    finally:
+        if not arguments.keep:
+            device.adb("uninstall", device.app, must=False)
+        device.shell("rm -f /sdcard/device_trial.xml")
+    print("device_trial.py at {}: {}{}".format(server.url, result, ", with --quick, so no number of it counts" if arguments.quick else ""))
+    if result != "passed":
+        sys.exit(1)
+
+
 def main():
     parser = argparse.ArgumentParser(usage=__doc__)
     parser.add_argument("--device")
     parser.add_argument("--quick", action="store_true")
+    parser.add_argument("--environment")
+    parser.add_argument("--keep", action="store_true")
     parser.add_argument("parts", nargs="*", choices=[*PARTS, "asks", []])
     arguments = parser.parse_args()
     parts = [part for part in PARTS if part in (arguments.parts or PARTS)]
-    device = Device(arguments.device)
     FOLDER.mkdir(parents=True, exist_ok=True)
     for old in FOLDER.glob("*.png"):
         old.unlink()
+    if arguments.environment:
+        at_environment(arguments)
+        return
+    device = Device(arguments.device)
     # An emulator reaches this computer by itself. A phone gets there through its cable.
     values = [] if device.is_emulator else [
         "TAXI_SERVER_URL=http://127.0.0.1:{}".format(live_trial.PORT_OF_SERVE)]

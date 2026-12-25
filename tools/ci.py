@@ -1,17 +1,21 @@
 #!/usr/bin/env python3
 """The pipeline of the repository, the same on a developer's computer and in CI.
 
-Usage, from any folder:  python tools/ci.py <stage>
+Usage, from any folder:  python tools/ci.py <stage> [<culture>]
 
   spec      the checker of the documents
   server    restore in locked mode, build, format check, check of the database scripts, tests
-            under two cultures. The tests start PostgreSQL in a container, so Docker must run
+            under two cultures. The tests start PostgreSQL in a container, so Docker must run.
+            With ar-SA or en-US behind it, the tests of that culture alone, as one job of CI does.
+            The two checks then run with the first culture
   apps      packages in locked mode, format check, check of the generated client and texts, the
             rules of the apps, the fonts and the styles of the maps, analysis, tests of apps,
             packages and tools
   apk       a debug APK of each app, and the check of its permissions, its oldest Android, its
             name, its backup, and of TLS in a release
-  all       spec, server and apps
+  deploy    our images, the check of what is inside, the proxy before played services, and the
+            containers of an environment together. Docker must run
+  all       spec, server, apps and deploy
 
   flutter-version   prints the pinned Flutter version, for the setup of CI
 
@@ -19,6 +23,7 @@ Every command is printed before it runs. The first failure stops the run, and th
 code is then not 0. Standard library only, Python 3.8 or later, Windows and Linux.
 """
 
+import functools
 import os
 import re
 import shutil
@@ -90,15 +95,17 @@ def spec():
     run(sys.executable, "tools/spec_check.py")
 
 
-def server():
+def server(cultures=CULTURES):
     run("dotnet", "restore", SOLUTION, "--locked-mode")
     run("dotnet", "tool", "restore")
     run("dotnet", "build", SOLUTION, "--configuration", "Release", "--no-restore")
-    # Neither of the two writes anything into the repository.
-    run_together((".", ("dotnet", "format", SOLUTION, "--verify-no-changes", "--no-restore")),
-                 (".", (sys.executable, "tools/db.py", "check")))
+    # The two checks do not depend on a culture, so one job of CI runs them.
+    if CULTURES[0] in cultures:
+        # Neither of the two writes anything into the repository.
+        run_together((".", ("dotnet", "format", SOLUTION, "--verify-no-changes", "--no-restore")),
+                     (".", (sys.executable, "tools/db.py", "check")))
     # One after the other: some tests measure time, and each run has a database of its own.
-    for culture in CULTURES:
+    for culture in cultures:
         run("dotnet", "test", "--solution", SOLUTION, "--configuration", "Release",
             "--no-build", "--culture", culture, TAXI_TEST_CULTURE=culture)
 
@@ -127,6 +134,28 @@ def apk():
         run("flutter", "build", "apk", "--debug", "--no-pub",
             "--android-project-arg=releaseManifest=true", folder=folder)
     run(sys.executable, "tools/apk_check.py")
+    if os.environ.get("TAXI_TEST_NAME"):
+        test_apps("https://" + os.environ["TAXI_TEST_NAME"])
+
+
+def test_apps(address):
+    """The apps of the test environment (PLAN-13 section 3.12), into build/test_apps."""
+    target = ROOT / "build/test_apps"
+    target.mkdir(parents=True, exist_ok=True)
+    for folder in APPS:
+        run("flutter", "build", "apk", "--release", "--no-pub", "--android-project-arg=testApp=true",
+            "--dart-define=TAXI_SERVER_URL=" + address, folder=folder)
+        shutil.copyfile(ROOT / folder / "build/app/outputs/flutter-apk/app-release.apk", target / "taxi-{}-test.apk".format(Path(folder).name))
+    run(sys.executable, "tools/apk_check.py", "test", address)
+
+
+def deploy():
+    version = subprocess.run([sys.executable, "tools/deploy.py", "version"], cwd=str(ROOT), stdout=subprocess.PIPE, check=True)
+    ENVIRONMENT["TAXI_STAGE_VERSION"] = version.stdout.decode().strip()
+    run(sys.executable, "tools/deploy.py", "build")
+    # Each one has containers and networks of its own.
+    run_together(*(("deploy/tests", (sys.executable, "-m", "unittest", "--verbose", path.stem))
+                   for path in sorted((ROOT / "deploy/tests").glob("test_*.py"))))
 
 
 def flutter_version():
@@ -139,16 +168,20 @@ def flutter_version():
 
 
 STAGES = {"spec": (spec,), "server": (server,), "apps": (apps,), "apk": (apk,),
-          "all": (spec, server, apps)}
+          "deploy": (deploy,), "all": (spec, server, apps, deploy)}
 
 
 def main(arguments):
     if arguments == ["flutter-version"]:
         flutter_version()
         return
-    if len(arguments) != 1 or arguments[0] not in STAGES:
+    stages = STAGES.get(arguments[0] if arguments else None)
+    if len(arguments) == 2 and arguments[0] == "server" and arguments[1] in CULTURES:
+        stages = (functools.partial(server, arguments[1:]),)
+        functools.update_wrapper(stages[0], server)
+    elif len(arguments) != 1 or stages is None:
         sys.exit(__doc__)
-    for stage in STAGES[arguments[0]]:
+    for stage in stages:
         start = time.monotonic()
         print("=== {} ===".format(stage.__name__), flush=True)
         stage()

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A flask, the sign of a trial. The two test apps have it on two colours (D-233). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M44,30h20v5h-3v15l14,22a5,5 0 0 1 -4,8h-34a5,5 0 0 1 -4,-8l14,-22v-15h-3z"/>
+</vector>

@@ -1,4 +1,5 @@
 using Taxi.Host;
+using Taxi.Host.Deployment;
 using Taxi.Host.Errors;
 using Taxi.Host.Logs;
 using Taxi.Host.OpenApi;
@@ -14,12 +15,23 @@ if (command is not null && !HostCommands.All.Contains(command))
     return 2;
 }
 
+// Before the server is built, because a container asks for it again and again.
+if (command == HostCommands.Ready)
+{
+    return await HostCommands.AskReadyAsync(args);
+}
+
 var builder = WebApplication.CreateBuilder(args);
+builder.Configuration.AddSecretFiles();
 builder.Logging.AddJsonLines();
+// An environment waits longer than this before it kills the process: deploy/compose.yaml.
+builder.Services.Configure<HostOptions>(options => options.ShutdownTimeout = TimeSpan.FromSeconds(20));
 
 // The one place that names the clock of the computer (ARCH-10).
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddPersistence();
+builder.Services.AddSingleton(ServerVersion.OfThisBuild);
+builder.Services.AddPublicEntrance();
 builder.Services.AddRequests();
 builder.Services.AddDescription();
 builder.Services.AddModules(builder.Configuration);
@@ -71,6 +83,7 @@ if (command == HostCommands.RemovePlace)
 }
 
 // From the outside to the inside. Routing has already run, so every step knows the endpoint.
+app.UsePublicEntrance();
 app.UseMiddleware<RequestContextMiddleware>();
 app.UseMiddleware<RequestLogMiddleware>();
 app.UseMiddleware<PanelHeadersMiddleware>();
@@ -87,5 +100,6 @@ if (app.Environment.IsDevelopment())
     app.MapOpenApi();
 }
 
+app.Services.GetRequiredService<ServerVersion>().LogStart(app.Logger);
 await app.RunAsync();
 return 0;

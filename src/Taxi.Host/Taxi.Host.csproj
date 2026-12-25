@@ -20,6 +20,11 @@
     <ProjectReference Include="../Taxi.Shared/Taxi.Shared.csproj" />
   </ItemGroup>
 
+  <!-- deploy/server/Dockerfile gives the version. A build without one says so at its start. -->
+  <ItemGroup Condition="'$(TaxiVersion)' != ''">
+    <AssemblyMetadata Include="TaxiVersion" Value="$(TaxiVersion)" />
+  </ItemGroup>
+
   <ItemGroup>
     <InternalsVisibleTo Include="Taxi.IntegrationTests" />
   </ItemGroup>

@@ -392,6 +392,8 @@ def make_routes(build, record):
         if path.name not in needed:  # For another step, or for another algorithm.
             path.unlink()
     files = sorted(path for path in folder.iterdir())
+    for path in files:  # OSRM closes one of them, and on Linux the service is not the person who built.
+        path.chmod(0o644)
     checks = check_new("check-routes", NEW_ROUTES, record["map_data"])
     write_json(WORK / "routes.json", {
         "build": build,
@@ -471,7 +473,11 @@ def require_program():
 def check_new(service, address, day):
     """Starts a service on data in `work`, and runs its list."""
     try:
-        compose("up", "--detach", "--wait", service, quiet=True)
+        try:
+            compose("up", "--detach", "--wait", service, quiet=True)
+        except MapError:
+            compose("logs", "--no-log-prefix", "--tail", "20", service)
+            raise
         wait_until_ready(service, address, day)
         return run_list(address, service.endswith("routes"))
     finally:

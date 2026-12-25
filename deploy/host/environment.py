@@ -1,0 +1,216 @@
+"""One environment on its host: its folder, its settings, its containers, its database and its record.
+
+    <folder>/            closed to every other account of the host
+      host.env           what this host alone knows
+      secrets/           each secret in a file; a container sees its own ones
+      tool/              these programs. Only the setup changes them
+      registry/          the files of the registry
+      releases/<version> the files of the repository at that version, and the digests of its images
+      copies/            what a release copied from the database
+      maps/              the builds of the map, the two styles, and which build is live
+      files/             what a command of the team reads
+      state.json         which version runs, and which ran before
+      record             one line for every release, way back, reset and exchange of the map
+
+Standard library only, Python 3.8 or later, Linux.
+"""
+
+import contextlib
+import json
+import os
+import re
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+import images
+from images import Trouble
+
+VERSION = re.compile(r"[0-9a-f]{12}(-changed-[0-9a-f]{8})?")
+BUILD = re.compile(r"[a-z]+-[0-9]{4}-[0-9]{2}-[0-9]{2}(-[0-9]+)?")
+SERVICES = ("proxy", "server", "database", "maps", "routes", "search")
+
+
+def say(text):
+    """For the person. The answer of a command goes to the other output."""
+    try:
+        print(text, file=sys.stderr, flush=True)
+    except OSError:
+        pass  # The connection of the person is gone. What has begun goes on, and the record tells its end.
+
+
+def read_settings(path):
+    lines = path.read_text(encoding="utf-8").splitlines()
+    return dict(line.split("=", 1) for line in lines if line and not line.startswith("#"))
+
+
+def write_settings(path, values):
+    for name, value in values.items():
+        # Compose reads the file, and a quote, a dollar or a line would mean something to it.
+        if not re.fullmatch(r"[A-Za-z0-9_]+", name) or not re.fullmatch(r"[A-Za-z0-9_.,:/@+=-]*", str(value)):
+            raise Trouble("the setting {} has a letter that it must not have".format(name))
+    write_file(path, "".join("{}={}\n".format(*pair) for pair in values.items()), 0o600)
+
+
+def write_file(path, text, mode=0o644):
+    """Whole or not at all, also when the host stops in the middle."""
+    draft = path.with_name(path.name + ".new")
+    handle = os.open(str(draft), os.O_WRONLY | os.O_CREAT | os.O_TRUNC, mode)
+    with os.fdopen(handle, "wb") as file:
+        file.write(text if isinstance(text, bytes) else text.encode("utf-8"))
+        file.flush()
+        os.fsync(file.fileno())
+    os.chmod(str(draft), mode)
+    os.replace(str(draft), str(path))
+
+
+def now():
+    return time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+
+
+def docker(*words, text=None, source=None, to=None, check=True, quiet=False):
+    """Runs Docker and returns what it said. A setting of the account cannot reach a compose file."""
+    words = [str(word) for word in words]
+    if not quiet:
+        say("  $ docker " + " ".join(words))
+    clean = {name: value for name, value in os.environ.items() if not name.startswith(("TAXI_", "COMPOSE_"))}
+    given = {"stdin": source} if source else {"input": text or b""}
+    done = subprocess.run(["docker", *words], stdout=to or subprocess.PIPE, stderr=subprocess.PIPE, env=clean, **given)
+    if check and done.returncode != 0:
+        said = ((done.stdout or b"")[-3000:] + b"\n" + done.stderr).decode("utf-8", "replace").strip().splitlines()
+        raise Trouble("docker {} ended with {}: {}".format(words[0], done.returncode, "\n".join(said[-15:])))
+    return done.returncode if not check else (done.stdout or b"").decode("utf-8", "replace").strip()
+
+
+class Environment:
+    def __init__(self, folder):
+        self.folder = Path(folder)
+        self.settings = read_settings(self.folder / "host.env")
+        self.name = self.settings["TAXI_PROJECT"]
+        self.address = self.settings["TAXI_PUBLIC_ADDRESS"]
+        self.registry = images.Registry("http://127.0.0.1:" + self.settings["TAXI_REGISTRY_PORT"])
+        self.record_file = self.folder / "record"
+
+    # --- What was, and what is
+
+    def state(self):
+        path = self.folder / "state.json"
+        known = json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {}
+        return {"current": None, "before": [], "copies": {}, "running": None, **known}
+
+    def write_state(self, state):
+        write_file(self.folder / "state.json", json.dumps(state, indent=1) + "\n", 0o600)
+
+    def add_record(self, line):
+        with self.record_file.open("a", encoding="utf-8", newline="\n") as file:
+            file.write(json.dumps({"time": now(), **line}, ensure_ascii=False) + "\n")
+            file.flush()
+            os.fsync(file.fileno())
+
+    def record(self):
+        if not self.record_file.is_file():
+            return []
+        return [json.loads(line) for line in self.record_file.read_text(encoding="utf-8").splitlines()]
+
+    @contextlib.contextmanager
+    def lock(self, wait=0):
+        """One change at a time. The lock ends with the program that has it, however it ends."""
+        import fcntl
+        with (self.folder / "lock").open("w") as file:
+            end = time.monotonic() + wait
+            while True:
+                try:
+                    fcntl.flock(file, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                    break
+                except OSError:
+                    if time.monotonic() >= end:
+                        raise Trouble("another change of this environment runs. Nothing was done")
+                    time.sleep(1)
+            yield
+
+    # --- The containers
+
+    def release_folder(self, version):
+        if not version or not VERSION.fullmatch(version):
+            raise Trouble("{} is no version".format(version))
+        return self.folder / "releases" / version
+
+    @property
+    def is_production(self):
+        """From the name for the server, and not from the name that a person gave."""
+        version = self.state()["current"]
+        return self.values(version).get("TAXI_ENVIRONMENT") != "Staging" if version else False
+
+    def files_of(self, version):
+        """The files with the settings of the containers. A later one goes before an earlier one."""
+        release = self.release_folder(version)
+        files = [release / "deploy/environments" / (self.settings["TAXI_KIND"] + ".env"), self.folder / "host.env",
+                 release / "images.env"]
+        return files + [path for path in [self.folder / "maps/live.env"] if path.is_file()]
+
+    def values(self, version):
+        found = {}
+        for path in self.files_of(version):
+            found.update(read_settings(path))
+        return found
+
+    def compose(self, version, *words, **options):
+        arguments = ["--file", self.release_folder(version) / "deploy/compose.yaml"]
+        for path in self.files_of(version):
+            arguments += ["--env-file", path]
+        if self.live_map():
+            arguments += ["--profile", "maps"]
+        if not options.get("quiet"):
+            say("  $ docker compose " + " ".join(str(word) for word in words))
+        return docker("compose", *arguments, *words, **{**options, "quiet": True})
+
+    def is_running(self, version, service):
+        return bool(version) and bool(self.compose(version, "ps", "--quiet", "--status", "running", service, quiet=True))
+
+    def live_map(self):
+        path = self.folder / "maps/live.env"
+        return read_settings(path)["TAXI_MAPS_BUILD"] if path.is_file() else None
+
+    # --- The database
+
+    def sql(self, version, text, database="taxi"):
+        return self.compose(version, "exec", "--no-TTY", "database", "psql", "--no-psqlrc", "--username=postgres", "--dbname=" + database,
+                            "--set=ON_ERROR_STOP=1", "--tuples-only", "--no-align", "--command", text, quiet=True)
+
+    def migrations(self, version):
+        """The migrations that the database has, as <schema>/<name>."""
+        schemas = self.sql(version, "select table_schema from information_schema.tables where table_name = '__ef_migrations_history' order by 1")
+        found = []
+        for schema in schemas.split():
+            names = self.sql(version, 'select "migration_id" from "{}"."__ef_migrations_history" order by 1'.format(schema))
+            found += ["{}/{}".format(schema, name) for name in names.split()]
+        return found
+
+    def copy_database(self, version):
+        """Returns the name of the copy. Its file is on the host, where the account reads it."""
+        name = time.strftime("%Y%m%d-%H%M%S", time.gmtime()) + ".dump"
+        draft = self.folder / "copies" / (name + ".new")
+        with draft.open("wb") as file:
+            self.compose(version, "exec", "--no-TTY", "database", "pg_dump", "--username=postgres", "--format=custom", "taxi", to=file)
+        os.replace(str(draft), str(self.folder / "copies" / name))
+        return name
+
+    def empty_database(self, version):
+        self.sql(version, "drop database if exists taxi with (force)", "postgres")
+        self.sql(version, "create database taxi template template0", "postgres")
+
+    def prepare_database(self, version):
+        """The step of the administrator, as the image runs it for an empty volume. Again it changes nothing."""
+        self.compose(version, "exec", "--no-TTY", "database", "sh", "/docker-entrypoint-initdb.d/20-prepare.sh")
+
+    def bring_back_database(self, version, name):
+        copy = self.folder / "copies" / name
+        if not copy.is_file():
+            raise Trouble("the copy {} is not there".format(name))
+        self.compose(version, "up", "--detach", "--wait", "--wait-timeout", "120", "database")
+        self.empty_database(version)
+        with copy.open("rb") as file:
+            self.compose(version, "exec", "--no-TTY", "database", "pg_restore", "--username=postgres", "--dbname=taxi",
+                         "--exit-on-error", source=file)
+        self.prepare_database(version)

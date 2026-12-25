@@ -117,6 +117,7 @@ class MapsTest(unittest.TestCase):
         if program.startswith("osrm-"):
             for kind in {"osrm-extract": ("names", "edges", "ebg"), "osrm-partition": ("cells",)}.get(program, ()):
                 (self.out / "work/routes" / ("map.osrm." + kind)).write_bytes(b"it")
+                (self.out / "work/routes" / ("map.osrm." + kind)).chmod(0o700)  # As OSRM does with one of them.
             return "[info] RAM: peak bytes used: 123000000\n"
         if program == "sh":
             (self.out / "work/search/search.tar.gz").write_bytes(b"archive")
@@ -286,6 +287,8 @@ class MapsTest(unittest.TestCase):
         folder = self.out / "routes/syria-2026-12-22"
         self.assertEqual(sorted(path.name for path in folder.iterdir()),
                          ["map.osrm.cells", "map.osrm.edges", "map.osrm.names"])
+        # On Linux the service is another user than the person who built.
+        self.assertEqual([path.name for path in folder.iterdir() if not path.stat().st_mode & 0o004], [])
         record = maps.read_json(self.out / "routes/syria-2026-12-22.json")
         self.assertEqual(record["map_data"], "2026-12-22T20:21:44Z")
         self.assertEqual([step["step"] for step in record["steps"]], ["osrm-extract", "osrm-partition", "osrm-customize"])

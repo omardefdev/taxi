@@ -18,12 +18,12 @@ public sealed partial class AddStaffTests(StaffServer server) : IClassFixture<St
         var (exitCode, output, errors) = await RunAsync(connection, "Production", "sara", "SystemAdmin", "سارة", "حداد");
 
         Assert.Equal((0, ""), (exitCode, errors));
-        // Production has an address that the server does not know.
+        // With the public address of the environment in front.
         var link = Assert.Single(output.Split('\n', StringSplitOptions.TrimEntries), line => line.Contains("/admin/setup/", StringComparison.Ordinal));
-        Assert.StartsWith("/admin/setup/", link, StringComparison.Ordinal);
+        Assert.StartsWith("https://taxi.example.test:8443/admin/setup/", link, StringComparison.Ordinal);
 
         using var browser = new Browser(host);
-        await browser.OpenAsync(link);
+        await browser.OpenAsync(new Uri(link).AbsolutePath);
         var password = StaffServer.NewPassword();
         var app = await browser.SendAsync(null, ("password", password), ("passwordAgain", password));
         var phone = new AuthenticatorApp(Secret().Match(app.Html).Groups[1].Value);
@@ -66,7 +66,8 @@ public sealed partial class AddStaffTests(StaffServer server) : IClassFixture<St
     }
 
     private static Task<(int ExitCode, string Output, string Errors)> RunAsync(string connection, string environment, params string[] words) =>
-        HostProcess.RunAsync(["add-staff", .. words, "--environment", environment, "--ConnectionStrings:Taxi=" + connection]);
+        HostProcess.RunAsync(["add-staff", .. words, "--environment", environment, "--ConnectionStrings:Taxi=" + connection,
+            "--Public:Address=https://taxi.example.test:8443/", "--Public:Proxy=" + TaxiHost.NoProxy]);
 
     [GeneratedRegex("<span class=\"code\">([A-Z2-7 ]{16,})</span>")]
     private static partial Regex Secret();

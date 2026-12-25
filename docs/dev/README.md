@@ -1,6 +1,6 @@
 # Developer guide
 
-How to build, test and change the system. The rules come from [PLAN-03](../plans/PLAN-03-repository-solution-ci.md), [PLAN-04](../plans/PLAN-04-server-base.md), [PLAN-05](../plans/PLAN-05-identity-code-sessions.md), for the apps [PLAN-07](../plans/PLAN-07-flutter-base.md) for the maps [PLAN-10](../plans/PLAN-10-map-tiles-style.md), and for the maps in the apps and in the panel [PLAN-12](../plans/PLAN-12-maps-in-clients.md), and what the system does is in the [specification](../spec/00-overview.md).
+How to build, test and change the system. The rules come from [PLAN-03](../plans/PLAN-03-repository-solution-ci.md), [PLAN-04](../plans/PLAN-04-server-base.md), [PLAN-05](../plans/PLAN-05-identity-code-sessions.md), for the apps [PLAN-07](../plans/PLAN-07-flutter-base.md), for the maps [PLAN-10](../plans/PLAN-10-map-tiles-style.md), for the maps in the apps and in the panel [PLAN-12](../plans/PLAN-12-maps-in-clients.md), and for the environments [PLAN-13](../plans/PLAN-13-test-environment-gate-g0.md), and what the system does is in the [specification](../spec/00-overview.md).
 
 ## 1. What to install
 
@@ -8,7 +8,8 @@ How to build, test and change the system. The rules come from [PLAN-03](../plans
 | --- | --- | --- |
 | .NET SDK | 10.0, at least 10.0.405. SDK 11 may be installed beside it and is not used | [global.json](../../global.json) |
 | Flutter, with its Dart | Exactly the version in the file. `flutter pub get` refuses another one | `environment` in the root [pubspec.yaml](../../pubspec.yaml), and nowhere else |
-| Docker, running | Any version with Compose | The images, with their digests: [compose.dev.yaml](../../compose.dev.yaml) for the database, [maps/compose.yaml](../../maps/compose.yaml) for the maps |
+| Docker, running | Any version with Compose | The images, with their digests: [compose.dev.yaml](../../compose.dev.yaml) for the database, [maps/compose.yaml](../../maps/compose.yaml) for the maps, [deploy/](../../deploy/compose.yaml) for an environment |
+| `ssh`, only for a host | The one of the system | |
 | Python | 3.8 or later, standard library only | [tools/ci.py](../../tools/ci.py) |
 | Java, only for an APK | 21 or later, because the map library asks for it. The one of Android Studio is enough | [ci.yml](../../.github/workflows/ci.yml) |
 | Android SDK, only for an APK | The platform and the NDK that Flutter asks for. Gradle downloads what is missing | the Flutter version |
@@ -25,7 +26,11 @@ Run them in the root folder.
 | --- | --- |
 | Everything that a request must pass | `python tools/ci.py all` |
 | Only the documents, the server, or the apps | `python tools/ci.py spec`, `server`, `apps` |
+| Our images and the containers of an environment together. Docker must run | `python tools/ci.py deploy` |
 | A debug APK of each app | `python tools/ci.py apk`, then `apps/<app>/build/app/outputs/flutter-apk/app-debug.apk` |
+| The environments: a host, a release and the way back, the maps, the team, the rehearsal | `python tools/deploy.py`, which prints its commands. See section 11 |
+| Everything that a host gets, in a box on this computer, in a quarter of an hour | `python tools/deploy.py rehearse` |
+| Try the apps or the panel against an environment | `python tools/live_trial.py --environment <name>`, and the same with `browser_trial.py`, `device_trial.py` and `map_trial.py` |
 | Start the local database | `docker compose -f compose.dev.yaml up -d --wait` |
 | Start the server | `dotnet run --project src/Taxi.Host`, then open `http://localhost:5135/health/ready` |
 | Apply the migrations and end | `dotnet run --project src/Taxi.Host -- migrate` |
@@ -88,10 +93,12 @@ Run them in the root folder.
 | `api/openapi.v1.json` | The description of `/api/v1`, as the server gives it |
 | `api/realtime.v1.json` | The description of the hubs and of their events, as the server gives it |
 | `compose.dev.yaml` | The database of a developer |
+| `deploy/` | The environments. `server/` and `proxy/` build our two images. `compose.yaml` has the containers, `environments/` the tracked settings of each environment, `registry/` the registry of a host, `host/` what runs on a host, `box/` the host of the rehearsal, `tests/` the tests of the stage `deploy`. `deploy/<name>.local.json` describes a host, and git ignores it |
 | `tools/ci.py`, `tools/spec_check.py` | The pipeline, and the checker of the documents |
 | `tools/db.py`, `tools/api.py` | The files of `db/` and `api/` |
 | `tools/client.py`, `tools/texts.py` | The files that a tool writes for the apps: the client, the types of the events, the class of the texts |
 | `tools/app_rules.py`, `tools/apk_check.py` | The rules of the apps, and the check of the built apps |
+| `tools/deploy.py` | The environments. `deploy_images.py`, `deploy_proxy.py`, `deploy_host.py`, `deploy_box.py`, `deploy_scan.py`, `deploy_trial.py` and `deploy_rehearsal.py` are its parts |
 | `tools/maps.py` | The maps. `map_sources.py`, `map_tiles.py`, `map_fonts.py`, `map_style.py`, `map_services.py` and `map_cases.py` are its parts |
 | `tools/pictures.py`, `tools/live_trial.py`, `tools/device_trial.py`, `tools/map_trial.py`, `tools/browser_trial.py` | Five trials that no stage runs |
 | `.github/` | The CI jobs, and how CI installs Flutter |
@@ -190,14 +197,14 @@ To begin again with an empty database: `docker compose -f compose.dev.yaml down 
 - An entity that people edit implements `IRowVersioned`. A stale save becomes `common.version_conflict` by itself.
 - The server and the migrations run as the role `taxi_app`, which is not a superuser. Only `db/bootstrap.sql` needs an administrator. It reads the password of the role from the environment variable `TAXI_DB_APP_PASSWORD`.
 - Only in the environment `Development` the server migrates by itself. Elsewhere `Taxi.Host migrate` runs before the new version starts.
-- The server needs settings from outside, and does not start without them: `ConnectionStrings:Taxi`, and outside `Development` the signing key and the key of the panel, both below.
+- The server needs settings from outside, and does not start without them: `ConnectionStrings:Taxi`, and outside `Development` the signing key and the key of the panel, both below, `Public:Address` and `Public:Proxy`, and the four settings `Maps:…` of section 10.
 - **Credentials in the repository** are those of the local database, in `compose.dev.yaml` and `src/Taxi.Host/appsettings.Development.json`. They open nothing else. No other password enters the repository.
 
 ### The first sign-in of an app
 
 1. Start the database and the server as above. For the driver app, create the driver first with `add-driver`. A rider needs nothing.
 2. Start the app: see the next part. Type the number.
-3. Read the code at `http://localhost:5135/dev/sms`. Nothing is sent. The page exists only in `Development`.
+3. Read the code at `http://localhost:5135/dev/sms`. Nothing is sent. The page exists in `Development`, and in the test environment behind the password of the team.
 
 A number receives three codes in ten minutes. The help button stays hidden until `cfg.app.support_phone` has a number.
 
@@ -216,6 +223,18 @@ The address of the server is the build value `TAXI_SERVER_URL`. Only a debug bui
 - `adb` is in the folder `platform-tools` of the Android SDK. The phone needs the developer options with USB debugging. The oldest Android is 8.0.
 - `python tools/live_trial.py serve` starts a server with an empty database of its own and a known driver, for the emulator. Everything is gone after Ctrl+C.
 
+### The test apps
+
+A test app is the same code with the address of the test environment inside. It stands beside the other build on one phone: its identifier ends with `.test`, its name is «تكسي الزبون تجريبي» or «تكسي السائق تجريبي», and its icon is a flask.
+
+```
+flutter build apk --release --android-project-arg=testApp=true --dart-define=TAXI_SERVER_URL=https://<public name>
+```
+
+- Only a release build becomes one, and it takes an address with TLS alone. The Gradle property `testApp` adds the ending and the folder `android/app/src/testApp/res`.
+- Until PLAN-44 the key of a debug build signs it. Each computer has another one, so remove an app of another computer before you install yours.
+- `TAXI_TEST_NAME=<public name> python tools/ci.py apk` builds both into `build/test_apps` and checks them. The pipeline does it on `main` when the test environment exists.
+
 ### The sending of the location on a device
 
 `python tools/device_trial.py` tries it with one emulator, or with one phone on a cable. It starts a server of its own, installs the debug build of the driver app, signs the driver of the trial in and answers the questions of Android. Then it hides the app, switches the screen off, waits, and prints what `location-report` says.
@@ -230,7 +249,7 @@ The address of the server is the build value `TAXI_SERVER_URL`. Only a debug bui
 
 - Name the parts that you want: `python tools/device_trial.py trip offline`. `--quick` waits one minute for each: it tries the tool, and its numbers do not count.
 - **Emulator:** start one first. The tool feeds it with made-up places.
-- **Phone:** connect it with a cable, allow USB debugging, and stay near it, because it can ask you to unlock it. It measures by itself, so nothing is fed. Take the computer along and drive for `path`: a phone that stands still sends only one point in 30 seconds there. The connection goes through the cable, so a road without the computer waits for the test environment of PLAN-13.
+- **Phone:** connect it with a cable, allow USB debugging, and stay near it, because it can ask you to unlock it. It measures by itself, so nothing is fed. Take the computer along and drive for `path`: a phone that stands still sends only one point in 30 seconds there. The connection goes through the cable. `--environment <name>` takes the test app to an environment instead, over the mobile network: see "The gate G0" in section 11.
 - The tool removes the app at the end and changes nothing else on a phone. Its pictures are in `build/device_trial`.
 
 By hand: start the server and the driver app as above, sign in, switch "إرسال الموقع" on, hide the app, and run `location-report` for the number of the driver.
@@ -244,6 +263,7 @@ By hand: start the server, the map services and an app as above, sign in, and pr
 - It takes pictures of the first view, of a street and of a route, into `build/map_trial`. **Look at each:** the Arabic names are joined and run from right to left, the line lies below the names, and both markers and the credit are there.
 - It counts what the app asks of the map service, and reads from Android how many bytes of the app left the device by a way of their own. That number has to be 0.
 - It stops the map service and starts it, and exchanges the build and goes back. So the trial needs two builds, and nobody else may use the map services meanwhile.
+- `--environment <name>` takes the test apps to an environment: the sign-in, the first view and a street. See section 11.
 - **Emulator:** start it with `-gpu host`. With the drawing by software, which an emulator without a window takes by itself, the map has no names.
 
 ### The map of the panel in a browser
@@ -251,6 +271,8 @@ By hand: start the server, the map services and an app as above, sign in, and pr
 `python tools/browser_trial.py` takes Chrome, Edge or Chromium of this computer, without a window and with a profile of its own that is gone afterwards. A staff member of the trial sets the account up, signs in, opens `/admin/map` and the trial page in both languages, and picks a place. The tool lists every request, stops at a breach of the content policy, and puts the pictures into `build/browser_trial`. Look at each.
 
 By hand: sign in to the panel, press "الخريطة" on the home, or open `http://localhost:5135/admin/map/trial`, which exists in `Development` only. Its query shows each ability: `?place=33.51,36.28&zoom=13&marker=start,33.51,36.28,Here&line=<line of a route>`.
+
+`python tools/browser_trial.py --environment <name>` opens the panel of an environment, with a staff member of its own. The trial page does not exist there.
 
 A security program can put a script of its own into every page of a browser of its computer, and widen the content policy for it. The trial lists such requests apart.
 
@@ -266,7 +288,7 @@ You need an authenticator app on your phone, such as Google Authenticator or Mic
 - Use the name `localhost`. The cookies travel only over TLS, and a browser makes an exception for this name. With the address of the computer in the network the sign-in begins again and again.
 - The code depends on the time. When a right code is refused, compare the clocks of the phone and the computer.
 - Another role: `OperationsSupervisor`, `Accountant`, `CustomerService` or `Auditor`. Several with commas and no space.
-- The command works in every environment. Outside `Development` it prints only the path of the link, which goes behind the address of the panel. It is also the way back when no administrator can sign in any more.
+- The command works in every environment. Outside `Development` the link has the public address of the environment. It is also the way back when no administrator can sign in any more.
 - The link was lost or is over: until PLAN-34 there is no page that makes a new one. Create another account with another user name.
 
 ### The signing key
@@ -548,6 +570,28 @@ Never read `core.events` for a state that a screen shows. An event alone may be 
 
 The program of the app and the sending end together. When the driver removes the app from the recent apps, or Android ends it, nothing is sent until the driver opens the app again. Then it begins by itself.
 
+### A container of an environment
+
+1. Add it to `deploy/compose.yaml` with `<<: [*container, *inside]`. So it reads its own files only, has no right of the system, no port and no way out. A container that needs more says why in a comment.
+2. Give an image of others its version and its digest, and write `${TAXI_REGISTRY?}` before it. When another file of the repository has the same image, both name one digest: `python tools/deploy.py check` compares them.
+3. Give it a check of its health with a program that the image has, and a bound of its memory in `deploy/environments/`. Together all of them stay below 4 GB.
+4. Add its name to `SERVICES` in `deploy/host/environment.py`, and what a release asks of it to `check` in `deploy/host/release.py`.
+5. Run `python tools/ci.py deploy` and `python tools/deploy.py rehearse`. On each host run `python tools/deploy.py setup <name>` before the next release: it brings the new image.
+
+### A public path
+
+A path of the server below `/api/v1`, `/hubs` or `/admin` is public by itself. Every other one is closed: add it to `@server` in `deploy/proxy/Caddyfile`, to the table in [02-conventions.md](../spec/02-conventions.md) section 18, and to `deploy/tests/test_proxy.py`. A service that is not the server gets a `handle` of its own, which names each of its paths. A path that nobody outside may see goes into `HIDDEN` of `tools/deploy_scan.py`.
+
+### A limit of the proxy
+
+Add a `zone` to `rate_limit` in `deploy/proxy/Caddyfile`, with its number and its window as `TAXI_LIMIT_<NAME>` and `TAXI_WINDOW_<NAME>`. Both go into `deploy/environments/` and into the container `proxy` of `deploy/compose.yaml`. The proxy answers 429 with `common.rate_limited` by itself. Add the row to section 18 of the conventions, and a test with a short window to `deploy/tests/test_proxy.py`. A limit per user or per phone number belongs into the server. The build changes one line of the module for the limits, and stops when a new version has another line there: `deploy/proxy/limits.sh` says why.
+
+### A setting or a secret of an environment
+
+- **A setting** that every host of an environment shares goes into `deploy/environments/<name>.env`, and into the container that needs it in `deploy/compose.yaml`. The next release brings it. What only one host knows is a key of its description, in `DEFAULTS` and `settings` of `tools/deploy_host.py`.
+- **A secret** is never a setting. The host makes it: add it to `make_secrets` in `deploy/host/host.py`. The server reads a file of `secrets/server` with the name of its setting, `Identity__SigningKeys__Current` for example. No value of such a file is in a variable, in a message or in a log. Then run `python tools/deploy.py setup <name>`, which makes only the missing ones.
+- **A secret that comes from outside**, such as the key of a provider, needs a command that reads it from a file, like `certificate`. Never give it as an argument: other programs of the computer see those.
+
 ### What a project for iOS needs
 
 Nobody has built the apps for iOS (D-053, `Q-14`). The code of the member already asks iOS for updates in the background, without a pause by the system, with the mark that the location is in use, and for the movement of a vehicle. The project then needs, in `apps/driver/ios/Runner/Info.plist`:
@@ -577,10 +621,29 @@ For the map, in both apps:
 | Job | When | Repeat it on your computer |
 | --- | --- | --- |
 | `spec` | Every request to `main`, and every push to `main` | `python tools/ci.py spec` |
-| `server` | The same | `python tools/ci.py server` |
+| `server (ar-SA)` | The same | `python tools/ci.py server ar-SA`: the build, the format, the scripts of the database, and the tests |
+| `server (en-US)` | The same | `python tools/ci.py server en-US`: the build and the tests |
 | `apps` | The same | `python tools/ci.py apps` |
+| `deploy` | The same. It builds our two images and looks into them, tries the proxy before played services, and starts the containers of an environment together | `python tools/ci.py deploy` |
 | `secrets` | The same. It scans the whole history with gitleaks | `gitleaks git --redact .`, when it is installed |
-| `apk` | Every push to `main`, and on demand. It also checks the permissions, the oldest Android, the names, the backup and TLS, and that the rider app holds no part of Google Play services. The two debug APKs stay for 7 days as an artifact of the run | `python tools/ci.py apk` |
+| `apk` | Every push to `main`, and on demand. It also checks the permissions, the oldest Android, the names, the backup and TLS, and that the rider app holds no part of Google Play services. The two debug APKs stay for 7 days as an artifact of the run. With a test environment the two test apps are built too, and stay as long | `python tools/ci.py apk` |
+| `release` | On `main`, when every other job is green and the test environment is connected. It builds the images, brings them to the host and releases them. By hand for another commit | `python tools/deploy.py build`, `bring test`, `release test` |
+| `map` | By hand. It builds a map from the newest data and brings it to the host. A person makes it live with `use-map` | Section 10, then `python tools/deploy.py bring-map test <build>` |
+
+**By hand:** `gh workflow run CI --ref <branch> -f work=checks`, or `-f work=release -f commit=<whole hash>`, or `-f work=map`.
+
+**The settings of the test environment** are five secrets and one variable of the repository. `python tools/deploy.py connect-pipeline test` sets them all, and prints no value.
+
+| Name | What |
+| --- | --- |
+| `TAXI_TEST_SSH`, `TAXI_TEST_PORT`, `TAXI_TEST_NAME` | The account with the address of the host, the port of SSH, the public name. They are secrets so that no log of a run shows them |
+| `TAXI_TEST_KEY` | The private key of the pipeline. The host lets it ask for four things: which parts are missing, to bring parts, a release, and the record |
+| `TAXI_TEST_KNOWN_HOSTS` | The key of the host. The pipeline never trusts another one |
+| `TAXI_TEST_RELEASES` | The variable `yes`. Without it the job `release` does not run, and `map` keeps its build to itself |
+
+- One release runs at a time and none is broken off. When a newer commit is on `main` already, the run of the older one releases nothing.
+- **Whoever can change the workflow on a branch can use these secrets.** The key can release any image, and an image runs on the host. So give the right to write to the repository only to people who may change the test environment.
+- When the computers of GitHub do not reach the host, a person releases with the same three commands.
 
 How to read a failure: open the failed job and go to the last line that begins with `ci.py:`. It names the command that failed, and its output is above it.
 
@@ -639,6 +702,16 @@ How to read a failure: open the failed job and go to the last line that begins w
 | `The map service … failed: …` in the log of the server | The service gave no answer, or one that nobody can read. The line has the kind and how many failures came in a row. From the fifth on the server leaves the service alone for 10 seconds |
 | `Nothing was added. The file is wrong:` from `add-places` | The lines below name each wrong line of the file. Correct them and run it again |
 | `live_trial.py: the map service … does not answer` | Run `python tools/maps.py start` first |
+| `apk_check.py: … the identifier is …` or `… the icon … is not the one of this kind of app` | A test app lost what tells it apart, or another build has it. See "The test apps" in section 6 |
+| `apk_check.py: … does not know the address of the test environment` | The build got no `TAXI_SERVER_URL`, or another one |
+| `deploy.py: … has another digest than in …` or `… has no digest` | Two files of the repository pin one image differently, or a file pins none. Take the digest from the page of the image, and change every file |
+| `deploy.py: The proxy has other words than the server` | A text of an error changed in the server. Run `python tools/deploy.py answers`, read the change and commit it |
+| `deploy.py: taxi/server:… is not right` | A file, a user or a setting is in an image and does not belong there. The lines below name it. `deploy/server/Dockerfile.dockerignore` keeps files out |
+| `deploy.py: The host of … does not fit` | The lines below say what is missing. Nothing was changed there |
+| `deploy.py: SSH does not reach the host of …` | Try `ssh` with the same account. The tool asks no question, so the key must be known on both sides |
+| `The setting Public:Address is missing` or `Public:Proxy` at the start | The server runs outside `Development` without its public address or without the address of its proxy. `deploy/compose.yaml` gives both |
+| 421 from the server | A request with another name than the one of `Public:Address`. The proxy refuses such names by itself |
+| `deploy.py: The rehearsal FAILED` | The line names the part. The box stays, and `python tools/deploy.py rehearse <part>` tries it again |
 | `the values inside the app are the defaults of the specification` | A setting differs between `settings.dart` and `06-settings.md` |
 | `Unable to satisfy … pubspec.yaml using … pubspec.lock` | A dependency changed without the lock file. Run `flutter pub get` and commit `pubspec.lock` |
 | `leaks found` in `secrets` | A secret is in a commit. **Do not push again.** Make the secret invalid first, then tell the owner: a new commit does not remove it from the history |
@@ -646,10 +719,10 @@ How to read a failure: open the failed job and go to the last line that begins w
 ## 9. How a change reaches `main`
 
 1. One plan, one branch: `plan-NN-<slug>`, from the newest `main`.
-2. Run `python tools/ci.py all`, push the branch, and open a request to `main`.
-3. The jobs `spec`, `server`, `apps` and `secrets` must be green.
+2. Run `python tools/ci.py all`, push the branch, and open a request to `main`. After a change in `deploy/` or of `tools/deploy.py` run `python tools/deploy.py rehearse` too: no job does it.
+3. The jobs `spec`, `server` in both cultures, `apps`, `deploy` and `secrets` must be green.
 4. The request is merged on the host with a merge commit.
-5. The run on `main` must be green too, with the job `apk`.
+5. The run on `main` must be green too, with the job `apk`. With a test environment it ends with the job `release`.
 
 Nobody pushes to `main` directly, and nobody rewrites history that was pushed. Secrets, key stores and signing files never enter the repository. `.gitignore` covers their usual names, and the job `secrets` looks for the rest.
 
@@ -720,7 +793,7 @@ A build that fails a check stays in `maps/out/work` and does not reach a service
 
 ### What a server of the maps needs
 
-Measured with the extract of 2026-12-22 on a computer with 32 processors. PLAN-13 and PLAN-42 decide about the server.
+Measured with the extract of 2026-12-22 on a computer with 32 processors. Section 11 has the host of an environment, and PLAN-42 decides about production.
 
 | What | Tiles | Routes | Search |
 | --- | --- | --- | --- |
@@ -775,3 +848,159 @@ Measured with the extract of 2026-12-22 on a computer with 32 processors. PLAN-1
 1. `python tools/maps.py stop`
 2. Delete the folder `maps/out`. The next build then downloads 1.1 GB again. Each `fetch newest` leaves an older `syria-<yymmdd>.osm.pbf` of 85 MB and an older `photon-dump-syria-release-<yymmdd>.jsonl.zst` of 6 MB in `maps/out/sources`. You can delete each alone, together with its `.md5` file.
 3. `docker image rm` with the images that `docker image ls` shows for `planetiler`, `martin`, `osrm-backend` and `eclipse-temurin`.
+
+## 11. The environments
+
+`Development` is the computer of a developer. The **test environment** has the name `Staging` in the system, and production the name `Production`. The two run the same containers on a host with Linux, and only a commit runs there. Production comes with PLAN-42.
+
+`python tools/deploy.py` does every step and prints every command of the host before it runs. It needs Python, Docker, Git and the program `ssh` on your computer. What runs on the host is in `deploy/host/`, and needs Python alone.
+
+| Word | Meaning |
+| --- | --- |
+| Host | A computer with Linux that the company rents or owns. An environment has one |
+| Version | The first 12 signs of the hash of a commit. A tree with changes has a mark behind them, and no host takes it |
+| Registry | The store of the images, on the host itself. Only the host reaches it. A release asks nobody else |
+| Release | An exchange of the version that runs, in seven steps. It goes back by itself when one of them fails |
+| Record | The file of the host with every release, way back, reset and exchange of the map |
+| Door of the team | The page `/dev/sms` with the codes, behind a password |
+| Box | A container of this computer that plays a host, for the rehearsal |
+
+### What a host needs
+
+| What | Least |
+| --- | --- |
+| System | Linux on x86-64, with Docker Engine 28, Compose 2.24 and Python 3.8. The clock follows a time server |
+| Computer | 2 cores, 4 GB of memory, 40 GB of disk. The setup wants 20 GB of it free |
+| Account | One for the environment, with SSH by key. It reaches Docker without a password. **Such an account has all rights of the host.** So the host has no other work, unless its owner says that ours may stand beside it |
+| Network | 80 and 443 are open to everybody, and the port of SSH to those who need it. Docker opens a port past the firewall of the system. Every other container of the environment has no port |
+| Name | A public name whose DNS leads to the host, over IPv4. Without an entry for IPv6: the limits count addresses, and over IPv6 all clients would be one |
+| Certificate | One of three ways: `authority`, `files` or `own`. See below |
+
+### The description of a host
+
+It is no tracked file, because no address of a host stands in the repository. Write `deploy/test.local.json`, which git ignores:
+
+```json
+{
+  "host": "<account>@<address of the host>",
+  "publicName": "<public name>",
+  "certificate": "authority",
+  "contact": "<address of contact for the authority>"
+}
+```
+
+| Key | What | Without it |
+| --- | --- | --- |
+| `port`, `key`, `knownHosts` | The port of SSH, the file of a key, the file with the keys of hosts | 22, and what your SSH takes by itself |
+| `folder` | The folder of the environment in the home of the account. It is also the name of its containers | `taxi-test` |
+| `httpPort`, `httpsPort`, `publicPort` | The ports of the host, and the one that clients use when a router stands before the host | 80, 443, and the one of the host |
+| `registryPort` | The port of the registry on the loopback of the host | 5000 |
+| `mayStandBeside` | `true` when the owner of the host says that ours may stand beside his other work | `false` |
+
+- **`authority`** gets a certificate by itself and renews it. It begins with the first release. Whoever writes this word accepts the terms of the authority, so **only the owner decides it**. The authority is the one in `deploy/environments/test.env`.
+- **`files`** takes a certificate that you have: `python tools/deploy.py certificate test <chain> <key>`, before the first release, and again before it ends.
+- **`own`** makes one that no phone and no browser trusts. The rehearsal takes it, and nobody else should.
+
+SSH has to know the key of the host. Connect once with `ssh`, and compare the fingerprint with the one that the provider shows. The tool never accepts an unknown host.
+
+### The first time
+
+1. `python tools/deploy.py setup test` looks at the host first and changes nothing when something is missing. Then it makes the folder and the secrets, starts the registry, and brings the images of others, 0.5 GB. Run it again after a change of the description, of an image of others or of `deploy/host/`. It keeps the secrets and the data.
+2. `python tools/deploy.py build`, then `bring test`: our images of the commit that you have checked out.
+3. `python tools/deploy.py password test` makes the password of the team. The tool writes it into a file of your home and shows the path, never the password. Hand it over by a safe way. The command makes a new one each time, and the old one ends at once.
+4. `python tools/deploy.py release test`. The next part says what happens.
+5. Bring a build of the map and make it live: see "The maps of an environment".
+6. `python tools/deploy.py scan test`: only 80, 443 and the port of SSH answer, and the hidden paths are 404.
+7. `python tools/deploy.py connect-pipeline test`, when the pipeline shall release `main` by itself. See section 8.
+
+### A release
+
+```
+python tools/deploy.py build
+python tools/deploy.py bring test
+python tools/deploy.py release test
+```
+
+The three commands take the commit that you have checked out. `bring` sends only what the registry lacks. The seven steps run on the host, so a lost connection breaks none of them:
+
+1. The images come out of the registry, by their digests.
+2. A copy of the database, beside the last two.
+3. The server stops. The clients see `common.temporarily_unavailable` now, and the apps try again.
+4. The migrations.
+5. The new containers start.
+6. The checks: the version and a search from inside. Through the proxy the settings of the app, the sign-in page of the panel, the door of the team and two hidden paths, and when a map is live a style and the tile of the first view.
+7. The record.
+
+- The pause between step 3 and step 5 is about ten seconds.
+- **When a step fails,** the host brings the version of before back, and the database too when the migrations had begun. The command ends with an error and says what happened, and the record has a line. When the way back fails too, `back` tries it again. A map that does not answer stops a release, and never a way back.
+- One release runs at a time. A second one is refused.
+- **When the host stopped in the middle,** `python tools/deploy.py state test` says so, and `back` repairs it.
+- `python tools/deploy.py release test <version>` releases one that the registry still has. It keeps the five last ones.
+
+### The way back
+
+`python tools/deploy.py back test` brings the version of before within a minute. **The database stays as it is,** so the old version must work with the new tables. When it does not, `back test --with-copy` also brings the copy that the release made. Everything that happened after that copy is lost then. Tell the people who use the environment first.
+
+`python tools/deploy.py record test` shows what happened when, and by whom: a person or the pipeline. `state` shows what runs now, and `log test <container>` the last lines of `proxy`, `server`, `database`, `maps`, `routes` or `search`.
+
+### The maps of an environment
+
+1. Build one on your computer as in section 10, or by hand in the pipeline (section 8).
+2. `python tools/deploy.py bring-map test syria-<day>` brings it into the registry of the host as one thing: the tiles, the route data, the search data and the program of the search.
+3. `python tools/deploy.py use-map test syria-<day>` checks it and makes it live. The search gives no answer for up to half a minute, and the server answers without it. The command shows the pause.
+4. The way back is `use-map` with the build of before. The host keeps two.
+
+An environment works without a map. The apps then say that the map cannot be shown.
+
+### The team
+
+- **A code of a sign-in:** open `https://<public name>/dev/sms` with the user name `team` and the password. No SMS is sent. `Production` has no such page: neither its proxy nor its server knows the path.
+- **The commands of the server** run through the tool. Each has the form of section 2:
+
+```
+python tools/deploy.py server test add-driver 0955000201 "<made-up name>"
+python tools/deploy.py server test add-staff sara SystemAdmin "<made-up name>"
+python tools/deploy.py server test location-report 0955000201 last 10
+python tools/deploy.py server test add-places <file>
+```
+
+- `add-staff` prints the setup link, once.
+- **No real person is in the test environment:** no real name, and no number that somebody uses. Take numbers from `0955000100` on.
+- `python tools/deploy.py reset test <public name>` empties the database and applies every migration again. The public name is there twice so that nobody empties the wrong one. The map, the certificate and the secrets stay.
+
+### What must not be in a log
+
+No coordinate, no text of a search, no number and no address of a client is in a log of an environment. So the proxy writes no line for a request at all. It writes its start, its certificates, and whether a service behind it answers. `RUST_LOG` in `deploy/compose.yaml` does the same for the map service, which would name the tile of a request that fails. To find a fault, take the `traceId` of the answer and look for it in the log of the server.
+
+### The rehearsal
+
+`python tools/deploy.py rehearse` does all of the above on your computer, in a box, and takes about a quarter of an hour. It needs a build of the map from section 10, and a second one for the exchange. The box is a container with an engine and an SSH server of its own. It runs with the rights that an engine needs, its ports listen on this computer alone, and nothing inside reaches the outside.
+
+| Part | What it proves |
+| --- | --- |
+| `setup`, `images`, `release` | A host from nothing, twice. A wrong image is refused. The first release |
+| `maps`, `team` | A build of the map, the door, the commands, the reset |
+| `trials` | The code of both apps, the sending of the location, the search, and the panel in a browser |
+| `limit`, `logs` | The limits, and that no log has one of the planted values |
+| `drills` | A version with a migration, one that does not start, the ways back with their times, two releases at once, one that is killed, a new start of the engine, and the key of the pipeline |
+| `exchange` | Another build of the map under requests, and the way back |
+| `containers`, `secrets`, `scan`, `off` | The rights and the ports, no secret in an output, the scan from beside the box, and the removal |
+
+`python tools/deploy.py rehearse limit scan` runs these parts alone in a box that is there. `python tools/deploy.py box start` and `box stop` start and remove one by hand, and its name in every command is `box`. After a failure the box stays, so that you can look at it. The whole output is in `build/deploy/rehearsal.log`.
+
+**A rehearsal is not the test environment.** It proves the tools, and says nothing about the network, the certificate and the disk of a real host.
+
+### The gate G0
+
+The gate has three conditions, all at the test environment and with a real phone that uses its mobile network. The record is `reports/gate-g0.md`, and the owner alone declares the gate.
+
+1. Connect the phone with a cable, allow USB debugging, and switch its Wi-Fi off. The cable carries the questions of the tool alone.
+2. `python tools/map_trial.py --environment test`: both test apps, a sign-in with a code from the door of the team, and the map in Arabic. Look at the pictures in `build/map_trial`.
+3. `python tools/device_trial.py --environment test`: the driver test app sends its location for ten minutes, hidden and with the screen off. `location-report` must show 95 percent or more.
+
+`--keep` leaves the test apps on the phone. Without it the trials remove them.
+
+### Remove everything
+
+- **From a host:** `python tools/deploy.py take-off test <public name>` removes the containers, the data, the images, the folder and the key of the pipeline. Nothing else on the host changes. Then remove the secrets `TAXI_TEST_…` and the variable `TAXI_TEST_RELEASES` in the settings of the repository.
+- **From your computer:** delete `build/deploy`, and the images that `docker image ls` shows for `taxi/server`, `taxi/proxy` and `taxi/box`.

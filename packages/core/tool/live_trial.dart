@@ -16,10 +16,11 @@ void main() {
   const url = LiveServer.url;
   const driverPhone = String.fromEnvironment('DRIVER_PHONE');
   const driverName = String.fromEnvironment('DRIVER_NAME');
+  LiveServer.open();
 
   test('a new rider', () async {
     final trial = _Trial('rider', AppKind.rider, url);
-    final phone = _phone('0955000101');
+    final phone = _phone(LiveServer.number('0955000101'));
     var core = await trial.start();
 
     final code = await trial.askForCode(core, phone);
@@ -63,7 +64,7 @@ void main() {
 
   test('an unknown driver', () async {
     final trial = _Trial('driver', AppKind.driver, url);
-    final phone = _phone('0955000202');
+    final phone = _phone(LiveServer.number('0955000202'));
     final core = await trial.start();
 
     final refusal = await _refusalOf(core.account.requestCode(phone));
@@ -84,8 +85,8 @@ void main() {
       url,
       log,
     );
-    const riderTyped = '0955000404';
-    const driverTyped = '0955000505';
+    final riderTyped = LiveServer.number('0955000404');
+    final driverTyped = LiveServer.number('0955000505');
     final ofRider = _phone(riderTyped);
     final ofDriver = _phone(driverTyped);
     await LiveServer.ask(['add-driver', driverTyped, driverName]);
@@ -130,33 +131,38 @@ void main() {
     expect(riderNotes, ['first note']);
     expect(driverNotes, ['second note']);
 
-    // The server stops and starts
-    var readings = 0;
-    final live = riderCore.live<AccountProfile>(
-      read: () {
-        readings++;
-        return riderCore.account.readProfile();
-      },
-      sequenceOf: (_) => 1,
-      change: (_, _) => const Unrelated(),
-    );
-    await until(() => live.current.value.value != null);
-    expect(readings, 1);
-    await LiveServer.ask(['stop']);
-    await rider.waitFor(riderCore, ChannelState.lost);
-    await driver.waitFor(driverCore, ChannelState.lost);
-    await until(() => live.current.value.failure is NoAnswer);
-    rider.say('a live value reads through REST, and says that nobody answers');
-    await LiveServer.ask(['start']);
-    await rider.waitFor(riderCore, ChannelState.connected);
-    await driver.waitFor(driverCore, ChannelState.connected);
-    await until(() => live.current.value.failure == null);
-    final afterwards = readings;
-    rider.say('the live value is current again');
-    await rider.receive(riderNotes, ['rider', riderTyped, 'third note']);
-    await driver.receive(driverNotes, ['driver', driverTyped, 'fourth note']);
-    expect(readings, afterwards);
-    live.close();
+    // The server stops and starts. An environment never does that for a trial.
+    if (!LiveServer.isEnvironment) {
+      var readings = 0;
+      final live = riderCore.live<AccountProfile>(
+        read: () {
+          readings++;
+          return riderCore.account.readProfile();
+        },
+        sequenceOf: (_) => 1,
+        change: (_, _) => const Unrelated(),
+      );
+      await until(() => live.current.value.value != null);
+      expect(readings, 1);
+      await LiveServer.ask(['stop']);
+      await rider.waitFor(riderCore, ChannelState.lost);
+      await driver.waitFor(driverCore, ChannelState.lost);
+      await until(() => live.current.value.failure is NoAnswer);
+      rider.say(
+        'a live value reads through REST, and says that nobody answers',
+      );
+      await LiveServer.ask(['start']);
+      await rider.waitFor(riderCore, ChannelState.connected);
+      await driver.waitFor(driverCore, ChannelState.connected);
+      await until(() => live.current.value.failure == null);
+      final afterwards = readings;
+      rider.say('the live value is current again');
+      await rider.receive(riderNotes, ['rider', riderTyped, 'third note']);
+      await driver.receive(driverNotes, ['driver', driverTyped, 'fourth note']);
+      expect(readings, afterwards);
+      live.close();
+    }
+    final ofFirstPhone = [...driverNotes];
 
     // The driver on a second phone
     final pause = Duration(seconds: sent.newCodeInSeconds) - sinceCode.elapsed;
@@ -177,7 +183,7 @@ void main() {
     driver.say('the first phone has no connection and no session any more');
     final secondNotes = _notesOf(secondCore);
     await second.receive(secondNotes, ['driver', driverTyped, 'fifth note']);
-    expect(driverNotes, ['second note', 'fourth note']);
+    expect(driverNotes, ofFirstPhone);
 
     // The end
     riderCore.goToBack();
@@ -203,7 +209,7 @@ void main() {
       ...[' note', ...rider.tokens, ...driver.tokens, ...second.tokens],
     ]);
     rider.say('no token and no note in the log of the server');
-  }, timeout: const Timeout(Duration(minutes: 4)));
+  }, timeout: const Timeout(Duration(minutes: 5)));
 }
 
 /// The notes of the events of a test, from now on.

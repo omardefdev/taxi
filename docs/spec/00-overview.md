@@ -41,6 +41,16 @@ This specification turns the build plan into rules and acceptance criteria that 
 
 A release is delivered and accepted before the next one starts. A spec of release 1 never depends on an item of a later release.
 
+## Environments
+
+| Environment | Name in the system | Who uses it | Data |
+| --- | --- | --- | --- |
+| A developer's computer | `Development` | One developer | Made up |
+| The test environment, «بيئة الاختبار» | `Staging` | The team, with the test apps and the panel | Made up. No real name and no real number |
+| Production | `Production` | Riders, drivers and staff | Real. It comes with PLAN-42 |
+
+The last two run the same containers. What differs, and what is public, is in [02-conventions.md](02-conventions.md) section 18.
+
 ## Scope boundaries
 
 The reference product is Ridy. The parity basis is the matrix in the build plan, and nothing outside that matrix is required.

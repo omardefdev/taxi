@@ -170,6 +170,14 @@ The identifier is the name to use in code. The Arabic term is the one to use on 
 | `AuditLog` | Audit log | سجل التدقيق | The record of every administrative action |
 | `AccountDeletion` | Account deletion | حذف الحساب | Closing an account and anonymising its name and phone |
 
+## Environments
+
+| Identifier | English | Arabic | Definition |
+| --- | --- | --- | --- |
+| `Staging` | Test environment | بيئة الاختبار | The system on a host of the company, for the team, without data of real people |
+| — | Test, in the name of a test app | تجريبي | The word that tells a test app from the one of the store |
+| — | The rider test app, the driver test app | تكسي الزبون تجريبي، تكسي السائق تجريبي | The two apps that speak to the test environment |
+
 ## Release 3 terms
 
 | Identifier | English | Arabic | Definition |

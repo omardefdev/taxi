@@ -1,0 +1,229 @@
+# The containers of one environment (PLAN-13 section 3.4). tools/deploy.py brings this file to a host with a
+# release, and the host runs it. Nobody types its options: they come from deploy/environments/<name>.env, from
+# the file of the host, and from the release.
+#
+# An image of others stands here with the digest that the rest of the repository pins. TAXI_REGISTRY is the
+# registry of the host with a slash at its end, and it is empty on the computer of a developer.
+name: ${TAXI_PROJECT:?}
+
+x-container: &container
+  restart: unless-stopped
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  pids_limit: 512
+  logging:
+    driver: local
+    options:
+      max-size: 10m
+      max-file: "3"
+
+x-inside: &inside
+  networks: [inner]
+
+services:
+  # The only door: the one container with ports, and the one that reaches the internet.
+  proxy:
+    <<: *container
+    image: ${TAXI_PROXY_IMAGE:?}
+    environment:
+      TAXI_ENVIRONMENT: ${TAXI_ENVIRONMENT:?}
+      TAXI_PUBLIC_NAME: ${TAXI_PUBLIC_NAME:?}
+      TAXI_PUBLIC_ADDRESS: ${TAXI_PUBLIC_ADDRESS:?}
+      TAXI_CERTIFICATE: ${TAXI_CERTIFICATE:?}
+      TAXI_AUTHORITY: ${TAXI_AUTHORITY:?}
+      TAXI_CONTACT: ${TAXI_CONTACT-}
+      TAXI_LIMIT_CODES: ${TAXI_LIMIT_CODES:?}
+      TAXI_WINDOW_CODES: ${TAXI_WINDOW_CODES:?}
+      TAXI_LIMIT_HUBS: ${TAXI_LIMIT_HUBS:?}
+      TAXI_WINDOW_HUBS: ${TAXI_WINDOW_HUBS:?}
+      TAXI_LIMIT_STAFF: ${TAXI_LIMIT_STAFF:?}
+      TAXI_WINDOW_STAFF: ${TAXI_WINDOW_STAFF:?}
+      TAXI_LIMIT_TEAM: ${TAXI_LIMIT_TEAM:?}
+      TAXI_WINDOW_TEAM: ${TAXI_WINDOW_TEAM:?}
+    ports:
+      # Over IPv4. Docker hands a connection over IPv6 to such a network with an address of its own, and
+      # then all clients would be one.
+      - "${TAXI_LISTEN:?}:${TAXI_HTTP_PORT:?}:80"
+      - "${TAXI_LISTEN:?}:${TAXI_HTTPS_PORT:?}:443"
+    volumes:
+      # The certificates that the proxy gets by itself, and its account at the authority.
+      - proxy:/data
+      - ${TAXI_FOLDER:?}/secrets/team:/run/secrets/team:ro
+      - ${TAXI_FOLDER:?}/secrets/certificate:/run/secrets/certificate:ro
+    networks:
+      outer:
+      inner:
+        # The server believes this one sender.
+        ipv4_address: ${TAXI_INNER_PROXY:?}
+    mem_limit: ${TAXI_MEMORY_PROXY:?}
+    healthcheck:
+      test: ["CMD", "nc", "-z", "127.0.0.1", "443"]
+      interval: 10s
+      timeout: 3s
+      start_period: 30s
+      start_interval: 500ms
+
+  server: &server
+    <<: [*container, *inside]
+    image: ${TAXI_SERVER_IMAGE:?}
+    environment:
+      ASPNETCORE_ENVIRONMENT: ${TAXI_ENVIRONMENT:?}
+      Secrets__Folder: /run/secrets/taxi
+      Public__Address: ${TAXI_PUBLIC_ADDRESS:?}
+      Public__Proxy: ${TAXI_INNER_PROXY:?}
+      Maps__MapService: ${TAXI_PUBLIC_ADDRESS:?}/tiles
+      Maps__RouteService: http://routes:5000
+      Maps__SearchService: http://search:2322
+      Maps__FirstView: ${TAXI_FIRST_VIEW:?}
+    volumes:
+      - ${TAXI_FOLDER:?}/secrets/server:/run/secrets/taxi:ro
+    tmpfs:
+      - /tmp:mode=1777,size=64m
+    mem_limit: ${TAXI_MEMORY_SERVER:?}
+    # The server ends its open requests within 20 seconds.
+    stop_grace_period: 30s
+    healthcheck:
+      # The program in the image asks. The image has no other one.
+      test: ["CMD", "dotnet", "Taxi.Host.dll", "ready"]
+      interval: 15s
+      timeout: 10s
+      start_period: 60s
+      start_interval: 1s
+
+  # The commands of the server, each in a container that lives as long as the command: migrate, and those of the team.
+  command:
+    <<: *server
+    profiles: [command]
+    restart: "no"
+    healthcheck:
+      disable: true
+    volumes:
+      - ${TAXI_FOLDER:?}/secrets/server:/run/secrets/taxi:ro
+      - ${TAXI_FOLDER:?}/files:/files:ro
+
+  database:
+    <<: [*container, *inside]
+    # PostgreSQL 18.7 with PostGIS 3.7.0
+    image: ${TAXI_REGISTRY?}postgis/postgis:18-3.7@sha256:5444531ee802df86c55f9c9b36f95b1c56b99768278c48105e9e927fe8359a7a
+    # The user "postgres" of the image, from the first moment. So it needs no right to change to it.
+    user: "999:999"
+    environment:
+      POSTGRES_DB: taxi
+      POSTGRES_PASSWORD_FILE: /run/secrets/database/administrator
+    volumes:
+      - database:/var/lib/postgresql
+      - ${TAXI_FOLDER:?}/secrets/database:/run/secrets/database:ro
+      # The image runs it once, when the volume is empty.
+      - ./database/prepare.sh:/docker-entrypoint-initdb.d/20-prepare.sh:ro
+      - ../db/bootstrap.sql:/taxi/bootstrap.sql:ro
+    tmpfs:
+      - /tmp
+      - /var/run/postgresql:uid=999,gid=999,mode=0775
+    shm_size: 128m
+    mem_limit: ${TAXI_MEMORY_DATABASE:?}
+    # PostgreSQL ends its connections and writes what it holds.
+    stop_signal: SIGINT
+    stop_grace_period: 60s
+    healthcheck:
+      # Over TCP: while the image prepares the database, it answers on its socket only.
+      test: ["CMD", "pg_isready", "--host=127.0.0.1", "--username=taxi_app", "--dbname=taxi"]
+      interval: 10s
+      timeout: 3s
+      start_period: 60s
+      start_interval: 500ms
+
+  # The three services of the maps, as maps/compose.yaml has them. They start when a build is live.
+  maps:
+    <<: [*container, *inside]
+    profiles: [maps]
+    # Martin 2.1.0. Its web page stays off.
+    image: ${TAXI_REGISTRY?}ghcr.io/maplibre/martin:2.1.0@sha256:9c65d7f9cff64805d9cc0a1e7d36ce37e5ed525949d1c9a1ea19f8dcbc7d1493
+    command: ["--config", "/maps/martin.yaml"]
+    environment:
+      MARTIN_HEALTH_URL: http://127.0.0.1:3200/health
+      # These parts may write. Every other one names the tile or the font of a request that fails.
+      RUST_LOG: off,martin=info,martin::srv=off,martin_core=off,actix_server=info
+    volumes:
+      - ../maps/martin.yaml:/maps/martin.yaml:ro
+      - ${TAXI_FOLDER:?}/maps/tiles:/maps/tiles:ro
+      - ${TAXI_FOLDER:?}/maps/styles:/maps/styles:ro
+      - ../packages/ui/fonts:/maps/fonts:ro
+    mem_limit: ${TAXI_MEMORY_MAPS:?}
+    healthcheck:
+      test: ["CMD", "/usr/local/bin/martin", "health"]
+      interval: 10s
+      timeout: 3s
+      start_period: 30s
+      start_interval: 500ms
+
+  routes:
+    <<: [*container, *inside]
+    profiles: [maps]
+    # OSRM 26.11.0
+    image: ${TAXI_REGISTRY?}ghcr.io/project-osrm/osrm-backend:v26.11.0-debian@sha256:e1929ae2818226284d7ef007329098a30851c11528ab3712bc9c8d68da78278b
+    # 100 places of departure and one of arrival in one table.
+    command: ["osrm-routed", "--algorithm", "mld", "--max-table-size", "101", "/maps/routes/${TAXI_MAPS_BUILD:-none}/map.osrm"]
+    user: "65534:65534"
+    environment:
+      # Without it the log has every request, and so every coordinate.
+      DISABLE_ACCESS_LOGGING: "1"
+    labels:
+      taxi.maps.build: ${TAXI_MAPS_BUILD:-none}
+    volumes:
+      - ${TAXI_FOLDER:?}/maps/routes:/maps/routes:ro
+    mem_limit: ${TAXI_MEMORY_ROUTES:?}
+    healthcheck:
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/5000"]
+      interval: 10s
+      timeout: 3s
+      start_period: 60s
+      start_interval: 500ms
+
+  search:
+    <<: [*container, *inside]
+    profiles: [maps]
+    # Java 21, for Photon. maps/search.json names the version of Photon and its hash.
+    image: ${TAXI_REGISTRY?}eclipse-temurin:21-jre-noble@sha256:24993b031606539deb2743c4623a63285995177fcabbf8f99378a241dddab5f7
+    entrypoint: ["sh", "-c"]
+    command:
+      - tar -xzf "/maps/search/${TAXI_MAPS_BUILD:-none}.tar.gz" -C /data
+        && exec java -Xmx512m -jar /maps/photon.jar serve -data-dir /data -listen-ip 0.0.0.0
+    user: "1000:1000"
+    labels:
+      taxi.maps.build: ${TAXI_MAPS_BUILD:-none}
+    volumes:
+      - ${TAXI_FOLDER:?}/maps/search:/maps/search:ro
+      - type: bind
+        source: ${TAXI_FOLDER:?}/maps/sources/${TAXI_MAPS_PROGRAM:-photon.jar}
+        target: /maps/photon.jar
+        read_only: true
+        bind:
+          create_host_path: false
+    tmpfs:
+      - /tmp
+      - /data:uid=1000,gid=1000
+    mem_limit: ${TAXI_MEMORY_SEARCH:?}
+    healthcheck:
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/2322"]
+      interval: 10s
+      timeout: 3s
+      start_period: 90s
+      start_interval: 1s
+
+networks:
+  outer:
+  # No way to the internet and none from it, and no address of the host in it.
+  inner:
+    internal: true
+    driver_opts:
+      com.docker.network.bridge.gateway_mode_ipv4: isolated
+    ipam:
+      config:
+        - subnet: ${TAXI_INNER_NETWORK:?}
+          # The others get their addresses from here, so none of them takes the one of the proxy.
+          ip_range: ${TAXI_INNER_RANGE:?}
+
+volumes:
+  database:
+  proxy:

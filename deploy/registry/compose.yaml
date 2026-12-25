@@ -1,0 +1,33 @@
+# The registry of a host (PLAN-13 section 3.8). It stands beside the environment and outlives it.
+name: ${TAXI_PROJECT:?}-registry
+
+services:
+  registry:
+    # Distribution 3.1.5. On a host it has another name, because it is the one image that no registry gives:
+    # it comes through SSH as a file.
+    image: ${TAXI_REGISTRY_IMAGE:-registry:3.1.5@sha256:b16f50434f3fc0f545c4b340b166b0d80f229c027859729bff1407396d006586}
+    ports:
+      # Whoever can use the account of the host can connect, and nobody else.
+      - "127.0.0.1:${TAXI_REGISTRY_PORT:?}:5000"
+    volumes:
+      - ./config.yml:/etc/distribution/config.yml:ro
+      - ./data:/var/lib/registry
+    # The account of the host, which owns the folder of the data.
+    user: ${TAXI_ACCOUNT:?}
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    pids_limit: 256
+    mem_limit: 256m
+    restart: unless-stopped
+    logging:
+      driver: local
+      options:
+        max-size: 10m
+        max-file: "3"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:5000/v2/"]
+      interval: 10s
+      timeout: 3s
+      start_period: 30s
+      start_interval: 500ms

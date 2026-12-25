@@ -17,6 +17,8 @@ void main() {
   const lat = 33.517483;
   const lng = 36.291357;
 
+  LiveServer.open();
+
   test('a rider with the maps', () async {
     final log = LinesOfLog();
     addTearDown(log.stop);
@@ -30,7 +32,7 @@ void main() {
     await core.load();
     addTearDown(core.close);
     final phone = PhoneNumber.tryParse(
-      '0955000606',
+      LiveServer.number('0955000707'),
       prefix: Settings.phonePrefix.fallback,
     )!;
     await core.account.requestCode(phone);
@@ -103,80 +105,87 @@ void main() {
       'a place of the company, a point without a name and a trip without a road',
     );
 
-    // The times
-    final chance = Random(11);
-    double near(double value) => value + chance.nextDouble() * 0.04 - 0.02;
-    final questions = <String, Future<Object?> Function(int number)>{
-      'searches': (number) {
-        final search = searches[number % searches.length];
-        final from = trips[number % trips.length];
-        return client.searchPlaces(
-          q: search['text']! as String,
-          lat: near(from[0]),
-          lng: near(from[1]),
-        );
-      },
-      'addresses': (number) {
-        final trip = trips[number % trips.length];
-        return client.findAddress(lat: near(trip[2]), lng: near(trip[3]));
-      },
-      'routes': (number) {
-        final trip = trips[number % trips.length];
-        // A place two kilometres away can be far from every road. That is an answer too.
-        return _codeOf(
-          client.findRoute(
-            fromLat: near(trip[0]),
-            fromLng: near(trip[1]),
-            toLat: near(trip[2]),
-            toLng: near(trip[3]),
-          ),
-        );
-      },
-    };
-    for (final MapEntry(key: name, value: ask) in questions.entries) {
-      final times = <int>[];
-      var withoutRoad = 0;
-      for (var number = 0; number < 1000; number++) {
-        final time = Stopwatch()..start();
-        final answer = await ask(number);
-        times.add(time.elapsedMicroseconds);
-        if (answer is String) {
-          expect(answer, 'catalog.route_not_found');
-          withoutRoad++;
-        }
-      }
-      times.sort();
-      _say(
-        '1,000 $name: the middle one ${(times[500] / 1000).toStringAsFixed(1)} ms, '
-        '95 of 100 below ${(times[950] / 1000).toStringAsFixed(1)} ms'
-        '${withoutRoad == 0 ? '' : ', $withoutRoad of them without a road'}',
-      );
-    }
-
-    // The search service stops and starts
+    // What nothing else asks. The logs are searched for it.
     Future<PlacesFound> planted() =>
         client.searchPlaces(q: text, lat: lat, lng: lng);
     expect((await planted()).complete, isTrue);
-    await LiveServer.ask(['map-stop', 'search']);
-    final own = await client.searchPlaces(q: 'Trial', lat: lat, lng: lng);
-    expect((own.items.single.name, own.complete), ('Trial office', false));
-    expect((await planted()).complete, isFalse);
-    expect((await client.findAddress(lat: 34.2, lng: 38.9)).complete, isFalse);
-    expect((await client.findAddress(lat: lat, lng: lng)).complete, isTrue);
-    expect((await way()).line, isNotEmpty);
-    await LiveServer.ask(['map-start']);
-    await _again(() async => (await planted()).complete);
-    _say(
-      'without the search service there are the places of the company, and routes',
-    );
+    // An environment is not measured by the way, and nothing of it stops for a trial.
+    if (!LiveServer.isEnvironment) {
+      // The times
+      final chance = Random(11);
+      double near(double value) => value + chance.nextDouble() * 0.04 - 0.02;
+      final questions = <String, Future<Object?> Function(int number)>{
+        'searches': (number) {
+          final search = searches[number % searches.length];
+          final from = trips[number % trips.length];
+          return client.searchPlaces(
+            q: search['text']! as String,
+            lat: near(from[0]),
+            lng: near(from[1]),
+          );
+        },
+        'addresses': (number) {
+          final trip = trips[number % trips.length];
+          return client.findAddress(lat: near(trip[2]), lng: near(trip[3]));
+        },
+        'routes': (number) {
+          final trip = trips[number % trips.length];
+          // A place two kilometres away can be far from every road. That is an answer too.
+          return _codeOf(
+            client.findRoute(
+              fromLat: near(trip[0]),
+              fromLng: near(trip[1]),
+              toLat: near(trip[2]),
+              toLng: near(trip[3]),
+            ),
+          );
+        },
+      };
+      for (final MapEntry(key: name, value: ask) in questions.entries) {
+        final times = <int>[];
+        var withoutRoad = 0;
+        for (var number = 0; number < 1000; number++) {
+          final time = Stopwatch()..start();
+          final answer = await ask(number);
+          times.add(time.elapsedMicroseconds);
+          if (answer is String) {
+            expect(answer, 'catalog.route_not_found');
+            withoutRoad++;
+          }
+        }
+        times.sort();
+        _say(
+          '1,000 $name: the middle one ${(times[500] / 1000).toStringAsFixed(1)} ms, '
+          '95 of 100 below ${(times[950] / 1000).toStringAsFixed(1)} ms'
+          '${withoutRoad == 0 ? '' : ', $withoutRoad of them without a road'}',
+        );
+      }
 
-    // The route service stops and starts
-    await LiveServer.ask(['map-stop', 'routes']);
-    expect(await _codeOf(way()), ErrorCodes.temporarilyUnavailable);
-    expect((await planted()).complete, isTrue);
-    await LiveServer.ask(['map-start']);
-    await _again(() async => (await _codeOf(way())) == null);
-    _say('without the route service the path says so, and the search works');
+      // The search service stops and starts
+      await LiveServer.ask(['map-stop', 'search']);
+      final own = await client.searchPlaces(q: 'Trial', lat: lat, lng: lng);
+      expect((own.items.single.name, own.complete), ('Trial office', false));
+      expect((await planted()).complete, isFalse);
+      expect(
+        (await client.findAddress(lat: 34.2, lng: 38.9)).complete,
+        isFalse,
+      );
+      expect((await client.findAddress(lat: lat, lng: lng)).complete, isTrue);
+      expect((await way()).line, isNotEmpty);
+      await LiveServer.ask(['map-start']);
+      await _again(() async => (await planted()).complete);
+      _say(
+        'without the search service there are the places of the company, and routes',
+      );
+
+      // The route service stops and starts
+      await LiveServer.ask(['map-stop', 'routes']);
+      expect(await _codeOf(way()), ErrorCodes.temporarilyUnavailable);
+      expect((await planted()).complete, isTrue);
+      await LiveServer.ask(['map-start']);
+      await _again(() async => (await _codeOf(way())) == null);
+      _say('without the route service the path says so, and the search works');
+    }
 
     // The logs
     const parts = [
@@ -190,7 +199,9 @@ void main() {
       '291357',
     ];
     await LiveServer.ask(['search', ...parts]);
-    await LiveServer.ask(['map-logs', ...parts]);
+    if (!LiveServer.isEnvironment) {
+      await LiveServer.ask(['map-logs', ...parts]);
+    }
     final lines = log.lines.join('\n');
     expect(lines, contains('taxi: SearchPlaces 200 '));
     for (final part in parts) {
