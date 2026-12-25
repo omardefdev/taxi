@@ -65,3 +65,7 @@ Each has a proposed default in `docs/spec/11-open-questions.md`. Whether these p
 `docs/dev/README.md` section 11 has the steps. With these four lines in his message, the same prompt runs for the gate alone.
 
 The owner is asked for his sentence once the three conditions are `Proven`: "I declare that gate G0 is passed", with his name and the day.
+
+## 6. Since this record
+
+- 2026-12-25: by D-259 the owner lets wave 1 start while this gate stays open. Nothing was checked for it, and the three conditions keep the word `Not proven`.

@@ -354,7 +354,15 @@ On 2026-12-24 the owner named the governorate and left the other answers to the 
 | D-257 | Scan | From beside the box all 65,535 ports, and against a host 1,179 ports with 40 in a second. Both ask 40 paths that nobody may see. `tools/deploy_scan.py` has the lists | The provider of a host may take a fast scan for an attack | Proposed (PLAN-13) |
 | D-258 | Record of the gate | `reports/gate-g0.md` has one word for each condition: `Proven`, `Not proven` or `Failed`. The brief of the review stands in `reports/gate-g0-review-brief.md`. The owner declares the gate, and his sentence becomes a decision | A rehearsal, an emulator and the code of the apps are no phone at the test environment | Proposed (PLAN-13) |
 
-## 18. Pending decisions
+## 18. Decisions of the owner before PLAN-14
+
+On 2026-12-25 the owner put off the host and the phone, and let wave 1 begin.
+
+| ID | Subject | Decision | Reason | Status |
+| --- | --- | --- | --- | --- |
+| D-259 | Wave 1 before gate G0 | The host of the test environment and the real phone wait for a later time. Wave 1 starts with PLAN-14 while gate G0 stays open. Its three conditions keep the word `Not proven`, and nobody declares the gate. It is checked later with the prompt of PLAN-13 and the four lines of the owner | The owner said on 2026-12-25: «نريد تأجيل الخادم والهاتف الحقيقي الى وقت لاحق». The rule of the roadmap that no wave starts before the gate before it gives way here by his decision alone | Approved (owner, 2026-12-25) |
+
+## 19. Pending decisions
 
 One row per plan that needs an answer. The questions are in [spec/11-open-questions.md](spec/11-open-questions.md).
 
