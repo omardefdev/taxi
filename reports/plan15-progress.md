@@ -27,6 +27,8 @@
 | P-14 | Done |
 | P-15 | Done |
 | P-16 | Done |
+| P-17 | Done |
+| P-18 | The report is written. The merge and the run on `main` are in the answer to the owner |
 
 ## P-0 (AC-15-a)
 
@@ -212,3 +214,13 @@ After the repairs the whole trial ran again and passed: the direction, the words
 ## P-16 (AC-15-x)
 
 The guide, the specification, 25 decisions (D-283 to D-307) and 7 questions (Q-114 to Q-120). `Q-05`, `Q-06` and `Q-110` stay open, and each says that this plan built on its default. The checker passes, 24 of 24.
+
+## P-17 (AC-15-d)
+
+`python tools/ci.py all` passed at `aaac33c`: `spec` 0 s, `server` 136 s, `apps` 55 s, `deploy` 211 s. The stage `server` has 1,444 tests in each culture, 142 more than before the plan.
+
+The stage `server` ran once more, in 134 s, and the ports were counted right after its end as in P-3: 3,106 closed connections, and **13,404 of the 16,384 ports free**. That is more than after P-3, because the tests of this plan came after that count. It is less than a third of the 10,595 before the plan.
+
+The request holds no picture and no profile of a browser. Its largest new file is the generated part of the migration `Estimates`, with 724 lines.
+
+Request <https://github.com/omardefdev/taxi/pull/18>. Its first run, [51872706174](https://github.com/omardefdev/taxi/actions/runs/51872706174), is green in all six jobs.
