@@ -1166,7 +1166,7 @@ Without the port 80 or without the terms, write `"certificate": "files"` and lea
 | `exchange` | Another build of the map under requests, and the way back |
 | `containers`, `secrets`, `scan`, `off` | The rights and the ports, no secret in an output, the scan from beside the box, and the removal |
 
-On the shared host a played neighbour is there first: a small shop with a proxy on port 443, a database, and things that nobody uses. Two played authorities stand beside the box. After every part the neighbour is compared with what it was, byte for byte, and something asks it for a sale every second.
+On the shared host a played neighbour is there first: a small shop with a proxy on port 443, a database, and things that nobody uses. Two played authorities stand beside the box. After every part the neighbour is compared with what it was, byte for byte, something asks it for a sale every second, and a watcher notes who starts a program inside its containers.
 
 | Part of `rehearse shared` | What it proves |
 | --- | --- |
@@ -1177,7 +1177,7 @@ On the shared host a played neighbour is there first: a small shop with a proxy 
 | `guard`, `fence`, `pipeline` | Six changes of the neighbour stop the next step, and one takes a release back. 13 releases that reach beyond ours are refused |
 | `scan`, `back`, `off` | Our ports alone, the way back, and a host that is as before |
 
-`python tools/deploy.py rehearse limit scan` runs these parts alone in a box that is there. `python tools/deploy.py box start` and `box stop` start and remove one by hand, and its name in every command is `box`. With `shared` behind each of these it is the other one, `box-shared`. After a failure the box stays, so that you can look at it. The whole output is in `build/deploy/rehearsal.log`.
+`python tools/deploy.py rehearse limit scan` runs these parts alone in a box that is there. `python tools/deploy.py box start` and `box stop` start and remove one by hand, and its name in every command is `box`. With `shared` behind each of these it is the other one, `box-shared`. The two boxes share no name and no port, so `rehearse own` and `rehearse shared` can run at the same time from two copies of the repository, on two commits. After a failure the box stays, so that you can look at it. The whole output is in `build/deploy/rehearsal.log`.
 
 **A rehearsal is not the test environment.** It proves the tools, and says nothing about the network, the certificate, the disk and the neighbour of a real host.
 
