@@ -99,18 +99,18 @@ With these lines in the message, the same prompt runs for the host and the gate 
 
 ## 8. The test environment on the host of the owner
 
-State of 2026-12-26, for the version `9ec223edebab` of `main`. This part declares nothing either.
+State of 2026-12-27, for the version `818113819874` of `main`. This part declares nothing either.
 
-**There is a test environment now.** It stands on the host of the owner beside its neighbour, with a certificate of the real authority for its public address. Two things of it are open: a repair of the search that is not released there yet, and a phone.
+**There is a test environment now.** It stands on the host of the owner beside its neighbour, with a certificate of the real authority for its public address. Three things of it are open: the trial in a browser, the pipeline, and a phone.
 
 | Condition | Word | Day | What there is since section 7 | What is missing |
 | --- | --- | --- | --- | --- |
 | Both apps sign in with a verification code | **Not proven** | 2026-12-26 | The code of both apps signed in through the public address, with codes from the door of the team | Both test apps on a phone |
-| A phone shows the map of the governorate in Arabic | **Not proven** | 2026-12-26 | The Arabic style and a tile of Damascus came through the public address. The first search of a place came too late | The release with D-327, and a phone |
+| A phone shows the map of the governorate in Arabic | **Not proven** | 2026-12-26 | The Arabic style and a tile of Damascus came through the public address. The trial of the maps passed there, with 76 searches and 15 routes | A phone |
 | A location arrives from the background | **Not proven** | 2026-12-26 | The code of the driver app sent 48 of 48 points through the public address, and the server has each once | A phone for 10 minutes with the screen off, on its mobile network |
 
 | Requirement | At the host of the owner |
 | --- | --- |
-| N-16, hidden services | Read from inside: ours listens on 80 and 8443 for the world, and on 5000 for the host alone. Two hidden paths are 404. The whole `scan` did not run yet: **not proven** |
-| N-33, release and way back | One release, 217 s with the first download. No way back was needed or tried: **not proven** |
-| N-34, without an outside registry | Every image came from our own registry on the host. A second release and a way back did not run: **not proven** |
+| N-16, hidden services | The `scan` passed through the public address: 8443 answers, 40 hidden paths are 404, and 80 gives no answer to anybody. Read from inside, nothing else of ours listens for the world. The other ports belong to the neighbour and were not asked. The scan of production is missing: **not proven** |
+| N-33, release and way back | Four releases: 217 s with the first download, then 295, 110 and 100 s. No way back was needed or tried: **not proven** |
+| N-34, without an outside registry | Every image of the four releases came from our own registry on the host. A way back did not run: **not proven** |
