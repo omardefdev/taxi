@@ -469,6 +469,38 @@ class TheKeys(OnASharedHost):
             self.assertEqual((run.call_args.args[0][-2:], run.call_args.kwargs["stdin"]), (["a@host.example.test", "true"], deploy_host.subprocess.DEVNULL))
 
 
+class ThePicture(unittest.TestCase):
+    """What the engine says, to the letter. An empty field at the end of a line is a field."""
+
+    def picture(self, *containers):
+        """`containers` are (identifier, project, ports, health), the newest first, as the engine lists them."""
+        answers = {
+            "ps": "".join("{}\t{}\t{}\n".format(*one[:3]) for one in containers),
+            "network": "bridge\t\nshop_default\tshop\ntaxi-test_inner\ttaxi-test\nnone\t\n", "volume": "taxi-test_database\ttaxi-test\nshop_old\t\n",
+            "inspect": "".join("{0} image-{0} running 2026-12-26T10:00:00Z 0 {1}\n".format(one[0], one[3]) for one in containers if one[1] != "taxi-test")}
+
+        def run(words, **_):
+            return mock.Mock(returncode=0, stdout=answers[words[1]].encode(), stderr=b"")
+
+        with mock.patch.object(facts.subprocess, "run", side_effect=run), mock.patch.object(facts, "listening", return_value={("tcp", 22): "world"}):
+            return facts.picture("taxi-test", ["8443"])
+
+    def test_the_oldest_container_may_have_no_port_and_no_health(self):
+        web, job, ours = ("web", "shop", "0.0.0.0:443->443/tcp", "healthy"), ("job", "shop", "", ""), ("ours", "taxi-test", "0.0.0.0:8443->8443/tcp", "healthy")
+        for containers in ((ours, web, job), (web, job), (job, web), (job,), (web, ("job", "", "", "")), (ours,), ()):
+            with self.subTest(containers):
+                found = self.picture(*containers)
+                self.assertEqual({name: one[-1] for name, one in found["containers"].items()}, {one[0]: one[3] for one in containers if one != ours})
+                self.assertEqual({len(one) for one in found["containers"].values()} - {len(facts.WHAT)}, set())
+                self.assertEqual((found["networks"], found["volumes"]), (["bridge", "none", "shop_default"], ["shop_old"]))
+                self.assertIn(["tcp", 22, "world"], found["ports"])
+
+    def test_the_order_of_the_containers_is_no_difference(self):
+        web, job, late = ("web", "shop", "", "healthy"), ("job", "shop", "", ""), ("late", "", "", "")
+        self.assertEqual(facts.compare(self.picture(web, job), self.picture(job, web)), [])
+        self.assertEqual(facts.compare(self.picture(job, late), self.picture(job)), ["1 container(s) of others gone"])
+
+
 class TheScan(unittest.TestCase):
     LISTENING = [["tcp", 80, "world"], ["tcp", 5000, "host"], ["tcp", 8443, "world"]]
 

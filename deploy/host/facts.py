@@ -30,7 +30,8 @@ def ask(*words):
         done = subprocess.run(words, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=60)
     except (OSError, subprocess.TimeoutExpired) as failure:
         return None, str(failure)
-    return done.stdout.decode("utf-8", "replace").strip() if done.returncode == 0 else None, done.stderr.decode("utf-8", "replace").strip()
+    # Only the end of a line goes: the last field of the last line may be empty, and it counts too.
+    return done.stdout.decode("utf-8", "replace").rstrip("\r\n") if done.returncode == 0 else None, done.stderr.decode("utf-8", "replace").strip()
 
 
 def read(path):
