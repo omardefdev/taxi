@@ -3,7 +3,7 @@
 
 Usage, from any folder, after `python tools/maps.py start`:
 
-  python tools/browser_trial.py [--browser <path of the program>] [--environment <name> [--slow]]
+  python tools/browser_trial.py [--browser <path of the program>] [--environment <name>] [--slow]
 
 It takes Chrome, Edge or Chromium of this computer, without a window and with a profile of its own that is
 gone at the end. It takes three minutes, and does this:
@@ -30,8 +30,7 @@ answers in Development alone, and a zone would change where every trip of the en
 them apart. The account stays, and `tools/deploy.py reset` removes it.
 
 With --slow every request takes the time of a bad line, so the parts of a page come one after the other for
-seconds, as from an environment that is far away. It is for an environment alone: the map service of this
-computer lets a browser renew its tiles behind the page, and on such a line these requests hang for half a minute.
+seconds, as from an environment that is far away.
 
 The pictures are in build/browser_trial, which git ignores. Somebody has to look at them. Here the
 account lives in a database of the trial alone. Nothing of it is printed.
@@ -142,7 +141,7 @@ class Browser:
              "--no-first-run", "--no-default-browser-check", "--disable-background-networking",
              "--disable-component-update", "--disable-sync", "--window-size={},{}".format(WIDTH, HEIGHT),
              *more, "about:blank"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-        self._count, self._events, self._under_way = 0, [], {}
+        self._count, self._events, self._under_way, self._loader = 0, [], {}, None
         try:
             told = Path(self._profile) / "DevToolsActivePort"
             live_trial.wait_until(lambda: told.is_file() and "\n" in told.read_text(), "the browser", 30)
@@ -186,20 +185,26 @@ class Browser:
                 return message["result"]
 
     def _note(self, event):
-        """Which requests are under way, of the page and of its workers. A new page ends those of the old one."""
-        values, session = event["params"], event.get("sessionId")
-        if event["method"] == "Network.requestWillBeSent":
-            if values.get("type") == "Document":
-                self._under_way.clear()
+        """Which requests are under way, of the page and of its workers."""
+        method, values, session = event["method"], event["params"], event.get("sessionId")
+        if method == "Network.requestWillBeSent":
             # `Other` is what the browser asks for itself: the sign of a site, and a tile that it has shown already
             # and asks for again behind the page (`stale-while-revalidate`).
             if values.get("type") != "Other":
-                self._under_way[values["requestId"]] = session, values["request"]["url"]
-        elif event["method"] in ("Network.loadingFinished", "Network.loadingFailed"):
+                self._under_way[values["requestId"]] = session, values["loaderId"], values["request"]["url"]
+        elif method in ("Network.loadingFinished", "Network.loadingFailed"):
             # The page asks for the file of a worker, and the worker says that it is there.
             self._under_way.pop(values["requestId"], None)
-        elif event["method"] == "Target.detachedFromTarget":
+        elif method == "Page.frameNavigated" and "parentId" not in values["frame"]:
+            self._loader = values["frame"]["loaderId"]
+            self._under_way = {number: one for number, one in self._under_way.items() if one[0] or one[1]}
+        elif method == "Target.detachedFromTarget":
             self._under_way = {number: one for number, one in self._under_way.items() if one[0] != values["sessionId"]}
+
+    def waits_for(self):
+        """The addresses without an answer. The page before this one asks on until the new one is there, and nobody
+        says what became of those requests. A worker and the request for its file do not name their page."""
+        return sorted({url for _, loader, url in self._under_way.values() if loader in ("", self._loader)})
 
     def take(self):
         """The events since the last time."""
@@ -297,16 +302,19 @@ class Browser:
     def still(self, seconds=60):
         """The picture, when for a second it has not changed and no request was under way. On a slow line a map
         that is still empty does not change either."""
-        end, last, since = time.monotonic() + seconds, None, time.monotonic()
+        end, last, since, problem = time.monotonic() + seconds, None, time.monotonic(), None
         while time.monotonic() < end:
-            shown = self.picture()
-            if shown != last or self._under_way:
+            try:
+                shown, problem = self.picture(), None
+            except Failed as failure:  # Now and then the browser says `Internal error`, and has a picture a moment later.
+                shown, problem = None, failure
+            if problem or shown != last or self.waits_for():
                 last, since = shown, time.monotonic()
             elif time.monotonic() - since > 1:
                 return shown
             time.sleep(0.1)
         raise Failed("after {} s the picture still moves, or a request has no answer: {}".format(
-            seconds, sorted({urllib.parse.urlsplit(url).path for _, url in self._under_way.values()}) or "none"))
+            seconds, problem or [urllib.parse.urlsplit(url).path for url in self.waits_for()] or "none"))
 
     def close(self):
         try:
@@ -650,8 +658,6 @@ def main():
     parser.add_argument("--environment")
     parser.add_argument("--slow", action="store_true")
     arguments = parser.parse_args()
-    if arguments.slow and not arguments.environment:
-        parser.error("--slow goes with --environment")
     program = program_of(arguments.browser)
     if not arguments.environment and not maps.answers(maps.SERVICE + "/health"):
         sys.exit("browser_trial.py: the map service does not answer. Run: python tools/maps.py start")
