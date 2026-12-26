@@ -382,7 +382,10 @@ public sealed class FareRulePageTests(PanelServer server) : IClassFixture<PanelS
     public async Task A_withdrawal_needs_a_reason_and_works_only_before_the_start()
     {
         var type = await server.Staff.AddAsync(CatalogCalls.TypeForm());
-        var (first, second) = (await server.Staff.AddPublishedAsync(CatalogCalls.RuleForm(type, null, Midnight(1))), await server.Staff.AddPublishedAsync(CatalogCalls.RuleForm(type, null, Midnight(2))));
+        // So near that the session of the browser still lives when the version starts.
+        var now = server.Staff.Clock.GetUtcNow();
+        var soon = now.AddTicks(-(now.Ticks % TimeSpan.TicksPerMinute)).AddMinutes(2);
+        var (first, second) = (await server.Staff.AddPublishedAsync(CatalogCalls.RuleForm(type, null, soon)), await server.Staff.AddPublishedAsync(CatalogCalls.RuleForm(type, null, Midnight(3))));
         var (_, browser) = await server.SignInAsync("SystemAdmin");
         using (browser)
         {
@@ -401,7 +404,7 @@ public sealed class FareRulePageTests(PanelServer server) : IClassFixture<PanelS
 
             // The page was open when the version started.
             await browser.OpenAsync($"{List}/{first}/withdraw");
-            server.Staff.Clock.Advance(Midnight(1) - server.Staff.Clock.GetUtcNow());
+            server.Staff.Clock.Advance(soon - server.Staff.Clock.GetUtcNow());
             page = await browser.SaveAsync(("reason", "متأخر"));
             Assert.Equal((409, "إصدار من قاعدة الأجرة", "سارٍ"), (page.Status, page.Title, page.Values[3]));
             Assert.StartsWith("بدأ سريان الإصدار", page.Refusal, StringComparison.Ordinal);
