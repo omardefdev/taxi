@@ -14,7 +14,10 @@
 | P-1 | Done |
 | P-2 | Done |
 | P-3 to P-8 | Done, in one commit: their code stands in the same files. The checks that need a whole box come with P-9 |
-| P-9 | Under way |
+| P-9 | Done |
+| P-10 | Done |
+| P-11 | Done |
+| P-12 | Under way |
 
 ## P-0 (AC-13A-a, AC-13A-c)
 
@@ -60,10 +63,78 @@ All of it ran in scratch folders, in scratch containers and in the box of PLAN-1
 | Step | What | Where it is proven |
 | --- | --- | --- |
 | P-3 | `deploy.py look`. A description takes an address of IPv4. A shared host has the port 8443, and the port 80 only when its description names it. 16 wrong descriptions are refused | `tools/tests/test_deploy_host.py` |
-| P-4 | The proxy with an address, the short life, `http-01` alone, the plain port that ends every other request, the directory for trials and the real one with a count of three in seven days | `deploy/tests/test_address.py`, 9 tests with a played authority. `tools/tests/test_deploy_shared.py` |
+| P-4 | The proxy with an address, the short life, `http-01` alone, the plain port that ends every other request, the directory for trials and the real one with a count of three in seven days | `deploy/tests/test_address.py`, 10 tests with a played authority. `tools/tests/test_deploy_shared.py` |
 | P-5 | `cpus`, `cpu_shares` 256 and `oom_score_adj` 500 for each container, three cores together. The floor and the share of the disk before each step that writes | `deploy/tests/test_environment.py`, `test_deploy_shared.py` |
 | P-6 | The pictures and their comparison around each of eleven commands. A check of the code finds a command that works on everything, and `environment.docker` refuses to run one | `test_deploy_shared.py`, nine changes of a neighbour |
 | P-7 | The fence reads the compose file with every profile, and refuses what it does not know | `deploy/tests/test_fence.py`, more than 50 refused files |
 | P-8 | One line in the keys, a copy, a proof with a new connection, and the way back. A scan of our ports alone | `test_deploy_shared.py` |
 
 The test app with an address of IPv4 and a port was built in a scratch copy and passed `tools/apk_check.py` (stage `apk`, 504 s). An app needs no change for it.
+
+## P-9 The rehearsal with a played neighbour (AC-13A-n)
+
+`python tools/deploy.py rehearse` does both hosts now, one after the other, and `rehearse own` or `rehearse shared` one of them. The parts of the shared host ran one by one first. What they found, and what became of it:
+
+| Found by | Fault | Repair |
+| --- | --- | --- |
+| `off` | **One image of ours stayed on the host after the way off**, 0.4 GB. The list of our images took names with two or three parts, and `eclipse-temurin` has one. The room of ours was counted too small for the same reason | `deploy/host/room.py`, with a test that failed before |
+| `limits` | The seven containers together could take 3.6 GB of memory, and PLAN-13A 3.5 says 3.5. The six of a release stayed below it, and the registry came on top | The registry has 128 MB in place of 256. Its program takes about 50. The fence counts it now |
+| `look`, once in many runs | **The picture of the neighbour ended with an error when the oldest container of the host publishes no port.** The program cut the empty field at the end of the engine's answer. Which container of the shop is the oldest changes from run to run | `deploy/host/facts.py`. Two tests read answers to the letter, and fail five times without the repair. Until then no test had read what the engine really says |
+| `trials`, once in three runs | **The search was too slow for its limit of the processor.** With 0.3 cores it was ready 57 s after a start, its first answer took 4.3 s, and the server waits 2 s for one | Without the second compiler of Java and with 0.5 cores: ready after 14 s, the first answer in 1.0 s, 74 searches in 7 s in place of 41. Registry, tiles and routes gave 0.2 cores, so the sum is still 3 |
+| A look at the own diff | Two containers that help for a moment, for the hash of the password and for the size of the volumes, had not all limits of ours | One function starts them, with every limit. `environment.docker` refuses one without them, and the check of the code finds it |
+| A whole run | No fault of the tool: the computer lost its wireless network from 15:53 to 16:01, and Windows then did not know the name `taxi-box.localhost`. The run ended in `drills` | The guide says so. The run was started again |
+| `guard` | The rehearsal itself: a second version with the images of the first one says the wrong version, and the release goes back | It builds a real second version |
+| `logs` | The rehearsal itself: it read the rules of the proxy with a container that has no limits, and the new rule of `environment.docker` refused it | It takes the same function as the tool |
+| `setup`, once | The rehearsal itself: its picture met the engine while that asked the shop for its health, and said that a container of the neighbour differs. Nothing of ours was there | The picture leaves that one field out. In its place a watcher writes down everything that starts inside a container of the shop, from the first part to the last. It was seen to notice an entry, and to fail when it is gone |
+| `fence`, `pipeline` | The rehearsal itself: these parts could not run alone | They make the key of the pipeline when there is none |
+
+Every new rule was then broken once in a scratch copy outside the repository, and its tests had to fail:
+
+| Where | Broken | Seen at first | Seen now |
+| --- | --- | --- | --- |
+| The guard, the room, the certificate, the keys, the description, the check of the code | 34 | 30 | 34 |
+| The fence | 10 | 10 | 10 |
+| The rules of the proxy | 8 | 7 | 8 |
+
+Beside these 52, the limits of a helper, the field at the end of an answer and the watcher were each seen to fail before they were kept.
+
+The five that nobody had seen: a container of others that is new, one that is gone, a release that does not go back at a difference, a proof of the own access that always says yes, and the certificate for a client that says no name. The proxy of the test had the public address itself, and on a host the engine sends the connections on to another one. Each has a test now.
+
+**The last run, on `e51171f`, from nothing in two new copies of the repository.** Only documents and reports changed after it. The two hosts ran at the same time, beside each other on one computer.
+
+| | A shared host | A host of its own |
+| --- | --- | --- |
+| Result | Passed, all 16 parts | Passed, all 14 parts |
+| Time | 826 s | 915 s |
+| The setup in it | 182 s, nearly all of it the download of 518 MB of images | 148 s, the same |
+| The way back | 12.9 s | 12.0 and 14.1 s, without and with the copy of the database |
+| The neighbour | 801 questions in 800 s, none without an answer, the slowest 0.38 s. Compared 16 times, byte for byte. Nobody entered its containers | There is none |
+| Left on this computer | Nothing | Nothing |
+
+An earlier whole run of the host of its own, on `9fd586e`, passed too, in 932 s.
+
+## P-10 The apps and the jobs with an address
+
+- No app changes. A new test in `packages/core/test/server_address_test.dart` says that a release build takes an address of IPv4 with a port, over TLS alone.
+- The jobs `apk`, `release` and `map` hide the address without its port and the address of the host in their logs. GitHub hides a secret only as a whole, and a program may write a part of it.
+- The trials of the apps and the one of the panel ran against `https://<address>:<port>` in the rehearsal. The two trials of a phone take the same address, and no phone was there.
+- The stage `apps` passes, 59 s. A first try beside the rehearsal ended at a limit of time that the agent had set for its own command, and says nothing about a test.
+- The stage `apk` passes with an address of IPv4 and a port, 216 s. It built and checked both test apps. The address is one of the range for examples, so the two files are of no use on a phone.
+
+## P-11 The documents (AC-13A-o)
+
+The guide has the part "A shared host" in section 11, and the words, the conventions, N-16, N-33 and N-34 have theirs. D-308 to D-326 are new, and so are Q-121 to Q-125. The checker: 24 of 24.
+
+## P-12 The pipeline here
+
+| Stage | Result |
+| --- | --- |
+| `spec` | 24 of 24 |
+| `server` | Passed, 159 s, both cultures |
+| `apps` | Passed, 112 s beside the rehearsals, and 59 s alone |
+| `deploy` | Passed, 118 s |
+| `apk` | Passed, 216 s, with both test apps |
+
+`apps` and `deploy` ran on the final code. `server` and `apk` ran before the last repairs of the tool, which touch nothing that they read.
+
+`git diff --stat` against `main`: nothing in `src/`, `apps/`, `docs/client/` or `docs/licensing/`. No description of a host, no picture and no key is in it. The two input files are as the owner gave them.
