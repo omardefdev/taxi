@@ -138,3 +138,19 @@ The guide has the part "A shared host" in section 11, and the words, the convent
 `apps` and `deploy` ran on the final code. `server` and `apk` ran before the last repairs of the tool, which touch nothing that they read.
 
 `git diff --stat` against `main`: nothing in `src/`, `apps/`, `docs/client/` or `docs/licensing/`. No description of a host, no picture and no key is in it. The two input files are as the owner gave them.
+
+## The host, first run (2026-12-26, on the branch `gate-g0-host`)
+
+The owner named the host and gave the word that ours may stand beside its neighbour, the port 80 for the proof, the word that he read and accepted the terms of the authority, and an address of contact. No phone was on the cable.
+
+| Step | Result |
+| --- | --- |
+| P-13, the look (AC-13A-q) | It fits: 62.0 GB of disk free, 18.4 GB of memory available, a load of 2.4 on 8 cores, our three ports free. Docker Engine 29.9.2, Compose 5.6.1, Python 3.14.4 |
+| P-13, the first picture | 25 containers, 7 networks, 27 volumes and 7 ports of others |
+| P-14, `setup` | **It failed, and the part of the host ended there.** The folder, five secrets and the registry were made, and the picture after them was equal. Then the images of others travelled, 522 MB in 39 parts. After about 20 minutes the connection ended, before all of them were there |
+| After it | A second look, which changes nothing: the neighbour is equal to the first picture. One container of ours runs, the registry, and it listens on the loopback alone. 61.7 GB of disk are free, and the load was 9.5 |
+
+- The connection ended at 19:04:14, and the network of the owner's computer said at 19:04:15 that a connection of it was gone and came back three seconds later. The line sent between 0.06 and 0.3 MB in a second.
+- Nothing was tried a second time on the host, as PLAN-13A 3.10 wants.
+- **What the box had not shown:** there the line is fast and never ends, so the tool was never seen to lose it. It sends all parts in one connection and does not go on by itself. A second `setup` sends only the parts that are not there whole.
+- P-14 from the images on, P-15, P-16 and the pipeline: not yet.
