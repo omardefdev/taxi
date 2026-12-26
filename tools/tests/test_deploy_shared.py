@@ -12,6 +12,7 @@ import re
 import sys
 import tempfile
 import time
+import types
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -24,6 +25,7 @@ import deploy_host  # noqa: E402
 import deploy_scan  # noqa: E402
 import environment as here  # noqa: E402
 import facts  # noqa: E402
+import fence  # noqa: E402
 import guard  # noqa: E402
 import host as on_host  # noqa: E402
 import keys  # noqa: E402
@@ -549,6 +551,8 @@ def problems_of_code(name, text, is_of_host):
             words = [word.value if isinstance(word, ast.Constant) else "x" for word in one.args]
             if one.func.id == "docker" and words[0] == "compose" and isinstance(one.args[1], ast.Starred):
                 continue  # `docker` itself looks for the name of our project.
+            if any(isinstance(word, ast.Starred) and isinstance(word.value, ast.Name) and word.value.id == "LIMITS" for word in one.args):
+                words += here.LIMITS
             if one.func.id == "docker":
                 words = ["volume" if words[0] == "x" else words[0], *map(str, words[1:])]
                 problem = here.problem_with(words)
@@ -571,21 +575,30 @@ class TheCode(unittest.TestCase):
 
     def test_the_check_sees_what_it_looks_for(self):
         for line in ('docker("system", "prune", "--force")', 'docker("image", "prune")', 'docker("container", "prune")', 'docker("ps", "--all")', 'docker("volume", "ls")',
-                     'docker("stop", "x")', 'docker("restart", name)', 'docker("rm", "--force")', 'docker("compose", "up")', 'docker("network", "rm")',
+                     'docker("run", "--rm", "x")', 'docker("stop", "x")', 'docker("restart", name)', 'docker("rm", "--force")', 'docker("compose", "up")', 'docker("network", "rm")',
                      'subprocess.run(["docker", "ps"])', 'os.system("ls")', 'os.kill(1, 9)', 'ask("docker", "logs", "x")', 'ask("docker", "restart", "x")',
                      'ask("systemctl", "restart", "docker")', 'x = "sudo ls"', 'x = "docker system prune"', 'x = "ufw disable"', 'x = "docker stop $(docker ps -q)"'):
             self.assertNotEqual(problems_of_code("release.py", "def f(name):\n    {}\n".format(line), True), [], line)
         for line in ('docker("rm", "--force", *containers)', 'docker("ps", "--quiet", "--filter", label)', 'x = "docker stop $(docker ps -q --filter label=a)"',
-                     'docker("volume", "rm", *left)', 'ask("docker", "network", "ls", "--format", "x")'):
+                     'docker("volume", "rm", *left)', 'docker("run", "--rm", *LIMITS, "x")', 'ask("docker", "network", "ls", "--format", "x")'):
             self.assertEqual(problems_of_code("release.py", "def f(name):\n    {}\n".format(line), True), [], line)
 
     def test_a_command_that_reaches_everything_does_not_run_either(self):
         with mock.patch.object(here.subprocess, "run") as run:
             for words in (("system", "prune"), ("image", "prune", "--all"), ("ps", "--all"), ("rm", "--force"), ("stop", "x"), ("network", "ls"), ("volume", "rm"),
-                          ("compose", "up"), ("logs", "x"), ("exec", "x", "sh"), ("update", "x")):
+                          ("compose", "up"), ("run", "--rm", "x"), ("run", "--rm", *here.LIMITS[1:], "x"), ("logs", "x"), ("exec", "x", "sh"), ("update", "x")):
                 with self.assertRaises(here.Trouble):
                     here.docker(*words)
         run.assert_not_called()
+
+    def test_a_container_that_helps_for_a_moment_has_the_limits_of_ours(self):
+        self.assertEqual([float(word.partition("=")[2].rstrip("m")) for word in here.LIMITS[:4]],
+                         [fence.REGISTRY_MEMORY / 2 ** 20, fence.REGISTRY_CORES, fence.MOST_SHARE, fence.LEAST_TO_END])
+        with mock.patch.object(here.subprocess, "run", return_value=mock.Mock(returncode=0, stdout=b"7\n")) as run:
+            here.helper(types.SimpleNamespace(name="taxi-test"), "image", "du", quiet=True)
+        words = run.call_args.args[0]
+        self.assertEqual((words[:3], words[-2:]), (["docker", "run", "--rm"], ["image", "du"]))
+        self.assertLessEqual({*here.LIMITS, "none", "--read-only", "ALL", "no-new-privileges"}, set(words))
 
     def test_what_the_tool_runs_over_ssh_is_our_program_or_makes_our_folder(self):
         tree = ast.parse((ROOT / "tools/deploy_host.py").read_text(encoding="utf-8"))

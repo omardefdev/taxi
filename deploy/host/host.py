@@ -28,7 +28,7 @@ import images  # noqa: E402
 import keys  # noqa: E402
 import release  # noqa: E402
 import room  # noqa: E402
-from environment import Environment, Trouble, docker, read_settings, say, write_file, write_settings  # noqa: E402
+from environment import Environment, Trouble, docker, helper, read_settings, say, write_file, write_settings  # noqa: E402
 
 FOLDER = Path(__file__).resolve().parent.parent
 # What the key of the pipeline may ask, with the number of the arguments.
@@ -106,8 +106,7 @@ def password():
     digest = images.digest_of(registry.manifest("taxi/proxy", tags[-1])[0])
     image = "127.0.0.1:{}/taxi/proxy@{}".format(environment.settings["TAXI_REGISTRY_PORT"], digest)
     text = secrets.token_urlsafe(24)
-    hashed = docker("run", "--rm", "--interactive", "--label", "com.docker.compose.project=" + environment.name, "--network", "none", "--read-only", "--cap-drop", "ALL", image,
-                    "hash-password", "--bcrypt-cost", "10", text=(text + "\n").encode())
+    hashed = helper(environment, "--interactive", image, "hash-password", "--bcrypt-cost", "10", text=(text + "\n").encode())
     if not re.fullmatch(r"\$2[aby]\$10\$[./A-Za-z0-9]{53}", hashed):
         raise Trouble("the proxy did not make a hash")
     with environment.lock():

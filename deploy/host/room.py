@@ -10,7 +10,7 @@ import os
 
 import facts
 import guard
-from environment import Refused, Trouble, docker
+from environment import Refused, Trouble, docker, helper
 
 # PLAN-13A section 3.2
 FLOOR, SHARE = 10e9, 10e9
@@ -35,9 +35,8 @@ def size_of_volumes(environment):
     if not names:
         return 0
     mounts = [word for name in names for word in ("--volume", "{0}:/ours/{0}:ro".format(name))]
-    told = docker("run", "--rm", "--network", "none", "--read-only", "--cap-drop", "ALL", "--cap-add", "DAC_READ_SEARCH", "--user", "0",
-                  "--memory", "64m", "--cpus", "0.25", "--label", "com.docker.compose.project=" + environment.name,
-                  "--tmpfs", "/var/lib/registry", "--entrypoint", "du", *mounts, environment.settings["TAXI_REGISTRY_IMAGE"], "-sk", "/ours", quiet=True)
+    told = helper(environment, "--cap-add", "DAC_READ_SEARCH", "--user", "0", "--tmpfs", "/var/lib/registry", "--entrypoint", "du", *mounts,
+                  environment.settings["TAXI_REGISTRY_IMAGE"], "-sk", "/ours", quiet=True)
     return int(told.split()[0]) * 1024
 
 

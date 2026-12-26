@@ -74,6 +74,8 @@ def now():
 # What our programs ask of Docker on a host. `facts.py` alone looks at others, with commands of its own that only read.
 OF_DOCKER = ("compose", "image", "network", "ps", "rm", "run", "stats", "volume")
 OF_A_THING = ("inspect", "load", "ls", "rm")
+# A container that helps for a moment has them too (PLAN-13A section 3.5). Those of the compose files have their own.
+LIMITS = ("--memory=128m", "--cpus=0.25", "--cpu-shares=256", "--oom-score-adj=500", "--pids-limit=64")
 
 
 def problem_with(words):
@@ -85,6 +87,8 @@ def problem_with(words):
         return "it does not name our project"
     if (first == "ps" or second == "ls") and "--filter" not in words:
         return "it lists what is not ours"
+    if first == "run" and set(LIMITS) - set(words):
+        return "it starts a container without the limits of ours"
     named = [word for word in words[1 if first in ("rm", "stats") else 2:] if not word.startswith("-")]
     if (first in ("rm", "stats") or second in ("rm", "inspect")) and not named:
         return "it does not say what it works on"
@@ -106,6 +110,12 @@ def docker(*words, text=None, source=None, to=None, check=True, quiet=False):
         said = ((done.stdout or b"")[-3000:] + b"\n" + done.stderr).decode("utf-8", "replace").strip().splitlines()
         raise Trouble("docker {} ended with {}: {}".format(words[0], done.returncode, "\n".join(said[-15:])))
     return done.returncode if not check else (done.stdout or b"").decode("utf-8", "replace").strip()
+
+
+def helper(environment, *words, **options):
+    """A container that lives for one answer: with the mark of our project, without a network and without a right."""
+    return docker("run", "--rm", "--label", "com.docker.compose.project=" + environment.name, *LIMITS, "--network", "none", "--read-only",
+                  "--cap-drop", "ALL", "--security-opt", "no-new-privileges", *words, **options)
 
 
 class Refused(Trouble):
