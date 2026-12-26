@@ -217,3 +217,30 @@ The owner allowed this one change in `src/`, asked for its tests, and then for t
 - The number of new starts grows when the engine starts a container again by itself after its end. A person who restarts it by hand does not change that number.
 - Our last step ended at 21:20 with an equal picture, and nothing of ours ran on the host between then and this look. 17.5 GB of memory were available, and the load was 5.1 on 8 cores. What ended that container was not looked at, because it belongs to the neighbour.
 - **By the rule of the first sign the part of the host ended there.** Only the owner can tell whether the neighbour changed by itself. After his word: `python tools/deploy.py picture test --accept`, and then the release, the three trials and the pipeline.
+
+## The host, fifth run (2026-12-26, 22:54 to 22:59)
+
+The owner looked at the difference of the neighbour, accepted it, and asked for the rest. The picture was asked once more before: the same one container and nothing else.
+
+| Step | Result |
+| --- | --- |
+| `picture --accept`, `bring`, `release` of `84f41cf462da` | Passed, with an equal picture after each. The release took 110 s, and the server was away for 85.5 s. The limit of N-33 is 15 minutes |
+| The practice of the search, D-328 | All 24 questions had their answer at the first try, within 4.2 s after the start |
+| `live_trial.py`, the maps | **It failed at the 36th search, and the part of the host ended there** |
+| After it | Only the logs of our server, search and proxy were read. All containers of ours are healthy, and the neighbour is equal |
+
+- **The practice does what it was built for.** The first search of the trial took 378 ms. In the two runs before it took 2390 and 2636 ms.
+- **This failure is another one.** 35 searches had their answer, most of them within 0.2 s. The 35th took 1323 ms, and the 36th had none within the 2 s. They are number three and number one of all 62 Arabic cases by weight, both with one wrong letter.
+- **What it is not, tried on this computer:** a kind that the practice left out (with such questions in the practice the times were the same), the way in which Java compiles (the present one is the cheapest, 0.1 s of a core for a wrongly spelled question), and memory on the disk (259 MB here, 250 to 282 MB there).
+- **What fits:** the containers of ours have a small share of the processor on purpose, so that the neighbour goes first (PLAN-13A section 3.5). With the real limits of ours on eight cores, and one busy loop in each container of others:
+
+| Busy containers of others | A common search, middle and slowest | One wrong letter, middle and slowest |
+| --- | --- | --- |
+| 8 | 0.12 and 0.72 s | 0.46 and 0.76 s |
+| 16 | 0.25 and 0.61 s | 0.92 and 1.43 s |
+| 24 | 0.46 and 1.38 s | 1.18 and 1.81 s |
+
+- A single core of this computer may well be faster than one of the host. How busy the host was in that second is not known, only its load of 5.8 on 8 cores two minutes before.
+- **What it means for a person:** in a busy moment a search with a typing error can show the places of the company alone. The server says that the answer is not complete.
+- The section 3.5 forbids to raise a limit of ours there, and it was not raised. The 2 s are D-195 and PLAN-11 section 3, in `src/`, so a longer wait needs the word of the owner. The trial was not made easier.
+- Not yet: the rest of the trial of the maps, a browser, the ports, the pipeline, and the phone.
