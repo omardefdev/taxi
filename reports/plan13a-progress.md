@@ -207,3 +207,13 @@ The owner allowed this one change in `src/`, asked for its tests, and then for t
 - **What stays:** who searches before the practice is done can still get only the places of the company.
 - Two slips on the way, both found by the whole stage: the practice asked for its settings too early and so hid the name of another missing one, and one test raced with its own clock.
 - Each rule was broken in a copy outside the repository, in eight ways, and the tests noticed each.
+- **Checks of the same commit on this computer:** stage `server` 1450 tests in each culture, 232 s. `apps` 225 s, `deploy` 116 s, `spec` 24 of 24. `rehearse shared` 949 s and `rehearse own` 1054 s, each from nothing.
+- `rehearse own` stopped at its first run, in the part `secrets`. Both rehearsals had the same commit, so the first one to end removed the images that the other one still needed. That was the order of the work and not the code. The second run was alone and passed.
+
+## The host, fourth run (2026-12-26, 22:32): the guard stopped it before its first step
+
+- The server with D-328 is on `main` as `84f41cf462da`. **It is not on the host.** There `f94a486f4776` runs on, and all seven containers of ours are healthy.
+- `state` was the only command of this run, and it changes nothing. It said: 25 containers, 7 networks, 27 volumes and 7 ports of others, and **one container of the neighbour has another start and more new starts than after our last step**.
+- The number of new starts grows when the engine starts a container again by itself after its end. A person who restarts it by hand does not change that number.
+- Our last step ended at 21:20 with an equal picture, and nothing of ours ran on the host between then and this look. 17.5 GB of memory were available, and the load was 5.1 on 8 cores. What ended that container was not looked at, because it belongs to the neighbour.
+- **By the rule of the first sign the part of the host ended there.** Only the owner can tell whether the neighbour changed by itself. After his word: `python tools/deploy.py picture test --accept`, and then the release, the three trials and the pipeline.
