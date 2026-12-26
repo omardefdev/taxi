@@ -263,7 +263,7 @@ class SharedRehearsal(Rehearsal):
         with ThreadPoolExecutor(2) as together:
             code = together.submit(self.run, "tools/live_trial.py", "--environment", self.name, "apps", "sending", "maps")
             try:
-                shown = self.run("tools/browser_trial.py", "--environment", self.name)
+                shown = self.run("tools/browser_trial.py", "--environment", self.name, "--slow")
                 self.say("in a browser: " + re.search(r"requests: .*", shown).group())
             except Failed as problem:
                 if "no Chrome, Edge or Chromium" not in str(problem):

@@ -286,7 +286,7 @@ The tool lists every request, stops at a breach of the content policy or when a 
 
 By hand: sign in to the panel. The home page has a link to each page that you may open. The addresses are `/admin/map`, `/admin/service-types`, `/admin/vehicle-types`, `/admin/vehicles`, `/admin/zones`, `/admin/fare-rules` and `/admin/places`. Without the map services all of them work, and a map stays empty. To see every ability of the map, open `http://localhost:5135/admin/map/trial`, which exists in `Development` only. Its query shows each ability: `?place=33.51,36.28&zoom=13&marker=start,33.51,36.28,Here&line=<line of a route>`.
 
-`python tools/browser_trial.py --environment <name>` opens the panel of an environment, with a staff member of its own. It looks at `/admin/map` alone there. The trial page does not exist in an environment, and a zone would change where every trip of it can start.
+`python tools/browser_trial.py --environment <name>` opens the panel of an environment, with a staff member of its own. It looks at `/admin/map` alone there. The trial page does not exist in an environment, and a zone would change where every trip of it can start. With `--slow` every request takes the time of a bad line, and `deploy.py rehearse shared` does it so.
 
 A security program can put a script of its own into every page of a browser of its computer, and widen the content policy for it. The trial lists such requests apart.
 
@@ -809,6 +809,8 @@ How to read a failure: open the failed job and go to the last line that begins w
 | `EstimateLeakTests` names some digits | A part of a place or of a route of an estimate is in the log. Look for a class that became a record, and for an exception with the text of an answer |
 | `RecordLeakTests` names a word | This planted name, plate, corner, place, amount or reference is in the log. A page or a service wrote it there, or gave it to an exception |
 | `browser_trial.py: … the map does not fill its area` | The map took the size of its area at a moment when the area had none. Look at `map.mjs` and at the heights in `panel.css` |
+| `browser_trial.py: … a request has no answer: […]` | The page waits for these paths since a minute. Ask the first of them yourself, and look at the log of the server and of the map service |
+| `browser_trial.py: … got no tile, so its map is empty` | The picture was still and every request was over, and no tile came. Look at the style and at the description of the build, which name the address of the tiles |
 | `browser_trial.py: … a form led to …` | The form came back or went elsewhere. The message has the words of the page |
 | A map without names in the pictures of `map_trial.py` | The emulator draws by software. Start it with `-gpu host` |
 | `browser_trial.py: the browser never showed the next page` | The browser held the form back, because a field that it needs is empty, or the server is gone. The message has the title of the page |

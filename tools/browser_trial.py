@@ -3,7 +3,7 @@
 
 Usage, from any folder, after `python tools/maps.py start`:
 
-  python tools/browser_trial.py [--browser <path of the program>] [--environment <name>]
+  python tools/browser_trial.py [--browser <path of the program>] [--environment <name> [--slow]]
 
 It takes Chrome, Edge or Chromium of this computer, without a window and with a profile of its own that is
 gone at the end. It takes three minutes, and does this:
@@ -28,6 +28,10 @@ With --environment it goes to an environment instead (docs/dev/README.md section
 a staff member whom `tools/deploy.py` makes. There it does `account`, `map` and `requests`. The trial page
 answers in Development alone, and a zone would change where every trip of the environment can start. The server and the map service have one address there, and the path tells
 them apart. The account stays, and `tools/deploy.py reset` removes it.
+
+With --slow every request takes the time of a bad line, so the parts of a page come one after the other for
+seconds, as from an environment that is far away. It is for an environment alone: the map service of this
+computer lets a browser renew its tiles behind the page, and on such a line these requests hang for half a minute.
 
 The pictures are in build/browser_trial, which git ignores. Somebody has to look at them. Here the
 account lives in a database of the trial alone. Nothing of it is printed.
@@ -67,6 +71,8 @@ from device_trial import Failed, code_for
 FOLDER = live_trial.ROOT / "build" / "browser_trial"
 RIDER_PHONE = "0955000505"
 WIDTH, HEIGHT = 1280, 900
+# With --slow: about the line on which the library of the map took six seconds. Milliseconds, and bytes in a second.
+SLOW = {"offline": False, "latency": 400, "downloadThroughput": 150_000, "uploadThroughput": 50_000}
 PROGRAMS = {
     "win32": [r"%ProgramFiles%\Google\Chrome\Application\chrome.exe",
               r"%ProgramFiles(x86)%\Google\Chrome\Application\chrome.exe",
@@ -128,14 +134,15 @@ class Socket:
 class Browser:
     """A browser of this computer, by its own protocol for tools."""
 
-    def __init__(self, program, *more):
+    def __init__(self, program, *more, line=None):
+        self._line = line
         self._profile = tempfile.mkdtemp(prefix="taxi-browser-trial-")
         self._process = subprocess.Popen(
             [program, "--headless=new", "--user-data-dir=" + self._profile, "--remote-debugging-port=0",
              "--no-first-run", "--no-default-browser-check", "--disable-background-networking",
              "--disable-component-update", "--disable-sync", "--window-size={},{}".format(WIDTH, HEIGHT),
              *more, "about:blank"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-        self._count, self._events = 0, []
+        self._count, self._events, self._under_way = 0, [], {}
         try:
             told = Path(self._profile) / "DevToolsActivePort"
             live_trial.wait_until(lambda: told.is_file() and "\n" in told.read_text(), "the browser", 30)
@@ -145,6 +152,8 @@ class Browser:
             self._socket = Socket(page["webSocketDebuggerUrl"])
             for part in ("Page", "Runtime", "Network", "Log", "Audits"):
                 self.call(part + ".enable")
+            if line:
+                self.call("Network.emulateNetworkConditions", **line)
             # A worker waits until its requests are listened to as well.
             self.call("Target.setAutoAttach", autoAttach=True, waitForDebuggerOnStart=True, flatten=True)
             self.size()
@@ -165,19 +174,42 @@ class Browser:
             if message.get("method") == "Target.attachedToTarget":
                 session = message["params"]["sessionId"]
                 self._send("Network.enable", session)
+                if self._line:
+                    self._send("Network.emulateNetworkConditions", session, **self._line)
                 self._send("Runtime.runIfWaitingForDebugger", session)
             if "method" in message:
                 self._events.append(message)
+                self._note(message)
             elif message["id"] == number:
                 if "error" in message:
                     raise Failed("{}: {}".format(method, message["error"]["message"]))
                 return message["result"]
+
+    def _note(self, event):
+        """Which requests are under way, of the page and of its workers. A new page ends those of the old one."""
+        values, session = event["params"], event.get("sessionId")
+        if event["method"] == "Network.requestWillBeSent":
+            if values.get("type") == "Document":
+                self._under_way.clear()
+            # `Other` is what the browser asks for itself: the sign of a site, and a tile that it has shown already
+            # and asks for again behind the page (`stale-while-revalidate`).
+            if values.get("type") != "Other":
+                self._under_way[values["requestId"]] = session, values["request"]["url"]
+        elif event["method"] in ("Network.loadingFinished", "Network.loadingFailed"):
+            # The page asks for the file of a worker, and the worker says that it is there.
+            self._under_way.pop(values["requestId"], None)
+        elif event["method"] == "Target.detachedFromTarget":
+            self._under_way = {number: one for number, one in self._under_way.items() if one[0] != values["sessionId"]}
 
     def take(self):
         """The events since the last time."""
         self.value("1")
         taken, self._events = self._events, []
         return taken
+
+    def seen(self):
+        """The same, and they stay."""
+        return tuple(self._events)
 
     def value(self, script):
         answer = self.call("Runtime.evaluate", expression=script, awaitPromise=True, returnByValue=True)
@@ -262,17 +294,19 @@ class Browser:
         finally:
             self.size()
 
-    def still(self, seconds=30):
-        """The picture, when it has not changed for a second."""
+    def still(self, seconds=60):
+        """The picture, when for a second it has not changed and no request was under way. On a slow line a map
+        that is still empty does not change either."""
         end, last, since = time.monotonic() + seconds, None, time.monotonic()
         while time.monotonic() < end:
             shown = self.picture()
-            if shown != last:
+            if shown != last or self._under_way:
                 last, since = shown, time.monotonic()
             elif time.monotonic() - since > 1:
                 return shown
             time.sleep(0.1)
-        raise Failed("the picture still moves after {} s".format(seconds))
+        raise Failed("after {} s the picture still moves, or a request has no answer: {}".format(
+            seconds, sorted({urllib.parse.urlsplit(url).path for _, url in self._under_way.values()}) or "none"))
 
     def close(self):
         try:
@@ -315,20 +349,21 @@ def key_of(certificate):
 
 
 class Trial:
-    def __init__(self, server, program, is_environment=False):
+    def __init__(self, server, program, is_environment=False, is_slow=False):
         # The cookies of the panel travel over TLS alone, and a browser makes an exception for this name.
         self._server, self._program, self._is_environment = server, program, is_environment
+        self._line = SLOW if is_slow else None
         self._origin = server.url if is_environment else server.url.replace("127.0.0.1", "localhost")
         self._policies, self._requests, self._breaches = [], [], []
 
     def run(self):
         line = None if self._is_environment else self._route()
-        browser, accountant = Browser(self._program, *self._trust()), None
+        browser, accountant = Browser(self._program, *self._trust(), line=self._line), None
         try:
             print("  {}".format(browser.call("Browser.getVersion")["product"]), flush=True)
             persons = [(browser, self._set_up(browser, "SystemAdmin", "Sara Haddad"))]
             if line:
-                accountant = Browser(self._program, *self._trust())
+                accountant = Browser(self._program, *self._trust(), line=self._line)
                 persons.append((accountant, self._set_up(accountant, "Accountant", "Rania Saleh")))
             for person, account in persons:
                 self._sign_in(person, *account)
@@ -394,6 +429,8 @@ class Trial:
         if not browser.value("document.querySelector('.map p').hidden"):
             raise Failed("the page {} says that the map cannot be shown".format(name))
         (FOLDER / (name + ".png")).write_bytes(shown)
+        if not any(self._is_tile(event) for event in browser.seen()):
+            raise Failed("the page {} got no tile, so its map is empty".format(name))
         credit = browser.text(".maplibregl-ctrl-attrib-inner")
         if credit != maps.map_style.CREDIT:
             raise Failed("the credit of the map is {!r}".format(credit))
@@ -407,6 +444,13 @@ class Trial:
             raise Failed("the buttons of the map stand on the {} side in `{}`".format(side, language))
         self.keep(browser)
         print("  {}: shown {:.1f} s after the page".format(name, time.monotonic() - started - 1), flush=True)
+
+    def _is_tile(self, event):
+        if event["method"] != "Network.responseReceived" or event["params"]["response"]["status"] != 200:
+            return False
+        service = self._origin + "/tiles" if self._is_environment else maps.ADDRESS
+        address = event["params"]["response"]["url"]
+        return address.startswith(service + "/") and _kind_of(urllib.parse.urlsplit(address[len(service):]).path) == "tiles"
 
     def keep(self, browser):
         """Notes the requests, the policies and the breaches since the last time."""
@@ -604,7 +648,10 @@ def main():
     parser = argparse.ArgumentParser(usage=__doc__)
     parser.add_argument("--browser")
     parser.add_argument("--environment")
+    parser.add_argument("--slow", action="store_true")
     arguments = parser.parse_args()
+    if arguments.slow and not arguments.environment:
+        parser.error("--slow goes with --environment")
     program = program_of(arguments.browser)
     if not arguments.environment and not maps.answers(maps.SERVICE + "/health"):
         sys.exit("browser_trial.py: the map service does not answer. Run: python tools/maps.py start")
@@ -614,7 +661,7 @@ def main():
     failure = None
     with place(arguments.environment) as server:
         try:
-            Trial(server, program, bool(arguments.environment)).run()
+            Trial(server, program, bool(arguments.environment), arguments.slow).run()
         except Failed as problem:
             failure = problem
     if failure:
