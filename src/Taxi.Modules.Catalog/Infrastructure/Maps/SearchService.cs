@@ -29,6 +29,24 @@ internal sealed class SearchService(MapServices services) : IMapSearch
     /// <summary>The distance in which a place of the map names a point, in kilometres.</summary>
     private const string NameKilometres = "0.1";
 
+    /// <summary>
+    /// What a server asks for practice. The texts differ in their kind, their length, their language and
+    /// their spelling, because the search service loads the code for each of them when it first needs it.
+    /// </summary>
+    private static readonly (string Text, GeoPoint? Near, Language Language)[] Practice =
+    [
+        .. from question in new (string Text, Language Language)[]
+            {
+                ("ساحة الأمويين", Language.Arabic), ("مشفى", Language.Arabic), ("شارع بغداد", Language.Arabic),
+                ("جامعة حلب", Language.Arabic), ("الازقيه", Language.Arabic), ("صيدلية الشفاء", Language.Arabic),
+                ("حمص", Language.Arabic), ("مطار دمشق الدولي", Language.Arabic),
+                ("Umayyad Square", Language.English), ("hospital", Language.English), ("Alep", Language.English),
+                ("Baghdad Street", Language.English),
+            }
+            from near in new GeoPoint?[] { null, new(33.5138, 36.2765) }
+            select (question.Text, near, question.Language),
+    ];
+
     private static readonly string Kinds = string.Concat(
         Layers.Select(layer => "&layer=" + layer).Concat(Excluded.Select(kind => "&exclude=" + kind)));
 
@@ -36,10 +54,24 @@ internal sealed class SearchService(MapServices services) : IMapSearch
         string text, GeoPoint? near, int most, Language language, CancellationToken cancellationToken) =>
         AskAsync(QuestionFor(text, near, most, language), language, cancellationToken);
 
-    /// <summary>Asks for a square, as a person does, and nobody gets the answer. True when it was there in time.</summary>
-    public Task<bool> PractiseAsync(CancellationToken cancellationToken) =>
-        services.Search.PractiseAsync<PlacesBody, IReadOnlyList<MapPlace>>(
-            QuestionFor("ساحة", null, 10, Language.Arabic), body => Read(body, Language.Arabic), cancellationToken);
+    /// <summary>
+    /// Asks every question of the practice, as people do, and nobody gets the answers. It ends at the
+    /// first answer that was not there in time.
+    /// </summary>
+    /// <returns>Whether every answer was there in time.</returns>
+    public async Task<bool> PractiseAsync(CancellationToken cancellationToken)
+    {
+        foreach (var (text, near, language) in Practice)
+        {
+            if (!await services.Search.PractiseAsync<PlacesBody, IReadOnlyList<MapPlace>>(
+                QuestionFor(text, near, 10, language), body => Read(body, language), cancellationToken))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
 
     private static string QuestionFor(string text, GeoPoint? near, int most, Language language)
     {

@@ -8,7 +8,7 @@ namespace Taxi.Modules.Catalog.Infrastructure.Maps;
 /// <summary>How a server practises the search after its start.</summary>
 internal sealed class SearchPracticeOptions
 {
-    /// <summary>At most so many tries. A server of the tests sets it to none.</summary>
+    /// <summary>At most so many tries, each with every question until one has no answer in time. A server of the tests sets it to none.</summary>
     public int Tries { get; set; } = 60;
 
     /// <summary>The time between two tries. The search service can start after the server, and takes minutes on a busy host.</summary>
@@ -16,9 +16,10 @@ internal sealed class SearchPracticeOptions
 }
 
 /// <summary>
-/// Asks the search service after the start of the server until one answer comes in time. The first call
-/// loads and compiles its code, and on a busy host that takes most of the two seconds that a search may
-/// wait. So the first person who searches would get no places of the map (D-328).
+/// Asks the search service after the start of the server, until every question of the practice has its
+/// answer in time. The first questions of each kind load and compile code, here and in the service, and on
+/// a busy host that takes most of the two seconds that a search may wait. So the first person who searches
+/// would get no places of the map (D-328).
 /// </summary>
 internal sealed partial class SearchPractice(
     IServiceProvider services, IOptions<SearchPracticeOptions> options, TimeProvider clock, ILogger<SearchPractice> logger)

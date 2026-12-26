@@ -28,17 +28,35 @@ public sealed class SearchPracticeTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task One_answer_in_time_is_enough_and_the_question_is_that_of_a_person()
+    public async Task It_asks_every_kind_of_question_once_when_the_search_answers_and_asks_as_a_person()
     {
         _maps.Search.Reply = PlayedMapService.Recorded("search.json");
 
         Start(TimeSpan.FromMilliseconds(1));
         Assert.Equal("Information The search answers in time, at try 1 after the start", await SaidAsync());
 
-        var practised = Assert.Single(_maps.Search.Questions);
-        Assert.NotNull(await SearchAsync("ساحة"));
-        Assert.Equal([practised, practised], _maps.Search.Questions);
+        var practised = _maps.Search.Questions;
+        Assert.Equal(24, practised.Distinct().Count());
+        Assert.Equal(24, practised.Count);
+        Assert.Equal((16, 8), (practised.Count(asked => asked.Contains("&lang=ar&", StringComparison.Ordinal)), practised.Count(asked => asked.Contains("&lang=en&", StringComparison.Ordinal))));
+        Assert.Equal(12, practised.Count(asked => asked.Contains("&lat=33.513800&lon=36.276500&", StringComparison.Ordinal)));
+        Assert.NotNull(await SearchAsync("مشفى"));
+        Assert.Contains(_maps.Search.Questions[^1], practised);
         Assert.Empty(_maps.Routes.Questions);
+    }
+
+    [Fact]
+    public async Task A_try_ends_at_the_first_question_without_an_answer_and_the_next_one_begins_anew()
+    {
+        var answer = PlayedMapService.Recorded("search.json");
+        var asked = 0;
+        _maps.Search.Reply = context => Interlocked.Increment(ref asked) == 4 ? PlayedMapService.Break()(context) : answer(context);
+
+        Start(TimeSpan.FromMilliseconds(1));
+
+        Assert.Equal("Information The search answers in time, at try 2 after the start", await SaidAsync());
+        Assert.Equal(4 + 24, _maps.Search.Questions.Count);
+        Assert.Equal(_maps.Search.Questions.Take(4), _maps.Search.Questions.Skip(4).Take(4));
     }
 
     [Fact]
@@ -54,7 +72,7 @@ public sealed class SearchPracticeTests : IAsyncLifetime
 
         _maps.Search.Reply = PlayedMapService.Recorded("search.json");
 
-        Assert.NotNull(await SearchAsync("ساحة"));
+        Assert.NotNull(await SearchAsync("مشفى"));
         Assert.StartsWith("Information The search answers in time, at try ", await SaidAsync(), StringComparison.Ordinal);
         Assert.Empty(_maps.Warnings());
     }

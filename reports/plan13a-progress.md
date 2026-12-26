@@ -196,3 +196,14 @@ The owner asked for the release of the repair, for the missing trials and then f
 - **A way that was tried in a scratch copy alone:** the server asks the search once by itself after its start. Three times each with 0.1 cores for both, the first search went from 2.39, 2.71 and 2.43 s to 1.79, 1.79 and 1.88 s. It helps, and it is no promise for a host that is busier.
 - It changes `src/`, and this plan does not. So it waits for the word of the owner. D-327 stays: without it the search was cold as well.
 - Not yet: the trials of the maps, of a browser and of the ports, the pipeline, and the phone.
+
+## The practice of the search in the server (2026-12-26, D-328)
+
+The owner allowed this one change in `src/`, asked for its tests, and then for the release and for all that is left.
+
+- **What it does:** after its start the server asks the search 24 fixed questions by itself, and begins again after 5 s when one has no answer in time, at most 60 times. No failure of it counts for the pause of the people or writes a warning, and no text of a question is in the log. The tests of the server switch it off, and `SearchPracticeTests` switches it on.
+- **One question alone was built first and was not enough.** With 0.1 cores for each, the first search of a person took 2.47, 2.38 and 2.78 s, the last without an answer in time. The earlier 1.8 s were measured with the text of the practice itself, and so they promised too much.
+- **With the 24 questions**, and texts that are not among them, each pair one after the other: 2.76, 2.78 and 2.82 s without the practice, and 0.96, 0.87 and 1.39 s with it. The practice was done 68 to 77 s after the start there.
+- **What stays:** who searches before the practice is done can still get only the places of the company.
+- Two slips on the way, both found by the whole stage: the practice asked for its settings too early and so hid the name of another missing one, and one test raced with its own clock.
+- Each rule was broken in a copy outside the repository, in eight ways, and the tests noticed each.
