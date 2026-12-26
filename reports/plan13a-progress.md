@@ -154,3 +154,28 @@ The owner named the host and gave the word that ours may stand beside its neighb
 - Nothing was tried a second time on the host, as PLAN-13A 3.10 wants.
 - **What the box had not shown:** there the line is fast and never ends, so the tool was never seen to lose it. It sends all parts in one connection and does not go on by itself. A second `setup` sends only the parts that are not there whole.
 - P-14 from the images on, P-15, P-16 and the pipeline: not yet.
+
+## The host, second run (2026-12-26, 19:08 to 20:03)
+
+The owner saw that the first `setup` had failed, and asked for it once more, and then for the release, the certificate and the map. After every step the picture of the neighbour was equal.
+
+| Step | Result |
+| --- | --- |
+| `setup` | Passed. 28 of 39 parts were still missing, 415 MB. All four images of others are there with their digests |
+| `bring` | Passed. 102 MB in 16 parts. The version is `9ec223edebab`, the commit of `main` whose checks are green |
+| `password` | Passed. It is in a file of the owner's home, and nowhere else |
+| `release`, with a trial certificate | Passed in 217 s. The first proof on port 80 worked, so the port is open from outside |
+| `ask-authority real` | Passed with one order. This computer trusts the certificate without any help. It ends on 2027-01-02 |
+| `bring-map`, `use-map` | Passed. 733 MB in 27 parts, 18 minutes on this line. The routes and the search were away for 87.7 s |
+| `state` | Seven containers of ours, 0.9 GB of memory and a tenth of a core at rest. 4.6 GB of disk are ours, and 57.3 GB are free |
+| Through the public address | The settings of an app, the sign-in page of the panel, the door of the team with its password and not without it, the Arabic style, a tile of Damascus: all as they should be, each within 1.7 s. Two hidden paths are 404 |
+| `live_trial.py`, the code of both apps | Passed: sign-in with codes from the door of the team, the channel, a second phone |
+| `live_trial.py`, the sending | Passed: 48 points of 48, and the server has the 54 points of both phones, each once |
+| `live_trial.py`, the maps | **It failed at the first search, and the part of the host ended there** |
+
+- Not done because of that: the trial in a browser, `scan`, the pipeline. Nothing on the host changed after the failure. Only the log of our server, the log of our search and `state` were read.
+- **The cause, from our own logs:** the search gave no answer within the 2 s that the server waits. It was the first question of a client, nine minutes after the start. The check of the release had asked one easy search before. `The search is ready` meant only that its port was open.
+- **Found again on this computer:** with 0.12 cores the first question took 2.97 s. The search was away for 88 s on the host, and starts here within 21 s with its whole share of 0.5 cores, so it seems to get about a quarter of that there.
+- **The repair, D-327:** the check of the container asks three questions like those of the server, and counts only when they come back within 5 s. The slowest search was then 1.59 s, with the same 0.12 cores. It was broken in four ways in a scratch copy, and the two new tests noticed each.
+- The load of the host was 2.4 at the first look, 4.7 before our first change and about 8 at the end, on 8 cores. Ours takes a tenth of a core at rest, so the rest is not ours. What it is was not looked at, because that belongs to the neighbour.
+- After the repair, on this computer: `rehearse shared` passed in 843 s and `rehearse own` in 1052 s, both from nothing and at the same time. Stage `deploy` 133 s, stage `apps` 92 s, `spec` 24 of 24. Both test apps with the public address were built and checked, 192 s.

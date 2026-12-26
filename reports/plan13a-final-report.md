@@ -170,3 +170,23 @@ Nothing that the plan started still runs. Nothing was installed.
 ## 14. Timing
 
 Start 2026-12-26 11:56 Damascus time. This file: the same day, 17:40. The two last rehearsals took 826 s and 915 s. No time was spent waiting for the owner after his two files came. The first run of the pipeline used 26 minutes, or 30 as GitHub counts them, with each job rounded up. The whole number is in the answer to the owner.
+
+## 15. The host of the owner, on the branch `gate-g0-host`
+
+Sections 1, 9, 11 and 12 describe the first run, without a host. This part takes their place for AC-13A-q to AC-13A-w.
+
+**The environment stands on the host, and the part of the host ended at a failure of the last check.** The first search of a client came too late. The cause is repaired and rehearsed on the owner's computer (D-327), and is not on the host yet.
+
+| ID | Result | Evidence |
+| --- | --- | --- |
+| AC-13A-q | Pass | 8 cores, 18.4 GB of memory available, 62.0 GB of disk free, our ports free |
+| AC-13A-r | Pass | Every step of the order, with an equal picture after each. The first `setup` failed when the connection of the owner's computer broke, and he asked for a second one |
+| AC-13A-s | Pass | One order at the real authority. The certificate ends on 2027-01-02, and the proxy renews it |
+| AC-13A-t | **Not yet** | All of it passed, and so did the sending. The trials of the maps, of a browser and of the ports are missing |
+| AC-13A-u, AC-13A-v | **Not yet** | No phone on the cable. Both test apps with the public address are built, in `build/test_apps` |
+| AC-13A-w | **Not yet** | The pipeline is not connected. It follows AC-13A-t |
+
+- **On the host now:** the folder `taxi-test`, seven containers, 0.9 GB of memory, 4.6 GB of disk, 57.3 GB free. `python tools/deploy.py take-off test <address>` removes it all.
+- **On the owner's computer:** `deploy/test.local.json` and the file with the password of the team. Both are needed to go on.
+- **Next:** a release of `main` with D-327, the three trials, the pipeline, and the phone.
+- Rehearsals after the repair: 843 s with a neighbour, 1052 s alone. The numbers and the cause are in the progress log.
