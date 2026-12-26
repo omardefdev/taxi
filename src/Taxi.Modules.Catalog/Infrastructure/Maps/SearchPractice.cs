@@ -18,8 +18,8 @@ internal sealed class SearchPracticeOptions
 /// <summary>
 /// Asks the search service after the start of the server, until every question of the practice has its
 /// answer in time. The first questions of each kind load and compile code, here and in the service, and on
-/// a busy host that takes most of the two seconds that a search may wait. So the first person who searches
-/// would get no places of the map (D-328).
+/// a busy host that takes seconds. So the first person who searches would wait long, or get no places of the
+/// map (D-328).
 /// </summary>
 internal sealed partial class SearchPractice(
     IServiceProvider services, IOptions<SearchPracticeOptions> options, TimeProvider clock, ILogger<SearchPractice> logger)
