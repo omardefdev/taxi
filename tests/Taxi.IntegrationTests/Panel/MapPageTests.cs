@@ -6,10 +6,12 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
+using Taxi.IntegrationTests.Catalog;
 using Taxi.IntegrationTests.Support;
 using Taxi.Modules.Admin.Api.Panel;
 using Taxi.Shared.Maps;
 using Taxi.Shared.Panel;
+using Taxi.Shared.Primitives;
 
 namespace Taxi.IntegrationTests.Panel;
 
@@ -60,13 +62,19 @@ public sealed partial class MapPageTests(PanelServer server) : IClassFixture<Pan
             var ofRecord = template.IndexOf("/{id:guid}", StringComparison.Ordinal);
             var address = template == PanelRoutes.File ? PanelFiles.Script
                 : ofRecord < 0 ? template.Replace("{token}", "x", StringComparison.Ordinal)
-                : template.Replace("{id:guid}", (await server.AddRecordAsync(template[..ofRecord])).ToString(), StringComparison.Ordinal);
+                : template.Replace("{id:guid}", (await RecordOfAsync(template[..ofRecord], template[ofRecord..])).ToString(), StringComparison.Ordinal);
             var answer = await browser.GetAsync(address);
             Assert.True(ofRecord < 0 || answer.Status == 200, address);
             Assert.Equal(
                 (address, hasMap ? PolicyWithMap : PolicyWithoutMap),
                 (address, Assert.Single(answer.Headers.GetValues("Content-Security-Policy"))));
         }
+
+        // Only a version that is still to start has a page before its withdrawal.
+        async Task<Guid> RecordOfAsync(string kind, string page) => page.EndsWith("/withdraw", StringComparison.Ordinal)
+            ? await server.Staff.AddPublishedAsync(CatalogCalls.RuleForm(
+                await server.AddRecordAsync(PanelRoutes.ServiceTypes), null, DamascusTime.MomentOf(new(2029, 1, 1), TimeOnly.MinValue)))
+            : await server.AddRecordAsync(kind);
     }
 
     [Fact]

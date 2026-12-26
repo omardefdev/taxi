@@ -1,15 +1,8 @@
-using System.Collections.Concurrent;
-using Npgsql;
-
 namespace Taxi.IntegrationTests.Support;
 
 /// <summary>A database for one test class. The class receives it as a fixture.</summary>
 public sealed class TestDatabase(PostgresServer server) : IAsyncLifetime
 {
-    // One pool for each database. A pool for each query opened a connection each time, and Windows keeps the
-    // port of a closed one for two minutes. A pool closes its idle connections by itself.
-    private static readonly ConcurrentDictionary<string, NpgsqlDataSource> Sources = new(StringComparer.Ordinal);
-
     private bool _isMigrated;
 
     /// <summary>The connection of the application role, which is not a superuser.</summary>
@@ -17,7 +10,7 @@ public sealed class TestDatabase(PostgresServer server) : IAsyncLifetime
 
     public async ValueTask InitializeAsync() => Connection = await server.CreateDatabaseAsync();
 
-    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
+    public ValueTask DisposeAsync() => DatabasePools.CloseAsync(Connection);
 
     /// <summary>
     /// Applies the migrations before the first test of the class. Again before each test they would only
@@ -38,7 +31,7 @@ public sealed class TestDatabase(PostgresServer server) : IAsyncLifetime
 
     public static async Task<List<T>> QueryAsync<T>(string connection, string sql)
     {
-        await using var command = SourceOf(connection).CreateCommand(sql);
+        await using var command = DatabasePools.Of(connection).CreateCommand(sql);
         await using var reader = await command.ExecuteReaderAsync();
         var values = new List<T>();
         while (await reader.ReadAsync())
@@ -51,9 +44,7 @@ public sealed class TestDatabase(PostgresServer server) : IAsyncLifetime
 
     public async Task ExecuteAsync(string sql)
     {
-        await using var command = SourceOf(Connection).CreateCommand(sql);
+        await using var command = DatabasePools.Of(Connection).CreateCommand(sql);
         await command.ExecuteNonQueryAsync();
     }
-
-    private static NpgsqlDataSource SourceOf(string connection) => Sources.GetOrAdd(connection, NpgsqlDataSource.Create);
 }

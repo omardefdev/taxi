@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using Taxi.Modules.Catalog.Infrastructure.Estimates;
 using Taxi.Persistence;
 using Taxi.Persistence.Events;
 
@@ -60,15 +61,21 @@ public class TaxiHost(string connection, Action<IWebHostBuilder>? configure = nu
         builder.UseSetting("Maps:MapService", MapOfClients);
         builder.UseSetting("Maps:FirstView", FirstView);
         builder.ConfigureLogging(logging => logging.ClearProviders());
-        // Every worker of the events opens a connection at the start of a server, and Windows keeps the port of a
-        // closed one for two minutes. Two for each module still compete for an event. The tests of the
-        // delivery take the number of the server, in EventHost.
+        // Every worker of the events asks for a connection at the start of a server. Two for each module still
+        // compete for an event. The tests of the delivery take the number of the server, in EventHost.
         builder.ConfigureServices(services => services.Configure<EventOptions>(events => events.Workers = 2));
+        // A test that needs the deletion of old estimates runs a round itself.
+        builder.ConfigureServices(services => services.Configure<EstimateRemovalOptions>(
+            removal => removal.Interval = Timeout.InfiniteTimeSpan));
         if (connection == NoDatabase)
         {
             // The framework reads the keys of the panel at the start, and would wait for the database.
             builder.ConfigureServices(services => services.PostConfigure<KeyManagementOptions>(
                 options => options.XmlRepository = new KeysInMemory()));
+        }
+        else
+        {
+            builder.ConfigureServices((context, services) => DatabasePools.AddTo(services, context.Configuration));
         }
 
         configure?.Invoke(builder);

@@ -1,0 +1,24 @@
+@model PanelForm
+@{
+    Panel.Title = Panel[Model.Title];
+    Panel.ReturnTo = Model.Address;
+    await Html.RenderPartialAsync("_Refusal", Model);
+    await Html.RenderPartialAsync("_Values", Model.Shown);
+    if (Model.Table is not null)
+    {
+        await Html.RenderPartialAsync("_Table", Model.Table);
+    }
+}
+<form method="post" action="@Model.Address">
+    @Html.AntiForgeryToken()
+    <input type="hidden" name="@PanelForm.Version" value="@Model.RowVersion">
+    @foreach (var field in Model.Fields)
+    {
+        @await Html.PartialAsync("_Field", field)
+    }
+    <p>@Panel[Model.Question]</p>
+    <button>@Panel[Model.Button]</button>
+</form>
+@{
+    await Html.RenderPartialAsync("_Links", Model);
+}

@@ -81,7 +81,7 @@ internal sealed class PlacePages(IPlaces places, IRequestContext request, ISetti
         record.RowVersion,
         IsActive: null);
 
-    protected override Task<IReadOnlyList<PanelField>> FieldsAsync(Func<string, string?> values) => Task.FromResult<IReadOnlyList<PanelField>>(
+    protected override Task<IReadOnlyList<PanelField>> FieldsAsync(Func<string, string?> values, PlaceView? record) => Task.FromResult<IReadOnlyList<PanelField>>(
     [
         NameField("nameArabic", PanelText.NameArabic, PlaceForm.LongestName, isRequired: true, values),
         NameField("nameEnglish", PanelText.NameEnglish, PlaceForm.LongestName, isRequired: false, values) with { Hint = Say(PanelText.OptionalHint) },

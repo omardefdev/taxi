@@ -243,7 +243,8 @@ public sealed class MapPathTests(IdentityServer server) : IClassFixture<Identity
         Assert.Contains(_maps.Routes.Questions, question => question.Contains("36.291357,33.517483", StringComparison.Ordinal));
     }
 
-    private static string Fields(Answer answer) =>
+    /// <summary>The refused fields of an answer with their codes.</summary>
+    internal static string Fields(Answer answer) =>
         answer.Json.TryGetProperty("errors", out var errors)
             ? string.Join(", ", errors.EnumerateObject().Select(field => $"{field.Name} {field.Value[0].GetProperty("code").GetString()}"))
             : "";

@@ -18,7 +18,8 @@ These rules hold for every interface of the system. What BUILD-PLAN decides is m
 | `/driver` | The signed-in driver | `GET /driver/offers/current` |
 | `/trips` | A party of the trip | `GET /trips/{id}` |
 | `/complaints` | The signed-in rider or driver who sent the complaint | `POST /complaints` |
-| `/catalog`, `/maps` | Signed-in apps | `GET /catalog/service-types`, `GET /maps/search`, `GET /maps/reverse`, `GET /maps/route` |
+| `/catalog` | The signed-in rider | `POST /catalog/estimates`, the one path of the group |
+| `/maps` | Signed-in apps | `GET /maps/search`, `GET /maps/reverse`, `GET /maps/route` |
 | `/public` | Anyone, without a session | `GET /public/prices` |
 | `/webhooks` | External providers | `POST /webhooks/payments/{gateway}` |
 
@@ -79,6 +80,8 @@ These rules hold for every interface of the system. What BUILD-PLAN decides is m
 | Number shown to people | A separate field: trip number, invoice number, complaint tracking number. Never the UUID | proposed |
 | Time | Stored and sent in UTC, ISO 8601 with `Z`. Shown in Damascus time (`Asia/Damascus`) | decided |
 | Day | A calendar day in Damascus time, starting at `cfg.cash.day_start` for cash | proposed |
+| Moment on a page of the panel | The day and the time in Damascus to the minute, `2027-03-01 00:00`, the same in both languages. Damascus is three hours ahead of UTC in winter and in summer | proposed |
+| Amount in a form of the panel | At most two decimals, in both forms of the digits. The decimal sign is the point or the Arabic one, and a comma is refused. A page shows a whole amount without decimals and another one with two, beside its code | proposed |
 | Money | `numeric(18,2)` with an ISO 4217 currency code. Never a float | decided |
 | Money in JSON | A decimal string beside its currency, because a JSON number becomes a float in Dart | proposed |
 | Phone | E.164. Rider and driver numbers are Syrian mobile numbers that start with `cfg.auth.phone_prefix` | decided |
@@ -136,6 +139,10 @@ These rules hold for every interface of the system. What BUILD-PLAN decides is m
 | 409 | `catalog.capacity_above_seats` | A service type would take more passengers than a vehicle of it has seats |
 | 409 | `catalog.record_in_use` | Something uses the record, so it is not deleted |
 | 409 | `catalog.zone_limit_reached` | 200 zones exist already |
+| 409 | `catalog.fare_rule_fixed` | A version of a fare rule that is published or withdrawn would be changed, deleted or published again |
+| 409 | `catalog.fare_rule_started` | A version that has started would be withdrawn. A new version corrects it |
+| 409 | `catalog.fare_rule_start_taken` | Another published version of the same series starts at the same moment |
+| 409 | `catalog.zones_overlap` | Two active zones that carry the same service type would overlap. The answer names the other zone |
 | 409 | `identity.code_expired` | The verification code has ended, was replaced, or has no attempt left. The app offers a new one |
 | 409 | `identity.driver_exists` | A driver account with this number exists already |
 | 409 | `identity.staff_exists` | A staff account with this user name exists already |
@@ -191,6 +198,7 @@ These rules hold for every interface of the system. What BUILD-PLAN decides is m
 - `[decided]` Limits apply at the reverse proxy and on the verification-code and trip-request paths.
 - `[proposed]` A limited request returns 429 with `common.rate_limited` and a `Retry-After` header in seconds. The app shows the remaining time and does not retry before it.
 - `[proposed]` The limits per address stand at the reverse proxy, with their numbers in section 18. The server has the limits per phone number, per user and per rider.
+- `[proposed]` A rider may ask for 30 estimates in 5 minutes. A request with a wrong body does not count, and one that fails later does. The database counts, so the limit holds for several servers together.
 
 ## 11. App versions
 
@@ -220,6 +228,7 @@ The checker reads these three forms. Areas, modules, resources, names and events
 - `[proposed]` A phone number shows its first five characters and its last two: `+9639*****12`. A name shows only its first letter.
 - `[proposed]` Verification codes, trip codes, tokens, passwords, card data, message texts and coordinates are never written to a log.
 - `[proposed]` The text of a search and the places of a request for a route are in no log: not of the server, not of the route service, not of the search service, and not of the reverse proxy. The text of a search is stored nowhere.
+- `[proposed]` An estimate holds two places of a person and the way between them. None of them is in a log, in the text of an error, in an event or in the audit log. The server deletes an estimate 60 minutes after its end.
 - `[proposed]` The reverse proxy writes no line for a request (section 18). So no log joins the address of a client with what the client asked.
 - `[proposed]` Every request has a `traceId` that connects the error, the log lines and the audit record.
 
@@ -233,6 +242,7 @@ The checker reads these three forms. Areas, modules, resources, names and events
 - `[proposed]` **A form** that is refused comes back with 400, with everything that was typed, and marks each wrong field with words. A stale save comes back with 409 and the newer values, and the next save from that page works. A change ends at the list, with 303 and `?done=added`, `changed` or `removed` in the address, from which the list takes its words. No cookie carries them.
 - `[proposed]` **A deletion** asks on a page of its own. A record that something uses stays, the page says what uses it, and offers to switch the record off when it has a flag.
 - `[proposed]` **Who may see and not change** gets the values as a text, and no form, no button and no field.
+- `[proposed]` **A record with states** has a page of its own before each step to another state, `/{id}/<step>`, with what the step needs to know. After the step the list says so. In a state in which nobody can change the record, everybody gets the values as a text, a change that comes all the same is refused with 409 and changes nothing, and the page of a step that is not possible leads to the record.
 - `[proposed]` Two names are the same when they differ only in upper and lower case, in the number of spaces between two words, in signs of direction, in the marks of the vowels, in the forms of the Arabic letters that PLAN-11 joins, or in the form of the digits. Every other sign counts. Of a plate only the letters and the digits count.
 - `[proposed]` A name that a person typed keeps its own direction on the page. Without an English name the Arabic one is shown.
 - `[proposed]` **A page with a drawing** has a field with the corners, and the drawing on the map follows it. One corner stands in a line, the latitude and then the longitude, each with at most six decimals, with a comma, an Arabic comma or a space between them. The form sends the field alone, so it works without the script. The server decides whether a border is right. The script may show a hint, and it holds no form back.
@@ -279,6 +289,14 @@ The checker reads these three forms. Areas, modules, resources, names and events
 | `GET /maps/reverse` | `lat`, `lng` | `name`, `description` and `complete` |
 | `GET /maps/route` | `fromLat`, `fromLng`, `toLat`, `toLng` | `distanceMetres`, `durationSeconds` and `line` |
 
+A rider gets a route with the fares of it from one path. Its two places stand in the body, so they are in no address:
+
+| Path | Body | Answer |
+| --- | --- | --- |
+| `POST /catalog/estimates` | `pickup` and `dropoff`, each with `lat` and `lng` | `distanceMetres`, `durationSeconds`, `line`, `endsAt` and `items`. An item has `id`, `serviceTypeId`, `name`, `capacity` and `fare`, which has `amount` and `currency` |
+
+- `[proposed]` The items have the order of the service types, and all of them end at `endsAt`. An empty list is an answer: no type is offered at the pickup point. It is not stored.
+- `[proposed]` The steps are asked in this order, and the first one that fails gives the answer: the body with a distance of at least 50 metres between the two places, the limit of the rider, `catalog.outside_service_area` for the pickup point, and the route.
 - `[proposed]` An answer whose `complete` is false came without the search service. It has what the server knows by itself: the entries of the places table. It is a success and no error, and the app says that the search is not available.
 - `[proposed]` `name` and `description` are texts for a person, in the language of the request when the data have it. `description` says where the place is: the street, the quarter, the town and the governorate. What is not known is left out of the answer.
 - `[proposed]` The items stand in the order in which the app shows them. An empty list is an answer.

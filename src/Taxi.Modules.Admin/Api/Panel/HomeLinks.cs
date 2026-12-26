@@ -18,6 +18,7 @@ internal sealed class HomeLinks(EndpointDataSource endpoints, IRequestContext re
         (PanelRoutes.VehicleTypes, PanelText.VehicleTypes),
         (PanelRoutes.Vehicles, PanelText.Vehicles),
         (PanelRoutes.Zones, PanelText.Zones),
+        (PanelRoutes.FareRules, PanelText.FareRules),
         (PanelRoutes.Places, PanelText.Places),
     ];
 

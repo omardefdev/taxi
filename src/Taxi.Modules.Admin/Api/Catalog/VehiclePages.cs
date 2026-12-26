@@ -81,7 +81,7 @@ internal sealed class VehiclePages(IVehicles vehicles, IVehicleTypes vehicleType
         record.RowVersion,
         record.IsActive);
 
-    protected override async Task<IReadOnlyList<PanelField>> FieldsAsync(Func<string, string?> values) =>
+    protected override async Task<IReadOnlyList<PanelField>> FieldsAsync(Func<string, string?> values, VehicleView? record) =>
     [
         NameField("plate", PanelText.Plate, VehicleForm.LongestPlate, isRequired: true, values),
         ChoiceField("vehicleType", PanelText.VehicleType, await VehicleTypesAsync(), values),

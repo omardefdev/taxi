@@ -41,6 +41,49 @@ internal static class CatalogErrors
         new("عدد المناطق بلغ الحد الأقصى", "There are as many zones as possible"),
         new("لا يمكن إضافة منطقة أخرى. احذف منطقة لم تعد لازمة.", "No more zones can be added. Delete one that is no longer needed."));
 
+    public static readonly ErrorCode FareRuleFixed = new(
+        "catalog.fare_rule_fixed",
+        409,
+        new("الإصدار ثابت", "The version is fixed"),
+        new("لا يُعدَّل إصدار منشور أو مسحوب ولا يُحذف. أنشئ إصداراً جديداً منه.", "A published or withdrawn version is neither changed nor deleted. Make a new version from it."));
+
+    public static readonly ErrorCode FareRuleStarted = new(
+        "catalog.fare_rule_started",
+        409,
+        new("بدأ سريان الإصدار", "The version has started"),
+        new("لا يُسحب إصدار بدأ سريانه. صحّحه بإصدار جديد.", "A version that has started is not withdrawn. Correct it with a new version."));
+
+    public static readonly ErrorCode FareRuleStartTaken = new(
+        "catalog.fare_rule_start_taken",
+        409,
+        new("موعد السريان مستخدم", "The start is taken"),
+        new("يوجد إصدار منشور آخر لنوع الخدمة نفسه والمنطقة نفسها يبدأ في هذا الموعد. اختر موعداً آخر.", "Another published version of the same service type and zone starts at this moment. Choose another start."));
+
+    /// <summary>The exception names the other zone in <see cref="AppException.Reason"/>.</summary>
+    public static readonly ErrorCode ZonesOverlap = new(
+        "catalog.zones_overlap",
+        409,
+        new("تتداخل منطقتان", "Two zones overlap"),
+        new("لا يجوز أن تتداخل منطقتان مفعّلتان لكل منهما قاعدة أجرة لنوع الخدمة نفسه.", "Two active zones that both have a fare rule for the same service type may not overlap."));
+
+    public static readonly ErrorCode EstimateExpired = new(
+        "catalog.estimate_expired",
+        409,
+        new("انتهت صلاحية السعر التقديري", "The estimate has expired"),
+        new("اطلب سعراً تقديرياً جديداً ثم أعد المحاولة.", "Ask for a new estimate, then try again."));
+
+    public static readonly ErrorCode ServiceTypeUnavailable = new(
+        "catalog.service_type_unavailable",
+        409,
+        new("نوع الخدمة غير متاح", "The service type is not available"),
+        new("لم يعد نوع الخدمة هذا متاحاً. اختر نوعاً آخر.", "This service type is no longer available. Choose another one."));
+
+    public static readonly ErrorCode OutsideServiceArea = new(
+        "catalog.outside_service_area",
+        422,
+        new("خارج منطقة الخدمة", "Outside the service area"),
+        new("لا تبدأ رحلة من نقطة الانطلاق هذه. اختر نقطة داخل منطقة الخدمة.", "No trip starts at this pickup point. Choose one inside the service area."));
+
     /// <summary>The exception holds the place in <see cref="AppException.At"/>.</summary>
     public static readonly ErrorCode ZoneBorderCrosses = new(
         "catalog.zone_border_crosses",

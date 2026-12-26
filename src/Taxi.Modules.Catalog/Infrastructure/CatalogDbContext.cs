@@ -23,6 +23,14 @@ internal sealed class CatalogDbContext(DbContextOptions<CatalogDbContext> option
 
     public DbSet<Zone> Zones => Set<Zone>();
 
+    public DbSet<FareRuleVersion> FareRuleVersions => Set<FareRuleVersion>();
+
+    public DbSet<EstimatedRoute> EstimatedRoutes => Set<EstimatedRoute>();
+
+    public DbSet<EstimatedFare> EstimatedFares => Set<EstimatedFare>();
+
+    public DbSet<EstimateRequest> EstimateRequests => Set<EstimateRequest>();
+
     /// <inheritdoc />
     protected override void ConfigureModel(ModelBuilder modelBuilder)
     {
@@ -58,6 +66,20 @@ internal sealed class CatalogDbContext(DbContextOptions<CatalogDbContext> option
             // For the question which zones hold a point.
             zone.HasIndex(row => row.Border).HasMethod("gist");
         });
+        modelBuilder.Entity<FareRuleVersion>(ConfigureVersions);
+        modelBuilder.Entity<EstimatedRoute>(route =>
+        {
+            // For the deletion of the old ones.
+            route.HasIndex(row => row.EndsAt);
+            route.HasMany(row => row.Fares).WithOne(fare => fare.Route).HasForeignKey(fare => fare.RouteId).OnDelete(DeleteBehavior.Cascade);
+        });
+        modelBuilder.Entity<EstimatedFare>(fare =>
+        {
+            fare.HasOne(row => row.ServiceType).WithMany().HasForeignKey(row => row.ServiceTypeId).OnDelete(DeleteBehavior.Restrict);
+            fare.HasOne(row => row.FareRule).WithMany().HasForeignKey(row => row.FareRuleId).OnDelete(DeleteBehavior.Restrict);
+        });
+        // For the last requests of one rider.
+        modelBuilder.Entity<EstimateRequest>().HasIndex(row => new { row.RiderId, row.CreatedAt });
         // The entries of the audit log leave through it.
         modelBuilder.MapOutbox();
     }
@@ -74,6 +96,34 @@ internal sealed class CatalogDbContext(DbContextOptions<CatalogDbContext> option
         records.Property(record => record.NameEnglish).HasMaxLength(longest);
         records.HasIndex(record => record.NameArabicForm).IsUnique();
         records.HasIndex(record => record.NameEnglishForm).IsUnique();
+    }
+
+    private static void ConfigureVersions(EntityTypeBuilder<FareRuleVersion> versions)
+    {
+        versions.Ignore(row => row.Values);
+        versions.Ignore(row => row.Prices);
+        versions.Ignore(row => row.Start);
+        versions.HasOne(row => row.ServiceType).WithMany().HasForeignKey(row => row.ServiceTypeId).OnDelete(DeleteBehavior.Restrict);
+        versions.HasOne(row => row.Zone).WithMany().HasForeignKey(row => row.ZoneId).OnDelete(DeleteBehavior.Restrict);
+        // Five amounts and one currency, because a version has one. A Money of its own would repeat it five times.
+        foreach (var amount in (string[])
+            [
+                nameof(FareRuleVersion.FlagFall), nameof(FareRuleVersion.PricePerKm), nameof(FareRuleVersion.PricePerMinute),
+                nameof(FareRuleVersion.MinimumFare), nameof(FareRuleVersion.Rounding),
+            ])
+        {
+            versions.Property<decimal>(amount).HasColumnType("numeric(18,2)");
+        }
+
+        versions.Property(row => row.Currency).HasColumnType("character(3)");
+        versions.Property(row => row.ApprovalReference).HasMaxLength(FareRuleForm.LongestReference);
+        versions.Property(row => row.WithdrawalReason).HasMaxLength(FareRuleForm.LongestReason);
+        // The second guards of a publication. A series without a zone is one series, so an empty zone equals
+        // another one. The first index answers what is in force as well.
+        versions.HasIndex(row => new { row.ServiceTypeId, row.ZoneId, row.EffectiveFrom })
+            .IsUnique().AreNullsDistinct(false).HasFilter("state = 'Published'");
+        versions.HasIndex(row => new { row.ServiceTypeId, row.ZoneId, row.Number })
+            .IsUnique().AreNullsDistinct(false).HasFilter("number IS NOT NULL");
     }
 
     private static void RequireEnglish<TRecord>(EntityTypeBuilder<TRecord> records)

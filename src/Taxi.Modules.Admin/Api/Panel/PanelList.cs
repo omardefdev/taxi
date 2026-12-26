@@ -104,4 +104,10 @@ internal static class RecordRoutes
 
     /// <summary>The question before a deletion, and the deletion.</summary>
     public const string Delete = One + "/delete";
+
+    /// <summary>The page before a publication, and the publication.</summary>
+    public const string Publish = One + "/publish";
+
+    /// <summary>The page before a withdrawal, and the withdrawal.</summary>
+    public const string Withdraw = One + "/withdraw";
 }

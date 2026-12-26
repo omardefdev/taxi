@@ -164,3 +164,89 @@ VALUES ('20261225100011_Zones', '10.0.16');
 
 COMMIT;
 
+START TRANSACTION;
+CREATE TABLE catalog.fare_rule_versions (
+    id uuid NOT NULL,
+    service_type_id uuid NOT NULL,
+    zone_id uuid,
+    flag_fall numeric(18,2) NOT NULL,
+    price_per_km numeric(18,2) NOT NULL,
+    price_per_minute numeric(18,2) NOT NULL,
+    minimum_fare numeric(18,2) NOT NULL,
+    rounding numeric(18,2) NOT NULL,
+    currency character(3) NOT NULL,
+    effective_from timestamp with time zone,
+    approval_reference character varying(100),
+    state text NOT NULL,
+    number integer,
+    published_at timestamp with time zone,
+    withdrawn_at timestamp with time zone,
+    withdrawal_reason character varying(500),
+    created_at timestamp with time zone NOT NULL,
+    updated_at timestamp with time zone NOT NULL,
+    row_version bigint NOT NULL,
+    CONSTRAINT pk_fare_rule_versions PRIMARY KEY (id),
+    CONSTRAINT fk_fare_rule_versions_service_types_service_type_id FOREIGN KEY (service_type_id) REFERENCES catalog.service_types (id) ON DELETE RESTRICT,
+    CONSTRAINT fk_fare_rule_versions_zones_zone_id FOREIGN KEY (zone_id) REFERENCES catalog.zones (id) ON DELETE RESTRICT
+);
+
+CREATE UNIQUE INDEX ix_fare_rule_versions_service_type_id_zone_id_effective_from ON catalog.fare_rule_versions (service_type_id, zone_id, effective_from) NULLS NOT DISTINCT WHERE state = 'Published';
+
+CREATE UNIQUE INDEX ix_fare_rule_versions_service_type_id_zone_id_number ON catalog.fare_rule_versions (service_type_id, zone_id, number) NULLS NOT DISTINCT WHERE number IS NOT NULL;
+
+CREATE INDEX ix_fare_rule_versions_zone_id ON catalog.fare_rule_versions (zone_id);
+
+INSERT INTO catalog.__ef_migrations_history (migration_id, product_version)
+VALUES ('20261225235224_FareRules', '10.0.16');
+
+COMMIT;
+
+START TRANSACTION;
+CREATE TABLE catalog.estimate_requests (
+    id uuid NOT NULL,
+    rider_id uuid NOT NULL,
+    created_at timestamp with time zone NOT NULL,
+    CONSTRAINT pk_estimate_requests PRIMARY KEY (id)
+);
+
+CREATE TABLE catalog.estimated_routes (
+    id uuid NOT NULL,
+    rider_id uuid NOT NULL,
+    pickup geography (point, 4326) NOT NULL,
+    dropoff geography (point, 4326) NOT NULL,
+    distance_metres integer NOT NULL,
+    duration_seconds integer NOT NULL,
+    line text NOT NULL,
+    created_at timestamp with time zone NOT NULL,
+    ends_at timestamp with time zone NOT NULL,
+    CONSTRAINT pk_estimated_routes PRIMARY KEY (id)
+);
+
+CREATE TABLE catalog.estimated_fares (
+    id uuid NOT NULL,
+    route_id uuid NOT NULL,
+    service_type_id uuid NOT NULL,
+    fare_rule_id uuid NOT NULL,
+    fare_amount numeric(18,2) NOT NULL,
+    fare_currency character(3) NOT NULL,
+    CONSTRAINT pk_estimated_fares PRIMARY KEY (id),
+    CONSTRAINT fk_estimated_fares_estimated_routes_route_id FOREIGN KEY (route_id) REFERENCES catalog.estimated_routes (id) ON DELETE CASCADE,
+    CONSTRAINT fk_estimated_fares_fare_rule_versions_fare_rule_id FOREIGN KEY (fare_rule_id) REFERENCES catalog.fare_rule_versions (id) ON DELETE RESTRICT,
+    CONSTRAINT fk_estimated_fares_service_types_service_type_id FOREIGN KEY (service_type_id) REFERENCES catalog.service_types (id) ON DELETE RESTRICT
+);
+
+CREATE INDEX ix_estimate_requests_rider_id_created_at ON catalog.estimate_requests (rider_id, created_at);
+
+CREATE INDEX ix_estimated_fares_fare_rule_id ON catalog.estimated_fares (fare_rule_id);
+
+CREATE INDEX ix_estimated_fares_route_id ON catalog.estimated_fares (route_id);
+
+CREATE INDEX ix_estimated_fares_service_type_id ON catalog.estimated_fares (service_type_id);
+
+CREATE INDEX ix_estimated_routes_ends_at ON catalog.estimated_routes (ends_at);
+
+INSERT INTO catalog.__ef_migrations_history (migration_id, product_version)
+VALUES ('20261226000031_Estimates', '10.0.16');
+
+COMMIT;
+

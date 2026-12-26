@@ -46,13 +46,13 @@ The rider chooses among the service types that the company offers at the pickup 
 ## 6. Data
 
 - `ServiceType`: name in Arabic and English, capacity, order, active. The dispatch mode is a field of the type too (C-02).
-- PLAN-14 built the record. Other modules ask for one type or for the active ones in their order. PLAN-15 adds the fare rule, and PLAN-24 the list of the app.
+- PLAN-14 built the record. Other modules ask for one type or for the active ones in their order. PLAN-15 added the fare rule and the path of section 7. PLAN-16 refuses a type that was switched off since, and PLAN-24 builds the list of the app.
 - `Vehicle`: service type.
 - `FareRule`: service type, zone, effective date.
 
 ## 7. Interfaces
 
-- `GET /catalog/service-types` with the pickup point and the destination. It returns the available types with their estimates.
+- `POST /catalog/estimates` with the pickup point and the destination in its body. It returns the available types in their order, each with its name, its capacity and its estimate (F-04). No other path lists the types, so the two never differ.
 
 ## 8. Permissions
 

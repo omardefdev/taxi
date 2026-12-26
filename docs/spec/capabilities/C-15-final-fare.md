@@ -40,7 +40,7 @@ At the end of the trip the system measures the real route on the roads and the r
 
 ## 5. Business rules
 
-- **BR-1** — The final fare uses the formula and the rounding of the estimate: F-04/BR-1, F-04/BR-2 and F-04/BR-3.
+- **BR-1** — The final fare uses the formula and the rounding of the estimate: F-04/BR-1, F-04/BR-2 and F-04/BR-3. PLAN-15 built them once, behind `IFares`, and PLAN-21 asks there with the version of the trip. Nothing calculates a fare a second time.
 - **BR-2** — Distance comes from the matched trace. With weak confidence it comes from the cleaned points.
 - **BR-3** [proposed] — The confidence limit is `cfg.fare.match_confidence_min_pct`.
 - **BR-4** — The fare rule version is the one that T-01 fixed, even if a new version is in force.
@@ -52,7 +52,7 @@ At the end of the trip the system measures the real route on the roads and the r
 
 ## 6. Data
 
-- `Trip`: actual distance and duration, final fare. The method and the parts of the fare are fields that BUILD-PLAN does not list.
+- `Trip`: actual distance and duration, final fare. The method and the parts of the fare are fields that BUILD-PLAN does not list. The five parts are those of F-04/BR-3.
 - `LocationPing`, `FareRule`.
 
 ## 7. Interfaces

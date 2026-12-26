@@ -13,9 +13,10 @@ using Taxi.Shared.Staff;
 namespace Taxi.Modules.Admin.Api.Panel;
 
 /// <summary>
-/// The base of the pages of one kind of record: a list, an empty form, one record, the flag, and the
-/// question before a deletion (PLAN-14 section 3.10). A controller names its addresses, its permissions,
-/// its fields and its service, and this class does what is the same for all.
+/// The base of the pages of one kind of record: a list, an empty form, one record, the flag, the question
+/// before a deletion (PLAN-14 section 3.10), and the page before a step that changes the state of a record
+/// (PLAN-15 section 3.12). A controller names its addresses, its permissions, its fields and its service, and
+/// this class does what is the same for all.
 /// </summary>
 /// <typeparam name="TRecord">The record as the service gives it to staff.</typeparam>
 internal abstract class RecordPages<TRecord>(IRequestContext request, ISettings settings, RecordWords words) : PanelPages
@@ -40,10 +41,10 @@ internal abstract class RecordPages<TRecord>(IRequestContext request, ISettings 
     /// <summary>What an empty form offers.</summary>
     protected virtual IReadOnlyDictionary<string, string?> Offer { get; } = new Dictionary<string, string?>();
 
-    private bool MayChange => Actor.May(Permission);
+    protected bool MayChange => Actor.May(Permission);
 
     // Not an argument of an action: the framework writes those into its log. The route takes only an identifier.
-    private Guid Id => Guid.Parse((string)RouteData.Values["id"]!);
+    protected Guid Id => Guid.Parse((string)RouteData.Values["id"]!);
 
     private string OwnAddress => $"{Address}/{Id}";
 
@@ -55,7 +56,29 @@ internal abstract class RecordPages<TRecord>(IRequestContext request, ISettings 
 
     /// <summary>The fields of the form, in their order.</summary>
     /// <param name="values">Gives the value of a field by its name.</param>
-    protected abstract Task<IReadOnlyList<PanelField>> FieldsAsync(Func<string, string?> values);
+    /// <param name="record">The record as it is stored, or null for a new one.</param>
+    protected abstract Task<IReadOnlyList<PanelField>> FieldsAsync(Func<string, string?> values, TRecord? record);
+
+    /// <summary>Whether the record can still be changed. One with a state may be closed for everybody.</summary>
+    protected virtual bool IsOpen(TRecord record) => true;
+
+    /// <summary>What a page shows of a record as a text. Without another answer it is the form.</summary>
+    protected virtual Task<IReadOnlyList<PanelField>> ShownAsync(TRecord record) => FieldsAsync(ValuesOf(record).Read, record);
+
+    /// <summary>Where the page of a record leads to beside the list and the deletion, for this reader.</summary>
+    protected virtual IReadOnlyList<PanelLink> LinksOf(TRecord record) => [];
+
+    /// <summary>The table under a record, or null.</summary>
+    protected virtual Task<PanelTable?> TableAsync(TRecord record) => Task.FromResult<PanelTable?>(null);
+
+    /// <summary>What the list says after a change, or null for a word that it does not know.</summary>
+    protected virtual PanelText? NoticeOf(string done) => done switch
+    {
+        Added => PanelText.Added,
+        Changed => PanelText.Changed,
+        Removed => PanelText.Removed,
+        _ => null,
+    };
 
     /// <summary>The map above the fields, or null.</summary>
     /// <param name="values">Gives the value of a field by its name.</param>
@@ -98,13 +121,7 @@ internal abstract class RecordPages<TRecord>(IRequestContext request, ISettings 
 
     protected RecordList<TRow> ListOf<TRow>(ListPage<TRow> page, params PanelField[] filter)
     {
-        PanelText? notice = Query(PanelList.Done) switch
-        {
-            Added => PanelText.Added,
-            Changed => PanelText.Changed,
-            Removed => PanelText.Removed,
-            _ => null,
-        };
+        var notice = Query(PanelList.Done) is { } done ? NoticeOf(done) : null;
         return new(page.Rows, PanelList.Of(page, Address, filter, MayChange, words.New, notice));
     }
 
@@ -148,19 +165,16 @@ internal abstract class RecordPages<TRecord>(IRequestContext request, ISettings 
     // One record
 
     /// <summary>The empty form with its offers.</summary>
-    protected Task<IActionResult> EmptyFormAsync() => FormAsync(null, name => Offer.GetValueOrDefault(name), rowVersion: null, refusal: null);
+    protected Task<IActionResult> EmptyFormAsync() => EmptyFormAsync(Offer);
 
-    /// <summary>The form of a record, or its values as a text for who may only see them.</summary>
-    protected async Task<IActionResult> RecordAsync()
-    {
-        var record = ValuesOf(await FindAsync(Id));
-        return MayChange
-            ? await FormAsync(Id, record.Read, record.RowVersion, refusal: null)
-            : View("Record", (await PageOfAsync(words.One, OwnAddress, record.Read, refusal: null)) with
-            {
-                Map = await MapAsync(record.Read, Id, refusal: null, isForm: false),
-            });
-    }
+    /// <summary>The empty form with other offers.</summary>
+    /// <param name="offer">The values by the name of their field.</param>
+    /// <param name="query">What the address of the page has behind the usual one, so that the language switch comes back to it.</param>
+    protected Task<IActionResult> EmptyFormAsync(IReadOnlyDictionary<string, string?> offer, string query = "") =>
+        FormAsync(default, name => offer.GetValueOrDefault(name), rowVersion: null, refusal: null, query);
+
+    /// <summary>The form of a record, or its values as a text for who may not change it.</summary>
+    protected async Task<IActionResult> RecordAsync() => await StoredAsync(await FindAsync(Id), refusal: null);
 
     /// <summary>Creates a record. A refusal brings the form back, with everything that was typed.</summary>
     protected async Task<IActionResult> CreateAsync(Func<TypedForm, Task> add)
@@ -171,13 +185,16 @@ internal abstract class RecordPages<TRecord>(IRequestContext request, ISettings 
         }
         catch (AppException refusal) when (ComesBack(refusal))
         {
-            return await FormAsync(null, Field, rowVersion: null, refusal);
+            return await FormAsync(default, Field, rowVersion: null, refusal);
         }
 
         return Finish(Added);
     }
 
-    /// <summary>Saves a record, in the version that the form names.</summary>
+    /// <summary>
+    /// Saves a record, in the version that the form names. After a refusal the page shows what was typed. It
+    /// shows what is stored when somebody else changed the record, and when nobody can change it any more.
+    /// </summary>
     protected async Task<IActionResult> SaveAsync(Func<Guid, TypedForm, long, Task> save)
     {
         var typed = new TypedForm(Field);
@@ -185,13 +202,12 @@ internal abstract class RecordPages<TRecord>(IRequestContext request, ISettings 
         {
             await save(Id, typed, TypedVersion);
         }
-        catch (AppException refusal) when (refusal.Error == CommonErrors.VersionConflict)
-        {
-            return await NewerFormAsync(refusal);
-        }
         catch (AppException refusal) when (ComesBack(refusal))
         {
-            return await FormAsync(Id, Field, TypedVersion, refusal);
+            var record = await FindAsync(Id);
+            return refusal.Error == CommonErrors.VersionConflict || !IsOpen(record)
+                ? await StoredAsync(record, refusal)
+                : await FormAsync(record, Field, TypedVersion, refusal);
         }
 
         return Finish(Changed);
@@ -206,14 +222,18 @@ internal abstract class RecordPages<TRecord>(IRequestContext request, ISettings 
         }
         catch (AppException refusal) when (ComesBack(refusal))
         {
-            return await NewerFormAsync(refusal);
+            return await StoredAsync(await FindAsync(Id), refusal);
         }
 
         return Finish(Changed);
     }
 
-    /// <summary>Asks before a deletion. No page without a map runs a script, so it is a page of its own.</summary>
-    protected Task<IActionResult> AskAsync() => AskAsync(refusal: null);
+    /// <summary>
+    /// Asks before a deletion. No page without a map runs a script, so it is a page of its own. For a record that
+    /// nobody can change any more it is the page of the record.
+    /// </summary>
+    protected async Task<IActionResult> AskAsync() =>
+        await FindAsync(Id) is var record && IsOpen(record) ? await AskAsync(record, refusal: null) : SeeOther(OwnAddress);
 
     /// <summary>Deletes a record that nothing uses. A refusal shows the question again, and what uses it.</summary>
     protected async Task<IActionResult> RemoveAsync(Func<Guid, long, Task> remove)
@@ -224,10 +244,36 @@ internal abstract class RecordPages<TRecord>(IRequestContext request, ISettings 
         }
         catch (AppException refusal) when (ComesBack(refusal))
         {
-            return await AskAsync(refusal);
+            var record = await FindAsync(Id);
+            return IsOpen(record) ? await AskAsync(record, refusal) : await StoredAsync(record, refusal);
         }
 
         return Finish(Removed);
+    }
+
+    // A step to another state
+
+    /// <summary>
+    /// Asks before a step that changes the state of a record, with what the step needs to know. A record whose
+    /// state does not allow it shows its own page.
+    /// </summary>
+    protected async Task<IActionResult> AskStepAsync(RecordStep<TRecord> step) =>
+        await FindAsync(Id) is var record && step.IsPossible(record) ? await StepAsync(step, record, step.Offer(record), refusal: null) : SeeOther(OwnAddress);
+
+    /// <summary>Takes the step. A refusal shows the question again, or the record when its state does not allow the step any more.</summary>
+    protected async Task<IActionResult> TakeStepAsync(RecordStep<TRecord> step, Func<Guid, long, Task> take)
+    {
+        try
+        {
+            await take(Id, TypedVersion);
+        }
+        catch (AppException refusal) when (ComesBack(refusal))
+        {
+            var record = await FindAsync(Id);
+            return step.IsPossible(record) ? await StepAsync(step, record, Field, refusal) : await StoredAsync(record, refusal);
+        }
+
+        return Finish(step.Name);
     }
 
     protected string Say(PanelText text) => PanelTexts.Read(text, Language);
@@ -248,31 +294,68 @@ internal abstract class RecordPages<TRecord>(IRequestContext request, ISettings 
     private static bool ComesBack(AppException refusal) =>
         refusal.Error.Status is StatusCodes.Status400BadRequest or StatusCodes.Status409Conflict or StatusCodes.Status422UnprocessableEntity;
 
-    /// <summary>The record as it is stored now, with the refusal of what somebody wanted from an older version.</summary>
-    private async Task<IActionResult> NewerFormAsync(AppException refusal)
+    /// <summary>The record as it is stored now, with what was refused: its form, or its values as a text.</summary>
+    private async Task<IActionResult> StoredAsync(TRecord record, AppException? refusal)
     {
-        var record = ValuesOf(await FindAsync(Id));
-        return await FormAsync(Id, record.Read, record.RowVersion, refusal);
+        var values = ValuesOf(record);
+        return MayChange && IsOpen(record)
+            ? await FormAsync(record, values.Read, values.RowVersion, refusal)
+            : Answer(
+                "Record",
+                PageOf(words.One, OwnAddress, await ShownAsync(record), refusal) with
+                {
+                    Map = await MapAsync(values.Read, Id, refusal: null, isForm: false),
+                    Links = LinksOf(record),
+                    Table = await TableAsync(record),
+                },
+                refusal);
     }
 
-    private async Task<IActionResult> FormAsync(Guid? id, Func<string, string?> values, long? rowVersion, AppException? refusal)
+    private async Task<IActionResult> FormAsync(
+        TRecord? record, Func<string, string?> values, long? rowVersion, AppException? refusal, string query = "")
     {
-        var page = await PageOfAsync(id is null ? words.New : words.One, id is null ? Address + RecordRoutes.New : OwnAddress, values, refusal);
+        Guid? id = record is null ? null : Id;
+        var page = PageOf(
+            record is null ? words.New : words.One,
+            record is null ? Address + RecordRoutes.New + query : OwnAddress,
+            await FieldsAsync(values, record),
+            refusal);
         return Answer(
             "RecordForm",
             page with
             {
                 RowVersion = rowVersion,
-                DeleteAddress = id is null ? null : OwnAddress + "/delete",
+                DeleteAddress = record is null ? null : OwnAddress + "/delete",
                 Map = await MapAsync(values, id, refusal, isForm: true),
+                Links = record is null ? [] : LinksOf(record),
+                Table = record is null ? null : await TableAsync(record),
             },
             refusal);
     }
 
-    private async Task<IActionResult> AskAsync(AppException? refusal)
+    private async Task<IActionResult> StepAsync(RecordStep<TRecord> step, TRecord record, Func<string, string?> values, AppException? refusal)
     {
-        var record = ValuesOf(await FindAsync(Id));
-        var page = await PageOfAsync(words.Delete, OwnAddress + "/delete", record.Read, refusal);
+        var page = PageOf(step.Title, $"{OwnAddress}/{step.Address}", step.Fields(values), refusal);
+        var asked = page.Fields.Select(field => field.Name).ToHashSet(StringComparer.Ordinal);
+        return Answer(
+            "RecordStep",
+            page with
+            {
+                RowVersion = ValuesOf(record).RowVersion,
+                // What the step asks for has a field below, and stands there alone.
+                Shown = Marked([.. (await ShownAsync(record)).Where(field => !asked.Contains(field.Name))], refusal),
+                Question = step.Question,
+                Button = step.Button,
+                Table = await TableAsync(record),
+                Links = [new(OwnAddress, words.One)],
+            },
+            refusal);
+    }
+
+    private async Task<IActionResult> AskAsync(TRecord stored, AppException? refusal)
+    {
+        var record = ValuesOf(stored);
+        var page = PageOf(words.Delete, OwnAddress + "/delete", await ShownAsync(stored), refusal);
         var isInUse = refusal is not null && refusal.Error != CommonErrors.VersionConflict;
         return Answer(
             "RecordDelete",
@@ -280,21 +363,28 @@ internal abstract class RecordPages<TRecord>(IRequestContext request, ISettings 
             {
                 RowVersion = record.RowVersion,
                 // Without a number the vehicles are not what stands in the way.
-                Refusal = page.Refusal is { } refused ? refused with { IsUsedElsewhere = isInUse && refusal!.InTheWay is null } : null,
+                Refusal = page.Refusal is { } refused
+                    ? refused with { IsUsedElsewhere = isInUse && refusal!.InTheWay is null && refusal.Reason is null }
+                    : null,
                 SwitchOff = isInUse && record.IsActive == true ? new(OwnAddress + "/active", IsActive: true, record.RowVersion) : null,
             },
             refusal);
     }
 
-    private async Task<PanelForm> PageOfAsync(PanelText title, string address, Func<string, string?> values, AppException? refusal) => new()
+    private PanelForm PageOf(PanelText title, string address, IReadOnlyList<PanelField> fields, AppException? refusal) => new()
     {
         Title = title,
         Address = address,
         ListAddress = Address,
         ListTitle = words.List,
-        Fields = [.. (await FieldsAsync(values)).Select(field => refusal?.Fields?.GetValueOrDefault(field.Name) is [var error, ..] ? field with { Error = error.Message } : field)],
+        Fields = Marked(fields, refusal),
         Refusal = refusal is null ? null : WordsOf(refusal),
     };
+
+    /// <summary>The fields with what is wrong with each of them.</summary>
+    private static IReadOnlyList<PanelField> Marked(IReadOnlyList<PanelField> fields, AppException? refusal) => refusal?.Fields is not { } wrong
+        ? fields
+        : [.. fields.Select(field => wrong.GetValueOrDefault(field.Name) is [var error, ..] ? field with { Error = error.Message } : field)];
 
     /// <summary>
     /// Conventions section 8 asks more of a stale save than the words of its code: they say what the page
@@ -305,7 +395,8 @@ internal abstract class RecordPages<TRecord>(IRequestContext request, ISettings 
         : new(
             refusal.Error.Title.In(Language),
             refusal.Error.Detail.In(Language),
-            refusal.InTheWay);
+            refusal.InTheWay,
+            Reason: refusal.Reason?.In(Language));
 
     private ViewResult Answer(string view, PanelForm page, AppException? refusal)
     {
@@ -326,6 +417,25 @@ internal abstract class RecordPages<TRecord>(IRequestContext request, ISettings 
 /// <param name="New">The empty form, and the link to it.</param>
 /// <param name="Delete">The question before a deletion.</param>
 internal sealed record RecordWords(PanelText List, PanelText One, PanelText New, PanelText Delete);
+
+/// <summary>A step that changes the state of a record, on a page of its own (PLAN-15 section 3.12).</summary>
+/// <param name="Address">The end of its address, as in <c>/admin/fare-rules/{id}/publish</c>.</param>
+/// <param name="Name">What the list hears after it, for <see cref="RecordPages{TRecord}.NoticeOf"/>.</param>
+/// <param name="Title">The title of the page.</param>
+/// <param name="Question">What the person agrees to.</param>
+/// <param name="Button">The words of the button.</param>
+/// <param name="IsPossible">Whether the state of a record allows it now.</param>
+/// <param name="Offer">What stands in the fields at first, by the name of a field.</param>
+/// <param name="Fields">What the step needs to know.</param>
+internal sealed record RecordStep<TRecord>(
+    string Address,
+    string Name,
+    PanelText Title,
+    PanelText Question,
+    PanelText Button,
+    Func<TRecord, bool> IsPossible,
+    Func<TRecord, Func<string, string?>> Offer,
+    Func<Func<string, string?>, IReadOnlyList<PanelField>> Fields);
 
 /// <summary>A record as its form shows it.</summary>
 /// <param name="Values">The values by the name of their field.</param>

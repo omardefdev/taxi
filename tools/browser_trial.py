@@ -1,20 +1,21 @@
 #!/usr/bin/env python3
-"""Tries the panel in a browser, with a real server and the real map services (AC-12-r, AC-14-t).
+"""Tries the panel in a browser, with a real server and the real map services (AC-12-r, AC-14-t, AC-15-w).
 
 Usage, from any folder, after `python tools/maps.py start`:
 
   python tools/browser_trial.py [--browser <path of the program>] [--environment <name>]
 
 It takes Chrome, Edge or Chromium of this computer, without a window and with a profile of its own that is
-gone at the end. It takes two minutes, and does this:
+gone at the end. It takes three minutes, and does this:
 
   account    `add-staff` makes a staff member. The browser opens the link, sets the password and the second
-             step, and signs in, as a person does
+             step, and signs in, as a person does. A second one is an accountant, with a browser of their own
   map        /admin/map in Arabic and in English
   abilities  the trial page in both languages, with two markers and the line of a route that the server
              gave a rider. A click picks a place, its two fields fill, and the form is sent
   records    the lists and forms of the panel in both languages: records, the drawing of a zone, a border that
-             crosses itself, places, and a zone without scripts. browser_records.py says it in detail
+             crosses itself, places, a zone without scripts, and the fare rules, which one person prepares and
+             the other one publishes. browser_records.py says it in detail
   refused    the page says that the map cannot be shown: without scripts, and without WebGL 2
   requests   every request of the pages and of their workers. All go to this server or to the map service,
              and the browser reports no breach of the content policy
@@ -322,21 +323,29 @@ class Trial:
 
     def run(self):
         line = None if self._is_environment else self._route()
-        browser = Browser(self._program, *self._trust())
+        browser, accountant = Browser(self._program, *self._trust()), None
         try:
             print("  {}".format(browser.call("Browser.getVersion")["product"]), flush=True)
-            self._sign_in(browser)
-            browser.take()
+            persons = [(browser, self._set_up(browser, "SystemAdmin", "Sara Haddad"))]
+            if line:
+                accountant = Browser(self._program, *self._trust())
+                persons.append((accountant, self._set_up(accountant, "Accountant", "Rania Saleh")))
+            for person, account in persons:
+                self._sign_in(person, *account)
+                person.take()
             self._map(browser)
             if line:
                 self._abilities(browser, *line)
                 browser_records.Records(self, browser, self._origin, FOLDER).run()
+                browser_records.FareRules(self, accountant, browser, self._origin, FOLDER).run()
             self._cookies = browser.call("Network.getCookies", urls=[self._origin + "/admin"])["cookies"]
             self._judge()
             if line:
                 self._refused(browser)
         finally:
             browser.close()
+            if accountant:
+                accountant.close()
         if line:
             self._without_webgl()
 
@@ -352,9 +361,9 @@ class Trial:
 
     # --- The account ---------------------------------------------------------------------------------
 
-    def _sign_in(self, browser):
+    def _set_up(self, browser, role, called):
         name, password = "Trial." + secrets.token_hex(4), secrets.token_urlsafe(24)
-        told = self._server.read("add-staff", name, "SystemAdmin", "Sara Haddad")
+        told = self._server.read("add-staff", name, role, called)
         path = re.search(r"/admin/setup/\S+", told).group()
         browser.open(self._origin + path)
         browser.send_form(password=password, passwordAgain=password)
@@ -362,14 +371,17 @@ class Trial:
         step = int(time.time()) // 30
         browser.send_form(appCode=code_of(secret, step))
         browser.wait_for("document.querySelector('.codes') !== null", "the end of the setup", 10)
+        return role, name, password, secret, step
+
+    def _sign_in(self, browser, role, name, password, secret, step):
         browser.open(self._origin + "/admin/sign-in")
         browser.send_form(userName=name, password=password)
         # No code counts twice.
         time.sleep(max(0, (step + 1) * 30 + 1 - time.time()))
-        browser.send_form(code=code_of(secret, step + 1))
+        browser.send_form(code=code_of(secret, max(step + 1, int(time.time()) // 30)))
         if browser.value("location.pathname") != "/admin":
             raise Failed("the sign-in did not work")
-        print("  account: the staff member set it up and signed in through the pages", flush=True)
+        print("  account: somebody with the role {} set it up and signed in through the pages".format(role), flush=True)
 
     # --- The pages -----------------------------------------------------------------------------------
 

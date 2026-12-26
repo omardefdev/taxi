@@ -40,6 +40,15 @@ internal sealed class RecordChanges(IEnumerable<ICatalogUse> uses, IAuditLog aud
         cancellationToken);
 
     /// <summary>Changes a record that nobody changed since it was read. What stays the same writes no entry.</summary>
+    /// <param name="store">Where it is kept.</param>
+    /// <param name="kind">The kind in the audit log.</param>
+    /// <param name="actor">Who does it.</param>
+    /// <param name="id">The record.</param>
+    /// <param name="rowVersion">The version that the actor read.</param>
+    /// <param name="change">Writes the new values into the record.</param>
+    /// <param name="check">Refuses new values that break a rule with others.</param>
+    /// <param name="cancellationToken">Ends the wait.</param>
+    /// <param name="refuse">Refuses a record that cannot be changed at all, or null for a kind without such a state.</param>
     public Task ChangeAsync<TRecord>(
         IRecordStore<TRecord> store,
         string kind,
@@ -48,11 +57,12 @@ internal sealed class RecordChanges(IEnumerable<ICatalogUse> uses, IAuditLog aud
         long rowVersion,
         Func<TRecord, Task> change,
         Func<TRecord, Task> check,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        Action<TRecord, DateTimeOffset>? refuse = null)
         where TRecord : CatalogRecord => store.ChangeAsync(
         async () =>
         {
-            var record = await FindAsync(store, id, rowVersion, cancellationToken);
+            var record = await FindAsync(store, id, rowVersion, refuse, clock.GetUtcNow(), cancellationToken);
             var before = record.Values;
             await change(record);
             var changes = before.Zip(record.Values)
@@ -70,15 +80,51 @@ internal sealed class RecordChanges(IEnumerable<ICatalogUse> uses, IAuditLog aud
         },
         cancellationToken);
 
+    /// <summary>
+    /// Takes a record from one state into another one. The entry has a verb of its own and the fields that the
+    /// step names.
+    /// </summary>
+    /// <param name="store">Where it is kept.</param>
+    /// <param name="kind">The kind in the audit log.</param>
+    /// <param name="verb">What happened, for example <c>published</c>.</param>
+    /// <param name="actor">Who does it.</param>
+    /// <param name="id">The record.</param>
+    /// <param name="rowVersion">The version that the actor read.</param>
+    /// <param name="refuse">Refuses a record whose state allows no such step.</param>
+    /// <param name="step">Checks and changes the record, and returns the fields of the entry.</param>
+    /// <param name="cancellationToken">Ends the wait.</param>
+    public Task StepAsync<TRecord>(
+        IRecordStore<TRecord> store,
+        string kind,
+        string verb,
+        Actor actor,
+        Guid id,
+        long rowVersion,
+        Action<TRecord, DateTimeOffset> refuse,
+        Func<TRecord, DateTimeOffset, Task<IReadOnlyList<AuditChange>>> step,
+        CancellationToken cancellationToken)
+        where TRecord : CatalogRecord => store.ChangeAsync(
+        async () =>
+        {
+            // Read behind the lock, so that a step that waited for it does not work with an old time.
+            var now = clock.GetUtcNow();
+            var record = await FindAsync(store, id, rowVersion, refuse, now, cancellationToken);
+            Record(actor, kind, verb, id, await step(record, now));
+            record.UpdatedAt = now;
+            return true;
+        },
+        cancellationToken);
+
     /// <summary>Deletes a record that nothing uses.</summary>
     /// <param name="store">Where it is kept.</param>
     /// <param name="kind">The kind in the audit log.</param>
     /// <param name="actor">Who does it.</param>
     /// <param name="id">The record.</param>
     /// <param name="rowVersion">The version that the actor read.</param>
-    /// <param name="usedAs">What the other modules know it as, or null when only this module can use it.</param>
+    /// <param name="usedAs">What its users know it as, or null when only a vehicle can use it, or nothing.</param>
     /// <param name="countVehicles">Counts the vehicles that have it, or null when no vehicle can.</param>
     /// <param name="cancellationToken">Ends the wait.</param>
+    /// <param name="refuse">Refuses a record that cannot be deleted at all, or null for a kind without such a state.</param>
     public Task RemoveAsync<TRecord>(
         IRecordStore<TRecord> store,
         string kind,
@@ -87,19 +133,20 @@ internal sealed class RecordChanges(IEnumerable<ICatalogUse> uses, IAuditLog aud
         long rowVersion,
         CatalogRecordKind? usedAs,
         Func<Task<int>>? countVehicles,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        Action<TRecord, DateTimeOffset>? refuse = null)
         where TRecord : CatalogRecord => store.ChangeAsync(
         async () =>
         {
-            var record = await FindAsync(store, id, rowVersion, cancellationToken);
+            var record = await FindAsync(store, id, rowVersion, refuse, clock.GetUtcNow(), cancellationToken);
             if (countVehicles is not null && await countVehicles() is > 0 and var vehicles)
             {
                 throw new AppException(CatalogErrors.RecordInUse) { InTheWay = vehicles };
             }
 
-            if (usedAs is { } known && await IsUsedByOthersAsync(known, id, cancellationToken))
+            if (usedAs is { } known && await FindUseAsync(known, id, cancellationToken) is { } use)
             {
-                throw new AppException(CatalogErrors.RecordInUse);
+                throw new AppException(CatalogErrors.RecordInUse) { Reason = use.Reason };
             }
 
             store.Remove(record);
@@ -108,24 +155,25 @@ internal sealed class RecordChanges(IEnumerable<ICatalogUse> uses, IAuditLog aud
         },
         cancellationToken);
 
-    private async Task<bool> IsUsedByOthersAsync(CatalogRecordKind kind, Guid id, CancellationToken cancellationToken)
+    private async Task<ICatalogUse?> FindUseAsync(CatalogRecordKind kind, Guid id, CancellationToken cancellationToken)
     {
         foreach (var use in uses)
         {
             if (await use.IsUsedAsync(kind, id, cancellationToken))
             {
-                return true;
+                return use;
             }
         }
 
-        return false;
+        return null;
     }
 
     private static async Task<TRecord> FindAsync<TRecord>(
-        IRecordStore<TRecord> store, Guid id, long rowVersion, CancellationToken cancellationToken)
+        IRecordStore<TRecord> store, Guid id, long rowVersion, Action<TRecord, DateTimeOffset>? refuse, DateTimeOffset now, CancellationToken cancellationToken)
         where TRecord : CatalogRecord
     {
         var record = await store.FindAsync(id, cancellationToken) ?? throw new AppException(CommonErrors.NotFound);
+        refuse?.Invoke(record, now);
         return record.RowVersion == rowVersion ? record : throw new AppException(CommonErrors.VersionConflict);
     }
 

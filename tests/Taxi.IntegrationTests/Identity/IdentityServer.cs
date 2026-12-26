@@ -46,7 +46,11 @@ public sealed class IdentityServer(PostgresServer postgres) : IAsyncLifetime
         await _host.MigrateAsync();
     }
 
-    public ValueTask DisposeAsync() => _host.DisposeAsync();
+    public async ValueTask DisposeAsync()
+    {
+        await _host.DisposeAsync();
+        await DatabasePools.CloseAsync(Connection);
+    }
 
     /// <summary>Another server on the same database, with the same clock.</summary>
     internal TaxiHost Start(Action<IWebHostBuilder>? configure = null) => new(Connection, builder =>

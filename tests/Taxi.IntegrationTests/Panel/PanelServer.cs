@@ -53,6 +53,7 @@ public sealed class PanelServer(PostgresServer postgres) : IAsyncLifetime
         PanelRoutes.Vehicles => await Staff.AddAsync(CatalogCalls.VehicleForm(
             await AddRecordAsync(PanelRoutes.VehicleTypes), await AddRecordAsync(PanelRoutes.ServiceTypes))),
         PanelRoutes.Zones => await Staff.AddAsync(CatalogCalls.ZoneForm([new(33.5, 36.2), new(33.6, 36.2), new(33.6, 36.3)])),
+        PanelRoutes.FareRules => await Staff.AddAsync(CatalogCalls.RuleForm(await AddRecordAsync(PanelRoutes.ServiceTypes))),
         PanelRoutes.Places => await AddPlaceAsync("مكان " + CatalogCalls.NewNumber()),
         _ => throw new ArgumentOutOfRangeException(nameof(address)),
     };

@@ -1,11 +1,18 @@
 @model PanelForm
 @{
     Panel.Title = Panel[Model.Title];
+    Panel.ReturnTo = Model.Address;
+    await Html.RenderPartialAsync("_Refusal", Model);
     if (Model.Map is not null)
     {
         await Html.RenderPartialAsync("_Map", Model.Map);
     }
 
     await Html.RenderPartialAsync("_Values", Model.Fields);
+    if (Model.Table is not null)
+    {
+        await Html.RenderPartialAsync("_Table", Model.Table);
+    }
+
+    await Html.RenderPartialAsync("_Links", Model);
 }
-<p class="links"><a href="@Model.ListAddress">@Panel[Model.ListTitle]</a></p>

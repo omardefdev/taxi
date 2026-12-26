@@ -1,4 +1,5 @@
 using System.Globalization;
+using Taxi.Modules.Catalog.Application.Fares;
 using Taxi.Modules.Catalog.Domain;
 using Taxi.Shared.Catalog;
 using Taxi.Shared.Errors;
@@ -9,7 +10,7 @@ using Taxi.Shared.Staff;
 namespace Taxi.Modules.Catalog.Application.Records;
 
 /// <summary>Manages the zones (F-15.3).</summary>
-internal sealed class ZoneService(IZoneStore store, RecordChanges changes, IAreaMemory memory) : IZones
+internal sealed class ZoneService(IZoneStore store, RecordChanges changes, OverlapRule overlaps, IAreaMemory memory) : IZones
 {
     private const string Kind = "zone";
 
@@ -102,7 +103,11 @@ internal sealed class ZoneService(IZoneStore store, RecordChanges changes, IArea
                 change(zone);
                 return Task.CompletedTask;
             },
-            zone => store.RefuseTakenNameAsync(zone, cancellationToken),
+            async zone =>
+            {
+                await store.RefuseTakenNameAsync(zone, cancellationToken);
+                await overlaps.RefuseAsync(zone, cancellationToken);
+            },
             cancellationToken);
         memory.Forget();
     }

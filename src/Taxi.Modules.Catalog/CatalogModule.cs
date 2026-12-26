@@ -3,10 +3,14 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Taxi.Modules.Catalog.Api;
 using Taxi.Modules.Catalog.Application;
+using Taxi.Modules.Catalog.Application.Estimates;
+using Taxi.Modules.Catalog.Application.Fares;
 using Taxi.Modules.Catalog.Application.Places;
 using Taxi.Modules.Catalog.Application.Records;
 using Taxi.Modules.Catalog.Application.Search;
 using Taxi.Modules.Catalog.Infrastructure;
+using Taxi.Modules.Catalog.Infrastructure.Estimates;
+using Taxi.Modules.Catalog.Infrastructure.Fares;
 using Taxi.Modules.Catalog.Infrastructure.Maps;
 using Taxi.Modules.Catalog.Infrastructure.Records;
 using Taxi.Persistence;
@@ -42,7 +46,6 @@ public sealed class CatalogModule : IModule
         services.AddScoped<PlaceSearch>();
 
         services.AddScoped<RecordChanges>();
-        services.AddSingleton<IFareRulesInForce, NoFareRules>();
         services.AddScoped<IServiceTypeStore, ServiceTypeStore>();
         services.AddScoped<IServiceTypes, ServiceTypeService>();
         services.AddScoped<IVehicleTypeStore, VehicleTypeStore>();
@@ -53,8 +56,26 @@ public sealed class CatalogModule : IModule
         services.AddScoped<IZones, ZoneService>();
         services.AddSingleton<IAreaMemory, AreaMemory>();
         services.AddScoped<IServiceArea, ServiceArea>();
+
+        services.AddScoped<IFareRuleStore, FareRuleStore>();
+        services.AddScoped<IFareRules, FareRuleService>();
+        services.AddScoped<IFareRulesInForce, FareRulesInForce>();
+        services.AddScoped<IFares, FareService>();
+        services.AddScoped<OverlapRule>();
+        services.AddScoped<ICatalogUse, FareRuleUse>();
+
+        services.AddScoped<IEstimateStore, EstimateStore>();
+        services.AddScoped<EstimateService>();
+        services.AddScoped<IEstimates>(provider => provider.GetRequiredService<EstimateService>());
+        services.AddScoped<EstimateRemoval>();
+        services.AddOptions<EstimateRemovalOptions>();
+        services.AddHostedService<EstimateRemover>();
     }
 
     /// <inheritdoc />
-    public void MapEndpoints(IEndpointRouteBuilder endpoints) => endpoints.MapMaps();
+    public void MapEndpoints(IEndpointRouteBuilder endpoints)
+    {
+        endpoints.MapMaps();
+        endpoints.MapEstimates();
+    }
 }

@@ -54,7 +54,7 @@
 
 ## 7. Interfaces
 
-- `GET /catalog/service-types` returns the preferences of each type
+- The answer of `POST /catalog/estimates` has the preferences of each type
 - `POST /catalog/estimates` and `POST /trips` with the chosen preferences
 - `/admin/preferences`
 

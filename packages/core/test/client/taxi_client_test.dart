@@ -20,6 +20,12 @@ void main() {
         const ChangeDriverProfileBody(language: Language.en),
       ),
       () => client.changeRiderProfile(const ChangeRiderProfileBody(name: 'x')),
+      () => client.estimateFares(
+        const EstimateFaresBody(
+          pickup: GeoPoint(lat: 33.5, lng: 36.3),
+          dropoff: GeoPoint(lat: 33.6, lng: 36),
+        ),
+      ),
       () => client.findAddress(lat: 33.5, lng: 36.3),
       () => client.findRoute(
         fromLat: 33.5,
@@ -121,6 +127,28 @@ void main() {
     expect(const ChangeRiderProfileBody(language: Language.en).toJson(), {
       'language': 'en',
     });
+  });
+
+  test('an amount stays the text that the server wrote', () {
+    const answer = {
+      'distanceMetres': 10000,
+      'durationSeconds': 960,
+      'line': '',
+      'endsAt': '2027-03-01T21:09:30.654321Z',
+      'items': [
+        {
+          'id': 'e',
+          'serviceTypeId': 's',
+          'name': 'x',
+          'capacity': 4,
+          'fare': {'amount': '9999999999999999.10', 'currency': 'SYP'},
+        },
+      ],
+    };
+
+    final fare = FareEstimates.fromJson(answer).items.single.fare;
+
+    expect((fare.amount, fare.currency), ('9999999999999999.10', 'SYP'));
   });
 
   test('no type writes a token or a code into a text', () {

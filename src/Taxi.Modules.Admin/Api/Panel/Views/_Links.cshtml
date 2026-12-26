@@ -1,0 +1,12 @@
+@model PanelForm
+<p class="links">
+    <a href="@Model.ListAddress">@Panel[Model.ListTitle]</a>
+    @foreach (var link in Model.Links)
+    {
+        <a href="@link.Address">@Panel[link.Text]</a>
+    }
+    @if (Model.DeleteAddress is { } delete)
+    {
+        <a href="@delete">@Panel[PanelText.Delete]</a>
+    }
+</p>

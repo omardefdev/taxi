@@ -426,4 +426,130 @@
   <data name="PickHint" xml:space="preserve">
     <value>انقر على الخريطة لتحديد الموقع، أو اكتب الرقمين.</value>
   </data>
+  <data name="FareRules" xml:space="preserve">
+    <value>قواعد الأجرة</value>
+  </data>
+  <data name="FareRule" xml:space="preserve">
+    <value>إصدار من قاعدة الأجرة</value>
+  </data>
+  <data name="FareRuleNew" xml:space="preserve">
+    <value>مسودة قاعدة أجرة جديدة</value>
+  </data>
+  <data name="FareRuleDelete" xml:space="preserve">
+    <value>حذف المسودة</value>
+  </data>
+  <data name="FareRuleNumber" xml:space="preserve">
+    <value>رقم الإصدار</value>
+  </data>
+  <data name="AllZones" xml:space="preserve">
+    <value>كل المناطق</value>
+  </data>
+  <data name="FlagFall" xml:space="preserve">
+    <value>فتح العداد</value>
+  </data>
+  <data name="PricePerKm" xml:space="preserve">
+    <value>سعر الكيلومتر</value>
+  </data>
+  <data name="PricePerMinute" xml:space="preserve">
+    <value>سعر الدقيقة</value>
+  </data>
+  <data name="MinimumFare" xml:space="preserve">
+    <value>الحد الأدنى</value>
+  </data>
+  <data name="Rounding" xml:space="preserve">
+    <value>التقريب</value>
+  </data>
+  <data name="AmountLimits" xml:space="preserve">
+    <value>من {0} إلى &#x2066;{1} {2}&#x2069;، بمنزلتين عشريتين على الأكثر وبلا فواصل بين الآلاف.</value>
+  </data>
+  <data name="EffectiveFrom" xml:space="preserve">
+    <value>تاريخ السريان</value>
+  </data>
+  <data name="EffectiveFromHint" xml:space="preserve">
+    <value>السنة ثم الشهر ثم اليوم، مثل &#x2066;2027-03-01&#x2069;. يمكن أن يبقى فارغاً في المسودة، ولا يُنشر الإصدار من دونه.</value>
+  </data>
+  <data name="EffectiveTime" xml:space="preserve">
+    <value>وقت بدء السريان</value>
+  </data>
+  <data name="EffectiveTimeHint" xml:space="preserve">
+    <value>بتوقيت دمشق، من 00:00 إلى 23:59.</value>
+  </data>
+  <data name="EffectiveUntil" xml:space="preserve">
+    <value>نهاية السريان</value>
+  </data>
+  <data name="ApprovalReference" xml:space="preserve">
+    <value>مرجع الموافقة</value>
+  </data>
+  <data name="ApprovalReferenceHint" xml:space="preserve">
+    <value>رقم الموافقة المكتوبة على هذه الأسعار. لا يُنشر الإصدار من دونه.</value>
+  </data>
+  <data name="PublishedAt" xml:space="preserve">
+    <value>وقت النشر</value>
+  </data>
+  <data name="WithdrawnAt" xml:space="preserve">
+    <value>وقت السحب</value>
+  </data>
+  <data name="WithdrawalReason" xml:space="preserve">
+    <value>سبب السحب</value>
+  </data>
+  <data name="RuleDraft" xml:space="preserve">
+    <value>مسودة</value>
+  </data>
+  <data name="RulePlanned" xml:space="preserve">
+    <value>منشور لم يبدأ بعد</value>
+  </data>
+  <data name="RuleInForce" xml:space="preserve">
+    <value>سارٍ</value>
+  </data>
+  <data name="RuleEnded" xml:space="preserve">
+    <value>منتهٍ</value>
+  </data>
+  <data name="RuleWithdrawn" xml:space="preserve">
+    <value>مسحوب</value>
+  </data>
+  <data name="FareRulePublish" xml:space="preserve">
+    <value>نشر الإصدار</value>
+  </data>
+  <data name="FareRulePublishQuestion" xml:space="preserve">
+    <value>بعد النشر لا يمكن تعديل الإصدار ولا حذفه. يمكن سحبه قبل بدء سريانه فقط.</value>
+  </data>
+  <data name="Publish" xml:space="preserve">
+    <value>نشر</value>
+  </data>
+  <data name="Published" xml:space="preserve">
+    <value>نُشر الإصدار.</value>
+  </data>
+  <data name="FareRuleWithdraw" xml:space="preserve">
+    <value>سحب الإصدار</value>
+  </data>
+  <data name="FareRuleWithdrawQuestion" xml:space="preserve">
+    <value>الإصدار المسحوب لا يسري أبداً، ولا يمكن نشره من جديد.</value>
+  </data>
+  <data name="Withdraw" xml:space="preserve">
+    <value>سحب</value>
+  </data>
+  <data name="Withdrawn" xml:space="preserve">
+    <value>سُحب الإصدار.</value>
+  </data>
+  <data name="DraftFromThis" xml:space="preserve">
+    <value>مسودة جديدة من هذا الإصدار</value>
+  </data>
+  <data name="SampleTrips" xml:space="preserve">
+    <value>رحلات للمقارنة بالقيم المحفوظة</value>
+  </data>
+  <data name="SampleTripHead" xml:space="preserve">
+    <value>الرحلة</value>
+  </data>
+  <data name="SampleTrip" xml:space="preserve">
+    <value>{0} كم، {1} د</value>
+  </data>
+  <data name="FareByThis" xml:space="preserve">
+    <value>الأجرة بهذا الإصدار</value>
+  </data>
+  <data name="FareByOther" xml:space="preserve">
+    <value>الأجرة بالإصدار {0} الذي يسبقه</value>
+  </data>
+  <data name="NothingToFollow" xml:space="preserve">
+    <value>لا يسبقه إصدار سارٍ للمقارنة به.</value>
+  </data>
 </root>

@@ -17,6 +17,10 @@
             {
                 <dd class="lines"><bdi>@field.Shown</bdi></dd>
             }
+            @if (field.Error is { } error)
+            {
+                <dd class="field-error" id="@field.ErrorId" role="alert">@Panel[error]</dd>
+            }
         }
     }
 </dl>

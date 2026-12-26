@@ -2,6 +2,7 @@ using System.Globalization;
 using Microsoft.AspNetCore.Http;
 using Taxi.Shared.Errors;
 using Taxi.Shared.Panel;
+using Taxi.Shared.Primitives;
 using Taxi.Shared.Requests;
 using Taxi.Shared.Staff;
 
@@ -42,6 +43,16 @@ internal sealed class PanelView(IRequestContext request, IHttpContextAccessor ht
 
     /// <summary>An area with as many decimals as the smallest zone needs, at most three.</summary>
     public static string SquareKilometres(double squareMetres) => (squareMetres / 1_000_000).ToString("0.###", CultureInfo.InvariantCulture);
+
+    /// <summary>
+    /// An amount as a page shows it and a form takes it: a whole one without decimals, another one with two. It
+    /// has no sign between thousands, which a form would refuse.
+    /// </summary>
+    public static string Write(decimal amount) =>
+        amount.ToString(amount == decimal.Truncate(amount) ? "0" : "0.00", CultureInfo.InvariantCulture);
+
+    /// <summary>An amount with its code.</summary>
+    public static string Write(Money amount) => $"{Write(amount.Amount)} {amount.Currency}";
 
     /// <summary>A text of another module in the language of the page.</summary>
     public string this[LocalizedText text] => text.In(Language);

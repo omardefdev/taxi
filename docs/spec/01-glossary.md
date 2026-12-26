@@ -133,6 +133,13 @@ The identifier is the name to use in code. The Arabic term is the one to use on 
 | Identifier | English | Arabic | Definition |
 | --- | --- | --- | --- |
 | `FareRule` | Fare rule | قاعدة الأجرة | The prices of one service type, with a version and an effective date |
+| — | Series | سلسلة قاعدة الأجرة | The versions of the fare rule of one service type in one zone, or for all zones |
+| `FareRuleVersion` | Version | إصدار | One set of amounts with its start |
+| `Draft` | Draft | مسودة | A version that is prepared and counts for nothing yet |
+| `Published` | Published | منشور | A version that counts from its start on |
+| `Withdrawn` | Withdrawn | مسحوب | A published version that was taken back before its start |
+| — | In force | سارٍ | The published version of a series that counts now |
+| — | All zones | كل المناطق | A series that names no zone |
 | `FlagFall` | Flag-fall | فتح العداد | The fixed amount at the start of a trip |
 | `PricePerKm` | Price per kilometre | سعر الكيلومتر | The amount for each kilometre |
 | `PricePerMinute` | Price per minute | سعر الدقيقة | The amount for each minute of the trip |

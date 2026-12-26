@@ -26,6 +26,232 @@ namespace Taxi.Modules.Catalog.Infrastructure.Migrations
             NpgsqlModelBuilderExtensions.HasPostgresExtension(modelBuilder, "postgis");
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("Taxi.Modules.Catalog.Domain.EstimateRequest", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("RiderId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("rider_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_estimate_requests");
+
+                    b.HasIndex("RiderId", "CreatedAt")
+                        .HasDatabaseName("ix_estimate_requests_rider_id_created_at");
+
+                    b.ToTable("estimate_requests", "catalog");
+                });
+
+            modelBuilder.Entity("Taxi.Modules.Catalog.Domain.EstimatedFare", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("FareRuleId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("fare_rule_id");
+
+                    b.Property<Guid>("RouteId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("route_id");
+
+                    b.Property<Guid>("ServiceTypeId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("service_type_id");
+
+                    b.ComplexProperty(typeof(Dictionary<string, object>), "Fare", "Taxi.Modules.Catalog.Domain.EstimatedFare.Fare#Money", b1 =>
+                        {
+                            b1.IsRequired();
+
+                            b1.Property<decimal>("Amount")
+                                .HasColumnType("numeric(18,2)")
+                                .HasColumnName("fare_amount");
+
+                            b1.Property<string>("Currency")
+                                .IsRequired()
+                                .HasColumnType("character(3)")
+                                .HasColumnName("fare_currency");
+                        });
+
+                    b.HasKey("Id")
+                        .HasName("pk_estimated_fares");
+
+                    b.HasIndex("FareRuleId")
+                        .HasDatabaseName("ix_estimated_fares_fare_rule_id");
+
+                    b.HasIndex("RouteId")
+                        .HasDatabaseName("ix_estimated_fares_route_id");
+
+                    b.HasIndex("ServiceTypeId")
+                        .HasDatabaseName("ix_estimated_fares_service_type_id");
+
+                    b.ToTable("estimated_fares", "catalog");
+                });
+
+            modelBuilder.Entity("Taxi.Modules.Catalog.Domain.EstimatedRoute", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<int>("DistanceMetres")
+                        .HasColumnType("integer")
+                        .HasColumnName("distance_metres");
+
+                    b.Property<Point>("Dropoff")
+                        .IsRequired()
+                        .HasColumnType("geography (point, 4326)")
+                        .HasColumnName("dropoff");
+
+                    b.Property<int>("DurationSeconds")
+                        .HasColumnType("integer")
+                        .HasColumnName("duration_seconds");
+
+                    b.Property<DateTimeOffset>("EndsAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("ends_at");
+
+                    b.Property<string>("Line")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("line");
+
+                    b.Property<Point>("Pickup")
+                        .IsRequired()
+                        .HasColumnType("geography (point, 4326)")
+                        .HasColumnName("pickup");
+
+                    b.Property<Guid>("RiderId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("rider_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_estimated_routes");
+
+                    b.HasIndex("EndsAt")
+                        .HasDatabaseName("ix_estimated_routes_ends_at");
+
+                    b.ToTable("estimated_routes", "catalog");
+                });
+
+            modelBuilder.Entity("Taxi.Modules.Catalog.Domain.FareRuleVersion", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("ApprovalReference")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("approval_reference");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("Currency")
+                        .IsRequired()
+                        .HasColumnType("character(3)")
+                        .HasColumnName("currency");
+
+                    b.Property<DateTimeOffset?>("EffectiveFrom")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("effective_from");
+
+                    b.Property<decimal>("FlagFall")
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("flag_fall");
+
+                    b.Property<decimal>("MinimumFare")
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("minimum_fare");
+
+                    b.Property<int?>("Number")
+                        .HasColumnType("integer")
+                        .HasColumnName("number");
+
+                    b.Property<decimal>("PricePerKm")
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("price_per_km");
+
+                    b.Property<decimal>("PricePerMinute")
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("price_per_minute");
+
+                    b.Property<DateTimeOffset?>("PublishedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("published_at");
+
+                    b.Property<decimal>("Rounding")
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("rounding");
+
+                    b.Property<long>("RowVersion")
+                        .IsConcurrencyToken()
+                        .HasColumnType("bigint")
+                        .HasColumnName("row_version");
+
+                    b.Property<Guid>("ServiceTypeId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("service_type_id");
+
+                    b.Property<string>("State")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("state");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<string>("WithdrawalReason")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("withdrawal_reason");
+
+                    b.Property<DateTimeOffset?>("WithdrawnAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("withdrawn_at");
+
+                    b.Property<Guid?>("ZoneId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("zone_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_fare_rule_versions");
+
+                    b.HasIndex("ZoneId")
+                        .HasDatabaseName("ix_fare_rule_versions_zone_id");
+
+                    b.HasIndex("ServiceTypeId", "ZoneId", "EffectiveFrom")
+                        .IsUnique()
+                        .HasDatabaseName("ix_fare_rule_versions_service_type_id_zone_id_effective_from")
+                        .HasFilter("state = 'Published'");
+
+                    NpgsqlIndexBuilderExtensions.AreNullsDistinct(b.HasIndex("ServiceTypeId", "ZoneId", "EffectiveFrom"), false);
+
+                    b.HasIndex("ServiceTypeId", "ZoneId", "Number")
+                        .IsUnique()
+                        .HasDatabaseName("ix_fare_rule_versions_service_type_id_zone_id_number")
+                        .HasFilter("number IS NOT NULL");
+
+                    NpgsqlIndexBuilderExtensions.AreNullsDistinct(b.HasIndex("ServiceTypeId", "ZoneId", "Number"), false);
+
+                    b.ToTable("fare_rule_versions", "catalog");
+                });
+
             modelBuilder.Entity("Taxi.Modules.Catalog.Domain.Place", b =>
                 {
                     b.Property<Guid>("Id")
@@ -414,6 +640,56 @@ namespace Taxi.Modules.Catalog.Infrastructure.Migrations
                     b.ToTable("outbox_events", "catalog");
                 });
 
+            modelBuilder.Entity("Taxi.Modules.Catalog.Domain.EstimatedFare", b =>
+                {
+                    b.HasOne("Taxi.Modules.Catalog.Domain.FareRuleVersion", "FareRule")
+                        .WithMany()
+                        .HasForeignKey("FareRuleId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_estimated_fares_fare_rule_versions_fare_rule_id");
+
+                    b.HasOne("Taxi.Modules.Catalog.Domain.EstimatedRoute", "Route")
+                        .WithMany("Fares")
+                        .HasForeignKey("RouteId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_estimated_fares_estimated_routes_route_id");
+
+                    b.HasOne("Taxi.Modules.Catalog.Domain.ServiceType", "ServiceType")
+                        .WithMany()
+                        .HasForeignKey("ServiceTypeId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_estimated_fares_service_types_service_type_id");
+
+                    b.Navigation("FareRule");
+
+                    b.Navigation("Route");
+
+                    b.Navigation("ServiceType");
+                });
+
+            modelBuilder.Entity("Taxi.Modules.Catalog.Domain.FareRuleVersion", b =>
+                {
+                    b.HasOne("Taxi.Modules.Catalog.Domain.ServiceType", "ServiceType")
+                        .WithMany()
+                        .HasForeignKey("ServiceTypeId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_fare_rule_versions_service_types_service_type_id");
+
+                    b.HasOne("Taxi.Modules.Catalog.Domain.Zone", "Zone")
+                        .WithMany()
+                        .HasForeignKey("ZoneId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_fare_rule_versions_zones_zone_id");
+
+                    b.Navigation("ServiceType");
+
+                    b.Navigation("Zone");
+                });
+
             modelBuilder.Entity("Taxi.Modules.Catalog.Domain.Vehicle", b =>
                 {
                     b.HasOne("Taxi.Modules.Catalog.Domain.ServiceType", "ServiceType")
@@ -433,6 +709,11 @@ namespace Taxi.Modules.Catalog.Infrastructure.Migrations
                     b.Navigation("ServiceType");
 
                     b.Navigation("VehicleType");
+                });
+
+            modelBuilder.Entity("Taxi.Modules.Catalog.Domain.EstimatedRoute", b =>
+                {
+                    b.Navigation("Fares");
                 });
 #pragma warning restore 612, 618
         }

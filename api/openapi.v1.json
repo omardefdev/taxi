@@ -1181,6 +1181,103 @@
         ]
       }
     },
+    "/api/v1/catalog/estimates": {
+      "post": {
+        "tags": [
+          "catalog"
+        ],
+        "summary": "Estimates the fare of a trip for each service type that is offered at the pickup point.",
+        "operationId": "EstimateFares",
+        "parameters": [
+          {
+            "name": "Accept-Language",
+            "in": "header",
+            "description": "The language of the texts for people. Another value means ar.",
+            "schema": {
+              "enum": [
+                "ar",
+                "en"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-App",
+            "in": "header",
+            "description": "The app that asks.",
+            "required": true,
+            "schema": {
+              "enum": [
+                "rider",
+                "driver"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-App-Version",
+            "in": "header",
+            "description": "The version of the app, for example 1.2.0.",
+            "required": true,
+            "schema": {
+              "pattern": "^(0|[1-9][0-9]{0,5})\\.(0|[1-9][0-9]{0,5})\\.(0|[1-9][0-9]{0,5})$",
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-App-Platform",
+            "in": "header",
+            "description": "Where the app runs.",
+            "required": true,
+            "schema": {
+              "enum": [
+                "android",
+                "ios",
+                "web"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EstimateFaresBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FareEstimates"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Every answer that is not a success. The app decides by the code.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [ ]
+          }
+        ]
+      }
+    },
     "/api/v1/driver/locations": {
       "post": {
         "tags": [
@@ -1512,6 +1609,84 @@
           }
         }
       },
+      "EstimateFaresBody": {
+        "required": [
+          "pickup",
+          "dropoff"
+        ],
+        "type": "object",
+        "properties": {
+          "pickup": {
+            "$ref": "#/components/schemas/GeoPoint"
+          },
+          "dropoff": {
+            "$ref": "#/components/schemas/GeoPoint"
+          }
+        }
+      },
+      "FareEstimate": {
+        "required": [
+          "id",
+          "serviceTypeId",
+          "name",
+          "capacity",
+          "fare"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "serviceTypeId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "capacity": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "fare": {
+            "$ref": "#/components/schemas/Money"
+          }
+        }
+      },
+      "FareEstimates": {
+        "required": [
+          "distanceMetres",
+          "durationSeconds",
+          "line",
+          "endsAt",
+          "items"
+        ],
+        "type": "object",
+        "properties": {
+          "distanceMetres": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "durationSeconds": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "line": {
+            "type": "string"
+          },
+          "endsAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FareEstimate"
+            }
+          }
+        }
+      },
       "GeoPoint": {
         "required": [
           "lat",
@@ -1618,6 +1793,24 @@
             "format": "int32"
           }
         }
+      },
+      "Money": {
+        "required": [
+          "amount",
+          "currency"
+        ],
+        "type": "object",
+        "properties": {
+          "amount": {
+            "pattern": "^-?[0-9]{1,16}(\\.[0-9]{1,2})?$",
+            "type": "string"
+          },
+          "currency": {
+            "pattern": "^[A-Z]{3}$",
+            "type": "string"
+          }
+        },
+        "description": "An amount with its currency. The amount is a text, because a number could lose digits."
       },
       "PlaceFound": {
         "required": [
@@ -1878,6 +2071,9 @@
   "tags": [
     {
       "name": "auth"
+    },
+    {
+      "name": "catalog"
     },
     {
       "name": "driver"

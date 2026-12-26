@@ -1,3 +1,4 @@
+using Taxi.Modules.Catalog.Application.Fares;
 using Taxi.Modules.Catalog.Domain;
 using Taxi.Shared.Catalog;
 using Taxi.Shared.Errors;

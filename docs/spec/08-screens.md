@@ -139,9 +139,17 @@ Every table page also has the states "no permission" and "too many rows for an e
 | Addresses | Screen | States as they are built |
 | --- | --- | --- |
 | `/admin/vehicles` and `/admin/vehicle-types`, two lists that link to each other, with the pages of a record | S-A-09 | No record yet. Nothing matches the filter. A vehicle without a mark says so |
-| `/admin/service-types`, with the pages of a record | S-A-11 | As above. An active type without a fare rule in force says that riders do not see it yet. Until PLAN-15 every active type says so |
+| `/admin/service-types`, with the pages of a record | S-A-11 | As above. An active type without a fare rule in force says that riders do not see it yet |
 | `/admin/zones`, with the pages of a record. The map of the list shows every zone, and the form draws one | S-A-12 | As above. The list names the zones that overlap. While no zone is active and the service area is required, a warning says that no trip can start |
 | `/admin/places`, with the pages of a record. The map of the list shows the places of its page | S-A-14 | As above |
+
+**Built by PLAN-15:**
+
+| Addresses | Screen | States as they are built |
+| --- | --- | --- |
+| `/admin/fare-rules`, the list of all versions with filters for the service type, the zone and the state | S-A-13 | No record yet. Nothing matches the filter. Each version has one of five words: draft, published and still to start, in force, ended, withdrawn |
+| `/admin/fare-rules/new`, also with the amounts of another version, and `/admin/fare-rules/{id}` | S-A-13 | A draft is a form with the comparison of three sample trips. Every other version is a text, and offers a new draft from it |
+| `/admin/fare-rules/{id}/publish`, `/withdraw` and `/delete`, each a page before its step | S-A-13 | A refusal marks the field, or names the other zone. When the state does not allow the step, the page of the version opens |
 
 The server sends each of these pages whole, so the state "loading" has no page. A failure is the page of the panel for a failure. Until the shell of PLAN-31 the home page has a link to each page that the signed-in person may open.
 

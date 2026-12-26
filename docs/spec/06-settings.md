@@ -82,7 +82,7 @@ Every configurable value of the system. The server holds them, the panel changes
 | Key | Default | Unit | Scope | Changed by | Release | Source | Used by |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | `cfg.fare.currency` | `SYP` | ISO 4217 | global | Admin | 1 | proposed, `Q-05` | F-04, C-08 |
-| `cfg.fare.rounding_unit` | 1 | amount | default of a new fare rule | Admin | 1 | proposed, `Q-05` | F-04, C-08 |
+| `cfg.fare.rounding_unit` | 1 | amount that a new fare rule offers | global | Admin | 1 | proposed, `Q-05` | F-04, C-08 |
 | `cfg.fare.estimate_ttl_min` | 10 | minutes | global | Admin | 1 | proposed | F-04, F-05 |
 | `cfg.fare.match_confidence_min_pct` | 50 | percent | global | Admin | 1 | proposed, `Q-59` | C-15 |
 | `cfg.fare.difference_alert_pct` | 30 | percent | global | Admin | 1 | proposed, `Q-42` | C-15 |
@@ -257,6 +257,9 @@ A flag hides a feature in the apps and refuses its requests. `[proposed]` Every 
 | 10 to 120, and not below `cfg.tracking.interval_idle_min_s` | `cfg.tracking.interval_idle_max_s` |
 | 10 to 500 | `cfg.tracking.batch_max_points` |
 | 1 to 72 | `cfg.tracking.queue_max_h` |
+| Three capital letters, the code of ISO 4217 | `cfg.fare.currency` |
+| 1 to 10000 | `cfg.fare.rounding_unit` |
+| 1 to 60 | `cfg.fare.estimate_ttl_min` |
 | 1 to 5 | `cfg.maps.search_min_chars` |
 | 3 to 20 | `cfg.maps.search_results` |
 | on or off | `cfg.maps.service_area_required` |
