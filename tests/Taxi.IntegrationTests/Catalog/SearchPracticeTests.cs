@@ -62,21 +62,15 @@ public sealed class SearchPracticeTests : IAsyncLifetime
     [Fact]
     public async Task An_answer_after_the_patience_of_a_search_is_no_answer()
     {
-        _maps.Clock.MovesPauses = true;
         _maps.Search.Reply = PlayedMapService.Silence("""{"features":[""");
-        Start(TimeSpan.FromSeconds(5));
+        // Without a time between two tries nothing but the patience waits for the clock of the test.
+        Start(TimeSpan.Zero);
         await _maps.Search.WaitForQuestionAsync();
 
         _maps.Clock.Advance(MapServices.SearchPatience - TimeSpan.FromMilliseconds(1));
         Assert.Single(_maps.Search.Questions);
         _maps.Search.Reply = PlayedMapService.Recorded("search.json");
-        // Each round ends the wait that is there: first for the answer, and then for the next try.
-        using var ending = Ending();
-        while (_maps.Search.Questions.Count < 2)
-        {
-            _maps.Clock.Advance(TimeSpan.FromSeconds(1));
-            await Task.Delay(10, ending.Token);
-        }
+        _maps.Clock.Advance(TimeSpan.FromMilliseconds(1));
 
         Assert.Equal("Information The search answers in time, at try 2 after the start", await SaidAsync());
     }
@@ -104,8 +98,8 @@ public sealed class SearchPracticeTests : IAsyncLifetime
 
     private void Start(TimeSpan interval, int tries = 60)
     {
-        // Only the test of the patience moves the time by itself.
-        _maps.Clock.MovesPauses = interval > TimeSpan.FromSeconds(1);
+        // The time between two tries passes by itself, and then so does the patience.
+        _maps.Clock.MovesPauses = interval == TimeSpan.Zero;
         _host = _maps.Host(services => services.Configure<SearchPracticeOptions>(practice => (practice.Tries, practice.Interval) = (tries, interval)));
         _ = _host.Services;
     }
@@ -113,18 +107,12 @@ public sealed class SearchPracticeTests : IAsyncLifetime
     private Task<IReadOnlyList<MapPlace>?> SearchAsync(string text) => _host!.Services
         .GetRequiredService<IMapSearch>().SearchAsync(text, null, 10, Language.Arabic, TestContext.Current.CancellationToken);
 
-    /// <summary>Only a test that fails waits so long.</summary>
-    private static CancellationTokenSource Ending()
-    {
-        var ending = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
-        ending.CancelAfter(TimeSpan.FromSeconds(10));
-        return ending;
-    }
-
     /// <summary>The one line that the practice writes, when it is there.</summary>
     private async Task<string> SaidAsync()
     {
-        using var ending = Ending();
+        // Only a test that fails waits so long.
+        using var ending = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
+        ending.CancelAfter(TimeSpan.FromSeconds(10));
         while (true)
         {
             var lines = _maps.Log.Entries.Where(entry => entry.GetProperty("category").GetString() == Category).ToList();
