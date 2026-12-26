@@ -706,7 +706,7 @@ print(json.dumps({"address": mine, "statuses": statuses}))
 # Runs on the host: the proxy with a line for every request.
 LOUD_PROXY = '''
 import tempfile, os
-rules = docker("run", "--rm", "--entrypoint", "cat", e.values(v)["TAXI_PROXY_IMAGE"], "/etc/taxi-proxy/Caddyfile", quiet=True) + "\\n"
+rules = helper(e, "--entrypoint", "cat", e.values(v)["TAXI_PROXY_IMAGE"], "/etc/taxi-proxy/Caddyfile", quiet=True) + "\\n"
 site, off = "https://{$TAXI_PUBLIC_NAME} {\\n", "exclude http.log http.stdlib http.handlers\\n"
 assert rules.count(site) == 1 and rules.count(off) == 1
 path = "/tmp/Caddyfile"
