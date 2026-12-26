@@ -280,7 +280,8 @@ class SharedRehearsal(Rehearsal):
             host = one["HostConfig"]
             need(host["NanoCpus"] > 0 and host["CpuShares"] == 256 and host["OomScoreAdj"] == 500 and host["Memory"] > 0, one["Name"] + " has no limit")
         cores = sum(one["HostConfig"]["NanoCpus"] for one in ours) / 1e9
-        need(cores <= 3, "ours may take {} cores".format(cores))
+        together = sum(one["HostConfig"]["Memory"] for one in ours) / 2 ** 30
+        need(cores <= 3 and together <= 3.5, "ours may take {} cores and {} GB".format(cores, together))
         ends = {kind: {self.in_box("cat /proc/{}/oom_score_adj".format(one["State"]["Pid"])).strip() for one in found if (one in ours) == (kind == "ours")}
                 for kind in ("ours", "the neighbour's")}
         need(ends == {"ours": {"500"}, "the neighbour's": {"0"}}, "the system would end {}".format(ends))
@@ -302,7 +303,7 @@ class SharedRehearsal(Rehearsal):
             self.times["use of " + name.replace(self.box.container + "-", "").rsplit("-", 1)[0]] = "{} of a core, {}".format(share, memory)
         self.times["disk of ours"] = ", ".join("{} {:.1f} GB".format(name, size / 1e9) for name, size in told["disk"].items())
         need(sum(told["disk"].values()) < 10e9, "ours takes {}".format(told["disk"]))
-        self.say("7 containers of ours may take {:.2f} cores together, come last for the processor, and would end first".format(cores))
+        self.say("7 containers of ours may take {:.2f} cores and {:.2f} GB of memory together, come last for the processor, and would end first".format(cores, together))
 
     # --- The plain port
 

@@ -1132,7 +1132,7 @@ Without the port 80 or without the terms, write `"certificate": "files"` and lea
 | Address | `https://<address of the host>:8443`, everywhere: for the apps, the panel, the door of the team and the tiles. Port 443 is the neighbour's |
 | Plain port | Port 80 answers the proof of the authority, and ends every other request without an answer. With `files` and `own` it is closed |
 | What the look wants | 6 GB of memory that are available and 20 GB of disk that are free, beside what every host needs, and our ports |
-| Limits | 3 cores and 3.5 GB of memory for all containers of ours together. The neighbour goes first when both want the processor, and one of ours ends first when the memory of the host is full |
+| Limits | 3 cores and 3.5 GB of memory for the seven containers of ours together. A command of the server takes 0.5 GB more while it runs. The neighbour goes first when both want the processor, and one of ours ends first when the memory of the host is full |
 | Disk | Ours takes at most 10 GB, and leaves 10 GB free. `bring`, `bring-map`, `use-map` and `release` refuse with the numbers before they write |
 
 **The guard.** Before and after every step the host takes a picture of what is not ours: its containers with their state, its networks, its volumes and the ports that listen. A difference stops the work, and `record` shows it. A release that meets one goes back by itself.

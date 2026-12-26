@@ -119,7 +119,11 @@ class Fence(unittest.TestCase):
             self.assertIn(word, self.refused((line, "")), line)
         file = "deploy/environments/test.env"
         self.assertIn("more than 3 cores", self.refused(("TAXI_CORES_SERVER=0.75\n", "TAXI_CORES_SERVER=0.8\n"), file=file))
-        self.assertIn("more than 3.5 GB", self.refused(("TAXI_MEMORY_SEARCH=1024m\n", "TAXI_MEMORY_SEARCH=1200m\n"), file=file))
+        self.assertIn("more than 3.5 GB", self.refused(("TAXI_MEMORY_SEARCH=1024m\n", "TAXI_MEMORY_SEARCH=1025m\n"), file=file))
+        # The registry has a file of its own, which no release brings.
+        registry = (ROOT / "deploy/registry/compose.yaml").read_text(encoding="utf-8")
+        self.assertIn("mem_limit: {}m\n".format(fence.REGISTRY_MEMORY // 2 ** 20), registry)
+        self.assertIn("cpus: {}\n".format(fence.REGISTRY_CORES), registry)
         self.assertIn("limit of its log", self.refused(("    driver: local\n    options:\n      max-size: 10m\n      max-file: \"3\"\n", "    driver: syslog\n")))
 
     def test_a_name_that_is_not_ours_is_refused(self):

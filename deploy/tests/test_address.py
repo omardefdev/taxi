@@ -81,6 +81,13 @@ class Address(unittest.TestCase):
         # The profile of a few days, and not the usual one of 90 days.
         self.assertAlmostEqual(told["to"] - told["from"], authority.SHORT, delta=60)
 
+    def test_a_connection_that_the_engine_has_sent_on_gets_it_too(self):
+        """On a host the address belongs to the host, and the proxy sees another one. A client says no address in its first words."""
+        docker("network", "connect", self.inner, self.stage.full("client"))
+        self.addCleanup(docker, "network", "disconnect", self.inner, self.stage.full("client"))
+        told = self.client.tell("certificate", url=self.site, root="/tmp/pebble.crt", at=self.stage.address("proxy", self.inner))
+        self.assertEqual(told.get("names"), [["IP Address", self.addresses["proxy"]]], told)
+
     def test_the_host_reads_where_it_came_from_and_when_it_ends(self):
         """What `state` says, from what the proxy keeps (deploy/host/certificate.py)."""
         folder = certificate.PLACE + "/" + certificate.folder_of("https://pebble:14000/dir")

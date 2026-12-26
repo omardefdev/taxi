@@ -162,10 +162,10 @@ def raw(question):
 
 
 def certificate(question):
-    """What the certificate of an address says to a client that trusts it."""
+    """What the certificate of an address says to a client that trusts it. `at` is another way to the same proxy."""
     parts = urllib.parse.urlsplit(question["url"])
     context = ssl.create_default_context(cafile=question.get("root"))
-    with socket.create_connection((parts.hostname, parts.port or 443), 5) as plain, context.wrap_socket(plain, server_hostname=parts.hostname) as line:
+    with socket.create_connection((question.get("at") or parts.hostname, parts.port or 443), 5) as plain, context.wrap_socket(plain, server_hostname=parts.hostname) as line:
         told = line.getpeercert()
     return {"names": told.get("subjectAltName"), "subject": told["subject"], "serial": told["serialNumber"],
             "from": ssl.cert_time_to_seconds(told["notBefore"]), "to": ssl.cert_time_to_seconds(told["notAfter"])}

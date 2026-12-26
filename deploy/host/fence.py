@@ -22,9 +22,9 @@ OF_A_SERVICE = {
     "tmpfs", "user", "volumes"}
 OF_A_NETWORK = {"name", "driver", "driver_opts", "ipam", "internal"}
 GATEWAY = {"com.docker.network.bridge.gateway_mode_ipv4": "isolated"}
-# PLAN-13A section 3.5: all containers of ours together, with the registry, which has a quarter of a core.
-MOST_CORES, OF_THE_REGISTRY, MOST_SHARE, LEAST_TO_END = 3, 0.25, 256, 500
-MOST_MEMORY = 3.5 * 2 ** 30
+# PLAN-13A section 3.5: all containers of ours together, with the registry of deploy/registry/compose.yaml.
+MOST_CORES, MOST_MEMORY, MOST_SHARE, LEAST_TO_END = 3, 3.5 * 2 ** 30, 256, 500
+REGISTRY_CORES, REGISTRY_MEMORY = 0.25, 128 * 2 ** 20
 
 
 def check(environment, release):
@@ -69,10 +69,11 @@ def problems_of(told, settings, folder):
             say("the volume {} is not a plain one of ours".format(name))
     for name, one in told["services"].items():
         found += ["{} {}".format(name, words) for words in of_service(one, told, settings, folder)]
+    # A command lives for a moment, and a release runs one while the server is away.
     running = [one for one in told["services"].values() if one.get("profiles") != ["command"]]
-    if sum(number(one.get("mem_limit")) for one in running) > MOST_MEMORY:
+    if sum(number(one.get("mem_limit")) for one in running) + REGISTRY_MEMORY > MOST_MEMORY:
         say("together the containers may take more than 3.5 GB of memory")
-    if sum(number(one.get("cpus")) for one in told["services"].values()) + OF_THE_REGISTRY > MOST_CORES + 1e-6:
+    if sum(number(one.get("cpus")) for one in told["services"].values()) + REGISTRY_CORES > MOST_CORES + 1e-6:
         say("together the containers may take more than {} cores".format(MOST_CORES))
     return found
 
