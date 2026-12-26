@@ -28,10 +28,10 @@
                         <td><bdi>@(version.Zone?.In(Panel.Language) ?? Panel[PanelText.AllZones])</bdi></td>
                         <td>@(version.Number?.ToString(CultureInfo.InvariantCulture) ?? Panel[PanelText.NoValue])</td>
                         <td><span class="state" data-state="@FareRulePages.MarkOf(version.Standing)">@Panel[FareRulePages.WordsOf(version.Standing)]</span></td>
-                        <td><bdi>@(version.EffectiveFrom is { } start ? DamascusTime.Write(start) : Panel[PanelText.NoValue])</bdi></td>
+                        <td class="value"><bdi>@(version.EffectiveFrom is { } start ? DamascusTime.Write(start) : Panel[PanelText.NoValue])</bdi></td>
                         @foreach (var (_, _, amount) in FareRulePages.AmountsOf(version.Prices))
                         {
-                            <td><bdi>@PanelView.Write(new Money(amount, version.Prices.Currency))</bdi></td>
+                            <td class="value"><bdi>@PanelView.Write(new Money(amount, version.Prices.Currency))</bdi></td>
                         }
                     </tr>
                 }

@@ -460,13 +460,13 @@
     <value>التقريب</value>
   </data>
   <data name="AmountLimits" xml:space="preserve">
-    <value>من {0} إلى {1} {2}، بمنزلتين عشريتين على الأكثر وبلا فواصل بين الآلاف.</value>
+    <value>من {0} إلى &#x2066;{1} {2}&#x2069;، بمنزلتين عشريتين على الأكثر وبلا فواصل بين الآلاف.</value>
   </data>
   <data name="EffectiveFrom" xml:space="preserve">
     <value>تاريخ السريان</value>
   </data>
   <data name="EffectiveFromHint" xml:space="preserve">
-    <value>السنة ثم الشهر ثم اليوم، مثل 2027-03-01. يمكن أن يبقى فارغاً في المسودة، ولا يُنشر الإصدار من دونه.</value>
+    <value>السنة ثم الشهر ثم اليوم، مثل &#x2066;2027-03-01&#x2069;. يمكن أن يبقى فارغاً في المسودة، ولا يُنشر الإصدار من دونه.</value>
   </data>
   <data name="EffectiveTime" xml:space="preserve">
     <value>وقت بدء السريان</value>
@@ -541,7 +541,7 @@
     <value>الرحلة</value>
   </data>
   <data name="SampleTrip" xml:space="preserve">
-    <value>{0} كم في {1} دقيقة</value>
+    <value>{0} كم، {1} د</value>
   </data>
   <data name="FareByThis" xml:space="preserve">
     <value>الأجرة بهذا الإصدار</value>

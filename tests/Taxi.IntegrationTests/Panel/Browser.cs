@@ -216,7 +216,7 @@ internal sealed partial record Page(
     [GeneratedRegex("<tr>(?=\\s*<td)(.*?)</tr>", RegexOptions.Singleline)]
     private static partial Regex Row();
 
-    [GeneratedRegex("<td>(.*?)</td>", RegexOptions.Singleline)]
+    [GeneratedRegex("<td[^>]*>(.*?)</td>", RegexOptions.Singleline)]
     private static partial Regex Cell();
 
     [GeneratedRegex("<dd[^>]*>(.*?)</dd>", RegexOptions.Singleline)]

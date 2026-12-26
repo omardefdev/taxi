@@ -45,6 +45,8 @@ internal sealed record PanelField(string Name, PanelText Label, PanelFieldKind K
     {
         PanelFieldKind.Number => "numeric",
         PanelFieldKind.Amount => "decimal",
+        // The whole one, for the signs between the numbers.
+        PanelFieldKind.Day or PanelFieldKind.Time => "text",
         _ => null,
     };
 

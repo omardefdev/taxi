@@ -336,12 +336,14 @@ internal abstract class RecordPages<TRecord>(IRequestContext request, ISettings 
     private async Task<IActionResult> StepAsync(RecordStep<TRecord> step, TRecord record, Func<string, string?> values, AppException? refusal)
     {
         var page = PageOf(step.Title, $"{OwnAddress}/{step.Address}", step.Fields(values), refusal);
+        var asked = page.Fields.Select(field => field.Name).ToHashSet(StringComparer.Ordinal);
         return Answer(
             "RecordStep",
             page with
             {
                 RowVersion = ValuesOf(record).RowVersion,
-                Shown = Marked(await ShownAsync(record), refusal),
+                // What the step asks for has a field below, and stands there alone.
+                Shown = Marked([.. (await ShownAsync(record)).Where(field => !asked.Contains(field.Name))], refusal),
                 Question = step.Question,
                 Button = step.Button,
                 Table = await TableAsync(record),

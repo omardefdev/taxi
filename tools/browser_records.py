@@ -1,4 +1,5 @@
-"""The parts of `browser_trial.py` that go through the lists and forms of the panel (PLAN-14 section 3.13).
+"""The parts of `browser_trial.py` that go through the lists and forms of the panel (PLAN-14 section 3.13,
+PLAN-15 section 3.12).
 
 It is no tool of its own. `browser_trial.py` signs in and runs these parts in Arabic and in English, on a
 server and a database of the trial alone:
@@ -12,10 +13,16 @@ server and a database of the trial alone:
                    server has its mark at the same place
   places           a place with a picked point, its change and its removal
   without scripts  the form of a zone, with three corners that are typed
+  fare rules       somebody with the role `Accountant` prepares a draft, after an amount with three decimals,
+                   sees the comparison and finds no way to publish. Somebody with the role `SystemAdmin`
+                   publishes it, but not without a reference, makes a second version from it, publishes that
+                   one, and withdraws it
 
-A step waits for what it needs on the page. The names, the plates and the places are invented.
+A step waits for what it needs on the page. The names, the plates, the places, the amounts and the approvals
+are invented.
 """
 
+import datetime
 import json
 import re
 import urllib.parse
@@ -32,32 +39,34 @@ WORDS = {
            "zone": ("وسط المدينة", "City centre"), "place": ("مشفى النور", "Al Nour Hospital", "مشفى الأمل"),
            "typed": ("المطار", ""), "digits": "٠١٢٣٤٥٦٧٨٩",
            "wrong": "القيمة المسموحة من 1 إلى 60.", "seats": "السعة أكبر من عدد المقاعد", "crosses": "حدود المنطقة تتقاطع",
-           "none": "لا توجد منطقة مفعّلة"},
+           "none": "لا توجد منطقة مفعّلة",
+           "all zones": "كل المناطق", "draft": "مسودة", "planned": "منشور لم يبدأ بعد", "withdrawn": "مسحوب",
+           "form": "القيمة ليست بالصيغة الصحيحة.", "required": "هذا الحقل مطلوب.", "follows none": "لا يسبقه إصدار سارٍ",
+           "by the first": "الأجرة بالإصدار 1 الذي يسبقه", "reason": "خطأ في سعر الدقيقة"},
     "en": {"service": ("عائلي", "Family"), "type": ("فان", "Van"), "plate": "TRIAL 02", "mark": "Logo on both doors",
            "zone": ("الضاحية", ""), "place": ("محطة الشمال", "North Station", "محطة الشرق"),
            "typed": ("السوق", "The market"), "digits": "0123456789",
            "wrong": "The value must be 1 to 60.", "seats": "The capacity is above the seats", "crosses": "The border crosses itself",
-           "none": "No zone is active"},
+           "none": "No zone is active",
+           "all zones": "All zones", "draft": "Draft", "planned": "Published, still to start", "withdrawn": "Withdrawn",
+           "form": "The value does not have the right form.", "required": "This field is required.",
+           "follows none": "No version is in force before it", "by the first": "Fare by version 1 before it",
+           "reason": "A mistake in the price per minute"},
 }
+VERSION = "/fare-rules/[0-9a-f-]{36}"
 
 
-class Records:
+class Pages:
+    """What the parts have in common."""
+
     def __init__(self, trial, browser, origin, folder):
         self._trial, self._browser, self._origin, self._folder = trial, browser, origin, folder
 
-    def run(self):
-        for language in ("ar", "en"):
-            self._language, self._words = language, WORDS[language]
-            self._open("")
-            if self._browser.value("document.documentElement.lang") != language:
-                self._browser.send_form(button="button[name=language]")
-            self._records()
-            self._drawing()
-            self._crossing()
-            self._places()
-            self._without_scripts()
-
-    # --- What the parts have in common ---------------------------------------------------------------
+    def _speak(self, language):
+        self._language, self._words = language, WORDS[language]
+        self._open("")
+        if self._browser.value("document.documentElement.lang") != language:
+            self._browser.send_form(button="button[name=language]")
 
     def _say(self, what):
         print("  {} in `{}`: {}".format(what[0], self._language, what[1]), flush=True)
@@ -97,10 +106,25 @@ class Records:
         """A number as somebody types it who reads this language."""
         return "".join(self._words["digits"][int(digit)] for digit in str(number))
 
+    def _row(self):
+        """The cells of the first row of a list."""
+        return self._browser.value("[...document.querySelector('tbody tr').cells].map((cell) => cell.textContent.trim())")
+
     def _open_first(self, address, name):
         """The page of the record with a name, from its list."""
         self._open("{}?{}".format(address, urllib.parse.urlencode({"text": name})))
         self._open(self._browser.value("document.querySelector('td a').getAttribute('href')")[len("/admin"):])
+
+
+class Records(Pages):
+    def run(self):
+        for language in ("ar", "en"):
+            self._speak(language)
+            self._records()
+            self._drawing()
+            self._crossing()
+            self._places()
+            self._without_scripts()
 
     # --- The records ---------------------------------------------------------------------------------
 
@@ -316,3 +340,117 @@ class Records:
         if saved != ["36.300000, 37.250000", "36.300000, 37.270000", "36.320000, 37.270000"]:
             raise Failed("the zone of the typed corners has other corners")
         self._say(("without scripts", "a zone of three typed corners was saved"))
+
+
+class FareRules(Pages):
+    """Two persons, each in a browser of their own. `Records` has made the service types."""
+
+    def __init__(self, trial, accountant, admin, origin, folder):
+        super().__init__(trial, accountant, origin, folder)
+        self._accountant, self._admin = accountant, admin
+
+    def run(self):
+        for language in ("ar", "en"):
+            for person in (self._admin, self._accountant):
+                self._browser = person
+                self._speak(language)
+            self._service = self._words["service"][{"ar": 0, "en": 1}[language]]
+            address = self._draft()
+            self._browser = self._admin
+            self._publish(address, "TRIAL-1")
+            self._second_version(address)
+            self._say(("fare rules", "a draft, two publications and a withdrawal, after a third decimal and a missing reference"))
+
+    def _amount(self, text):
+        """An amount as somebody types it who reads this language."""
+        return "".join(self._number(sign) if sign.isdigit() else {"ar": "٫", "en": "."}[self._language] for sign in text)
+
+    @staticmethod
+    def _day(ahead):
+        """A day in Damascus, whose clocks are three hours before UTC."""
+        now = datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(hours=3, days=ahead)
+        return now.strftime("%Y-%m-%d")
+
+    def _shows(self, state, start):
+        """The newest version of the list."""
+        row = self._row()
+        if self._service not in row[0] or row[1] != self._words["all zones"] or row[3] != state or row[4] != start:
+            raise Failed("the first row of the list is {}".format(row))
+        if not all(re.fullmatch(r"\d+(\.\d\d)? SYP", amount) for amount in row[5:]):
+            raise Failed("an amount of the list has not its form: {}".format(row[5:]))
+
+    def _trips(self, columns):
+        """The comparison has three trips, with a fare by each version."""
+        rows = self._browser.value("[...document.querySelectorAll('tbody tr')].map((row) => [...row.cells].map((cell) => cell.textContent.trim()))")
+        if len(rows) != 3 or any(len(row) != columns or not all(cell.endswith(" SYP") for cell in row[1:]) for row in rows):
+            raise Failed("the comparison is {}".format(rows))
+
+    def _link(self, ends):
+        """The address of a link of the page, or None."""
+        return self._browser.value("document.querySelector('main a[href$={}], main a[href*={}]')?.getAttribute('href')".format(
+            json.dumps(ends), json.dumps(ends)))
+
+    def _draft(self):
+        browser, words = self._browser, self._words
+        self._open("/fare-rules/new")
+        self._send("/fare-rules/new", serviceType=self._service, zone=words["all zones"], flagFall=self._amount("1500"),
+                   pricePerKm=self._amount("250.755"), pricePerMinute=self._amount("30"), minimumFare=self._amount("2500"),
+                   rounding=self._amount("50"), effectiveFrom=self._day(2), effectiveTime="06:30")
+        self._says("#pricePerKm-error, .field-error", words["form"])
+        self._shot("fare-wrong-amount")
+        self._send(r"/fare-rules\?done=added", pricePerKm=self._amount("250.75"))
+        self._shows(words["draft"], self._day(2) + " 06:30")
+        self._shot("fare-list-draft")
+        self._open(browser.value("document.querySelector('td a').getAttribute('href')")[len("/admin"):])
+        self._says("main", words["follows none"])
+        self._trips(2)
+        if browser.value("document.getElementById('pricePerKm').value") != "250.75":
+            raise Failed("the saved draft has another amount")
+        if self._link("/publish"):
+            raise Failed("somebody who may only prepare finds a way to publish")
+        self._shot("fare-draft")
+        address = browser.value("location.pathname")[len("/admin"):]
+        self._open(address + "/publish")
+        if browser.value("location.pathname") != "/admin/access-denied":
+            raise Failed("the page before a publication opened for somebody who may only prepare")
+        self._trial.keep(browser)
+        return address
+
+    def _publish(self, address, reference):
+        self._open(address)
+        self._open(self._link("/publish")[len("/admin"):])
+        self._type(approvalReference="")
+        if self._browser.value("document.querySelector('main form').checkValidity()"):
+            raise Failed("the browser would send a publication without a reference")
+        # A browser takes a space for an answer, and the server does not.
+        self._send(VERSION + "/publish", approvalReference=" ")
+        self._says(".field-error", self._words["required"])
+        self._shot("fare-publish-" + reference)
+        self._send(r"/fare-rules\?done=published", approvalReference=reference)
+
+    def _second_version(self, address):
+        browser, words = self._browser, self._words
+        self._shows(words["planned"], self._day(2) + " 06:30")
+        self._open(address)
+        if browser.value("document.querySelector('main form') !== null"):
+            raise Failed("a published version has a form")
+        self._shot("fare-version")
+        self._open(self._link("/new?from=")[len("/admin"):])
+        if browser.value("['flagFall', 'effectiveFrom', 'approvalReference'].map((id) => document.getElementById(id).value)") != ["1500", "", ""]:
+            raise Failed("the new draft does not begin with the amounts alone")
+        self._send(r"/fare-rules\?done=added", pricePerMinute=self._amount("45.5"), effectiveFrom=self._day(3))
+        self._open(browser.value("document.querySelector('td a').getAttribute('href')")[len("/admin"):])
+        self._says("main", words["by the first"])
+        self._trips(3)
+        self._shot("fare-comparison")
+        second = browser.value("location.pathname")[len("/admin"):]
+        self._publish(second, "TRIAL-2")
+        self._open(second)
+        self._open(self._link("/withdraw")[len("/admin"):])
+        self._shot("fare-withdraw")
+        self._send(r"/fare-rules\?done=withdrawn", reason=words["reason"])
+        self._shows(words["withdrawn"], self._day(3) + " 00:00")
+        self._shot("fare-list-withdrawn")
+        self._open(second)
+        self._says("main", words["reason"])
+        self._shot("fare-withdrawn")

@@ -275,6 +275,17 @@ td button {
   color: #3d4654;
 }
 
+/* An amount, a moment and a state stay in one line, and the table scrolls when they need more room. */
+td.value,
+.state {
+  white-space: nowrap;
+}
+
+/* A table makes the page wide. The fields above it stay as they are on every other page. */
+main:has(table) > form > :is(input, select, textarea) {
+  max-width: 27rem;
+}
+
 .state[data-state="planned"] {
   background: #eaf1fb;
   color: #1c4fa0;

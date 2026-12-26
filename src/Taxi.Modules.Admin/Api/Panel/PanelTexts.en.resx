@@ -541,7 +541,7 @@
     <value>Trip</value>
   </data>
   <data name="SampleTrip" xml:space="preserve">
-    <value>{0} km in {1} minutes</value>
+    <value>{0} km, {1} min</value>
   </data>
   <data name="FareByThis" xml:space="preserve">
     <value>Fare by this version</value>

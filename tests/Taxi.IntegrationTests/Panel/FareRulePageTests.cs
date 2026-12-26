@@ -195,7 +195,7 @@ public sealed class FareRulePageTests(PanelServer server) : IClassFixture<PanelS
             {
                 var page = await browser.OpenAsync(address);
                 Assert.Contains("لا يسبقه إصدار سارٍ للمقارنة به.", page.Text, StringComparison.Ordinal);
-                Assert.Equal([["2 كم في 6 دقيقة", "270 SYP"], ["7 كم في 18 دقيقة", "430 SYP"], ["20 كم في 40 دقيقة", "800 SYP"]], page.Rows);
+                Assert.Equal([["2 كم، 6 د", "270 SYP"], ["7 كم، 18 د", "430 SYP"], ["20 كم، 40 د", "800 SYP"]], page.Rows);
             }
 
             await server.Staff.AddPublishedAsync(CatalogCalls.RuleForm(type, null, Midnight(2)));
@@ -204,7 +204,7 @@ public sealed class FareRulePageTests(PanelServer server) : IClassFixture<PanelS
                 var page = await browser.OpenAsync(address);
                 Assert.Contains("الأجرة بالإصدار 1 الذي يسبقه", page.Text, StringComparison.Ordinal);
                 Assert.DoesNotContain("لا يسبقه", page.Text, StringComparison.Ordinal);
-                Assert.Equal([["2 كم في 6 دقيقة", "270 SYP", "170 SYP"], ["7 كم في 18 دقيقة", "430 SYP", "330 SYP"], ["20 كم في 40 دقيقة", "800 SYP", "700 SYP"]], page.Rows);
+                Assert.Equal([["2 كم، 6 د", "270 SYP", "170 SYP"], ["7 كم، 18 د", "430 SYP", "330 SYP"], ["20 كم، 40 د", "800 SYP", "700 SYP"]], page.Rows);
             }
 
             // Who may only see gets it as well.
@@ -528,7 +528,7 @@ public sealed class FareRulePageTests(PanelServer server) : IClassFixture<PanelS
         using (browser)
         {
             await browser.OpenAsync("/admin");
-            foreach (var (language, direction, words) in ((string, string, string)[])[("ar", "rtl", "إلى 100000000 SYP، بمنزلتين عشريتين"), ("en", "ltr", "to 100000000 SYP, with at most two decimals")])
+            foreach (var (language, direction, words) in ((string, string, string)[])[("ar", "rtl", "إلى \u2066100000000 SYP\u2069، بمنزلتين عشريتين"), ("en", "ltr", "to 100000000 SYP, with at most two decimals")])
             {
                 await browser.SendAsync("/admin/language", ("language", language), ("returnTo", "/admin"));
                 foreach (var address in (string[])[$"{List}?serviceType={type}", $"{List}/new", $"{List}/{draft}", $"{List}/{draft}/delete", $"{List}/{draft}/publish", $"{List}/{published}", $"{List}/{published}/withdraw"])
