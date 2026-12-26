@@ -76,6 +76,43 @@ internal sealed partial class MapService(
             return null;
         }
 
+        Result<TAnswer> result;
+        try
+        {
+            result = await CallAsync(question, read, cancellationToken);
+        }
+        catch (OperationCanceledException)
+        {
+            _pause.Abandoned(call);
+            throw;
+        }
+
+        if (result.Answer is { } answer)
+        {
+            _pause.Succeeded();
+            return answer;
+        }
+
+        LogFailed(logger, name, result.Failure, result.Status, _pause.Failed(call));
+        return null;
+    }
+
+    /// <summary>
+    /// Asks once for practice, as <see cref="AskAsync"/> does and with the same patience. A failure is
+    /// none of the service for the people who ask: it counts for no pause and writes no warning.
+    /// </summary>
+    /// <returns>Whether the answer was there in time.</returns>
+    public async Task<bool> PractiseAsync<TBody, TAnswer>(
+        string question, Func<TBody, TAnswer?> read, CancellationToken cancellationToken)
+        where TBody : class
+        where TAnswer : class =>
+        (await CallAsync(question, read, cancellationToken)).Answer is not null;
+
+    private async Task<Result<TAnswer>> CallAsync<TBody, TAnswer>(
+        string question, Func<TBody, TAnswer?> read, CancellationToken cancellationToken)
+        where TBody : class
+        where TAnswer : class
+    {
         int? status = null;
         MapFailure failure;
         try
@@ -91,8 +128,7 @@ internal sealed partial class MapService(
                 await using var stream = await response.Content.ReadAsStreamAsync(ending.Token);
                 if (await JsonSerializer.DeserializeAsync<TBody>(stream, Json, ending.Token) is { } body && read(body) is { } answer)
                 {
-                    _pause.Succeeded();
-                    return answer;
+                    return new(answer, default, status);
                 }
 
                 failure = MapFailure.UnreadableAnswer;
@@ -104,7 +140,7 @@ internal sealed partial class MapService(
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
-            _pause.Abandoned(call);
+            // The one of the client could name the question.
             throw new OperationCanceledException(cancellationToken);
         }
         catch (OperationCanceledException)
@@ -121,9 +157,12 @@ internal sealed partial class MapService(
             failure = MapFailure.NoConnection;
         }
 
-        LogFailed(logger, name, failure, status, _pause.Failed(call));
-        return null;
+        return new(null, failure, status);
     }
+
+    /// <summary>What became of one call. Without an answer the failure says why.</summary>
+    private readonly record struct Result<TAnswer>(TAnswer? Answer, MapFailure Failure, int? Status)
+        where TAnswer : class;
 
     [LoggerMessage(
         Level = LogLevel.Warning,

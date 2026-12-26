@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Taxi.Modules.Catalog.Infrastructure.Estimates;
+using Taxi.Modules.Catalog.Infrastructure.Maps;
 using Taxi.Persistence;
 using Taxi.Persistence.Events;
 
@@ -67,6 +68,8 @@ public class TaxiHost(string connection, Action<IWebHostBuilder>? configure = nu
         // A test that needs the deletion of old estimates runs a round itself.
         builder.ConfigureServices(services => services.Configure<EstimateRemovalOptions>(
             removal => removal.Interval = Timeout.InfiniteTimeSpan));
+        // The practice of the search would be among the calls that a test counts. SearchPracticeTests switches it on.
+        builder.ConfigureServices(services => services.Configure<SearchPracticeOptions>(practice => practice.Tries = 0));
         if (connection == NoDatabase)
         {
             // The framework reads the keys of the panel at the start, and would wait for the database.

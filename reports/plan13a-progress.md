@@ -179,3 +179,31 @@ The owner saw that the first `setup` had failed, and asked for it once more, and
 - **The repair, D-327:** the check of the container asks three questions like those of the server, and counts only when they come back within 5 s. The slowest search was then 1.59 s, with the same 0.12 cores. It was broken in four ways in a scratch copy, and the two new tests noticed each.
 - The load of the host was 2.4 at the first look, 4.7 before our first change and about 8 at the end, on 8 cores. Ours takes a tenth of a core at rest, so the rest is not ours. What it is was not looked at, because that belongs to the neighbour.
 - After the repair, on this computer: `rehearse shared` passed in 843 s and `rehearse own` in 1052 s, both from nothing and at the same time. Stage `deploy` 133 s, stage `apps` 92 s, `spec` 24 of 24. Both test apps with the public address were built and checked, 192 s.
+
+## The host, third run (2026-12-26, 20:58 to 21:20)
+
+The owner asked for the release of the repair, for the missing trials and then for the pipeline.
+
+| Step | Result |
+| --- | --- |
+| `bring`, `release` of `f94a486f4776` | Passed, with an equal picture after each. 5 MB travelled. The release took 295 s, and the server was away for 236.3 s. The limit of N-33 is 15 minutes |
+| `live_trial.py`, the maps | **It failed at the first search again, and the part of the host ended there** |
+| After it | Only the logs of our server and of our search and `state` were read. All containers of ours are healthy, the neighbour is equal, and the load is 5.3 |
+
+- **The first diagnosis was not whole.** The search was warm this time, and still the answer came too late. Both times it was the first search that this server asked after its own start, and the server is slow there too: it needs 23 s to start, and 4 s here.
+- **Taken apart on this computer**, with the real search and the real server: with a small share for the server alone the first search took 1.29 s, for the search alone 1.41 s, and for both 3.31 s without an answer in time. Every later one stayed at or under 1.2 s. The first use of the code of the server and the slow search share the same 2 s.
+- **What it means for a person:** the first one who searches after a new start of the server can get an empty list, once. The server says itself that the answer is not complete.
+- **A way that was tried in a scratch copy alone:** the server asks the search once by itself after its start. Three times each with 0.1 cores for both, the first search went from 2.39, 2.71 and 2.43 s to 1.79, 1.79 and 1.88 s. It helps, and it is no promise for a host that is busier.
+- It changes `src/`, and this plan does not. So it waits for the word of the owner. D-327 stays: without it the search was cold as well.
+- Not yet: the trials of the maps, of a browser and of the ports, the pipeline, and the phone.
+
+## The practice of the search in the server (2026-12-26, D-328)
+
+The owner allowed this one change in `src/`, asked for its tests, and then for the release and for all that is left.
+
+- **What it does:** after its start the server asks the search 24 fixed questions by itself, and begins again after 5 s when one has no answer in time, at most 60 times. No failure of it counts for the pause of the people or writes a warning, and no text of a question is in the log. The tests of the server switch it off, and `SearchPracticeTests` switches it on.
+- **One question alone was built first and was not enough.** With 0.1 cores for each, the first search of a person took 2.47, 2.38 and 2.78 s, the last without an answer in time. The earlier 1.8 s were measured with the text of the practice itself, and so they promised too much.
+- **With the 24 questions**, and texts that are not among them, each pair one after the other: 2.76, 2.78 and 2.82 s without the practice, and 0.96, 0.87 and 1.39 s with it. The practice was done 68 to 77 s after the start there.
+- **What stays:** who searches before the practice is done can still get only the places of the company.
+- Two slips on the way, both found by the whole stage: the practice asked for its settings too early and so hid the name of another missing one, and one test raced with its own clock.
+- Each rule was broken in a copy outside the repository, in eight ways, and the tests noticed each.

@@ -800,6 +800,7 @@ How to read a failure: open the failed job and go to the last line that begins w
 | `maps.py: the list of cases does not pass, so the part is no part yet` | The new route data or search data are worse than the first ones. The lines below name the cases. The live build is untouched |
 | `maps.py: … does not answer with the data of …` | A service runs, and has no data or another build. The command in the message shows its log |
 | `The setting Maps:RouteService is missing` or `Maps:SearchService` at the start | The server runs outside `Development` without the address of a map service. See section 10 |
+| `The search gave no answer in time after the start` | The server asked the search service for five minutes after its start, for practice (D-328). The service is down, no map is live yet, or it needs more than two seconds for an answer. A search of a person gives only the places of the company then |
 | `The setting Maps:MapService is missing` or `Maps:FirstView` at the start | The same for the map of the apps and of the panel. See section 10 |
 | `The_files_of_the_library_are_byte_for_byte_the_published_ones` | A file of MapLibre GL JS changed, or one came without its entry in `files.json`. Nobody changes such a file. See "A new version of the library of the panel" |
 | `No_view_holds_a_script_or_a_style_or_a_handler` | See "A script of the panel" in section 7 |
