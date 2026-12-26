@@ -38,7 +38,9 @@ internal sealed class EstimateHost : IAsyncDisposable
     private static CancellationToken Cancellation => TestContext.Current.CancellationToken;
 
     /// <summary>A server on an empty catalog. The tests of one class share its database.</summary>
-    public static async Task<EstimateHost> StartAsync(IdentityServer server)
+    /// <param name="server">The server of the class.</param>
+    /// <param name="prepare">What happens to the host before its start, or null.</param>
+    public static async Task<EstimateHost> StartAsync(IdentityServer server, Action<TaxiHost>? prepare = null)
     {
         foreach (var table in (string[])["catalog.estimated_routes", "catalog.estimate_requests", "catalog.fare_rule_versions", "catalog.zones", "catalog.service_types", "admin.settings"])
         {
@@ -47,6 +49,7 @@ internal sealed class EstimateHost : IAsyncDisposable
 
         var maps = await PlayedMaps.StartAsync();
         var host = new EstimateHost(server, maps, server.Start(maps.AddTo));
+        prepare?.Invoke(host.Host);
         host.Answer(10_000, 960);
         await host.AddZoneAsync(CatalogCalls.ZoneForm(FareRuleTests.Square(33, 36), "المنطقة", "Area"));
         return host;

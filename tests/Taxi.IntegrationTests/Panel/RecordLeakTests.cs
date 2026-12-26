@@ -8,9 +8,9 @@ using Taxi.Shared.Panel;
 namespace Taxi.IntegrationTests.Panel;
 
 /// <summary>
-/// AC-14-u: after every form of PLAN-14, sent once with success and once with each kind of refusal, no
-/// name, no plate, no mark, no corner, no place and no text of a filter is in a line of the log, at its
-/// finest level. The database has them, so the search knows what to look for.
+/// AC-14-u and AC-15-t: after every form of a record, sent once with success and once with each kind of
+/// refusal, no name, no plate, no mark, no corner, no place, no amount, no reference and no text of a filter is
+/// in a line of the log, at its finest level. The database has them, so the search knows what to look for.
 /// </summary>
 public sealed class RecordLeakTests(PanelServer server) : IClassFixture<PanelServer>
 {
@@ -19,6 +19,7 @@ public sealed class RecordLeakTests(PanelServer server) : IClassFixture<PanelSer
     [
         "زنوبيا", "Zenobia", "تدمرية", "Palmyrene", "قلعة", "Citadel", "ميزوبو", "Mesopot", "بئرية", "Wellside",
         "ZQX", "90417", "Brandmark", "34.8712", "36.9184", "35.4719", "38.6627", "91.8712", "184.33", "زبرجد", "Peridot",
+        "73519.25", "٧٣٥١٩٫٢٥", "81463.75", "2031-08-17", "Malachite", "ملكيت", "Turquoise",
     ];
 
     private static readonly string Corners = Lines("34.871211, 36.918411", "34.871211, 36.958411", "34.901211, 36.958411");
@@ -54,6 +55,7 @@ public sealed class RecordLeakTests(PanelServer server) : IClassFixture<PanelSer
             PanelRoutes.Places,
             wrong: [("nameArabic", "ميزوبو"), ("nameEnglish", "Mesopot"), ("lat", "35.471911"), ("lng", "184.331")],
             right: [("lng", "38.662711")]);
+        await FareRulesAsync(service);
 
         // The refusals that a service gives after the form is read.
         await RefusedAsync(PanelRoutes.ServiceTypes, 409, ("nameArabic", "زنوبيا"), ("nameEnglish", "Wellside"), ("capacity", "4"), ("order", "1"));
@@ -72,7 +74,7 @@ public sealed class RecordLeakTests(PanelServer server) : IClassFixture<PanelSer
         }
 
         // The log has the requests and the work of the database.
-        foreach (var line in (string[])["POST admin/zones/new 303", "POST admin/zones/new 400", "POST admin/places/{id:guid} 409", "GET admin/vehicles 200", "INSERT INTO catalog.zones", "INSERT INTO catalog.places"])
+        foreach (var line in (string[])["POST admin/zones/new 303", "POST admin/zones/new 400", "POST admin/places/{id:guid} 409", "GET admin/vehicles 200", "INSERT INTO catalog.zones", "INSERT INTO catalog.places", "INSERT INTO catalog.fare_rule_versions", "POST admin/fare-rules/{id:guid}/publish 400", "POST admin/fare-rules/{id:guid}/withdraw 303"])
         {
             Assert.True(log.Lines.Any(entry => entry.Contains(line, StringComparison.Ordinal)), line);
         }
@@ -86,8 +88,25 @@ public sealed class RecordLeakTests(PanelServer server) : IClassFixture<PanelSer
             UNION ALL SELECT row_to_json(row)::text FROM catalog.vehicles row
             UNION ALL SELECT ST_AsText(border) || name_english FROM catalog.zones
             UNION ALL SELECT ST_AsText(point) || name_arabic FROM catalog.places
+            UNION ALL SELECT row_to_json(row)::text FROM catalog.fare_rule_versions row
             """));
-        Assert.All((string[])["زنوبيا", "ZQX 90417", "Brandmark", "34.8712", "36.9184", "Citadel", "35.4719", "38.6627"], part => Assert.Contains(part, stored, StringComparison.Ordinal));
+        Assert.All((string[])["زنوبيا", "ZQX 90417", "Brandmark", "34.8712", "36.9184", "Citadel", "35.4719", "38.6627", "73519.25", "81463.75", "2031-08-16T21:00:00", "Malachite", "Turquoise"], part => Assert.Contains(part, stored, StringComparison.Ordinal));
+    }
+
+    /// <summary>A draft with its refusals, its publication and its withdrawal.</summary>
+    private async Task FareRulesAsync(string service)
+    {
+        var id = await FormAsync(
+            PanelRoutes.FareRules,
+            wrong: [("flagFall", "٧٣٥١٩٫٢٥"), ("perKilometre", "81463.75"), ("perMinute", "Malachite"), ("effectiveFrom", "2031-08-17"), ("approvalReference", "ملكيت Malachite")],
+            right: [("serviceType", service), ("zone", "all"), ("perMinute", "0"), ("minimumFare", "0")]);
+        foreach (var (step, field, value) in ((string, string, string)[])[("publish", "approvalReference", "ملكيت Malachite"), ("withdraw", "reason", "Turquoise")])
+        {
+            var address = $"{PanelRoutes.FareRules}/{id}/{step}";
+            await _browser.OpenAsync(address);
+            Assert.Equal((step, 400), (step, (await _browser.SaveAsync((field, new string('x', 501) + value))).Status));
+            Assert.Equal((step, 303), (step, (await _browser.SaveAsync((field, value))).Status));
+        }
     }
 
     /// <summary>
@@ -102,8 +121,11 @@ public sealed class RecordLeakTests(PanelServer server) : IClassFixture<PanelSer
         var address = Regex.Match(page.Html, $"href=\"({list}/[0-9a-f-]{{36}})\"").Groups[1].Value;
 
         var stale = await _browser.OpenAsync(address);
-        // Another English name or another mark, so that something changes.
-        (string, string?)[] change = [(page.Address == PanelRoutes.Vehicles ? "mark" : "nameEnglish", "Citadel Brandmark")];
+        // Another English name, another mark or another approval, so that something changes.
+        (string, string?)[] change =
+        [
+            (list switch { PanelRoutes.Vehicles => "mark", PanelRoutes.FareRules => "approvalReference", _ => "nameEnglish" }, "Citadel Brandmark"),
+        ];
         Assert.Equal((list, 303), (list, (await _browser.SaveAsync(change)).Status));
         _browser.Return(stale);
         Assert.Equal((list, 409), (list, (await _browser.SaveAsync(change)).Status));

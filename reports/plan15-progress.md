@@ -24,6 +24,7 @@
 | P-11 | Done |
 | P-12 | Done |
 | P-13 | Done |
+| P-14 | Done |
 
 ## P-0 (AC-15-a)
 
@@ -144,3 +145,10 @@ The description has one new path with its body and its answer, and nothing else 
 - Each of the five roles is a test. A `POST` without the permission changes nothing and stands in the audit log.
 - The page of the zones does not say which fare rules a zone has. The list of the fare rules has a filter for the zone, and a refusal names the other zone.
 - The fare rules are in the list of the tests that run for every kind of record.
+
+## P-14 (AC-15-t, AC-15-u, AC-15-v)
+
+- `EstimateLeakTests` asks ten times: with success, outside the service area, without a road, with a route service that fails in three ways, with three wrong bodies and without a session. No part of a place or of a route is in the log at its finest level. The same test sees that the route service got the places and that the database has them.
+- `RecordLeakTests` sends the forms of a fare rule as well: a draft with its refusals, a publication and a withdrawal.
+- Compared with `main`: of the apps only the client and its test changed. Nothing under `deploy/` changed, no permission and no role. The new migrations are `FareRules` and `Estimates` of the module `Catalog`, and both only add tables.
+- `python tools/db.py check`, `python tools/spec_check.py` (24 of 24) and the stage `deploy` passed.
