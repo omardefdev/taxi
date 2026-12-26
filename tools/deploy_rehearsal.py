@@ -1,7 +1,8 @@
 """The rehearsal: everything that a real host gets, in the box of tools/deploy_box.py (PLAN-13 section 3.14).
 
-`python tools/deploy.py rehearse` runs all parts from nothing and removes the box. With the names of parts it
-runs those alone, in a box that `python tools/deploy.py box start` made and that stays. Every command of a
+`python tools/deploy.py rehearse` runs all parts from nothing and removes the box, first for a host of our own and
+then for a shared one (tools/deploy_rehearsal_shared.py). With the names of parts it runs those alone, in a box that
+`python tools/deploy.py box start` made and that stays. Every command of a
 person goes through tools/deploy.py, as a person types it, and what it prints is kept for the search of the
 secrets. The output has the times of the drills. No rehearsal is the test environment.
 """
@@ -28,7 +29,6 @@ import deploy_scan
 from deploy_images import ROOT
 
 PARTS = ("setup", "images", "release", "maps", "team", "trials", "limit", "drills", "exchange", "containers", "logs", "secrets", "scan", "off")
-BOX, FOLDER = deploy_box.CONTAINER, "/home/owner/taxi-box"
 PIPELINE = "box-pipeline"
 # A container beside the box, as somebody on the internet: the same one that tests the images.
 PYTHON = "python:3.14-alpine@sha256:9d944bbbe74e157fd2489f44c5217fdf29c5edde90a11f1a99626570ae0ce193"
@@ -73,6 +73,8 @@ def docker(*words, check=True, text=None):
 
 
 class Rehearsal:
+    box, PARTS = deploy_box.OWN, PARTS
+
     def __init__(self):
         self.said, self.lock, self.times = [], threading.Lock(), {}
         self.scratch = Path(tempfile.mkdtemp(prefix="taxi-rehearsal-"))
@@ -110,40 +112,53 @@ class Rehearsal:
 
     def in_box(self, command, user="owner", check=True):
         """Looks into the box, as its owner sits before it. A drill breaks something this way too."""
-        return docker("exec", "--user", user, "--workdir", "/home/owner", BOX, "sh", "-c", command, check=check)
+        return docker("exec", "--user", user, "--workdir", "/home/owner", self.box.container, "sh", "-c", command, check=check)
 
     def with_environment(self, code):
         """Runs a few lines on the host with the environment `e` and its version `v`."""
-        program = "import sys, json\nsys.path.insert(0, 'taxi-box/tool')\nfrom environment import *\nimport release, host\n" \
-                  "e = Environment('{}')\nv = e.state()['current']\n{}\n".format(FOLDER, code)
-        return docker("exec", "--interactive", "--user", "owner", "--workdir", "/home/owner", BOX, "python3", "-", text=program.encode("utf-8"))
+        program = "import sys, json\nsys.path.insert(0, '{0}/tool')\nfrom environment import *\nimport release, host\n" \
+                  "e = Environment('{0}')\nv = e.state()['current']\n{1}\n".format(self.box.home, code)
+        return docker("exec", "--interactive", "--user", "owner", "--workdir", "/home/owner", self.box.container, "python3", "-", text=program.encode("utf-8"))
 
     def state(self):
-        return json.loads(self.in_box("cat taxi-box/state.json"))
+        return json.loads(self.in_box("cat {}/state.json".format(self.box.home)))
 
     def record(self):
-        return [json.loads(line) for line in self.in_box("cat taxi-box/record").splitlines()]
+        return [json.loads(line) for line in self.in_box("cat {}/record".format(self.box.home)).splitlines()]
 
     def places(self):
-        return self.tool("server", "box", "list-places")
+        return self.tool("server", self.box.name, "list-places")
 
     def add_place(self, name):
         path = self.scratch / "places.csv"
         path.write_text("{0},{0},33.5,36.3\n".format(name), encoding="utf-8")
-        self.tool("server", "box", "add-places", path)
+        self.tool("server", self.box.name, "add-places", path)
 
     @property
     def trial(self):
         if self._trial is None:
             import deploy_trial
-            self._trial = deploy_trial.Environment("box")
+            self._trial = deploy_trial.Environment(self.box.name)
         return self._trial
 
     def beside(self, code, *arguments):
         """Runs a few lines of Python in a container beside the box."""
-        address = docker("inspect", "--format", "{{.NetworkSettings.Networks.bridge.IPAddress}}", BOX).strip()
-        return docker("run", "--rm", "--interactive", "--add-host", "{}:{}".format(deploy_box.PUBLIC_NAME, address), PYTHON,
-                      "python", "-", address, *arguments, text=code.encode("utf-8"))
+        address = self.box.address
+        return docker("run", "--rm", "--interactive", PYTHON, "python", "-", address, *arguments, text=code.encode("utf-8"))
+
+    # --- The beginning
+
+    def begin(self):
+        """The box is new."""
+        self.before = self.left()
+
+    def after(self, part):
+        """A look after every part."""
+
+    def again(self):
+        """Some parts alone, in a box that is there."""
+        import maps
+        self.builds = sorted(build for build in maps.builds() if maps.has_routes(build) and maps.has_search(build))[:2]
 
     # --- The versions of the drills
 
@@ -158,11 +173,12 @@ class Rehearsal:
         """Some parts alone, after a change of the tree: the box gets its version first."""
         self.build()
         if self.state()["current"] != self.versions[0]:
-            self.tool("bring", "box")
-            self.tool("release", "box", self.versions[0])
+            self.tool("bring", self.box.name)
+            self.tool("release", self.box.name, self.versions[0])
 
-    def _build_others(self):
-        second = self.scratch / "second"
+    @staticmethod
+    def _clone(second):
+        """This tree with its changes, in another folder."""
         subprocess.run(["git", "clone", "--quiet", "--shared", str(ROOT), str(second)], check=True, stderr=subprocess.DEVNULL)
         names = [name for command in (("diff", "--name-only", "-z", "HEAD"), ("ls-files", "--others", "--exclude-standard", "-z"))
                  for name in deploy_images.git(*command).decode("utf-8").split("\0") if name]
@@ -172,6 +188,10 @@ class Rehearsal:
                 shutil.copyfile(str(ROOT / name), str(second / name))
             elif (second / name).is_file():
                 (second / name).unlink()
+
+    def _build_others(self):
+        second = self.scratch / "second"
+        self._clone(second)
         self._plant(second, "29990101000000_Rehearsal", "Rehearsal", "rehearsal")
         found = [(deploy_images.version(second), second)]
         self._build(*found[0])
@@ -197,7 +217,7 @@ class Rehearsal:
             need(not deploy_images.problems_of(image, deploy_images.read(deploy_images.tag(image, made.name))), "an image is not right")
 
     def _bring(self, made, folder):
-        deploy_host.Host("box", say=lambda line: self.keep(line + "\n")).bring_release(made, folder)
+        deploy_host.Host(self.box.name, say=lambda line: self.keep(line + "\n")).bring_release(made, folder)
         self.versions.append(made.name)
 
     # --- The parts
@@ -211,7 +231,7 @@ class Rehearsal:
         need("The secrets of the host stay" in text and "0 of" in text, "a second setup did something")
         need(self.in_box(listing) == before, "a second setup changed a secret or a container")
         need(self.in_box("stat -c %a taxi-box").strip() == "700", "the folder is open")
-        need("denied" in self.in_box("ls {} 2>&1".format(FOLDER), user="nobody", check=False), "another account reads the folder")
+        need("denied" in self.in_box("ls {} 2>&1".format(self.box.home), user="nobody", check=False), "another account reads the folder")
         need(self.in_box("netstat -ltn | grep ':5000 '").split()[3] == "127.0.0.1:5000", "the registry listens elsewhere too")
         self.say("the setup made 5 secrets in a closed folder, and a second one changed nothing. The registry listens on the loopback")
 
@@ -237,7 +257,7 @@ class Rehearsal:
         self.tool("bring", "box")
         self.tool("release", "box", first, refused="no password yet")
         text = self.tool("password", "box")
-        need(str(deploy_box.password_file()) in text, "the tool does not say where the password is")
+        need(str(self.box.password_file()) in text, "the tool does not say where the password is")
         self.tool("release", "box", "0" * 12, refused="has no taxi/release:" + "0" * 12)
         text = self.tool("release", "box")
         steps = re.findall(r"^(\d) of 7: ", text, flags=re.M)
@@ -308,8 +328,8 @@ class Rehearsal:
         need("release" in self.tool("record", "box"), "the record is empty")
         kept = "cd taxi-box && sha256sum secrets/*/* maps/live.env host.env state.json | grep -v state"
         before = self.in_box(kept)
-        self.tool("reset", "box", "other.example.test", refused=deploy_box.PUBLIC_NAME)
-        self.tool("reset", "box", deploy_box.PUBLIC_NAME)
+        self.tool("reset", "box", "other.example.test", refused=self.box.public_name)
+        self.tool("reset", "box", self.box.public_name)
         need("Before-the-reset" not in self.places(), "the reset kept a place")
         self.tool("server", "box", "add-driver", driver, "سامر حداد")
         need(self.in_box(kept) == before, "the reset changed more than the database")
@@ -317,7 +337,7 @@ class Rehearsal:
         file = "taxi-box/releases/{}/deploy/environments/test.env".format(self.state()["current"])
         self.in_box("cp {0} /tmp/kept && sed -i 's/^TAXI_ENVIRONMENT=.*/TAXI_ENVIRONMENT=Production/' {0}".format(file))
         try:
-            self.tool("reset", "box", deploy_box.PUBLIC_NAME, refused="production is never emptied")
+            self.tool("reset", "box", self.box.public_name, refused="production is never emptied")
         finally:
             self.in_box("cat /tmp/kept > {} && rm /tmp/kept".format(file))
         self.say("the page of the codes asks for the password, the commands of the team run and no other one, and the reset emptied the database alone")
@@ -349,7 +369,7 @@ class Rehearsal:
         first = self.versions[0]
         (second, folder), (third, other) = self.building.result()
         if self._has_table("rehearsal"):  # The same: an earlier run left its database.
-            self.tool("reset", "box", deploy_box.PUBLIC_NAME)
+            self.tool("reset", "box", self.box.public_name)
         self._bring(second, folder)
         self.add_place("Before-the-second")
         text = self.tool("release", "box", second.name)
@@ -410,7 +430,7 @@ class Rehearsal:
 
     def _begin_release(self, version, step):
         """Starts a release and returns when it has reached a step."""
-        release = subprocess.Popen([sys.executable, "-u", "tools/deploy.py", "release", "box", version], cwd=str(ROOT), stdin=subprocess.DEVNULL,
+        release = subprocess.Popen([sys.executable, "-u", "tools/deploy.py", "release", self.box.name, version], cwd=str(ROOT), stdin=subprocess.DEVNULL,
                                    stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
         for line in iter(release.stdout.readline, b""):
             self.keep(line.decode("utf-8", "replace"))
@@ -425,15 +445,15 @@ class Rehearsal:
         # What the pipeline would get as the secrets of the repository. The tool describes the box from them alone below.
         told = host.as_the_pipeline_sees_it()
         need(told["SSH"] == host.known["host"] and told["PORT"] == str(host.known["port"]) and told["KNOWN_HOSTS"], "the pipeline would not find the box")
-        known = json.loads(deploy_box.DESCRIPTION.read_text(encoding="utf-8"))
+        known = json.loads(self.box.description.read_text(encoding="utf-8"))
         description = ROOT / "deploy" / (PIPELINE + ".local.json")
         description.write_text(json.dumps({**known, "folder": "taxi-box", "key": str(key)}) + "\n", encoding="utf-8")
         try:
             self.tool("bring", PIPELINE)
             self.tool("release", PIPELINE, version)
             need(self.record()[-1]["by"] == "the pipeline" and "the pipeline" in self.tool("record", PIPELINE), "the record does not name the pipeline")
-            for words in (("state",), ("password",), ("back",), ("clean",), ("log", "server"), ("reset", deploy_box.PUBLIC_NAME),
-                          ("server", "add-driver", "0955000902", "Name"), ("take-off", deploy_box.PUBLIC_NAME), ("use-map", self.builds[1])):
+            for words in (("state",), ("password",), ("back",), ("clean",), ("log", "server"), ("reset", self.box.public_name),
+                          ("server", "add-driver", "0955000902", "Name"), ("take-off", self.box.public_name), ("use-map", self.builds[1])):
                 self.tool(words[0], PIPELINE, *words[1:], refused="may ask for")
             ssh = deploy_host.Host(PIPELINE).ssh()
             for command in ([], ["sh"], ["cat taxi-box/host.env"], ["python3 taxi-box/tool/host.py record; id"]):
@@ -462,6 +482,7 @@ class Rehearsal:
             need(one["State"]["Health"]["Status"] == "healthy", service + " is not ready")
             need(host["ReadonlyRootfs"] and host["CapDrop"] == ["ALL"] and not host["CapAdd"] and not host["Privileged"], service + " has more rights")
             need(any("no-new-privileges" in option for option in host["SecurityOpt"]) and host["Memory"] > 0 and host["PidsLimit"], service + " has no bounds")
+            need(host["NanoCpus"] > 0 and host["CpuShares"] == 256 and host["OomScoreAdj"] == 500, service + " has no limit of the processor")
             need(host["LogConfig"]["Config"].get("max-size") and host["RestartPolicy"]["Name"] == "unless-stopped", service + " has no bound of its log")
             need(one["Config"]["User"] not in ("", "0", "root"), service + " runs as root")
         need(set(names) == {"proxy", "server", "database", "maps", "routes", "search", "registry"}, "there are {}".format(sorted(names)))
@@ -480,7 +501,7 @@ class Rehearsal:
         # The host starts again, and nobody touches it.
         live = self.with_environment("print(e.live_map())").strip()
         begun = time.monotonic()
-        docker("restart", "--time", "60", BOX)
+        docker("restart", "--time", "60", self.box.container)
         self._trial = None
         while True:
             told = self.in_box("docker ps --format '{{.Status}}'", check=False)
@@ -556,8 +577,8 @@ class Rehearsal:
         need(len(known) == 6, "the host has other secrets: {}".format(sorted(known)))
         password = re.search("Password=([^;]+)", known["./server/ConnectionStrings__Taxi"]).group(1)
         known["the password of the application"] = password
-        known["the password of the team"] = deploy_box.password_file().read_text(encoding="utf-8").split()[2]
-        for name, path in {"the key of the owner": deploy_box.FOLDER / "key", "the key of the pipeline": self.pipeline_key}.items():
+        known["the password of the team"] = self.box.password_file().read_text(encoding="utf-8").split()[2]
+        for name, path in {"the key of the owner": self.box.folder / "key", "the key of the pipeline": self.pipeline_key}.items():
             known[name] = path.read_text(encoding="utf-8").splitlines()[2]
         known["a link of the setup"] = self.link.rpartition("/")[2]
         places = {
@@ -581,7 +602,7 @@ class Rehearsal:
         self.say("{} secrets were searched for in {} places, and none was found".format(len(known), len(places)))
 
     def scan(self):
-        address = docker("inspect", "--format", "{{.NetworkSettings.Networks.bridge.IPAddress}}", BOX).strip()
+        address = self.box.address
         program = (ROOT / "tools/deploy_scan.py").read_bytes()
         told = json.loads(docker("run", "--rm", "--interactive", PYTHON, "python", "-", address, "443", self.trial.url, "every", text=program))
         problems = deploy_scan.problems_of(told)
@@ -594,8 +615,8 @@ class Rehearsal:
                            "ls -A /home/owner; cat .ssh/authorized_keys")
 
     def off(self):
-        self.tool("take-off", "box", "other.example.test", refused=deploy_box.PUBLIC_NAME)
-        self.tool("take-off", "box", deploy_box.PUBLIC_NAME)
+        self.tool("take-off", "box", "other.example.test", refused=self.box.public_name)
+        self.tool("take-off", "box", self.box.public_name)
         need(self.left() == self.before, "the host is not as it was before:\n{}".format(self.left()))
         self.say("the environment left the host, and the host is as it was before the setup")
 
@@ -699,37 +720,49 @@ time.sleep(4)
 '''
 
 
-def rehearse(parts=()):
-    """All parts from nothing, or some of them in a box that is there."""
-    wrong = [part for part in parts if part not in PARTS]
+def rehearse(words=()):
+    """Everything from nothing: a host of our own, and then a shared one. Or one of them, or some parts of one."""
+    from deploy_rehearsal_shared import SharedRehearsal
+    kinds = {"own": Rehearsal, "shared": SharedRehearsal}
+    chosen = [word for word in words if word in kinds]
+    parts = [word for word in words if word not in kinds]
+    if len(chosen) > 1 or parts and words[0] in parts and chosen:
+        raise deploy_host.HostError("rehearse takes own or shared, and then the parts of it")
+    kind = kinds[chosen[0] if chosen else "own"]
+    wrong = [part for part in parts if part not in kind.PARTS]
     if wrong:
-        raise deploy_host.HostError("There is no part {}. There are: {}".format(wrong[0], ", ".join(PARTS)))
-    is_whole, begun = not parts, time.monotonic()
+        raise deploy_host.HostError("There is no part {}. There are: {}".format(wrong[0], ", ".join(kind.PARTS)))
     LOG.parent.mkdir(parents=True, exist_ok=True)
     LOG.write_text("", encoding="utf-8")
-    it = Rehearsal()
+    for one in [kind] if words else kinds.values():
+        run(one(), parts)
+
+
+def run(it, parts):
+    is_whole, begun = not parts, time.monotonic()
+    print("== The rehearsal of a host {} ==".format("of its own" if it.box is deploy_box.OWN else "with a neighbour"), flush=True)
     # The parts of the images of its own, as on the first day of a computer.
     os.environ["TAXI_DEPLOY_PARTS"] = str(it.scratch / "parts")
     deploy_host.PARTS = it.scratch / "parts"
     failure = None
     try:
         if is_whole:
-            deploy_box.start()
-            it.before = it.left()
+            it.box.start()
+            it.begin()
         else:
             deploy_host.PARTS = ROOT / "build/deploy/parts"
             os.environ.pop("TAXI_DEPLOY_PARTS")
-            import maps
-            it.builds = sorted(build for build in maps.builds() if maps.has_routes(build) and maps.has_search(build))[:2]
+            it.again()
         if is_whole or {"setup", "images", "release"} & set(parts):
             it.build()
         else:
             it.release_again()
-        for part in PARTS:
+        for part in it.PARTS:
             if is_whole or part in parts:
                 print("{}:".format(part), flush=True)
                 started = time.monotonic()
                 getattr(it, part)()
+                it.after(part)
                 it.times["part " + part] = round(time.monotonic() - started, 1)
     except Exception as problem:  # noqa: BLE001  whatever it is, the person learns what is left
         failure = problem if isinstance(problem, (Failed, deploy_host.HostError, deploy_images.ImageError)) else repr(problem)
@@ -745,13 +778,13 @@ def rehearse(parts=()):
     if failure:
         raise deploy_host.HostError("The rehearsal FAILED: {}\nIts whole output is in {}. The box stays, for a look at it. "
                                     "Remove it with: python tools/deploy.py box stop".format(failure, LOG))
-    print("The rehearsal passed in {:.0f} s.{}".format(time.monotonic() - begun, " Nothing of it is left." if is_whole else " The box stays."))
+    print("The rehearsal passed in {:.0f} s.{}".format(time.monotonic() - begun, " Nothing of it is left." if is_whole else " The box stays."), flush=True)
 
 
 def finish(it):
     """Nothing of the rehearsal stays: no container, no volume, no image and no file."""
-    volumes = docker("inspect", "--format", "{{range .Mounts}}{{if eq .Type \"volume\"}}{{.Name}} {{end}}{{end}}", BOX, check=False).split()
-    deploy_box.stop()
+    volumes = docker("inspect", "--format", "{{range .Mounts}}{{if eq .Type \"volume\"}}{{.Name}} {{end}}{{end}}", it.box.container, check=False).split()
+    it.box.stop()
     versions = {name for name in docker("image", "ls", "--format", "{{.Repository}}:{{.Tag}}").split()
                 if name in [deploy_images.tag(image, version) for image in deploy_images.OURS for version in it.versions]}
     if it.building and not it.building.exception():
@@ -762,5 +795,5 @@ def finish(it):
         if path.is_file():
             path.chmod(0o666)
     left = [name for name in volumes if name in docker("volume", "ls", "--quiet").split()]
-    if left or deploy_box.is_there():
-        raise deploy_host.HostError("The rehearsal left {}".format(left or BOX))
+    if left or it.box.is_there():
+        raise deploy_host.HostError("The rehearsal left {}".format(left or it.box.container))

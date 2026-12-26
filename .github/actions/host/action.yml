@@ -10,6 +10,12 @@ inputs:
   known-hosts:
     description: The lines with the key of the host
     required: true
+  ssh:
+    description: The account on the host
+    required: true
+  name:
+    description: The public name of the environment, with its port where it is not 443
+    required: true
 
 runs:
   using: composite
@@ -18,7 +24,13 @@ runs:
       env:
         KEY: ${{ inputs.key }}
         KNOWN_HOSTS: ${{ inputs.known-hosts }}
+        ACCOUNT: ${{ inputs.ssh }}
+        NAME: ${{ inputs.name }}
       run: |
+        # A log hides a secret as a whole. A program can write a part of it, for example the address without the port.
+        for part in "${ACCOUNT##*@}" "${NAME%%:*}"; do
+          if [ -n "$part" ]; then echo "::add-mask::$part"; fi
+        done
         umask 077
         mkdir "$RUNNER_TEMP/host"
         printf '%s\n' "$KEY" > "$RUNNER_TEMP/host/key"

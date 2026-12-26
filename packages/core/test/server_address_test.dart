@@ -30,6 +30,20 @@ void main() {
     );
   });
 
+  test(
+    'a release build takes an address of IPv4 with a port, over TLS alone',
+    () {
+      expect(
+        ServerAddress.read('https://203.0.113.7:8443', isDebug: false).of('/x'),
+        'https://203.0.113.7:8443/x',
+      );
+      expect(
+        () => ServerAddress.read('http://203.0.113.7:8443', isDebug: false),
+        _fails(ServerAddressProblem.notSecure),
+      );
+    },
+  );
+
   test('a debug build may speak without TLS', () {
     expect(
       ServerAddress.read('http://192.168.1.4:5135', isDebug: true).of('/x'),

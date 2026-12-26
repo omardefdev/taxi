@@ -318,7 +318,10 @@ A rider gets a route with the fares of it from one path. Its two places stand in
 | `/tiles/style/…`, `/tiles/font/…`, `/tiles/<build>`, `/tiles/<build>/{z}/{x}/{y}` | The map service, with `GET` and `HEAD` | The apps and the panel |
 | `/dev/sms` | The server, after a password (D-232) | The team, in the test environment alone |
 
-- `[proposed]` TLS 1.2 is the oldest version. Port 80 only leads to port 443.
+- `[proposed]` TLS 1.2 is the oldest version. On a host of its own, port 80 only leads to port 443.
+- `[proposed]` **On a shared host** ours stands beside a neighbour, and the same paths are behind port 8443. Port 443 is the neighbour's. Port 80 is the plain port: it answers the proof of the authority of certificates, every other request ends without an answer, and with a certificate from files it is closed.
+- `[proposed]` The public address of an environment is `https://` with a public name or an address of IPv4, and with the port where it is not 443. Apps, links, the map service and the hubs have that one address. With an address the certificate lives about six days and is renewed by itself. The server then hears the name `environment.internal` from the proxy (D-310).
+- `[proposed]` On a shared host no step of ours changes, asks or names a thing of the neighbour. A picture before and after every step shows it, and a fence reads each release before it starts. Together the containers of ours may take 3 cores, 3.5 GB of memory and 10 GB of disk, and leave 10 GB of the disk free.
 - `[proposed]` The proxy counts these requests per address of a connection, in a window that slides. The next one gets 429:
 
 | What | Number |

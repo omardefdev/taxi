@@ -49,7 +49,8 @@ The rehearsal:
   rehearse [part ...]            everything that a host gets, in a box on this computer, from nothing: a host of its
                                  own, and then a shared one with a played neighbour. It takes half an hour and leaves
                                  nothing. With `own` or `shared`: one of the two. With parts: in the box that is there
-  box start | box stop           a host in a box on this computer, with the name box
+  box start | box stop           a host in a box on this computer, with the name box. With `shared` after it: the one
+                                 with a neighbour, with the name box-shared
   scan <name>                    the open ports and the hidden paths of a host, from this computer. Of a shared host
                                  it asks our ports alone
 
@@ -270,10 +271,13 @@ def rehearse(*parts):
     deploy_rehearsal.rehearse(parts)
 
 
-def box(what):
-    if what not in ("start", "stop"):
-        raise HostError("box takes start or stop")
-    getattr(deploy_box, what)()
+def box(what, kind="own"):
+    if what not in ("start", "stop") or kind not in deploy_box.BOXES:
+        raise HostError("box takes start or stop, and then own or shared")
+    getattr(deploy_box.BOXES[kind], what)()
+    if what == "start" and kind == "shared":
+        import deploy_rehearsal_shared
+        deploy_rehearsal_shared.furnish()
 
 
 COMMANDS = {
@@ -286,7 +290,7 @@ COMMANDS = {
     "password": (lambda name: Host(name).password(), 1, 1), "server": (server, 2, 20),
     "reset": (lambda name, public_name: Host(name).tool("reset", public_name), 2, 2),
     "bring-map": (lambda name, build: Host(name).bring_map(build), 2, 2), "use-map": (lambda name, build: Host(name).tool("use-map", build), 2, 2),
-    "box": (box, 1, 1), "scan": (scan, 1, 1), "rehearse": (rehearse, 0, 20)}
+    "box": (box, 1, 2), "scan": (scan, 1, 1), "rehearse": (rehearse, 0, 20)}
 
 
 def main(arguments):

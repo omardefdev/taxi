@@ -124,7 +124,10 @@ jobs:
           sudo rm -rf /opt/hostedtoolcache/CodeQL /usr/share/dotnet /usr/share/swift /usr/local/.ghcup
           df -h /
       # With the public name of the test environment it builds the two test apps too.
-      - run: python3 tools/ci.py apk
+      # The secret can be an address with a port, and a log hides it only as a whole.
+      - run: |
+          if [ -n "$TAXI_TEST_NAME" ]; then echo "::add-mask::${TAXI_TEST_NAME%%:*}"; fi
+          python3 tools/ci.py apk
         env:
           TAXI_TEST_NAME: ${{ secrets.TAXI_TEST_NAME }}
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -175,6 +178,8 @@ jobs:
         with:
           key: ${{ secrets.TAXI_TEST_KEY }}
           known-hosts: ${{ secrets.TAXI_TEST_KNOWN_HOSTS }}
+          ssh: ${{ secrets.TAXI_TEST_SSH }}
+          name: ${{ secrets.TAXI_TEST_NAME }}
       - if: steps.newest.outputs.older != 'yes'
         env:
           TAXI_TEST_SSH: ${{ secrets.TAXI_TEST_SSH }}
@@ -205,6 +210,8 @@ jobs:
         with:
           key: ${{ secrets.TAXI_TEST_KEY }}
           known-hosts: ${{ secrets.TAXI_TEST_KNOWN_HOSTS }}
+          ssh: ${{ secrets.TAXI_TEST_SSH }}
+          name: ${{ secrets.TAXI_TEST_NAME }}
       - if: vars.TAXI_TEST_RELEASES == 'yes'
         env:
           TAXI_TEST_SSH: ${{ secrets.TAXI_TEST_SSH }}

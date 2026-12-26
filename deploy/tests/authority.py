@@ -19,11 +19,11 @@ OWN_ROOT = "/test/certs/pebble.minica.pem"
 SHORT = 160 * 3600
 
 
-def settings(short=SHORT, port=14000, management=15000):
-    """The two kinds of a certificate, as Let's Encrypt names them."""
+def settings(short=SHORT, port=14000, management=15000, certificate="test/certs/localhost"):
+    """The two kinds of a certificate, as Let's Encrypt names them. `certificate` is the folder with the one of its interface."""
     return json.dumps({"pebble": {
         "listenAddress": "0.0.0.0:{}".format(port), "managementListenAddress": "0.0.0.0:{}".format(management),
-        "certificate": "test/certs/localhost/cert.pem", "privateKey": "test/certs/localhost/key.pem", "httpPort": 80, "tlsPort": 443,
+        "certificate": certificate + "/cert.pem", "privateKey": certificate + "/key.pem", "httpPort": 80, "tlsPort": 443,
         "ocspResponderURL": "", "externalAccountBindingRequired": False, "retryAfter": {"authz": 1, "order": 1}, "keyAlgorithm": "ecdsa",
         "profiles": {"classic": {"description": "The usual kind", "validityPeriod": 90 * 86400},
                      "shortlived": {"description": "A few days", "validityPeriod": short}}}})

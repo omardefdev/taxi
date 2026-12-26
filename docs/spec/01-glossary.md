@@ -190,6 +190,11 @@ The identifier is the name to use in code. The Arabic term is the one to use on 
 | `Staging` | Test environment | بيئة الاختبار | The system on a host of the company, for the team, without data of real people |
 | — | Test, in the name of a test app | تجريبي | The word that tells a test app from the one of the store |
 | — | The rider test app, the driver test app | تكسي الزبون تجريبي، تكسي السائق تجريبي | The two apps that speak to the test environment |
+| — | Shared host | خادم مشترك | A host on which ours stands beside a neighbour |
+| — | Neighbour | النظام المجاور | What runs on a shared host and is not ours |
+| — | Picture | صورة الحال | The list of what is not ours, before and after a step |
+| — | Fence | السياج | The check of a compose file on the host |
+| — | Plain port | منفذ الإثبات | The port 80 of a shared host, for the proof of the authority alone |
 
 ## Release 3 terms
 

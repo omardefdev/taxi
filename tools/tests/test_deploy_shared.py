@@ -5,6 +5,7 @@ The fence has tests of its own in deploy/tests/test_fence.py, because Compose re
 
 import ast
 import contextlib
+import fnmatch
 import io
 import json
 import re
@@ -28,6 +29,7 @@ import host as on_host  # noqa: E402
 import keys  # noqa: E402
 import release  # noqa: E402
 import room  # noqa: E402
+import deploy_images  # noqa: E402
 from deploy_images import ROOT, images  # noqa: E402
 
 VERSION = "0123456789ab"
@@ -41,6 +43,8 @@ SHOP = {"time": "2027-01-01T00:00:00Z", "networks": ["shop_net"], "volumes": ["s
 CHANGES = {
     "a new start": lambda one: one["containers"]["a" * 64].__setitem__(2, "2027-01-02T00:00:00Z"),
     "a new image": lambda one: (one["containers"].pop("a" * 64), one["containers"].update({"c" * 64: ["sha256:3", "running", "x", "0", ""]})),
+    "one more container": lambda one: one["containers"].update({"c" * 64: ["sha256:1", "exited", "x", "0", ""]}),
+    "a container that is gone": lambda one: one["containers"].pop("b" * 64),
     "a volume that is gone": lambda one: one["volumes"].clear(),
     "a new network": lambda one: one["networks"].append("shop_other"),
     "a new port": lambda one: one["ports"].append(["tcp", 9443, "world"]),
@@ -128,6 +132,14 @@ class TheGuard(OnASharedHost):
             for private in ("shop", "sha256", "a" * 12, "c" * 12):
                 self.assertNotIn(private, words)
         self.assertNotIn("shop", facts.summary(SHOP))
+
+    def test_a_step_that_can_be_taken_back_asks_in_its_middle(self):
+        guard.keep(self.environment, SHOP)
+        with self.pictures(SHOP):
+            guard.stop_on_difference(self.environment, "release-check")
+        for name in CHANGES:
+            with self.subTest(name), self.pictures(changed(name)), self.assertRaises(here.Trouble):
+                guard.stop_on_difference(self.environment, "release-check")
 
     def test_a_picture_that_does_not_succeed_stops_the_step(self):
         with self.assertRaises(here.Trouble) as stopped:
@@ -250,6 +262,21 @@ class TheRoom(OnASharedHost):
             list(images.receive(stream, registry, no_room))
         self.assertEqual(asked, [len(content)])
         self.assertEqual([call for call in registry.method_calls if call[0] != "has_blob"], [])
+
+    def test_every_image_that_a_release_takes_is_one_of_ours(self):
+        """What the list lacks would stay on the host after the way off. The engine compares a name part by part."""
+        digest = "sha256:" + "a" * 64
+        others = [name.partition("@")[0].rpartition(":")[0] or name.partition("@")[0] for name in deploy_images.others()]
+        self.assertGreater(len(others), 3)
+        there = ["127.0.0.1:5000/" + name for name in [*others, "taxi/server", "taxi/proxy", "taxi/map-programs"]]
+
+        def engine(*words, **_):
+            form = words[words.index("--filter") + 1][len("reference="):].split("/")
+            fits = [name for name in [*there, "shop/old"] if len(name.split("/")) == len(form) and all(map(fnmatch.fnmatchcase, name.split("/"), form))]
+            return "".join("{}@{}\n".format(name, digest) for name in fits)
+
+        with mock.patch.object(room, "docker", engine):
+            self.assertEqual(room.our_images(self.environment), sorted("{}@{}".format(name, digest) for name in there))
 
     def test_a_release_counts_the_images_that_the_engine_lacks_and_the_copy(self):
         there, absent = "sha256:" + "a" * 64, "sha256:" + "b" * 64
@@ -433,6 +460,11 @@ class TheKeys(OnASharedHost):
                 with contextlib.nullcontext() if reached else self.assertRaises(deploy_host.HostError):
                     host.allow_key(folder)
             self.assertEqual(given.getvalue(), expected)
+        # The proof is a connection, and what it says counts.
+        for code in (0, 1, 255):
+            with mock.patch.object(deploy_host.subprocess, "run", return_value=mock.Mock(returncode=code)) as run:
+                self.assertEqual(host.is_reached(), code == 0)
+            self.assertEqual((run.call_args.args[0][-2:], run.call_args.kwargs["stdin"]), (["a@host.example.test", "true"], deploy_host.subprocess.DEVNULL))
 
 
 class TheScan(unittest.TestCase):

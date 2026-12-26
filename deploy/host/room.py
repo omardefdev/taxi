@@ -46,7 +46,7 @@ def our_images(environment):
     start = "127.0.0.1:{}/".format(environment.settings["TAXI_REGISTRY_PORT"])
     found = set()
     # One star stands for one part of a name.
-    for form in ("*/*", "*/*/*"):
+    for form in ("*", "*/*", "*/*/*"):
         found.update(docker("image", "ls", "--digests", "--filter", "reference=" + start + form,
                             "--format", "{{.Repository}}@{{.Digest}}", quiet=True).split())
     return sorted(name for name in found if name.startswith(start))
