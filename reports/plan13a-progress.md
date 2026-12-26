@@ -254,3 +254,30 @@ The owner chose it, asked for its tests, and then for the release and for all th
 - **`RecordLeakTests` failed once** in the whole stage, far from this change. It plants numbers in forms and looks for them in the log, and one of them had five digits. The log has about 230 different numbers of five digits in its random trace identifiers, so one of them is the planted one in 1 of 430 runs. Thirty runs of the test alone, ten at a time, found nothing. That it was chance is likely and not proven, because the test does not print the line. The number has nine digits now, so the next failure would be a real one.
 - **`rehearse shared` failed once**, at a route and not at a search: it had no answer within 3 s while the tests of the apps began on the same computer beside two rehearsals. It ran again from nothing without them, and passed.
 - **Passed on this computer, for the same commit:** stage `server` 1451 tests in each culture, 141 s. Stage `deploy` 119 s, `apps` 94 s, `spec` 24 of 24. `rehearse own` 1001 s, `rehearse shared` 694 s.
+
+## The host, sixth run (2026-12-26 23:55 to 2026-12-27 00:03)
+
+| Step | Result |
+| --- | --- |
+| `state`, `bring`, `release` of `818113819874` | Passed, with an equal picture before and after. The release took 100 s, and the server was away for 73.4 s |
+| The practice of the search | All 24 questions had their answer at the first try |
+| `live_trial.py`, the maps | **Passed, for the first time on the host**, in 134 s. 76 searches: middle 94 ms, slowest 927 ms, none over 2 s. 15 of 15 trips in their bounds: middle 648 ms, slowest 2390 ms. No warning, and no planted text in a log |
+| `scan` | **Passed**, 97 s. 8443 answers, 40 hidden paths are 404, port 80 gives no answer to anybody, and inside nothing else of ours listens for the world. The other ports of the host were not asked |
+| `browser_trial.py` | **It failed at the first map, and the part of the host ended there.** The account was made and signed in through the pages before |
+| After it | Only our own logs were read. The neighbour was equal after the last command |
+
+- **The slowest route took 2.39 s of the 3 s that it may wait.** That margin is narrow, and a busy moment can use it up. The 3 s are a decision (D-195), and nothing changed there.
+
+## The trial in a browser waits for the map (2026-12-27, D-330)
+
+- **The cause was in our trial, and not in the environment.** It took its picture when nothing had changed for a second. The log of the server shows about six seconds between the library of the map and the file of its worker. The page stood still and empty meanwhile, and the trial looked for the credit in it.
+- **It was seen again on this computer**, with every request 400 ms later and 150 kB in a second. There the old way was worse: it passed, with a grey area in the place of the map.
+- The trial now waits until no request of the page or of its worker is under way, and a map without one tile fails. `rehearse shared` runs it on the slow line. No check became easier.
+- **The slow line showed three faults of the first tries**, the last one in the rehearsal: the start of a worker is not the end of its file; what the browser renews behind a page must not count; and a page that is left goes on asking until the new one is there, and nobody says what became of those requests. Only the requests of the page that is there count now.
+- For the third one the first explanation was wrong, the renewed tiles. The order of the events in the box showed the right one, and the whole trial passes on the slow line since then.
+- Once in about seventy pages the browser had no picture and said `Internal error`. It is asked again within the same minute.
+- Fifteen new tests. Twelve breaks in copies outside the repository, and each is noticed.
+- **Passed on this computer:** the whole trial on the fast line and on the slow one, with a look at both maps. Stage `deploy`, stage `spec`. `rehearse shared` failed once by the third fault. From nothing again it passed in 687 s.
+- **`rehearse own` failed once, and not by this change.** Eight of its fourteen parts had passed, the trial in a browser among them. Then this computer lost its wireless network from 01:20 to 01:44, and without a network Windows does not know the name of the box: `getaddrinfo failed`, a known one in the guide. From nothing again it passed in 839 s.
+- **A finding beside it, not repaired:** the part `secrets` does not run without `team` and `drills` before it in the same call, because it takes a link and a key from them. The message does not say so.
+- Not yet: this trial on the host, the pipeline, and the phone. The host waits for the word of the owner.
