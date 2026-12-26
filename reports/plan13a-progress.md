@@ -244,3 +244,13 @@ The owner looked at the difference of the neighbour, accepted it, and asked for 
 - **What it means for a person:** in a busy moment a search with a typing error can show the places of the company alone. The server says that the answer is not complete.
 - The section 3.5 forbids to raise a limit of ours there, and it was not raised. The 2 s are D-195 and PLAN-11 section 3, in `src/`, so a longer wait needs the word of the owner. The trial was not made easier.
 - Not yet: the rest of the trial of the maps, a browser, the ports, the pipeline, and the phone.
+
+## Four seconds for a search (2026-12-26, D-329)
+
+The owner chose it, asked for its tests, and then for the release and for all that is left.
+
+- The wait for a search and for the name of a point is 4 s in the place of 2. The 3 s for a route stay. An app waits 20 s for an answer.
+- A new test holds the search to its own wait. The old wait, and the wait of a route in its place, were tried in copies outside the repository. Before that test the second one went unnoticed.
+- **`RecordLeakTests` failed once** in the whole stage, far from this change. It plants numbers in forms and looks for them in the log, and one of them had five digits. The log has about 230 different numbers of five digits in its random trace identifiers, so one of them is the planted one in 1 of 430 runs. Thirty runs of the test alone, ten at a time, found nothing. That it was chance is likely and not proven, because the test does not print the line. The number has nine digits now, so the next failure would be a real one.
+- **`rehearse shared` failed once**, at a route and not at a search: it had no answer within 3 s while the tests of the apps began on the same computer beside two rehearsals. It ran again from nothing without them, and passed.
+- **Passed on this computer, for the same commit:** stage `server` 1451 tests in each culture, 141 s. Stage `deploy` 119 s, `apps` 94 s, `spec` 24 of 24. `rehearse own` 1001 s, `rehearse shared` 694 s.
