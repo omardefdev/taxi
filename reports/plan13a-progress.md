@@ -13,7 +13,8 @@
 | P-0 | Done |
 | P-1 | Done |
 | P-2 | Done |
-| P-3 | Under way |
+| P-3 to P-8 | Done, in one commit: their code stands in the same files. The checks that need a whole box come with P-9 |
+| P-9 | Under way |
 
 ## P-0 (AC-13A-a, AC-13A-c)
 
@@ -53,3 +54,16 @@ All of it ran in scratch folders, in scratch containers and in the box of PLAN-1
 - The report of January 2026 about Caddy and an address speaks of the proof over port 443 and of IPv6. Over IPv4 with `http-01`, 2.11.9 does it.
 - PLAN-13A says that the server takes its public address from the description, and its prompt says that the server does not change. **Both cannot hold**: the server refuses a public address without a letter, and a test of PLAN-13 pins that refusal for an address of IPv4. The check stays, and nothing is written in a way that slips past it. The proxy gives the server a name of its own inside, and translates exactly the public address in `Host` and in `Origin`. Everything else arrives as it came, and the server refuses it as before. What the server prints for a person, the link of `add-staff`, is translated back by the tool. This is a decision of this plan and a question for the team.
 - A release brings a program that runs on the host outside every container: `tools/map_style.py`. The fence of PLAN-13A 3.7 does not name it. The fence has to look at it too, or the key of the pipeline runs what it likes.
+
+## P-3 to P-8 What the tool and the host do now
+
+| Step | What | Where it is proven |
+| --- | --- | --- |
+| P-3 | `deploy.py look`. A description takes an address of IPv4. A shared host has the port 8443, and the port 80 only when its description names it. 16 wrong descriptions are refused | `tools/tests/test_deploy_host.py` |
+| P-4 | The proxy with an address, the short life, `http-01` alone, the plain port that ends every other request, the directory for trials and the real one with a count of three in seven days | `deploy/tests/test_address.py`, 9 tests with a played authority. `tools/tests/test_deploy_shared.py` |
+| P-5 | `cpus`, `cpu_shares` 256 and `oom_score_adj` 500 for each container, three cores together. The floor and the share of the disk before each step that writes | `deploy/tests/test_environment.py`, `test_deploy_shared.py` |
+| P-6 | The pictures and their comparison around each of eleven commands. A check of the code finds a command that works on everything, and `environment.docker` refuses to run one | `test_deploy_shared.py`, nine changes of a neighbour |
+| P-7 | The fence reads the compose file with every profile, and refuses what it does not know | `deploy/tests/test_fence.py`, more than 50 refused files |
+| P-8 | One line in the keys, a copy, a proof with a new connection, and the way back. A scan of our ports alone | `test_deploy_shared.py` |
+
+The test app with an address of IPv4 and a port was built in a scratch copy and passed `tools/apk_check.py` (stage `apk`, 504 s). An app needs no change for it.

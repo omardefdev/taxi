@@ -19,6 +19,9 @@ services:
     security_opt: ["no-new-privileges:true"]
     pids_limit: 256
     mem_limit: 256m
+    cpus: 0.25
+    cpu_shares: 256
+    oom_score_adj: 500
     restart: unless-stopped
     logging:
       driver: local

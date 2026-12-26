@@ -309,13 +309,14 @@ def _member(tar, name, stream, size):
 
 def list_of(images):
     """What the host needs to know before the first blob."""
-    blobs = {}
+    blobs, sizes = {}, {}
     for image in images:
-        for digest in image.blobs:
+        for digest, size in image.blobs.items():
             blobs.setdefault(digest, []).append(image.repository)
+            sizes[digest] = size
     return {"images": [{"repository": image.repository, "tags": image.tags,
                         "manifests": [[digest, kind] for digest, kind, _ in image.manifests]}
-                       for image in images], "blobs": blobs}
+                       for image in images], "blobs": blobs, "sizes": sizes}
 
 
 def write(images, missing, store, stream):
@@ -341,18 +342,28 @@ def missing(blobs, registry):
             if not any(registry.has_blob(repository, digest) for repository in repositories)]
 
 
-def receive(stream, registry):
-    """The side of the host. The registry compares each blob with its digest before it keeps it."""
+def receive(stream, registry, has_room=lambda size: None):
+    """The side of the host. The registry compares each blob with its digest before it keeps it.
+
+    `has_room` hears how much will arrive, and refuses before the first part is written. More than was said is refused.
+    """
     with tarfile.open(fileobj=stream, mode="r|") as tar:
         members = iter(tar)
         told = json.loads(tar.extractfile(next(members)).read().decode("utf-8"))
         kinds = {digest: kind for image in told["images"] for digest, kind in image["manifests"]}
+        sizes = told.get("sizes", {})
+        absent = set(missing(told["blobs"], registry))
+        if absent - set(sizes):
+            raise Trouble("the list does not say how large the parts are")
+        has_room(sum(sizes[digest] for digest in absent))
         manifests = {}
         for member in members:
             content = tar.extractfile(member)
             if member.name in kinds:
                 manifests[member.name] = content.read()
             elif member.name in told["blobs"]:
+                if member.size != sizes.get(member.name):
+                    raise Trouble("{} has another size than the list says".format(member.name))
                 registry.push_blob(told["blobs"][member.name][0], member.name, content, member.size)
             else:
                 raise Trouble("{} is not in the list".format(member.name))

@@ -2,9 +2,10 @@
 
 `tools/deploy.py scan <name>` runs it from this computer. The rehearsal runs it in a container beside the box:
 
-    python - <address> <port> <public address> <every | calm> < tools/deploy_scan.py
+    python - <address> <port> <public address> <every | calm | ours [plain port]> < tools/deploy_scan.py
 
-It only opens connections and reads. Against a host it is calm: 1,200 ports, 40 in a second. Standard library only.
+It only opens connections and reads. Against a host it is calm: 1,200 ports, 40 in a second. Of a shared host it asks
+our one or two ports and no other one: the others are a neighbour's (PLAN-13A section 3.9). Standard library only.
 """
 
 import asyncio
@@ -95,6 +96,38 @@ def scan(address, port, public, is_calm):
     return {"ports": len(ports), "open": found, "paths": paths, "seconds": round(time.monotonic() - begun, 1)}
 
 
+def plain_answer(address, port, path):
+    """What the plain port of a shared host says to a request that is no proof of an authority."""
+    with socket.create_connection((address, port), timeout=15) as line:
+        line.sendall("GET {} HTTP/1.1\r\nHost: {}\r\n\r\n".format(path, address).encode("ascii"))
+        try:
+            return line.recv(1000).decode("latin-1")
+        except ConnectionResetError:
+            return ""
+
+
+def scan_ours(address, port, plain, public):
+    """`plain` is our port for the proof of an authority, or None."""
+    paths, answers = {}, {}
+    for path in HIDDEN:
+        paths[path] = status_of(address, port, public, path)
+        if plain:
+            answers[path] = plain_answer(address, plain, path)
+        time.sleep(0.1)
+    return {"paths": paths, "answers": answers, "plain": plain, "port": port}
+
+
+def problems_of_ours(told, listening, registry):
+    """`listening` is what the host says of our ports: [protocol, port, "world" or "host"]."""
+    problems = ["{} answers {}".format(path, status) for path, status in told["paths"].items() if status != 404]
+    problems += ["port {} answers a request for {} that is no proof".format(told["plain"], path) for path, text in told["answers"].items() if text]
+    expected = {("tcp", told["port"], "world"), ("tcp", registry, "host")} | ({("tcp", told["plain"], "world")} if told["plain"] else set())
+    found = {tuple(one) for one in listening}
+    problems += ["inside, port {} over {} of ours is open for the {}".format(port, protocol, reach) for protocol, port, reach in sorted(found - expected)]
+    problems += ["inside, port {} over {} of ours is not open for the {}".format(port, protocol, reach) for protocol, port, reach in sorted(expected - found)]
+    return problems
+
+
 def problems_of(told, allowed=ALLOWED):
     problems = ["port {} is open".format(port) for port in told["open"] if port not in allowed]
     problems += ["port {} does not answer".format(port) for port in allowed if port not in told["open"]]
@@ -103,4 +136,7 @@ def problems_of(told, allowed=ALLOWED):
 
 
 if __name__ == "__main__":
-    print(json.dumps(scan(sys.argv[1], int(sys.argv[2]), sys.argv[3], sys.argv[4] != "every")))
+    if sys.argv[4] == "ours":
+        print(json.dumps(scan_ours(sys.argv[1], int(sys.argv[2]), int(sys.argv[5]) if sys.argv[5:] else None, sys.argv[3])))
+    else:
+        print(json.dumps(scan(sys.argv[1], int(sys.argv[2]), sys.argv[3], sys.argv[4] != "every")))

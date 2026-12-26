@@ -11,17 +11,22 @@ The images, on this computer:
                                  with the words of the server
 
 A host. <name> is the environment, for example test. deploy/<name>.local.json describes its host:
+  look <name>                    what the host has, in numbers, and what it lacks. It changes nothing
   setup <name>                   checks the host, makes the folder and the secrets, starts the registry, and
                                  brings the images of others. A second run changes nothing
   others <name>                  brings the pinned images of others again, and checks each digest
   certificate <name> <chain> <key>   brings the two files of a certificate
+  ask-authority <name> <trials | real>   where the certificate comes from, for an address and on a shared host: first
+                                 the directory for trials, and when that worked the real one
+  picture <name> [--accept]      on a shared host, what of the neighbour differs from the picture that the last step
+                                 left. With --accept a person says that the change was not ours
   take-off <name> <public name>  takes everything of ours off the host
 
 A release:
   bring <name>                   brings our images of this commit, and the files that belong to them
   release <name> [version]       releases a version: this commit, or one that is in the registry
   back <name> [--with-copy]      the way back to the release of before, on request with its database
-  state <name>                   what runs there
+  state <name>                   what runs there, what it uses, and when its certificate ends
   record <name>                  every release, way back, reset and exchange of the map
   log <name> <container> [lines] the last lines of a container
   clean <name>                   removes what no release names any more
@@ -41,10 +46,12 @@ The maps:
   use-map <name> <build>         makes it live, and measures the pause. With the build of before it is the way back
 
 The rehearsal:
-  rehearse [part ...]            everything that a host gets, in a box on this computer, from nothing. It takes a
-                                 quarter of an hour and leaves nothing. With parts: in the box that is there
+  rehearse [part ...]            everything that a host gets, in a box on this computer, from nothing: a host of its
+                                 own, and then a shared one with a played neighbour. It takes half an hour and leaves
+                                 nothing. With `own` or `shared`: one of the two. With parts: in the box that is there
   box start | box stop           a host in a box on this computer, with the name box
-  scan <name>                    the open ports and the hidden paths of a host, from this computer
+  scan <name>                    the open ports and the hidden paths of a host, from this computer. Of a shared host
+                                 it asks our ports alone
 
 Standard library only, Python 3.8 or later, Windows and Linux. docs/dev/README.md section 11 is the guide.
 """
@@ -102,6 +109,20 @@ def setup(name):
     print("The host of {} is ready for a release.".format(name))
 
 
+def look(name):
+    Host(name).look()
+    print("The host of {} fits. Nothing was changed there.".format(name))
+
+
+def picture(name, accept=None):
+    if accept not in (None, "--accept"):
+        raise HostError("picture takes --accept or nothing")
+    found = Host(name).picture(bool(accept))
+    if found and not accept:
+        raise HostError("Something of the neighbour changed since the last step: {}".format("; ".join(found)))
+    print("The neighbour is as the last step left it." if not found else "This counts from now on: {}.".format("; ".join(found)))
+
+
 def certificate(name, chain, key):
     files = {"chain.pem": Path(chain).read_text(encoding="utf-8"), "key.pem": Path(key).read_text(encoding="utf-8")}
     Host(name).tool("certificate", given=json.dumps(files).encode())
@@ -142,6 +163,36 @@ def state(name):
     print("  map:     {}{}".format(told["map"] or "none", " (on the host: {})".format(", ".join(told["maps"])) if told["maps"] else ""))
     for one in sorted(told["services"], key=lambda one: one["service"]):
         print("  {:9} {} {}".format(one["service"], one["state"], one["status"]))
+    for line in about_certificate(told["certificate"], name):
+        print("  " + line)
+    for line in about_use(told):
+        print("  " + line)
+
+
+def about_certificate(one, name):
+    if one is None:
+        return
+    if "problem" in one:
+        yield "certificate: nobody can read it. {}".format(one["problem"])
+        return
+    yield "certificate: {}, ends {}, in {} days{}".format(
+        {"own": "of the proxy itself", "files": "from two files", "authority": "from an authority"}[one["way"]], one["ends"], one["daysLeft"],
+        ". Of the directory `{}`, and the real one was asked {} times in 7 days".format(one["directory"], one["orders"]) if "directory" in one else "")
+    if one["isShort"]:
+        yield "!!! THE CERTIFICATE ENDS IN {} DAYS. Nobody reaches the environment after that. Look at: python tools/deploy.py log {} proxy".format(one["daysLeft"], name)
+
+
+def about_use(told):
+    for name, cores, memory in told["containers"]:
+        yield "{:28} {:>7} of a core, {}".format(name, cores, memory)
+    disk = told["disk"]
+    yield "disk:    {:.1f} GB of ours: {:.1f} in its folder, {:.1f} in its volumes, {:.1f} in its images. {:.1f} GB are free".format(
+        sum(disk.values()) / 1e9, *(disk[name] / 1e9 for name in ("folder", "volumes", "images")), told["free"] / 1e9)
+    yield "host:    a load of {} on {} cores, and {:.1f} GB of memory available".format(" / ".join(map(str, told["load"])), told["cores"], told["available"] / 1e9)
+    if told["shared"]:
+        yield "ports:   " + ", ".join("{} over {} for the {}".format(port, protocol, reach) for protocol, port, reach in told["listening"])
+        yield "beside:  {}. {}".format(told["others"], "!!! Since the last step: " + "; ".join(told["neighbour"]) if told["neighbour"]
+                                       else "It is as the last step left it")
 
 
 def record(name):
@@ -171,9 +222,11 @@ def connect_pipeline(name):
             raise HostError("gh did not set {}: {}".format(start + setting, done.stderr.decode("utf-8", "replace").strip()))
         print("The {} {} is set.".format(kind, start + setting))
 
+    if host.is_shared and not json.loads(host.tool("state", quiet=True))["release"]["current"]:
+        raise HostError("On a shared host a person releases first. Then the pipeline may be connected")
     known = host.as_the_pipeline_sees_it()
     with tempfile.TemporaryDirectory() as folder:
-        for setting, value in {**known, "NAME": host.known["publicName"], "KEY": host.allow_key(folder).read_text(encoding="utf-8")}.items():
+        for setting, value in {**known, "NAME": host.authority, "KEY": host.allow_key(folder).read_text(encoding="utf-8")}.items():
             put("secret", setting, value)
     # The last one, because the job of the release looks at it.
     put("variable", "RELEASES", "yes")
@@ -190,11 +243,26 @@ def scan(name):
     host = Host(name)
     if host.known["rehearsal"]:
         raise HostError("The rehearsal scans the box from beside it")
-    told = deploy_scan.scan(socket.gethostbyname(host.known["publicName"]), host.known["httpsPort"], host.address, is_calm=True)
+    address = socket.gethostbyname(host.known["publicName"])
+    if host.is_shared:
+        scan_ours(host, address)
+        return
+    told = deploy_scan.scan(address, host.known["httpsPort"], host.address, is_calm=True)
     problems = deploy_scan.problems_of(told, sorted({host.known["port"], host.known["httpPort"], host.known["httpsPort"]}))
     if problems:
         raise HostError("The scan found:\n  " + "\n  ".join(problems))
     print("Of {} ports {} answer, and {} hidden paths are 404.".format(told["ports"], told["open"], len(told["paths"])))
+
+
+def scan_ours(host, address):
+    """No port of a neighbour is asked. What listens there is read from inside (PLAN-13A section 3.9)."""
+    known = host.known
+    told = deploy_scan.scan_ours(address, known["httpsPort"], known["httpPort"], host.address)
+    problems = deploy_scan.problems_of_ours(told, json.loads(host.tool("state", quiet=True))["listening"], known["registryPort"])
+    if problems:
+        raise HostError("The scan found:\n  " + "\n  ".join(problems))
+    print("Only our ports were asked. {} answers, {} hidden paths are 404{}, and inside nothing else of ours listens for the world.".format(
+        known["httpsPort"], len(told["paths"]), ", port {} gives no answer to anybody".format(known["httpPort"]) if known["httpPort"] else ""))
 
 
 def rehearse(*parts):
@@ -210,8 +278,10 @@ def box(what):
 
 COMMANDS = {
     "version": (show_version, 0, 0), "build": (build, 0, 0), "answers": (deploy_proxy.write, 0, 0), "check": (check, 0, 0),
+    "look": (look, 1, 1), "picture": (picture, 1, 2), "ask-authority": (lambda name, directory: Host(name).tool("ask-directory", directory), 2, 2),
     "setup": (setup, 1, 1), "others": (lambda name: Host(name).bring_others(), 1, 1), "certificate": (certificate, 3, 3),
-    "take-off": (take_off, 2, 2), "bring": (bring, 1, 1), "connect-pipeline": (connect_pipeline, 1, 1), "release": (release, 1, 2), "back": (back, 1, 2), "state": (state, 1, 1),
+    "take-off": (take_off, 2, 2), "bring": (bring, 1, 1), "connect-pipeline": (connect_pipeline, 1, 1), "release": (release, 1, 2), "back": (back, 1, 2),
+    "state": (state, 1, 1),
     "record": (record, 1, 1), "log": (log, 2, 3), "clean": (lambda name: Host(name).tool("clean"), 1, 1),
     "password": (lambda name: Host(name).password(), 1, 1), "server": (server, 2, 20),
     "reset": (lambda name, public_name: Host(name).tool("reset", public_name), 2, 2),

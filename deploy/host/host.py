@@ -20,17 +20,21 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
+import certificate  # noqa: E402
 import environment as here  # noqa: E402
+import facts  # noqa: E402
+import guard  # noqa: E402
 import images  # noqa: E402
+import keys  # noqa: E402
 import release  # noqa: E402
-from environment import Environment, Trouble, docker, say, write_file, write_settings  # noqa: E402
+import room  # noqa: E402
+from environment import Environment, Trouble, docker, read_settings, say, write_file, write_settings  # noqa: E402
 
 FOLDER = Path(__file__).resolve().parent.parent
 # What the key of the pipeline may ask, with the number of the arguments.
 OF_THE_PIPELINE = {"missing": 0, "bring": 0, "release": 1, "record": 0}
 # The commands of the server that a person of the team runs (PLAN-13 section 3.11).
 OF_THE_TEAM = ("add-driver", "add-staff", "send-test-event", "location-report", "add-places", "list-places", "remove-place")
-KEYS = Path("~/.ssh/authorized_keys")
 
 
 # --- The setup
@@ -41,17 +45,34 @@ def load_registry():
 
 
 def setup():
-    """Makes the folders and the secrets, and starts the registry. A second run changes nothing."""
+    """Makes the folders and the secrets, and starts the registry. A second run changes nothing.
+
+    `picture` is the one that the look took before anything of ours came to a shared host.
+    """
     asked = json.loads(sys.stdin.read())
     os.chmod(str(FOLDER), 0o700)
     for name in ("secrets/server", "secrets/database", "secrets/team", "secrets/certificate", "releases", "copies",
                  "maps/tiles", "maps/styles", "maps/routes", "maps/search", "maps/sources", "files", "registry/data"):
         (FOLDER / name).mkdir(parents=True, exist_ok=True)
-    write_settings(FOLDER / "host.env", {**asked["settings"], "TAXI_FOLDER": str(FOLDER), "TAXI_ACCOUNT": "{}:{}".format(os.getuid(), os.getgid())})
-    made = make_secrets(FOLDER / "secrets")
+    if asked.get("authority"):
+        write_file(FOLDER / "secrets/certificate/authority.pem", asked["authority"], 0o444)
+    settings = {**asked["settings"], "TAXI_FOLDER": str(FOLDER), "TAXI_ACCOUNT": "{}:{}".format(os.getuid(), os.getgid())}
+    if certificate.asks_in_two_steps(settings):
+        settings.update(certificate.directory_settings(settings, directory_of_before()))
+    write_settings(FOLDER / "host.env", settings)
     environment = Environment(FOLDER)
-    release.registry_compose(environment, "up", "--detach", "--wait", "registry")
+    if guard.is_shared(environment) and guard.last(environment) is None:
+        guard.keep(environment, asked["picture"])
+    with guard.watched(environment, "setup"):
+        made = make_secrets(FOLDER / "secrets")
+        release.registry_compose(environment, "up", "--detach", "--wait", "registry")
     print(json.dumps({"made": made}))
+
+
+def directory_of_before():
+    """A second setup does not go back to the directory for trials."""
+    path = FOLDER / "host.env"
+    return read_settings(path).get("TAXI_DIRECTORY", "trials") if path.is_file() else "trials"
 
 
 def make_secrets(folder):
@@ -85,7 +106,7 @@ def password():
     digest = images.digest_of(registry.manifest("taxi/proxy", tags[-1])[0])
     image = "127.0.0.1:{}/taxi/proxy@{}".format(environment.settings["TAXI_REGISTRY_PORT"], digest)
     text = secrets.token_urlsafe(24)
-    hashed = docker("run", "--rm", "--interactive", "--network", "none", "--read-only", "--cap-drop", "ALL", image,
+    hashed = docker("run", "--rm", "--interactive", "--label", "com.docker.compose.project=" + environment.name, "--network", "none", "--read-only", "--cap-drop", "ALL", image,
                     "hash-password", "--bcrypt-cost", "10", text=(text + "\n").encode())
     if not re.fullmatch(r"\$2[aby]\$10\$[./A-Za-z0-9]{53}", hashed):
         raise Trouble("the proxy did not make a hash")
@@ -109,30 +130,18 @@ def put_certificate():
 
 
 def allow_key():
-    """The line of the account that limits the key of the pipeline. An older one goes."""
-    key = sys.stdin.read().split()
-    if len(key) < 2 or key[0] != "ssh-ed25519" or not re.fullmatch(r"[A-Za-z0-9+/=]+", key[1]):
-        raise Trouble("this is no public key of the kind ed25519")
-    command = "python3 {}/tool/host.py pipeline".format(FOLDER)
-    if '"' in command or "\\" in command:
-        raise Trouble("the folder of the environment has a letter that a line of a key must not have")
-    lines = [line for line in key_lines() if not is_ours(line)]
-    path = KEYS.expanduser()
-    path.parent.mkdir(mode=0o700, exist_ok=True)
-    write_file(path, "".join(line + "\n" for line in [*lines, 'restrict,command="{}" {} {} {}'.format(command, key[0], key[1], mark())]), 0o600)
+    """The line of the account that limits the key of the pipeline. An older one of ours goes."""
+    keys.allow(FOLDER)
 
 
-def key_lines():
-    path = KEYS.expanduser()
-    return path.read_text(encoding="utf-8").splitlines() if path.is_file() else []
-
-
-def mark():
-    return "pipeline-of-" + FOLDER.name
-
-
-def is_ours(line):
-    return line.split()[-1:] == [mark()]
+def ask_directory(directory):
+    """The certificate from the directory for trials, or from the real one."""
+    environment = Environment(FOLDER)
+    version = environment.state()["current"]
+    with environment.lock():
+        certificate.ask(environment, directory, "a person",
+                        lambda: environment.compose(version, "up", "--detach", "--no-build", "--no-deps", "proxy"),
+                        lambda seconds: release.wait_for(environment, version, "/api/v1/public/app-config", "the environment", seconds))
 
 
 # --- The images
@@ -150,7 +159,7 @@ def bring():
     """What arrives goes into the registry, which compares every part with its hash."""
     environment = Environment(FOLDER)
     with environment.lock(wait=600):
-        for name in images.receive(sys.stdin.buffer, environment.registry):
+        for name in images.receive(sys.stdin.buffer, environment.registry, lambda size: room.need(environment, size, "this")):
             say("  in the registry: " + name)
 
 
@@ -186,7 +195,50 @@ def state():
             one = json.loads(line)
             services.append({"service": one["Service"], "state": one["State"], "health": one.get("Health", ""), "status": one["Status"]})
     print(json.dumps({"name": environment.name, "address": environment.address, "release": known, "map": environment.live_map(),
-                      "maps": release.builds_on_host(environment), "services": services}))
+                      "maps": release.builds_on_host(environment), "services": services, "certificate": certificate_now(environment, version),
+                      **usage(environment)}))
+
+
+def certificate_now(environment, version):
+    if not environment.is_running(version, "proxy"):
+        return None
+    try:
+        return certificate.about(environment, version, release.shown_certificate(environment))
+    except (OSError, ValueError, StopIteration) as failure:
+        return {"problem": "{}: {}".format(type(failure).__name__, failure)}
+
+
+def usage(environment):
+    """What ours takes of the host, and what is left there. On a shared host also what is not ours, in numbers."""
+    names = []
+    for project in (environment.name, environment.name + "-registry"):
+        names += docker("ps", "--format", "{{.Names}}", "--filter", "label=com.docker.compose.project=" + project, quiet=True).split()
+    told = docker("stats", "--no-stream", "--format", "{{.Name}}\t{{.CPUPerc}}\t{{.MemUsage}}", *names, quiet=True) if names else ""
+    found = {"containers": [line.split("\t") for line in told.splitlines()], "disk": room.used(environment), "free": room.free(environment),
+             "load": facts.load(), "cores": os.cpu_count(), "available": facts.available_memory(), "shared": guard.is_shared(environment)}
+    if found["shared"]:
+        one = facts.picture(environment.name)
+        found.update(listening=one["oursListening"] if one else [], others=facts.summary(one) if one else "", neighbour=compared(environment, one))
+    return found
+
+
+def compared(environment, one):
+    before = guard.last(environment)
+    return ["the picture did not succeed"] if one is None else facts.compare(before, one) if before else []
+
+
+def picture(what="look"):
+    """What is not ours, now. With `accept` a person says that it counts from here on."""
+    environment = Environment(FOLDER)
+    if not guard.is_shared(environment):
+        raise Trouble("this host is not shared")
+    if what == "accept":
+        with environment.lock():
+            found, one = guard.accept(environment)
+    else:
+        one = facts.picture(environment.name)
+        found = compared(environment, one)
+    print(json.dumps({"found": found, "picture": one, "summary": facts.summary(one) if one else ""}))
 
 
 def root():
@@ -221,21 +273,19 @@ def server():
             write_file(file, asked["file"], 0o444)
             words = [words[0], "/files/given.csv", *words[2:]]
         # What the command says is for the person alone. It is in no log and in no record.
-        done = subprocess.run(["docker", "compose", *compose_words(environment, version), "run", "--rm", "--no-TTY", "--quiet", "command", *words],
-                              stdin=subprocess.DEVNULL, stderr=subprocess.PIPE)
+        done = subprocess.run(["docker", "compose", *environment.compose_arguments(environment.release_folder(version)),
+                               "run", "--rm", "--no-TTY", "--quiet", "command", *words],
+                              stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+        # Behind an address the server knows a name inside, and a person opens the public address.
+        inside = "https://" + environment.settings["TAXI_SERVER_NAME"]
+        sys.stdout.write(done.stdout.decode("utf-8", "replace").replace(inside, environment.address))
+        sys.stdout.flush()
         if done.returncode != 0:
             sys.stderr.write(done.stderr.decode("utf-8", "replace")[-3000:])
             raise Trouble("the command ended with {}".format(done.returncode))
     finally:
         if file.is_file():
             file.unlink()
-
-
-def compose_words(environment, version):
-    words = ["--file", str(environment.release_folder(version) / "deploy/compose.yaml")]
-    for path in environment.files_of(version):
-        words += ["--env-file", str(path)]
-    return words
 
 
 # --- The end
@@ -245,6 +295,8 @@ def take_off(name):
     environment = Environment(FOLDER)
     if name != environment.settings["TAXI_PUBLIC_NAME"]:
         raise Trouble("this is the environment {}. Its public name must stand in the command".format(environment.settings["TAXI_PUBLIC_NAME"]))
+    # What the neighbour did before is no reason to keep ours here. Only these two pictures count.
+    before = guard.take(environment, "take-off-before") if guard.is_shared(environment) else None
     for project in (environment.name, environment.name + "-registry"):
         label = "label=com.docker.compose.project=" + project
         containers = docker("ps", "--all", "--quiet", "--filter", label).split()
@@ -254,18 +306,18 @@ def take_off(name):
             left = docker(kind, "ls", "--quiet", "--filter", label).split()
             if left:
                 docker(kind, "rm", *left)
-    prefix = "127.0.0.1:{}/".format(environment.settings["TAXI_REGISTRY_PORT"])
-    for line in docker("image", "ls", "--digests", "--format", "{{.Repository}} {{.Tag}} {{.Digest}}").splitlines():
-        repository, tag, digest = line.split()
-        if repository.startswith(prefix):
-            docker("image", "rm", "--force", repository + "@" + digest, check=False)
-        elif "{}:{}".format(repository, tag) == environment.settings["TAXI_REGISTRY_IMAGE"]:
-            docker("image", "rm", environment.settings["TAXI_REGISTRY_IMAGE"], check=False)
-    lines = key_lines()
-    if any(is_ours(line) for line in lines):
-        write_file(KEYS.expanduser(), "".join(line + "\n" for line in lines if not is_ours(line)), 0o600)
+    for image in room.our_images(environment):
+        docker("image", "rm", "--force", image, check=False)
+    docker("image", "rm", environment.settings["TAXI_REGISTRY_IMAGE"], check=False)
+    keys.take_out(FOLDER)
+    after = facts.picture(environment.name) if before else None
     shutil.rmtree(str(FOLDER))
     say("{} is off this host.".format(name))
+    if before:
+        found = facts.compare(before, after) if after else ["the last picture did not succeed"]
+        if found:
+            raise Trouble("something of the neighbour changed while ours left: {}".format("; ".join(found)))
+        say("The neighbour is as it was: {}.".format(facts.summary(after)))
 
 
 def pipeline():
@@ -288,17 +340,31 @@ def one(change):
     return lambda *words: change(Environment(FOLDER), *words)
 
 
+def changes(step, command):
+    """A command that changes the host. On a shared one the guard stands before it and after it."""
+    def watched(*words):
+        with guard.watched(Environment(FOLDER), step):
+            command(*words)
+    return watched
+
+
+# The setup and the way off have pictures of their own.
+CHANGES = {
+    "password": (password, 0, 0), "certificate": (put_certificate, 0, 0), "ask-directory": (ask_directory, 1, 1), "allow-key": (allow_key, 0, 0),
+    "bring": (bring, 0, 0), "release": (the_release, 1, 1), "back": (back, 0, 1), "server": (server, 0, 0),
+    "reset": (lambda name: release.reset(Environment(FOLDER), name, "a person"), 1, 1),
+    "use-map": (lambda build: release.use_map(Environment(FOLDER), build, "a person"), 1, 1), "clean": (one(release.clean), 0, 0)}
 COMMANDS = {
-    "load-registry": (load_registry, 0, 0), "setup": (setup, 0, 0), "password": (password, 0, 0), "certificate": (put_certificate, 0, 0),
-    "allow-key": (allow_key, 0, 0), "missing": (missing, 0, 0), "bring": (bring, 0, 0), "check-images": (check_images, 0, 0),
-    "release": (the_release, 1, 1), "back": (back, 0, 1), "record": (record, 0, 0), "state": (state, 0, 0), "log": (log, 1, 2),
-    "server": (server, 0, 0), "reset": (lambda name: release.reset(Environment(FOLDER), name, "a person"), 1, 1),
-    "root": (root, 0, 0), "use-map": (lambda build: release.use_map(Environment(FOLDER), build, "a person"), 1, 1),
-    "clean": (one(release.clean), 0, 0), "take-off": (take_off, 1, 1), "pipeline": (pipeline, 0, 0)}
+    "load-registry": (load_registry, 0, 0), "setup": (setup, 0, 0), "missing": (missing, 0, 0), "check-images": (check_images, 0, 0),
+    "record": (record, 0, 0), "state": (state, 0, 0), "log": (log, 1, 2), "root": (root, 0, 0), "picture": (picture, 0, 1),
+    "take-off": (take_off, 1, 1), "pipeline": (pipeline, 0, 0),
+    **{name: (changes(name, command), least, most) for name, (command, least, most) in CHANGES.items()}}
 
 
 def main(arguments):
     os.umask(0o022)
+    if hasattr(os, "nice"):
+        os.nice(10)  # What else the host does goes first.
     for stream in (sys.stdout, sys.stderr):
         if isinstance(stream, io.TextIOWrapper):
             stream.reconfigure(encoding="utf-8", errors="replace")

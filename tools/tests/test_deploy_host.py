@@ -5,22 +5,30 @@ import json
 import os
 import sys
 import tempfile
+import time
 import unittest
 from pathlib import Path, PurePosixPath
 from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-import deploy_host  # noqa: E402
+import deploy_host  # noqa: E402  it finds the programs of a host
+import certificate  # noqa: E402
 import environment as here  # noqa: E402
 import host as on_host  # noqa: E402
+import keys  # noqa: E402
 import release  # noqa: E402
+import room  # noqa: E402
 from deploy_images import images  # noqa: E402
 
 A, B, C = ("sha256:" + letter * 64 for letter in "abc")
 FACTS = {"system": "Linux", "machine": "x86_64", "python": [3, 11, 2], "engine": "29.1.0", "engineProblem": None, "compose": "2.40.1",
-         "cores": 2, "memory": 3.9e9, "disk": 38e9, "time": 1000.0, "others": [], "ours": [], "registry": None, "taken": []}
+         "cores": 2, "load": [0.1, 0.2, 0.3], "memory": 3.9e9, "available": 3.1e9, "disk": 38e9, "engineDisk": 38e9, "time": 1000.0,
+         "others": 0, "ours": 0, "isThere": False, "registry": None, "taken": [], "innerTaken": False,
+         "picture": {"time": "2027-01-01T00:00:00Z", "containers": {}, "networks": [], "volumes": [], "ports": []}}
 KNOWN = {"host": "somebody@host.example.test", "publicName": "taxi.example.test", "contact": "somebody@example.test"}
+# An address of the range that no computer has.
+SHARED = {"mayStandBeside": True, "publicName": "203.0.113.7", "httpPort": 80, "acceptedTerms": True}
 
 
 class PlayedRegistry:
@@ -69,19 +77,77 @@ class TheHost(unittest.TestCase):
 
     def test_a_host_that_fits_has_no_problem(self):
         self.assertEqual(self.problems(), [])
-        self.assertEqual(self.problems(ours=["taxi-test-proxy-1"], taken=[80, 443], disk=1e9), [])
+        self.assertEqual(self.problems(ours=8, disk=1e9), [])
 
     def test_what_a_host_lacks_is_said(self):
         for facts, word in ((dict(machine="aarch64"), "aarch64"), (dict(python=[3, 7, 9]), "3.7.9"), (dict(engine=None, engineProblem="denied"), "denied"),
                             (dict(engine="27.5.1"), "27.5.1"), (dict(compose="2.23.3"), "2.23.3"), (dict(compose=None), "not there"), (dict(cores=1), "1 core"),
-                            (dict(memory=2e9), "2.0 GB"), (dict(disk=5e9), "5 GB"), (dict(time=1200.0), "190 s"), (dict(taken=[443]), "port 443")):
+                            (dict(memory=2e9), "2.0 GB"), (dict(disk=5e9), "5.0 GB"), (dict(engineDisk=5e9), "5.0 GB"), (dict(time=1200.0), "190 s"),
+                            (dict(taken=[443]), "port 443"), (dict(taken=[443], ours=8), "port 443"), (dict(innerTaken=True), "inner network")):
             problems = self.problems(**facts)
             self.assertEqual(len(problems), 1, problems)
             self.assertIn(word, problems[0])
 
     def test_other_work_stops_the_setup_until_its_owner_says_that_ours_may_stand_beside_it(self):
-        self.assertIn("shop-web-1", self.problems(others=["shop-web-1"])[0])
-        self.assertEqual(self.problems(known={"mayStandBeside": True}, others=["shop-web-1"]), [])
+        self.assertIn("3 containers of others", self.problems(others=3)[0])
+        self.assertEqual(self.problems(known=SHARED, others=3, available=7e9), [])
+
+    def test_each_number_of_a_shared_host_at_its_limit(self):
+        """PLAN-13A section 3.2."""
+        for facts, fits in ((dict(available=6e9), True), (dict(available=5.99e9), False), (dict(available=5e9, ours=8), True),
+                            (dict(disk=20e9), True), (dict(disk=19.9e9), False), (dict(engineDisk=20e9), True), (dict(engineDisk=19.9e9), False),
+                            (dict(ours=8, engineDisk=10e9), True), (dict(ours=8, engineDisk=9.9e9), False), (dict(ours=8, disk=9.9e9), False),
+                            (dict(picture=None), False), (dict(taken=[8443]), False), (dict(taken=[80]), False)):
+            problems = self.problems(known=SHARED, **{"others": 3, "available": 7e9, **facts})
+            self.assertEqual(len(problems), 0 if fits else 1, (facts, problems))
+
+    def test_the_look_says_numbers_and_changes_nothing(self):
+        seen = {**FACTS, "others": 3, "available": 7e9, "time": time.time(), "picture": {
+            **FACTS["picture"], "containers": {"abc": ["sha256:1", "running", "x", "0", ""]}, "networks": ["shop_net"], "volumes": ["shop_data"], "ports": [["tcp", 443, "world"]]}}
+        said, sent = [], []
+        host = deploy_host.Host("test", deploy_host.describe("test", {**KNOWN, **SHARED}), said.append)
+        with tempfile.TemporaryDirectory() as folder, mock.patch.object(deploy_host, "ROOT", Path(folder)), mock.patch.object(deploy_host, "PICTURES", Path(folder) / "p"), \
+                mock.patch.object(host, "facts", lambda: seen), mock.patch.object(host, "shell", lambda *words, **_: sent.append(words)):
+            host.look()
+            kept, = (Path(folder) / "p/test").iterdir()
+            self.assertEqual(json.loads(kept.read_text(encoding="utf-8")), seen["picture"])
+        self.assertEqual(sent, [])
+        text = "\n".join(said)
+        self.assertNotIn("shop", text)
+        for words in ("7.0 GB of it available", "38.0 GB of disk free for the engine", "3 of others", "0.1 / 0.2 / 0.3", "1 containers, 1 networks, 1 volumes and 1 ports"):
+            self.assertIn(words, text)
+
+    def test_an_address_and_a_shared_host_have_their_ports(self):
+        """PLAN-13A section 3.3."""
+        own = deploy_host.describe("test", KNOWN)
+        self.assertEqual((own["httpPort"], own["httpsPort"]), (80, 443))
+        host = deploy_host.Host("test", deploy_host.describe("test", {**KNOWN, **SHARED}))
+        self.assertEqual((host.known["httpPort"], host.known["httpsPort"], host.address), (80, 8443, "https://203.0.113.7:8443"))
+        settings = host.settings()
+        self.assertEqual({name: settings[name] for name in ("TAXI_PLAIN", "TAXI_PUBLIC_KIND", "TAXI_SERVER_NAME", "TAXI_PUBLIC_AUTHORITY", "TAXI_SHARED")}, {
+            "TAXI_PLAIN": "proof", "TAXI_PUBLIC_KIND": "address", "TAXI_SERVER_NAME": deploy_host.INSIDE, "TAXI_PUBLIC_AUTHORITY": "203.0.113.7:8443", "TAXI_SHARED": "yes"})
+        for way in ("files", "own"):
+            files = deploy_host.Host("test", deploy_host.describe("test", {**KNOWN, **SHARED, "httpPort": None, "certificate": way})).settings()
+            self.assertEqual((files["TAXI_PLAIN"], files["TAXI_HTTP_PORT"]), ("none", 0))
+        named = deploy_host.Host("test", own).settings()
+        self.assertEqual((named["TAXI_PLAIN"], named["TAXI_PUBLIC_KIND"], named["TAXI_SERVER_NAME"]), ("forward", "name", "taxi.example.test"))
+
+    def test_what_a_description_of_a_shared_host_and_of_an_address_may_not_say(self):
+        played = {"trials": "https://a/dir", "real": "https://b/dir", "roots": "x"}
+        for known, word in (({**SHARED, "httpPort": None}, "port 80"), ({**SHARED, "httpPort": 8080}, "port 80"), ({**SHARED, "certificate": "files"}, "plain port only"),
+                            ({**SHARED, "certificate": "own"}, "plain port only"), ({**SHARED, "httpsPort": 443}, "neighbour's"), ({**SHARED, "publicPort": 443}, "neighbour's"),
+                            ({**SHARED, "acceptedTerms": False}, "accepted its terms"), ({**SHARED, "acceptedTerms": "yes"}, "accepted its terms"),
+                            ({"publicName": "203.0.113.7"}, "accepted its terms"), ({"publicName": "203.0.113.7", "acceptedTerms": True, "httpPort": 8080}, "port 80"),
+                            ({**SHARED, "publicName": "203.0.113.700"}, "neither a name nor an address"), ({**SHARED, "publicName": "203.0.113"}, "neither a name nor an address"),
+                            ({**SHARED, "httpsPort": 80}, "are the same"), ({**SHARED, "httpsPort": 5000}, "are the same"), ({"httpsPort": "8443"}, "is no port"),
+                            ({"httpsPort": 70000}, "is no port"), ({"playedAuthority": played}, "belongs to the rehearsal"),
+                            ({**SHARED, "rehearsal": True}, "belongs to the rehearsal"), ({**SHARED, "publicName": "2001:db8::1"}, "publicName")):
+            with self.assertRaises(deploy_host.HostError, msg=known) as refused:
+                deploy_host.describe("test", {**KNOWN, **known})
+            self.assertIn(word, str(refused.exception))
+        # A name on a host of its own asks as PLAN-13 built it, and its owner said yes to the terms when he chose that way.
+        deploy_host.describe("test", KNOWN)
+        deploy_host.describe("test", {**KNOWN, **SHARED, "rehearsal": True, "playedAuthority": played})
 
     def test_a_wrong_description_is_refused(self):
         for known, word in (({"host": None}, "no host"), ({"color": "red"}, "color"), ({"publicName": "taxi"}, "publicName"),
@@ -172,17 +238,14 @@ class TheKeyOfThePipeline(WithAFolder):
                 release.take_release(self.environment, version)
 
     def test_its_line_limits_it_and_an_older_one_goes(self):
-        keys = self.folder / "home/.ssh/authorized_keys"
-        keys.parent.mkdir(parents=True)
-        keys.write_text("ssh-ed25519 AAAAother somebody@example\n", encoding="utf-8")
-        with mock.patch.object(on_host, "KEYS", keys), mock.patch.object(on_host, "FOLDER", PurePosixPath("/home/owner/taxi-test")):
-            for key in ("AAAAone", "AAAAtwo"):
-                with mock.patch.object(sys, "stdin", io.StringIO("ssh-ed25519 {}\n".format(key))):
-                    on_host.allow_key()
-            for wrong in ("ssh-rsa AAAA", "ssh-ed25519 A\"A", "", 'command="x" ssh-ed25519 AAAA'):
-                with mock.patch.object(sys, "stdin", io.StringIO(wrong)), self.assertRaises(here.Trouble):
-                    on_host.allow_key()
-        lines = keys.read_text(encoding="utf-8").splitlines()
+        folder = PurePosixPath("/home/owner/taxi-test")
+        content = b"ssh-ed25519 AAAAother somebody@example\n"
+        for key in ("AAAAone", "AAAAtwo"):
+            content = keys.with_ours(content, folder, keys.read_key("ssh-ed25519 {}\n".format(key)))
+        for wrong in ("ssh-rsa AAAA", "ssh-ed25519 A\"A", "", 'command="x" ssh-ed25519 AAAA'):
+            with self.assertRaises(here.Trouble):
+                keys.read_key(wrong)
+        lines = content.decode().splitlines()
         self.assertEqual(lines[0], "ssh-ed25519 AAAAother somebody@example")
         self.assertEqual(len(lines), 2)
         self.assertRegex(lines[1], r'^restrict,command="python3 /home/owner/taxi-test/tool/host.py pipeline" ssh-ed25519 AAAAtwo pipeline-of-taxi-test$')
@@ -224,10 +287,13 @@ class TheChecks(WithAFolder):
         self.found, self.kind = {"features": [{}]}, "Staging"
         here.write_settings(self.folder / "maps/live.env", {"TAXI_MAPS_BUILD": self.BUILD})
         self.asked = []
-        for name, value in (("ask_through", self.ask), ("ask_inside", lambda *_: None), ("trust", lambda *_: None), ("CHECK_SECONDS", 0)):
+        for name, value in (("ask_through", self.ask), ("ask_inside", lambda *_: None), ("CHECK_SECONDS", 0)):
             patch = mock.patch.object(release, name, value)
             patch.start()
             self.addCleanup(patch.stop)
+        trust = mock.patch.object(certificate, "trust", lambda *_: None)
+        trust.start()
+        self.addCleanup(trust.stop)
         for name, value in (("compose", lambda *_, **__: json.dumps(self.found)),
                             ("values", lambda _: {"TAXI_ENVIRONMENT": self.kind, "TAXI_FIRST_VIEW": "36.2021,37.1343,11"})):
             patch = mock.patch.object(self.environment, name, value)
@@ -398,7 +464,8 @@ class TheImages(WithAFolder):
         for build in ("syria-2027-01-01", "syria-2027-02-01"):
             (self.folder / "maps/tiles" / (build + ".mbtiles")).touch()
         here.write_settings(self.folder / "maps/live.env", {"TAXI_MAPS_BUILD": "syria-2027-02-01"})
-        with mock.patch.object(release, "docker", return_value="127.0.0.1:5000/taxi/server@{}\n127.0.0.1:5000/taxi/server@{}\nshop/web@{}".format(A, C, C)) as docker, \
+        listed = "127.0.0.1:5000/taxi/server@{}\n127.0.0.1:5000/taxi/server@{}\nshop/web@{}".format(A, C, C)
+        with mock.patch.object(room, "docker", return_value=listed), mock.patch.object(release, "docker") as docker, \
                 mock.patch.object(release, "collect") as collect:
             release.clean(self.environment)
         gone = {"{}:{}".format(name, version) for name in ("taxi/server", "taxi/proxy", "taxi/release") for version in versions[:3]}

@@ -10,13 +10,19 @@ import json
 import math
 import os
 import shutil
+import socket
 import ssl
 import tarfile
 import time
 import urllib.parse
 
+import certificate
+import facts
+import fence
+import guard
 import images
-from environment import BUILD, SERVICES, VERSION, Trouble, docker, now, read_settings, say, write_file, write_settings
+import room
+from environment import BUILD, SERVICES, VERSION, Refused, Trouble, docker, read_settings, say, write_file, write_settings
 
 RELEASES = "taxi/release"
 MAPS = "taxi/map"
@@ -57,8 +63,6 @@ def take_release(environment, version):
     if about["version"] != version:
         raise Trouble("the release {} says that it is {}".format(version, about["version"]))
     folder = environment.release_folder(version)
-    if folder.is_dir():
-        shutil.rmtree(str(folder))
     draft = folder.with_name(version + ".new")
     if draft.is_dir():
         shutil.rmtree(str(draft))
@@ -68,6 +72,14 @@ def take_release(environment, version):
         "TAXI_REGISTRY": address,
         **{"TAXI_{}_IMAGE".format(name.upper()): "{}taxi/{}:{}@{}".format(address, name, version, image)
            for name, image in about["images"].items()}})
+    try:
+        fence.check(environment, draft)
+        room.need(environment, room.of_release(environment, named_images(about), environment.state()["current"]), "the release")
+    except FAILURES:
+        shutil.rmtree(str(draft))
+        raise
+    if folder.is_dir():
+        shutil.rmtree(str(folder))
     os.replace(str(draft), str(folder))
     wrong = image_problems(environment, about)
     if wrong:
@@ -76,15 +88,20 @@ def take_release(environment, version):
     return about, digest
 
 
-def image_problems(environment, about):
-    """Every image that a release names is in the registry with the digest that the repository or the build named."""
-    problems = []
+def named_images(about):
+    """Every image that a release names: (repository, tag, digest)."""
     wanted = [("taxi/" + name, about["version"], digest) for name, digest in about["images"].items()]
     for name in about["others"]:
         full, _, digest = name.partition("@")
         repository, _, tag = full.rpartition(":")
         wanted.append((repository, tag, digest))
-    for repository, tag, digest in wanted:
+    return wanted
+
+
+def image_problems(environment, about):
+    """Every image that a release names is in the registry with the digest that the repository or the build named."""
+    problems = []
+    for repository, tag, digest in named_images(about):
         found = environment.registry.manifest(repository, tag)
         if found is None:
             problems.append("{}:{} is not in the registry of the host".format(repository, tag))
@@ -122,24 +139,19 @@ def ask_inside(environment, version):
         raise Trouble("the server says {}, and {} was released".format(found, version))
 
 
-def trust(environment, version):
-    """The certificate of the environment is checked as a phone checks it. The box has an authority of its own."""
-    if environment.settings["TAXI_CERTIFICATE"] != "own":
-        return ssl.create_default_context()
-    root = environment.compose(version, "exec", "--no-TTY", "proxy", "cat", "/data/caddy/pki/authorities/local/root.crt", quiet=True)
-    return ssl.create_default_context(cadata=root)
+def connection_to(environment, port):
+    """To a port of ours on this host, and to no other one."""
+    listen = environment.settings["TAXI_LISTEN"]
+    return socket.create_connection(("127.0.0.1" if listen == "0.0.0.0" else listen, int(environment.settings[port])), timeout=10)
 
 
 def ask_through(environment, context, path, headers=()):
     """As a client asks, through the port of the host and with the public name."""
     public = urllib.parse.urlsplit(environment.address)
-    listen, port = environment.settings["TAXI_LISTEN"], int(environment.settings["TAXI_HTTPS_PORT"])
 
     class Here(http.client.HTTPSConnection):
         def connect(self):
-            import socket
-            plain = socket.create_connection(("127.0.0.1" if listen == "0.0.0.0" else listen, port), timeout=10)
-            self.sock = context.wrap_socket(plain, server_hostname=public.hostname)
+            self.sock = context.wrap_socket(connection_to(environment, "TAXI_HTTPS_PORT"), server_hostname=public.hostname)
 
     connection = Here(public.netloc, timeout=20)
     try:
@@ -150,12 +162,31 @@ def ask_through(environment, context, path, headers=()):
         connection.close()
 
 
-def wait_for(environment, version, path, what):
+def shown_certificate(environment):
+    """The certificate that the proxy shows now, whoever signed it."""
+    context = ssl.create_default_context()
+    context.check_hostname, context.verify_mode = False, ssl.CERT_NONE
+    hostname = urllib.parse.urlsplit(environment.address).hostname
+    with connection_to(environment, "TAXI_HTTPS_PORT") as plain, context.wrap_socket(plain, server_hostname=hostname) as line:
+        return line.getpeercert(True)
+
+
+def plain_answer(environment):
+    """What the plain port of a shared host says to a request that is no proof. It must be nothing."""
+    with connection_to(environment, "TAXI_HTTP_PORT") as line:
+        line.sendall("GET / HTTP/1.1\r\nHost: {}\r\n\r\n".format(urllib.parse.urlsplit(environment.address).hostname).encode())
+        try:
+            return line.recv(1000)
+        except ConnectionResetError:
+            return b""
+
+
+def wait_for(environment, version, path, what, seconds=None):
     """A new certificate may need a minute, and the proxy sees a service that has just started some seconds later."""
-    end, last = time.monotonic() + CHECK_SECONDS, None
+    end, last = time.monotonic() + (CHECK_SECONDS if seconds is None else seconds), None
     while True:
         try:
-            context = trust(environment, version)
+            context = certificate.trust(environment, version)
             status, body = ask_through(environment, context, path, APP)
             if status == 200:
                 return context, body
@@ -181,6 +212,8 @@ def check(environment, version):
         status, _ = ask_through(environment, context, path, APP)
         if status != wanted:
             raise Trouble("{} answers {} and not {}".format(what, status, wanted))
+    if environment.settings.get("TAXI_PLAIN") == "proof" and plain_answer(environment):
+        raise Trouble("the plain port answers a request that is no proof")
 
 
 def check_map(environment, version):
@@ -231,8 +264,14 @@ def release(environment, version, by):
         begun = time.monotonic()
         wake_registry(environment)
         say("1 of 7: the images of {}".format(version))
-        about, digest = take_release(environment, version)
+        try:
+            about, digest = take_release(environment, version)
+        except Refused as refusal:
+            environment.add_record({"what": "release", "version": version, "from": before, "by": by, "end": "refused", "why": str(refusal)[:500]})
+            raise
         line = {"what": "release", "version": version, "from": before, "by": by, "release": digest, "digests": about["images"]}
+        if guard.is_shared(environment):
+            line["load"] = facts.load()
 
         say("2 of 7: a copy of the database")
         copy = environment.copy_database(before) if before else None
@@ -256,6 +295,7 @@ def release(environment, version, by):
             say("6 of 7: the check")
             check(environment, version)
             check_map(environment, version)
+            guard.stop_on_difference(environment, "release-check")
         except FAILURES as failure:
             say("It failed: {}".format(failure))
             failed = {**line, "copy": copy, "why": str(failure)[:500]}
@@ -395,6 +435,7 @@ def kept_maps(environment, wanted=None):
 def take_map(environment, build):
     """From the registry to the folder of the maps, where the services read it."""
     manifest, about, digest = told_by(environment, MAPS, build)
+    room.need(environment, sum(layer["size"] for layer in manifest["layers"] if not is_there(environment, build, layer)), "the build of the map")
     kept = kept_maps(environment, build)
     for other in builds_on_host(environment):
         if other not in kept:
@@ -402,7 +443,7 @@ def take_map(environment, build):
     store = images.Store(environment.folder / "maps/work")
     for layer in manifest["layers"]:
         path = map_path(environment, build, layer["annotations"]["org.opencontainers.image.title"])
-        if path.is_file() and path.stat().st_size == layer["size"]:
+        if is_there(environment, build, layer):
             continue
         path.parent.mkdir(parents=True, exist_ok=True)
         with environment.registry.blob(MAPS, layer["digest"]) as stream:
@@ -411,6 +452,11 @@ def take_map(environment, build):
         os.replace(str(store.path(layer["digest"])), str(path))
     write_file(environment.folder / "maps" / (build + ".json"), json.dumps({"program": about["program"], "digest": digest}) + "\n")
     say("{} is on the host, with the digest {}.".format(build, digest))
+
+
+def is_there(environment, build, layer):
+    path = map_path(environment, build, layer["annotations"]["org.opencontainers.image.title"])
+    return path.is_file() and path.stat().st_size == layer["size"]
 
 
 def map_path(environment, build, title):
@@ -474,6 +520,7 @@ def use_map(environment, build, by):
             take_map(environment, build)
         try:
             pause = exchange(environment, version, build)
+            guard.stop_on_difference(environment, "map-check")
         except FAILURES as failure:
             line = {"what": "map", "map": build, "from": before, "by": by, "why": str(failure)[:500]}
             say("It failed: {}. {} comes back".format(failure, before or "No map"))
@@ -500,7 +547,7 @@ def exchange(environment, version, build):
     begun = time.monotonic()
     environment.compose(version, "up", "--detach", "--wait", "--wait-timeout", PATIENCE, "routes", "search")
     pause = round(time.monotonic() - begun, 1)
-    status, body = ask_through(environment, trust(environment, version), "/tiles/" + build, APP)
+    status, body = ask_through(environment, certificate.trust(environment, version), "/tiles/" + build, APP)
     if status != 200:
         raise Trouble("the map service answers {} for {}".format(status, build))
     address = json.loads(body.decode("utf-8"))["tiles"][0]
@@ -547,19 +594,17 @@ def clean(environment):
     if removed:
         say("  leaves the registry: " + ", ".join(removed))
         collect(environment)
-    prefix = "127.0.0.1:{}/".format(environment.settings["TAXI_REGISTRY_PORT"])
-    listed = docker("image", "ls", "--digests", "--format", "{{.Repository}}@{{.Digest}}", quiet=True).split()
     ours = [read_settings(environment.release_folder(version) / "images.env") for version in kept]
     used = {values["TAXI_{}_IMAGE".format(name)].split("@")[1] for values in ours for name in ("SERVER", "PROXY")}
     used |= {digest for digests in others.values() for digest in digests}
-    for name in listed:
-        if name.startswith(prefix) and name.split("@")[1] not in used:
+    for name in room.our_images(environment):
+        if name.split("@")[1] not in used:
             docker("image", "rm", name, check=False, quiet=True)
 
 
 def registry_compose(environment, *words, **options):
     folder = environment.folder / "registry"
-    return docker("compose", "--file", folder / "compose.yaml", "--env-file", environment.folder / "host.env", *words, **options)
+    return docker("compose", "--project-name", environment.name + "-registry", "--file", folder / "compose.yaml", "--env-file", environment.folder / "host.env", *words, **options)
 
 
 def wake_registry(environment):

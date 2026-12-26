@@ -52,7 +52,8 @@ class Environment(unittest.TestCase):
         settings = {
             "TAXI_PROJECT": cls.stage.name, "TAXI_FOLDER": cls.folder.as_posix(), "TAXI_REGISTRY": "",
             "TAXI_PROXY_IMAGE": image_of("proxy"), "TAXI_SERVER_IMAGE": image_of("server"), "TAXI_PUBLIC_NAME": NAME,
-            "TAXI_PUBLIC_ADDRESS": SITE, "TAXI_CERTIFICATE": "own", "TAXI_LISTEN": "127.0.0.1",
+            "TAXI_PUBLIC_ADDRESS": SITE, "TAXI_PUBLIC_KIND": "name", "TAXI_PUBLIC_AUTHORITY": NAME, "TAXI_SERVER_NAME": NAME,
+            "TAXI_PLAIN": "forward", "TAXI_CERTIFICATE": "own", "TAXI_LISTEN": "127.0.0.1",
             "TAXI_HTTP_PORT": cls.ports["80/tcp"], "TAXI_HTTPS_PORT": cls.ports["443/tcp"],
             "TAXI_INNER_NETWORK": inner + "0/24", "TAXI_INNER_RANGE": inner + "128/25", "TAXI_INNER_PROXY": inner + "2"}
         (cls.folder / "host.env").write_text("".join("{}={}\n".format(*pair) for pair in settings.items()), encoding="utf-8")
@@ -72,7 +73,7 @@ class Environment(unittest.TestCase):
 
     @classmethod
     def compose(cls, *words):
-        return docker("compose", "--file", ROOT / "deploy/compose.yaml", "--env-file", ROOT / "deploy/environments/test.env",
+        return docker("compose", "--file", ROOT / "deploy/compose.yaml", "--file", ROOT / "deploy/plain-port.yaml", "--env-file", ROOT / "deploy/environments/test.env",
                       "--env-file", cls.folder / "host.env", *words)
 
     @classmethod
@@ -153,6 +154,8 @@ class Environment(unittest.TestCase):
             self.assertIn("no-new-privileges:true", host["SecurityOpt"], service)
             self.assertGreater(host["Memory"], 0, service)
             self.assertGreater(host["PidsLimit"], 0, service)
+            self.assertGreater(host["NanoCpus"], 0, service)
+            self.assertEqual((host["CpuShares"], host["OomScoreAdj"]), (256, 500), service)
             self.assertEqual(host["LogConfig"]["Config"], {"max-size": "10m", "max-file": "3"}, service)
             self.assertEqual(host["RestartPolicy"]["Name"], "unless-stopped", service)
             self.assertEqual(one["State"]["Health"]["Status"], "healthy", service)
