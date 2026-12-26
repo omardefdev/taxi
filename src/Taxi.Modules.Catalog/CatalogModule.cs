@@ -3,11 +3,13 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Taxi.Modules.Catalog.Api;
 using Taxi.Modules.Catalog.Application;
+using Taxi.Modules.Catalog.Application.Estimates;
 using Taxi.Modules.Catalog.Application.Fares;
 using Taxi.Modules.Catalog.Application.Places;
 using Taxi.Modules.Catalog.Application.Records;
 using Taxi.Modules.Catalog.Application.Search;
 using Taxi.Modules.Catalog.Infrastructure;
+using Taxi.Modules.Catalog.Infrastructure.Estimates;
 using Taxi.Modules.Catalog.Infrastructure.Fares;
 using Taxi.Modules.Catalog.Infrastructure.Maps;
 using Taxi.Modules.Catalog.Infrastructure.Records;
@@ -61,8 +63,19 @@ public sealed class CatalogModule : IModule
         services.AddScoped<IFares, FareService>();
         services.AddScoped<OverlapRule>();
         services.AddScoped<ICatalogUse, FareRuleUse>();
+
+        services.AddScoped<IEstimateStore, EstimateStore>();
+        services.AddScoped<EstimateService>();
+        services.AddScoped<IEstimates>(provider => provider.GetRequiredService<EstimateService>());
+        services.AddScoped<EstimateRemoval>();
+        services.AddOptions<EstimateRemovalOptions>();
+        services.AddHostedService<EstimateRemover>();
     }
 
     /// <inheritdoc />
-    public void MapEndpoints(IEndpointRouteBuilder endpoints) => endpoints.MapMaps();
+    public void MapEndpoints(IEndpointRouteBuilder endpoints)
+    {
+        endpoints.MapMaps();
+        endpoints.MapEstimates();
+    }
 }

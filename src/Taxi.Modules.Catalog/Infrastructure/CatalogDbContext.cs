@@ -25,6 +25,12 @@ internal sealed class CatalogDbContext(DbContextOptions<CatalogDbContext> option
 
     public DbSet<FareRuleVersion> FareRuleVersions => Set<FareRuleVersion>();
 
+    public DbSet<EstimatedRoute> EstimatedRoutes => Set<EstimatedRoute>();
+
+    public DbSet<EstimatedFare> EstimatedFares => Set<EstimatedFare>();
+
+    public DbSet<EstimateRequest> EstimateRequests => Set<EstimateRequest>();
+
     /// <inheritdoc />
     protected override void ConfigureModel(ModelBuilder modelBuilder)
     {
@@ -61,6 +67,19 @@ internal sealed class CatalogDbContext(DbContextOptions<CatalogDbContext> option
             zone.HasIndex(row => row.Border).HasMethod("gist");
         });
         modelBuilder.Entity<FareRuleVersion>(ConfigureVersions);
+        modelBuilder.Entity<EstimatedRoute>(route =>
+        {
+            // For the deletion of the old ones.
+            route.HasIndex(row => row.EndsAt);
+            route.HasMany(row => row.Fares).WithOne(fare => fare.Route).HasForeignKey(fare => fare.RouteId).OnDelete(DeleteBehavior.Cascade);
+        });
+        modelBuilder.Entity<EstimatedFare>(fare =>
+        {
+            fare.HasOne(row => row.ServiceType).WithMany().HasForeignKey(row => row.ServiceTypeId).OnDelete(DeleteBehavior.Restrict);
+            fare.HasOne(row => row.FareRule).WithMany().HasForeignKey(row => row.FareRuleId).OnDelete(DeleteBehavior.Restrict);
+        });
+        // For the last requests of one rider.
+        modelBuilder.Entity<EstimateRequest>().HasIndex(row => new { row.RiderId, row.CreatedAt });
         // The entries of the audit log leave through it.
         modelBuilder.MapOutbox();
     }

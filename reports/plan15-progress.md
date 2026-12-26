@@ -19,6 +19,9 @@
 | P-6 | Done |
 | P-7 | Done |
 | P-8 | Done |
+| P-9 | Done |
+| P-10 | Done |
+| P-11 | Done |
 
 ## P-0 (AC-15-a)
 
@@ -102,3 +105,22 @@ The table `catalog.fare_rule_versions` with its migration `FareRules`, `IFareRul
 - The rule holds at a publication, at a change of a zone and when a zone is switched on. The refusal names the other zone in both languages.
 - `ICatalogUse` can say now what uses a record, and the fare rules are the first who do. The panel shows the sentence.
 - 25 pairs of publications at one moment never passed together.
+
+## P-9 (AC-15-j, AC-15-k)
+
+`POST /catalog/estimates` with the operation `EstimateFares`. The migration `Estimates` has three tables.
+
+- The body has `pickup` and `dropoff`, the two words of the glossary. The rider comes from the session.
+- Nobody who is outside the service area makes the server ask for a route.
+- An answer without items is not stored: nothing could ask for its places again.
+- A request is counted before the area and the route, one after the other for each rider. 35 requests at one moment, after one before them: 29 passed, 6 were refused, and the route service got 30 questions in all.
+- An estimate is unknown from its last moment on, also while its row waits for the next round of the deletion. A server deletes once in a minute. A server of the tests does not do it by itself.
+- For the app of a driver the path does not exist, as for every path of the riders: `common.not_found`.
+
+## P-10 (AC-15-l)
+
+`IEstimates` with its three refusals. With `IFares` a trip has what it needs from this plan.
+
+## P-11 (AC-15-u, first half)
+
+The description has one new path with its body and its answer, and nothing else changed. The client has `estimateFares`. The tool could write both, so it did not change. The stage `apps` passed.

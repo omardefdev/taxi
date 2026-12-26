@@ -18,6 +18,12 @@ abstract final class Operations {
     '/api/v1/rider/profile',
     needsSession: true,
   );
+  static const estimateFares = ApiOperation(
+    'EstimateFares',
+    'POST',
+    '/api/v1/catalog/estimates',
+    needsSession: true,
+  );
   static const findAddress = ApiOperation(
     'FindAddress',
     'GET',
@@ -93,6 +99,7 @@ abstract final class Operations {
   static const all = [
     changeDriverProfile,
     changeRiderProfile,
+    estimateFares,
     findAddress,
     findRoute,
     getAppConfig,
@@ -128,6 +135,13 @@ final class TaxiClient {
         RiderProfile.fromJson,
         body: body.toJson(),
       );
+
+  /// Estimates the fare of a trip for each service type that is offered at the pickup point.
+  Future<FareEstimates> estimateFares(EstimateFaresBody body) => _sender.send(
+    Operations.estimateFares,
+    FareEstimates.fromJson,
+    body: body.toJson(),
+  );
 
   /// Names a point. A point far from everything known has no name, and that is no error.
   Future<AddressFound> findAddress({
@@ -419,6 +433,102 @@ final class DriverProfile {
   };
 }
 
+final class EstimateFaresBody {
+  const EstimateFaresBody({required this.pickup, required this.dropoff});
+
+  factory EstimateFaresBody.fromJson(
+    Object? json, [
+    String place = 'EstimateFaresBody',
+  ]) {
+    final object = JsonObject(json, place);
+    return EstimateFaresBody(
+      pickup: object.required('pickup', GeoPoint.fromJson),
+      dropoff: object.required('dropoff', GeoPoint.fromJson),
+    );
+  }
+
+  final GeoPoint pickup;
+  final GeoPoint dropoff;
+
+  Map<String, Object?> toJson() => {
+    'pickup': pickup.toJson(),
+    'dropoff': dropoff.toJson(),
+  };
+}
+
+final class FareEstimate {
+  const FareEstimate({
+    required this.id,
+    required this.serviceTypeId,
+    required this.name,
+    required this.capacity,
+    required this.fare,
+  });
+
+  factory FareEstimate.fromJson(Object? json, [String place = 'FareEstimate']) {
+    final object = JsonObject(json, place);
+    return FareEstimate(
+      id: object.required('id', readText),
+      serviceTypeId: object.required('serviceTypeId', readText),
+      name: object.required('name', readText),
+      capacity: object.required('capacity', readInteger),
+      fare: object.required('fare', Money.fromJson),
+    );
+  }
+
+  final String id;
+  final String serviceTypeId;
+  final String name;
+  final int capacity;
+  final Money fare;
+
+  Map<String, Object?> toJson() => {
+    'id': id,
+    'serviceTypeId': serviceTypeId,
+    'name': name,
+    'capacity': capacity,
+    'fare': fare.toJson(),
+  };
+}
+
+final class FareEstimates {
+  const FareEstimates({
+    required this.distanceMetres,
+    required this.durationSeconds,
+    required this.line,
+    required this.endsAt,
+    required this.items,
+  });
+
+  factory FareEstimates.fromJson(
+    Object? json, [
+    String place = 'FareEstimates',
+  ]) {
+    final object = JsonObject(json, place);
+    return FareEstimates(
+      distanceMetres: object.required('distanceMetres', readInteger),
+      durationSeconds: object.required('durationSeconds', readInteger),
+      line: object.required('line', readText),
+      endsAt: object.required('endsAt', readTime),
+      items: object.required('items', readList(FareEstimate.fromJson)),
+    );
+  }
+
+  final int distanceMetres;
+  final int durationSeconds;
+  final String line;
+  final DateTime endsAt;
+  final List<FareEstimate> items;
+
+  Map<String, Object?> toJson() => {
+    'distanceMetres': distanceMetres,
+    'durationSeconds': durationSeconds,
+    'line': line,
+    'endsAt': endsAt.toUtc().toIso8601String(),
+    'items': [for (final value in items) value.toJson()],
+  };
+}
+
 /// A place in WGS84, in degrees with six decimals.
 final class GeoPoint {
   const GeoPoint({required this.lat, required this.lng});
@@ -547,6 +657,24 @@ final class LocationsReceived {
     'newPoints': newPoints,
     'knownPoints': knownPoints,
   };
+}
+
+/// An amount with its currency. The amount is a text, because a number could lose digits.
+final class Money {
+  const Money({required this.amount, required this.currency});
+
+  factory Money.fromJson(Object? json, [String place = 'Money']) {
+    final object = JsonObject(json, place);
+    return Money(
+      amount: object.required('amount', readText),
+      currency: object.required('currency', readText),
+    );
+  }
+
+  final String amount;
+  final String currency;
+
+  Map<String, Object?> toJson() => {'amount': amount, 'currency': currency};
 }
 
 final class PlaceFound {

@@ -98,8 +98,7 @@ internal static class CatalogCalls
 
     /// <summary>
     /// The code of the refusal, or its fields with their codes, and with the number or the sentence that says what
-    /// stands in the way.
-    /// Empty when the call worked.
+    /// stands in the way. Empty when the call worked.
     /// </summary>
     public static async Task<string> RefusalAsync<TService>(this StaffServer server, Func<TService, Task> call)
         where TService : notnull
