@@ -25,6 +25,8 @@
 | P-12 | Done |
 | P-13 | Done |
 | P-14 | Done |
+| P-15 | Done |
+| P-16 | Done |
 
 ## P-0 (AC-15-a)
 
@@ -152,3 +154,61 @@ The description has one new path with its body and its answer, and nothing else 
 - `RecordLeakTests` sends the forms of a fare rule as well: a draft with its refusals, a publication and a withdrawal.
 - Compared with `main`: of the apps only the client and its test changed. Nothing under `deploy/` changed, no permission and no role. The new migrations are `FareRules` and `Estimates` of the module `Catalog`, and both only add tables.
 - `python tools/db.py check`, `python tools/spec_check.py` (24 of 24) and the stage `deploy` passed.
+
+The first run of all tests of the server together found two tests that did not fit. One moved the clock past the end of a session when another test had moved it before. It now chooses a start two minutes ahead. The other one opens every page of the panel, and the page before a withdrawal needs a published version. All 1,061 integration tests passed in both cultures after that.
+
+A name was wrong, too: the glossary says `PricePerKm` and `PricePerMinute`, and two fields had names of their own. They have the names of the glossary now, in the code, in the table and in the audit log.
+
+## Each new rule was seen to fail once
+
+A script broke one rule at a time in clones outside the repository, and ran the tests of that part. Each broken rule made at least one test fail.
+
+| Broken rule | A test that failed |
+| --- | --- |
+| The clock of Damascus is two hours ahead | `A_day_and_a_time_lie_three_hours_ahead_of_utc_in_winter_and_in_summer` |
+| An amount may have three decimals | `An_amount_with_a_third_decimal_or_another_sign_is_refused_with_its_field` |
+| The calculation uses a binary fraction | `The_fare_and_its_parts_are_exact`, three cases |
+| A half goes to the even neighbour | `Every_second_and_every_metre_gives_the_nearest_multiple`, and three rows of the table |
+| A published version changes | `Each_state_allows_what_its_table_says_and_nothing_else` |
+| A start in the past is published | `A_publication_needs_an_approval_and_a_start_in_the_future` |
+| No reference is needed | The same, and the one of the page |
+| Two versions start at one moment | `One_start_belongs_to_one_published_version_of_a_series` |
+| A version is withdrawn after its start | `A_version_is_withdrawn_before_its_start_with_a_reason_and_not_after_it` |
+| Who prepares may publish, in the service | `Every_call_asks_for_its_permission` |
+| Who prepares may publish, on the page | `Each_role_prepares_and_publishes_what_its_permissions_say` |
+| A version counts one moment too late | `The_version_with_the_latest_start_that_has_come_is_in_force` |
+| The fare for all zones comes before the one of the zone | `The_rule_of_a_zone_comes_before_the_one_for_all_zones` |
+| Nobody looks for an overlap | Seven tests |
+| No look when a zone changes | `A_zone_that_carries_the_type_does_not_move_over_another_one` |
+| A fare rule does not say that it uses its service type | `A_zone_that_would_overlap_is_refused_with_the_name_of_the_other_one`, which also deletes. The first time no test failed, so the test was extended |
+| A fare rule does not say that it uses its zone | The same |
+| The area is asked after the route | `Each_step_has_its_failure_in_its_order` |
+| The requests of a rider do not wait for each other | `A_rider_asks_30_times_in_5_minutes_and_then_knows_how_long_to_wait` |
+| Another rider reads an estimate | `Another_rider_and_an_unknown_estimate_get_nothing` |
+| An estimate never ends | `An_estimate_ends_after_its_minutes_and_is_forgotten_an_hour_later` |
+| The places stay | `A_server_deletes_old_estimates_by_itself` |
+| A place is in the log | `After_every_kind_of_request_no_place_is_in_the_log` |
+| An amount of a form is in the log | `After_every_form_with_success_and_with_a_refusal_nothing_of_what_was_typed_is_in_the_log` |
+| A type counts before its version starts | `The_list_of_the_service_types_says_which_one_has_no_price_now` |
+
+## P-15 The trial in a browser (AC-15-w)
+
+`python tools/browser_trial.py` with Chrome 159, in Arabic and in English, on a server and a database of the trial alone. The amounts and the approvals were invented. An accountant and an administrator each had a browser with a profile of its own, and both profiles are gone.
+
+The first run stopped at the publication: the browser holds a form back whose reference is empty, so the server was never asked. The trial now sees that the browser does this, and then sends a space, which the server refuses.
+
+I looked at all 59 pictures. Those of the fare rules showed five things, which are repaired:
+
+| What a picture showed | Now |
+| --- | --- |
+| The Arabic words beside the day showed `2027-03-01` from its end to its start, so the example taught the wrong order | The day stands between two signs that keep its direction, and so does an amount with its code |
+| "6 دقيقة", which is wrong Arabic | «2 كم، 6 د» |
+| The missing reference was marked twice on the page before a publication | What a step asks for stands in its field alone |
+| The day and the time stood on the other side than the amounts | All on one side |
+| Amounts and states broke into two lines in the English list, and the fields of a draft were as wide as the page | One line each, and the fields have their usual width |
+
+After the repairs the whole trial ran again and passed: the direction, the words, the amounts with their code, the starts in the time of Damascus and the comparison are right in both languages. The comparison was calculated by hand once: 7 km in 18 minutes are 3,795.25, and so 3,800.
+
+## P-16 (AC-15-x)
+
+The guide, the specification, 25 decisions (D-283 to D-307) and 7 questions (Q-114 to Q-120). `Q-05`, `Q-06` and `Q-110` stay open, and each says that this plan built on its default. The checker passes, 24 of 24.

@@ -63,7 +63,7 @@ Run them in the root folder.
 | Check the letters, the styles with the order of their names, the pins, the lists and the credit of the maps, and that no output of them is in git | `python tools/maps.py check` |
 | Try the sending of the location on an emulator or on a phone with a cable, for half an hour | `python tools/device_trial.py`. See section 6 |
 | Try the map of both apps on an emulator or on a phone with a cable, in nine minutes | `python tools/map_trial.py`, or one app with `rider` or `driver`. See section 6 |
-| Try the maps, the lists and the forms of the panel in a browser of this computer, in two minutes | `python tools/browser_trial.py`. See section 6 |
+| Try the maps, the lists and the forms of the panel in a browser of this computer, in three minutes | `python tools/browser_trial.py`. See section 6 |
 
 `tools/ci.py` prints every command before it runs, so a failed step can be repeated alone.
 
@@ -76,9 +76,11 @@ Run them in the root folder.
 | `src/Taxi.Shared` | What modules may know of each other: contracts, events, errors, settings, primitives, `IModule` and the names of the modules |
 | `src/Taxi.Persistence` | What the `Infrastructure` of every module uses to store data: conventions, migrations, outbox, inbox and dispatcher |
 | `src/Taxi.Modules.<Name>` | One module. There are nine |
-| `src/Taxi.Modules.Admin/Api/` | The pages of the panel. `Panel/` has the layout, the texts and what all pages share, and each other folder has the pages for the work of one module. `Catalog/` has the service types, the vehicles, the zones and the places |
-| `src/Taxi.Shared/Catalog` | What another module may ask the module `Catalog`: about a service type, a vehicle, a zone and the service area, and how it says that it uses a record |
+| `src/Taxi.Modules.Admin/Api/` | The pages of the panel. `Panel/` has the layout, the texts and what all pages share, and each other folder has the pages for the work of one module. `Catalog/` has the service types, the vehicles, the zones, the fare rules and the places |
+| `src/Taxi.Shared/Catalog` | What another module may ask the module `Catalog`: about a service type, a vehicle, a zone and the service area, about a fare by a version, and about the estimate of a rider. It also has how a module says that it uses a record |
 | `src/Taxi.Modules.Catalog` | Beside the maps and the places: the records of the catalog. Their rules are in `Domain/`, their services with the one lock in `Application/Records/`, their tables in `Infrastructure/Records/` |
+| `src/Taxi.Modules.Catalog/Domain/FareCalculation.cs` | The one calculation of a fare. The versions of the fare rules are in `Application/Fares/` and `Infrastructure/Fares/`, the estimates of the riders in the folders `Estimates/` beside them |
+| `src/Taxi.Shared/Primitives/DamascusTime.cs` | The one place that turns a moment into a day and a time in Damascus, and back |
 | `src/Taxi.Modules.Admin/Api/Panel/MapLibre` | The files of MapLibre GL JS as its project publishes them, with their licence, and `files.json` with the version and the hashes |
 | `tests/Taxi.UnitTests` | Logic without a host |
 | `tests/Taxi.IntegrationTests` | Tests that start the host in memory, with a real database in a container |
@@ -270,18 +272,19 @@ By hand: start the server, the map services and an app as above, sign in, and pr
 
 ### The map of the panel in a browser
 
-`python tools/browser_trial.py` takes Chrome, Edge or Chromium of this computer, without a window and with a profile of its own that is gone afterwards. It needs the running map services. A staff member of the trial sets the account up, signs in, and does this in both languages:
+`python tools/browser_trial.py` takes Chrome, Edge or Chromium of this computer, without a window and with a profile of its own that is gone afterwards. It needs the running map services. Two staff members of the trial set their accounts up, sign in, and do this in both languages:
 
 - opens `/admin/map` and the trial page, and picks a place;
 - adds a service type, a vehicle type and a vehicle, after a wrong field and after a vehicle with too few seats;
 - draws a zone with six clicks, drags a corner, adds one in the middle of a side, removes one, saves, and finds the same corners again;
 - draws a border that crosses itself, and finds the mark at the crossing, first from the script and then from the server;
 - picks a place of the company, saves it, changes it and removes it;
-- types the corners of a zone while no script runs.
+- types the corners of a zone while no script runs;
+- prepares a fare rule as an accountant, after an amount with three decimals, and finds no way to publish it. In a browser of their own an administrator publishes it, not without a reference, makes a second version from it, publishes that one and withdraws it.
 
 The tool lists every request, stops at a breach of the content policy or when a map does not fill its area, and puts the pictures into `build/browser_trial`. **Look at each.** It is no test: a change of the drawing needs a run by hand.
 
-By hand: sign in to the panel. The home page has a link to each page that you may open. The addresses are `/admin/map`, `/admin/service-types`, `/admin/vehicle-types`, `/admin/vehicles`, `/admin/zones` and `/admin/places`. Without the map services all of them work, and a map stays empty. To see every ability of the map, open `http://localhost:5135/admin/map/trial`, which exists in `Development` only. Its query shows each ability: `?place=33.51,36.28&zoom=13&marker=start,33.51,36.28,Here&line=<line of a route>`.
+By hand: sign in to the panel. The home page has a link to each page that you may open. The addresses are `/admin/map`, `/admin/service-types`, `/admin/vehicle-types`, `/admin/vehicles`, `/admin/zones`, `/admin/fare-rules` and `/admin/places`. Without the map services all of them work, and a map stays empty. To see every ability of the map, open `http://localhost:5135/admin/map/trial`, which exists in `Development` only. Its query shows each ability: `?place=33.51,36.28&zoom=13&marker=start,33.51,36.28,Here&line=<line of a route>`.
 
 `python tools/browser_trial.py --environment <name>` opens the panel of an environment, with a staff member of its own. It looks at `/admin/map` alone there. The trial page does not exist in an environment, and a zone would change where every trip of it can start.
 
@@ -415,12 +418,31 @@ Test it with `PanelServer` and `Browser` in `tests/Taxi.IntegrationTests/Panel/`
 3. **The addresses** are one constant in `PanelRoutes`, and the ends come from `RecordRoutes`: `/new`, `/{id}`, `/{id}/active`, `/{id}/delete`.
 4. **The controller** derives from `RecordPages<TRecord>`. It names its address, its permission, its fields, how a record becomes values, and how the typed values become the form object. Each action is one line with its method, its address and its permissions. `[NeedsPermission(a, b)]` opens a page for who has one of the two.
 5. `RecordPages` does the rest: 400 and 409 with the form again, 303 after a change, the values as a text for who may only see, the question before a deletion, and the offer to switch off.
-6. **The numbers** come from `TypedForm`, which takes both forms of the digits and is the same under every culture. Never read a number of a form with the culture of the server. `ThrowIfUnread` refuses fields that nobody can read, together with the limits.
+6. **The numbers** come from `TypedForm`, which takes both forms of the digits and is the same under every culture. Never read a number of a form with the culture of the server. `ThrowIfUnread` refuses fields that nobody can read, together with the limits. An amount, a day and a time of the day have a kind of field of their own, `PanelFieldKind.Amount`, `Day` and `Time`, and are read with `typed.Amount(…)`, `typed.Day(…)` and `typed.Time(…)`.
 7. **The view of the list** writes its table between the parts `_ListTop` and `_ListEnd`, with `Model.Frame`. A name stands in `<bdi>`, and the flag comes from the part `_State`. The form has no view of its own.
 8. Add the address to `HomeLinks`. The home page shows it to who may open it, and reads that from the marks of the page.
 9. Add the kind to the list in `RecordPageTests`. The tests of who may open and change what, and of an empty list, then run for it. Its own rules, a stale save and a refused deletion need tests of their own, as in `VehiclePageTests`.
 
 The page of a list has at most `cfg.admin.page_size` rows. The database filters and counts, with `ListPages.ReadAsync`. A page never reads all rows to show some.
+
+### A record with states
+
+A fare rule is a draft, then published or withdrawn. `FareRulePages.cs` is the example. Do what the section above says, and besides:
+
+1. **`IsOpen(record)`** says whether somebody may still change the record. When it is not open, `RecordPages` shows it as a text to everybody, and gives back a change or a deletion that comes all the same with the refusal of the service. The service decides: it refuses with a code of its own before it compares the row version.
+2. **`ShownAsync(record)`** gives what the text says, when that is more than the form.
+3. **A step to another state** is a `RecordStep`: the end of its address, the words of its page, when it is possible, and the fields that it needs. `AskStepAsync` shows the page before it, and `TakeStepAsync` takes it. The two actions are one line each, with the permission of the step.
+4. **`LinksOf(record)`** gives the links under a record for this reader. Show a step only to who may take it, and only while it is possible.
+5. **`TableAsync(record)`** gives a small table under a record, as the comparison of a draft.
+6. **`NoticeOf(done)`** gives the words of the list after a step.
+7. What a state means at a moment, such as "in force", is calculated from the clock and never stored.
+8. In the list of `RecordPageTests` give the kind a record in its open state. The steps and the closed states need tests of their own, as in `FareRulePageTests`, for each of the five roles.
+
+### A moment, a day and an amount on a page
+
+- **A moment** is stored in UTC. `DamascusTime.Write(moment)` gives the text of a page, and `DamascusTime.MomentOf(day, time)` the moment of a form. Do neither by yourself, and never ask the time zones of the computer: some of them still know the summer time that Syria gave up.
+- **An amount** is `Money`, a decimal with its code. `PanelView.Write` gives its text, and the page puts it into `<bdi>`. No `double` takes part in a calculation, not in a test either.
+- In an Arabic sentence of `PanelTexts.ar.resx` a day and an amount with its code stand between `&#x2066;` and `&#x2069;`. Without these two signs a browser shows `2027-03-01` from its end to its start.
 
 ### A page with a drawing
 
@@ -442,7 +464,7 @@ The page of a list has at most `cfg.admin.page_size` rows. The database filters 
 
 1. Take `IServiceTypes`, `IVehicles` or `IZones` of `Taxi.Shared/Catalog` in the constructor. The methods without an `Actor` are for modules.
 2. Keep the identifier, and copy what must stay as it was. A record may change one second later. A trip keeps the names, the capacity and the mode of its type (F-02 BR-7).
-3. **Implement `ICatalogUse` and register it.** Say yes for each identifier that one of your rows holds. Without it staff can delete a record that you need. PLAN-15 does this for a fare rule and its zone.
+3. **Implement `ICatalogUse` and register it.** Say yes for each identifier that one of your rows holds. Without it staff can delete a record that you need. Give it a `Reason`, one short sentence in both languages, and the page of the refusal shows it. `FareRuleUse` is the example.
 4. The names come as `RecordNames`. `In(language)` gives the one to show, and the Arabic one when no English name exists.
 5. `VehicleColours` has the names of the colours. Store the value of the list and never its name.
 
@@ -453,6 +475,23 @@ The page of a list has at most `cfg.admin.page_size` rows. The database filters 
 - **Do two zones overlap?** `GeoPolygons.Overlap` in a question of the module `Catalog`. A shared side is no overlap.
 - All three go to the database each time. Calculate none of them again: a flat calculation gives another answer near a border.
 - Store no copy of a zone. The middle of the active zones for a first view is `IServiceArea.GetMiddleAsync`, and it is at most half a minute old.
+
+### A fare, from another module
+
+- **What did this trip cost?** `IFares.FindAsync(fareRuleId, distanceMetres, durationSeconds)` of `Taxi.Shared/Catalog` gives the fare with its five parts. They add up to it exactly. It also answers for a version that has ended, because a trip keeps the version of its request. Calculate no fare yourself.
+- **What did the rider see before the request?** `IEstimates.GetAsync(riderId, estimateId)` gives both places, the route, the service type, the fare, and the version with its number. It throws `common.not_found`, `catalog.estimate_expired` or `catalog.service_type_unavailable`, and a request of a trip lets each of them pass. Copy what the trip needs: the estimate is deleted an hour after its end. Reading it does not use it up.
+- **Which prices are published?** `IFareRules.ListPublishedAsync` gives the versions that are in force and those that start later.
+- An estimate holds two places of a person. Write none of it into a log, into an event or into the text of an error.
+- In a test, `EstimateHost` in `tests/Taxi.IntegrationTests/Catalog/` starts a server with a played route service, and gives types, fare rules and riders.
+
+### Work that runs by itself
+
+`EstimateRemover` in `src/Taxi.Modules.Catalog/Infrastructure/Estimates/` is the shortest example. It deletes old estimates once in a minute.
+
+1. One round is a class of the `Application` with a method `RunAsync`. It takes the time from `TimeProvider`.
+2. A `BackgroundService` repeats the round, each time in a scope of its own. It waits first. A failure writes one warning without any data, and the next round tries again.
+3. Several servers may run the same round at one moment. Write it so that this harms nothing, or take a lock of the database.
+4. The time between two rounds is an option of the module and no setting of the staff. `TaxiHost` sets it to infinite, so no test meets a round that it did not ask for. A test runs `RunAsync` once, and one test gives the server a short time and sees that the work runs by itself.
 
 ### A page of the panel with a map
 
@@ -704,6 +743,15 @@ For the map, in both apps:
 - **Whoever can change the workflow on a branch can use these secrets.** The key can release any image, and an image runs on the host. So give the right to write to the repository only to people who may change the test environment.
 - When the computers of GitHub do not reach the host, a person releases with the same three commands.
 
+### The ports of the tests
+
+A test talks to its database and to its servers through ports of the computer. Windows has 16,384 of them for this, and keeps the port of a closed connection for two minutes. A run of the stage `server` once left more than 10,000 closed connections, and the next run could fail with `Only one usage of each socket address…`.
+
+- `DatabasePools` in `tests/Taxi.IntegrationTests/Support/` gives all servers and all queries of one test database the same pool. A server that a test starts closes no connection at its end. Take a connection from there or through `TestDatabase`, and never open one with a pool of its own.
+- An idle connection stays open for 20 seconds, so the next test finds it. The pool ends with its database.
+- The container of the tests allows 900 connections. When a test fails with `too many clients already`, look for a server that nobody closes, before you raise the number.
+- To look at the ports of a computer: `netstat -ano -p tcp`. The lines with `TIME_WAIT` are the closed ones.
+
 How to read a failure: open the failed job and go to the last line that begins with `ci.py:`. It names the command that failed, and its output is above it.
 
 | Message | Meaning |
@@ -757,10 +805,13 @@ How to read a failure: open the failed job and go to the last line that begins w
 | `No_view_holds_a_script_or_a_style_or_a_handler` | See "A script of the panel" in section 7 |
 | `Every_page_without_a_map_has_the_policy_of_before…` | A page got the content policy of a map without `[ShowsMap]`, or a new page has the mark. Then add it to the test |
 | `… uses Taxi.Modules.….Infrastructure.…+<T…>` from ARCH-4, and no code does | Two generic types have a type parameter with the same name, and the tool of the rule takes one for the other. Give the one in `Infrastructure` another name |
-| `RecordLeakTests` names a word | This planted name, plate, corner or place is in the log. A page or a service wrote it there, or gave it to an exception |
+| `EstimateLeakTests` names some digits | A part of a place or of a route of an estimate is in the log. Look for a class that became a record, and for an exception with the text of an answer |
+| `RecordLeakTests` names a word | This planted name, plate, corner, place, amount or reference is in the log. A page or a service wrote it there, or gave it to an exception |
 | `browser_trial.py: … the map does not fill its area` | The map took the size of its area at a moment when the area had none. Look at `map.mjs` and at the heights in `panel.css` |
 | `browser_trial.py: … a form led to …` | The form came back or went elsewhere. The message has the words of the page |
 | A map without names in the pictures of `map_trial.py` | The emulator draws by software. Start it with `-gpu host` |
+| `browser_trial.py: the browser never showed the next page` | The browser held the form back, because a field that it needs is empty, or the server is gone. The message has the title of the page |
+| `Only one usage of each socket address…` or `too many clients already` in the tests of the server | See "The ports of the tests" above |
 | `browser_trial.py: … a breach of the content policy` | The message has the word of the policy and the address. A script or a style asks for something that no page may load |
 | `The map service … failed: …` in the log of the server | The service gave no answer, or one that nobody can read. The line has the kind and how many failures came in a row. From the fifth on the server leaves the service alone for 10 seconds |
 | `Nothing was added. The file is wrong:` from `add-places` | The lines below name each wrong line of the file. Correct them and run it again |

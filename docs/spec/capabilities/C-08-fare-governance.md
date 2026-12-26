@@ -37,14 +37,15 @@
 - The start date is in the past: the publication is refused.
 - A published version turns out to be wrong before its start: the administrator withdraws it with a reason.
 - A version in force is wrong: a new version corrects it. Trips that used the old one keep it.
+- Another published version of the same series starts at the same moment, or the zone overlaps another one that carries the same service type: the publication is refused.
 
 ## 5. Business rules
 
-- **BR-1** (C-08.1) — A version has flag-fall, price per kilometre, price per minute, minimum, rounding, effective date and approval reference, for one service type and one zone or for all zones.
-- **BR-2** (C-08.1) — A published version is never edited or deleted.
+- **BR-1** (C-08.1) — A version has flag-fall, price per kilometre, price per minute, minimum, rounding, effective date and approval reference, for one service type and one zone or for all zones. All versions for the same type and the same zone are a series.
+- **BR-2** (C-08.1) — A published version is never edited or deleted. [proposed] It gets the next number of its series at the publication, and keeps it also after a withdrawal.
 - **BR-3** (C-08.1) — No version can be published without an approval reference.
-- **BR-4** (C-08.1) [proposed] — The start lies in the future at the time of publication.
-- **BR-5** (C-08.1) [proposed] — At one time, one version per service type and zone is in force. A new version ends the older one at its start.
+- **BR-4** (C-08.1) [proposed] — The start lies in the future at the time of publication. It is a day and a time in Damascus, to the minute.
+- **BR-5** (C-08.1) [proposed] — At one time, one version per service type and zone is in force. A new version ends the older one at its start. A withdrawn version never counts, so the older one goes on.
 - **BR-6** (C-08.1) [proposed] — The person who prepares a version and the person who publishes it can be the same only if they hold both permissions. The audit log names both steps.
 - **BR-7** (C-08.1) — A trip keeps the version that T-01 fixed, for the estimate and for the final fare.
 - **BR-8** (C-08.2) — The price page shows the versions that are in force and the published ones that start later, and nothing else.
@@ -52,12 +53,13 @@
 
 ## 6. Data
 
-- `FareRule`: service type, zone, prices, minimum, rounding, effective date, approval reference. The state (draft, published, withdrawn) is a field that BUILD-PLAN does not list.
+- `FareRule`: service type, zone, prices, minimum, rounding, effective date, approval reference. The state (draft, published, withdrawn) is a field that BUILD-PLAN does not list. The number, the currency, and the moments of the publication and of the withdrawal with its reason are others. PLAN-15 built the table with one row for each version.
 - `Coupon`: approval reference.
 
 ## 7. Interfaces
 
-- `/admin/fare-rules`, `/admin/fare-rules/{id}`
+- `/admin/fare-rules`, `/admin/fare-rules/{id}`, and the pages `/publish` and `/withdraw` of a version
+- `IFareRules` gives the price page the versions in force and the published ones that start later
 - `GET /public/prices`
 
 ## 8. Permissions
@@ -85,6 +87,8 @@ C-08.3 arrives with the coupons in release 2. Its criteria, the last three, are 
 - **C-08/AC-10** (C-08.3) — Given a coupon with an approval reference, when an auditor opens it, then the reference is shown.
 - **C-08/AC-11** (C-08.3) — Given an active coupon, when staff remove its approval reference, then the change is refused.
 
+PLAN-15 built C-08.1. AC-3 needs a trip: PLAN-16 stores its version and PLAN-21 calculates its final fare. AC-6 to AC-8 are the price page of PLAN-39.
+
 ## 11. Out of scope
 
 - Prices that change by themselves with the demand.
@@ -92,4 +96,4 @@ C-08.3 arrives with the coupons in release 2. Its criteria, the last three, are 
 
 ## 12. Open questions
 
-- `Q-05` decides currency and rounding. `Q-06` decides whether zones or times of day have their own prices.
+- `Q-05` decides currency and rounding. `Q-06` decides whether zones or times of day have their own prices. `Q-115` asks whether a version must be published some time before its start, and `Q-119` what happens to the prices when the code of the currency changes.

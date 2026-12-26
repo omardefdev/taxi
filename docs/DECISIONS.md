@@ -390,7 +390,37 @@ On 2026-12-25 the owner put off the host and the phone, and let wave 1 begin.
 | D-281 | Words of the pages | The titles are the names of `08-screens.md`. The table of the places is called «الأماكن الخاصة» and "Own places" | One name for one thing | Proposed (PLAN-14) |
 | D-282 | Trial of the pages | `tools/browser_records.py` is a part of `tools/browser_trial.py`, and runs in both languages on a server and a database of the trial alone. It does not run against an environment. The window becomes as high as the page for a picture | A zone would change where every trip of an environment can start, and a vehicle would stand in its lists. A picture beyond the window makes a map small for a moment | Proposed (PLAN-14) |
 
-## 20. Pending decisions
+## 20. Decisions taken in PLAN-15
+
+| ID | Subject | Decision | Reason | Status |
+| --- | --- | --- | --- | --- |
+| D-283 | Series and versions | A series is the versions for one service type and one zone, or for all zones. Each version is one row of `catalog.fare_rule_versions`, with five amounts `numeric(18,2)` and one `currency`. There is no table of the series | What makes a series is the type and the zone, and both stand in the row. Five columns with five codes could disagree | Proposed (PLAN-15) |
+| D-284 | Start of a version | A moment: a day and a time in Damascus, to the minute. BUILD-PLAN calls it a date | A date does not say at which time the older version ends. The form offers 00:00, so a day alone still works | Proposed (PLAN-15) |
+| D-285 | States and number | `Draft`, `Published` and `Withdrawn` are stored. "Still to start", "in force" and "ended" follow from the clock and are not stored. The number is the largest one of the series and one more, given at the publication inside the lock of D-265. A withdrawn version keeps it. Two unique indexes, which count two missing zones as equal, are the second guard for the number and for the start | A stored "in force" would be wrong at midnight until some work corrects it. A number that people have said never means another version | Proposed (PLAN-15) |
+| D-286 | A change that comes too late | For a version that is not a draft the answer is `catalog.fare_rule_fixed`, also when the form is old and `common.version_conflict` would fit too | It says more: nobody can change this version again, and a second try helps nothing | Proposed (PLAN-15) |
+| D-287 | Which version counts | `IFareRulesInForce` of D-279 answers from the published versions, with one question to the database for all types. At a place, the version of a zone that holds it comes before the one for all zones. Nothing is copied into the memory of a server | A price has to change on every server at the same moment | Proposed (PLAN-15) |
+| D-288 | Zones that carry a fare rule | A zone carries a type as soon as the series has a published version, because one of them is then always in force or still to start. Asked at the publication, at a change of a border and at the switch, inside the lock. `AppException` has a `Reason`, and the refusal names the other zone in it. This completes F-15 BR-7 | The rule needs no clock, so no overlap comes up at midnight by itself. 25 pairs of publications at one moment never passed together | Proposed (PLAN-15) |
+| D-289 | What uses a record | `ICatalogUse` has a `Reason`, a sentence in both languages. The fare rules say that a fare rule uses the record. A version of any state counts, a withdrawn one too. This adds to D-269 | A person who may not delete a zone has to know where to look | Proposed (PLAN-15) |
+| D-290 | One path for the types and their fares | `POST /catalog/estimates`, in place of it and `GET /catalog/service-types`. The operation is `EstimateFares`, the body has `pickup` and `dropoff`, and the answer the names of conventions section 17. For the app of a driver the path does not exist | Two paths could show a type in one list and not in the other. In a body no place stands in an address, which a program between the two could write down | Proposed (PLAN-15) |
+| D-291 | Storage of an estimate | `estimated_routes` has the rider, both places and the route, and `estimated_fares` one row for each type with its version and its fare. An answer without items is not stored. None of these classes is a record of C# | Several estimates share one route, and end together. A record writes its values into every text that names it, and two of them are places of a person | Proposed (PLAN-15) |
+| D-292 | Limit of a rider | 30 requests in 5 minutes. Each counts as a row of `estimate_requests` with the rider and the moment, and an advisory lock lets the requests of one rider count one after the other. It is asked before the service area and the route | The database counts for all servers together. 35 requests at one moment: exactly 30 passed. Redis is not in the system yet | Proposed (PLAN-15) |
+| D-293 | Life of an estimate | Valid for `cfg.fare.estimate_ttl_min`, known for 60 minutes after that, then deleted with both places. Each server deletes once in a minute. A read treats an estimate that waits for its deletion as unknown. A server of the tests does not start this work, and a test runs one round or sets a time of its own | The answer "expired" helps the app, and one hour is enough for it. Several servers may delete at one moment, so none needs to be chosen | Proposed (PLAN-15) |
+| D-294 | Calculation of a fare | `FareCalculation` in the Domain of `Catalog`, the only place. The sum stays sixty times as large until the last step, and the rounding uses the remainder and no quotient | A minute has no decimal fraction. 20 seconds at 0.15 are exactly 0.05, but 20 / 60 × 0.15 is 0.0499… also with decimals, and a half would go down | Proposed (PLAN-15) |
+| D-295 | Parts of a fare | Flag-fall, distance, time, minimum and rounding, as `Fare`. They add up to the fare exactly. The rounding can be below zero, the minimum never is | An invoice has to show parts whose sum is its total. The parts for the distance and the time have two decimals, and the last part takes the difference | Proposed (PLAN-15) |
+| D-296 | Interfaces for the other modules | `IFareRules` for the pages, with one method for the price page. `IFares.FindAsync` gives the parts for a version, a distance and a duration, and nothing for a draft or a withdrawn version. `IEstimates.GetAsync` gives one estimate to its rider and does not use it up | PLAN-16, PLAN-21 and PLAN-39 need these three and no table of `Catalog` | Proposed (PLAN-15) |
+| D-297 | Time of Damascus | `DamascusTime` in `Taxi.Shared`, with three hours ahead of UTC in the code. A page writes `2027-03-01 00:00` | Syria has had no summer time since 2022. This computer and the image of the server agree today, but an old list of time zones still moves the clock, and a price would start an hour off. A new law changes one line | Proposed (PLAN-15) |
+| D-298 | Amount, day and time in a form | Fields of text. An amount has at most two decimals, with the point or the Arabic decimal sign. A comma and a sign are refused. A day is `2027-03-01`, also with slashes, and a time is `06:30`. A day needs a time and a time a day, but 00:00 alone is what the form offers and says nothing. The zone must be chosen, and "all zones" is a choice | A field of the browser for a number or a day drops the Arabic digits before the server sees them. A comma stands for the decimals for one person and for the thousands for another one | Proposed (PLAN-15) |
+| D-299 | List of the versions | The newest one first, by its creation. The filters are `serviceType`, `zone` with `all` for all zones, and `state` with the five words. This adds to D-271 | A person who comes back looks for what was made last. A series is one filter away | Proposed (PLAN-15) |
+| D-300 | Pages of a record with states | `RecordPages` has `IsOpen`, the values as a text, links and a table under a record, and `RecordStep` for the page before a step. A draft is made from another version with `/new?from=<identifier>`. This adds to D-272 | The invoices, the contracts and the documents of later plans have states too | Proposed (PLAN-15) |
+| D-301 | Sample trips | 2 km in 6 minutes, 7 km in 18 minutes and 20 km in 40 minutes, as PLAN-15 proposed them. The page shows them with the saved amounts of a draft, beside the version that is in force at its start | No test showed that they say too little. `Q-118` asks for the ones of the town | Proposed (PLAN-15) |
+| D-302 | Zones and their prices | The page of the zones does not say which types a zone carries. The list of the fare rules has a filter for the zone, and a refusal names the other zone | The same fact in two places needs two questions for each row of the list of the zones | Proposed (PLAN-15) |
+| D-303 | Limits | Every limit that PLAN-15 marked as proposed stands as it was. None moved | P-2 and the tests reached each of them without a fault. The largest amounts with the longest route stay far below what a decimal holds | Proposed (PLAN-15) |
+| D-304 | Words of the pages | The ones of PLAN-15 section 3.16, and «منشور لم يبدأ بعد» for a version that is still to start, «فتح العداد», «سعر الكيلومتر», «سعر الدقيقة», «الحد الأدنى» and «التقريب» as the glossary has them | One name for one thing | Proposed (PLAN-15) |
+| D-305 | Migrations | Two: `FareRules` with one table, and `Estimates` with three. They change no table that existed | Each one can be read alone | Proposed (PLAN-15) |
+| D-306 | Ports of the tests | All servers and queries of a test database share one pool of connections, `DatabasePools`. An idle connection stays for 20 seconds, and the container allows 900. The code of the server did not change | A run of the stage `server` left 10,595 closed connections, and Windows keeps the port of each for two minutes. Now it leaves about a fifth of that or less, so runs can follow each other. The measurements are in the progress log | Proposed (PLAN-15) |
+| D-307 | Trial of the fare rules | A part of `tools/browser_records.py`, as D-282 says, with two persons in two browsers: an accountant prepares, an administrator publishes. It does not run against an environment | A published fare in an environment would be a price for whoever uses it | Proposed (PLAN-15) |
+
+## 21. Pending decisions
 
 One row per plan that needs an answer. The questions are in [spec/11-open-questions.md](spec/11-open-questions.md).
 
@@ -404,7 +434,7 @@ One row per plan that needs an answer. The questions are in [spec/11-open-questi
 | PLAN-12 | Q-93 | Team | Pending |
 | PLAN-14 | Q-12, Q-29, Q-37 | Company | Pending |
 | PLAN-15 | Q-05, Q-06, Q-110 | Company, Team | Pending |
-| PLAN-16 | Q-02, Q-03, Q-04, Q-33 | Company | Pending |
+| PLAN-16 | Q-02, Q-03, Q-04, Q-33, Q-116 | Company, Team | Pending |
 | PLAN-17 | Q-18, Q-59, Q-85, Q-89 | Team, Authority | Pending |
 | PLAN-18 | Q-27, Q-28 | Company, Team | Pending |
 | PLAN-19 | Q-20 | Authority | Pending |
@@ -422,12 +452,12 @@ One row per plan that needs an answer. The questions are in [spec/11-open-questi
 | PLAN-35 | Q-31 | Company | Pending |
 | PLAN-37 | Q-22 | Company | Pending |
 | PLAN-38 | Q-09, Q-25, Q-41 | Company, Team | Pending |
-| PLAN-39 | Q-44 | Company | Pending |
+| PLAN-39 | Q-44, Q-115 | Company, Authority | Pending |
 | PLAN-40 | Q-21, Q-38 | Team, Authority | Pending |
-| PLAN-41 | Q-63, Q-67, Q-78, Q-80, Q-84, Q-105 | Team, Authority | Pending |
-| PLAN-42 | Q-17, Q-19, Q-23, Q-68, Q-72, Q-75, Q-79, Q-90, Q-96, Q-97, Q-101, Q-102, Q-103, Q-104, Q-107 | Company, Team, Authority | Pending |
+| PLAN-41 | Q-63, Q-67, Q-78, Q-80, Q-84, Q-105, Q-117 | Team, Authority | Pending |
+| PLAN-42 | Q-17, Q-19, Q-23, Q-68, Q-72, Q-75, Q-79, Q-90, Q-96, Q-97, Q-101, Q-102, Q-103, Q-104, Q-107, Q-119 | Company, Team, Authority | Pending |
 | PLAN-43 | Q-113 | Team | Pending |
-| PLAN-44 | Q-16, Q-70, Q-71, Q-91, Q-94, Q-100, Q-106, Q-112 | Company, Team | Pending |
+| PLAN-44 | Q-16, Q-70, Q-71, Q-91, Q-94, Q-100, Q-106, Q-112, Q-114, Q-118, Q-120 | Company, Team | Pending |
 | PLAN-45 | Q-65, Q-66, Q-82 | Authority | Pending |
 | PLAN-47 | Q-46 | Company | Pending |
 | PLAN-49 | Q-24 | Company | Pending |

@@ -1,6 +1,6 @@
 # Open questions
 
-Every point that BUILD-PLAN leaves open and that somebody has to decide. Q-65 to Q-67 come from the reading of the regulation in PLAN-02, and Q-68 and Q-69 from the writing of its licensing file. Q-70 and Q-71 come from the first build of the apps in PLAN-03, Q-72 from the events of PLAN-04, Q-73 to Q-75 from the sign-in of PLAN-05, Q-76 to Q-81 from the staff accounts of PLAN-06, Q-82 to Q-84 from the apps of PLAN-07, Q-85 and Q-86 from the realtime channel of PLAN-08, Q-87 to Q-89 from the location of the driver in PLAN-09, Q-90 to Q-93 from the maps of PLAN-10, Q-94 to Q-97 from the routes and the search of PLAN-11, Q-98 to Q-100 from the map in the apps and in the panel of PLAN-12, Q-101 to Q-107 from the environments of PLAN-13, and Q-108 to Q-113 from the records and the zones of PLAN-14. Each one has a proposed default, and the specs are written with it. If the answer differs, the setting or the spec changes before the named plan starts.
+Every point that BUILD-PLAN leaves open and that somebody has to decide. Q-65 to Q-67 come from the reading of the regulation in PLAN-02, and Q-68 and Q-69 from the writing of its licensing file. Q-70 and Q-71 come from the first build of the apps in PLAN-03, Q-72 from the events of PLAN-04, Q-73 to Q-75 from the sign-in of PLAN-05, Q-76 to Q-81 from the staff accounts of PLAN-06, Q-82 to Q-84 from the apps of PLAN-07, Q-85 and Q-86 from the realtime channel of PLAN-08, Q-87 to Q-89 from the location of the driver in PLAN-09, Q-90 to Q-93 from the maps of PLAN-10, Q-94 to Q-97 from the routes and the search of PLAN-11, Q-98 to Q-100 from the map in the apps and in the panel of PLAN-12, Q-101 to Q-107 from the environments of PLAN-13, Q-108 to Q-113 from the records and the zones of PLAN-14, and Q-114 to Q-120 from the fares of PLAN-15. Each one has a proposed default, and the specs are written with it. If the answer differs, the setting or the spec changes before the named plan starts.
 
 - **Owner:** `Company` decides about business, `Team` about technology, `Authority` about the licensing rules.
 - **Needed before:** the plan that cannot be finished without the answer.
@@ -8,18 +8,18 @@ Every point that BUILD-PLAN leaves open and that somebody has to decide. Q-65 to
 
 ## 1. Overview
 
-113 questions: 42 for the company, 60 for the team, 11 for the authority. Eight are closed: Q-26, Q-40, Q-73, Q-74, Q-83, Q-86, Q-98 and Q-99.
+120 questions: 42 for the company, 66 for the team, 12 for the authority. Eight are closed: Q-26, Q-40, Q-73, Q-74, Q-83, Q-86, Q-98 and Q-99.
 
 | Owner | Questions |
 | --- | --- |
 | Company | Q-02, Q-03, Q-04, Q-05, Q-06, Q-07, Q-08, Q-09, Q-11, Q-12, Q-14, Q-16, Q-22, Q-23, Q-24, Q-27, Q-29, Q-30, Q-31, Q-32, Q-33, Q-36, Q-37, Q-41, Q-42, Q-43, Q-44, Q-45, Q-46, Q-47, Q-48, Q-49, Q-50, Q-52, Q-53, Q-54, Q-55, Q-56, Q-57, Q-61, Q-62, Q-64 |
-| Team | Q-01, Q-10, Q-13, Q-15, Q-25, Q-26, Q-28, Q-34, Q-35, Q-38, Q-39, Q-40, Q-51, Q-58, Q-59, Q-60, Q-63, Q-68, Q-70, Q-71, Q-72, Q-73, Q-74, Q-75, Q-76, Q-77, Q-78, Q-79, Q-80, Q-81, Q-83, Q-84, Q-85, Q-86, Q-87, Q-88, Q-89, Q-90, Q-91, Q-92, Q-93, Q-94, Q-95, Q-96, Q-97, Q-98, Q-99, Q-100, Q-101, Q-102, Q-103, Q-104, Q-105, Q-106, Q-107, Q-109, Q-110, Q-111, Q-112, Q-113 |
-| Authority | Q-17, Q-18, Q-19, Q-20, Q-21, Q-65, Q-66, Q-67, Q-69, Q-82, Q-108 |
+| Team | Q-01, Q-10, Q-13, Q-15, Q-25, Q-26, Q-28, Q-34, Q-35, Q-38, Q-39, Q-40, Q-51, Q-58, Q-59, Q-60, Q-63, Q-68, Q-70, Q-71, Q-72, Q-73, Q-74, Q-75, Q-76, Q-77, Q-78, Q-79, Q-80, Q-81, Q-83, Q-84, Q-85, Q-86, Q-87, Q-88, Q-89, Q-90, Q-91, Q-92, Q-93, Q-94, Q-95, Q-96, Q-97, Q-98, Q-99, Q-100, Q-101, Q-102, Q-103, Q-104, Q-105, Q-106, Q-107, Q-109, Q-110, Q-111, Q-112, Q-113, Q-114, Q-116, Q-117, Q-118, Q-119, Q-120 |
+| Authority | Q-17, Q-18, Q-19, Q-20, Q-21, Q-65, Q-66, Q-67, Q-69, Q-82, Q-108, Q-115 |
 
 | Needed for | Questions |
 | --- | --- |
 | Foundation (PLAN-01 to PLAN-13) | Q-01, Q-14, Q-15, Q-26, Q-34, Q-35, Q-39, Q-40, Q-43, Q-45, Q-73, Q-74, Q-83, Q-86, Q-93, Q-98, Q-99 |
-| Release 1 (PLAN-14 to PLAN-45) | Q-02, Q-03, Q-04, Q-05, Q-06, Q-08, Q-09, Q-10, Q-12, Q-16, Q-17, Q-18, Q-19, Q-20, Q-21, Q-22, Q-23, Q-25, Q-27, Q-28, Q-29, Q-30, Q-31, Q-32, Q-33, Q-36, Q-37, Q-38, Q-41, Q-42, Q-44, Q-59, Q-62, Q-63, Q-64, Q-65, Q-66, Q-67, Q-68, Q-69, Q-70, Q-71, Q-72, Q-75, Q-76, Q-77, Q-78, Q-79, Q-80, Q-81, Q-82, Q-84, Q-85, Q-87, Q-88, Q-89, Q-90, Q-91, Q-92, Q-94, Q-95, Q-96, Q-97, Q-100, Q-101, Q-102, Q-103, Q-104, Q-105, Q-106, Q-107, Q-108, Q-109, Q-110, Q-111, Q-112, Q-113 |
+| Release 1 (PLAN-14 to PLAN-45) | Q-02, Q-03, Q-04, Q-05, Q-06, Q-08, Q-09, Q-10, Q-12, Q-16, Q-17, Q-18, Q-19, Q-20, Q-21, Q-22, Q-23, Q-25, Q-27, Q-28, Q-29, Q-30, Q-31, Q-32, Q-33, Q-36, Q-37, Q-38, Q-41, Q-42, Q-44, Q-59, Q-62, Q-63, Q-64, Q-65, Q-66, Q-67, Q-68, Q-69, Q-70, Q-71, Q-72, Q-75, Q-76, Q-77, Q-78, Q-79, Q-80, Q-81, Q-82, Q-84, Q-85, Q-87, Q-88, Q-89, Q-90, Q-91, Q-92, Q-94, Q-95, Q-96, Q-97, Q-100, Q-101, Q-102, Q-103, Q-104, Q-105, Q-106, Q-107, Q-108, Q-109, Q-110, Q-111, Q-112, Q-113, Q-114, Q-115, Q-116, Q-117, Q-118, Q-119, Q-120 |
 | Release 2 (PLAN-46 to PLAN-59) | Q-07, Q-24, Q-46, Q-47, Q-48, Q-49 |
 | Release 3 (PLAN-60 to PLAN-74) | Q-11, Q-13, Q-50, Q-51, Q-52, Q-53, Q-54, Q-55, Q-56, Q-57, Q-58, Q-60, Q-61 |
 
@@ -31,7 +31,7 @@ Every point that BUILD-PLAN leaves open and that somebody has to decide. Q-65 to
 | --- | --- | --- |
 | 1. Module ownership | F-03, F-04 | Q-01, Q-34 |
 | 2. Cancellation | [05-trip-lifecycle.md](05-trip-lifecycle.md) | Q-02, Q-03, Q-04, Q-33, Q-51 |
-| 3. Fare components | F-04, C-08, C-15 | Q-05, Q-06, Q-42 |
+| 3. Fare components | F-04, C-08, C-15 | Q-05, Q-06, Q-42, Q-115, Q-119 |
 | 4. Employee drivers and money | F-22, F-23, C-04 | Q-07, Q-30, Q-31, Q-47 |
 | 5. Surfaces of the complaint form | F-13 | Q-25 |
 | 6. Sign-in for drivers | F-01, C-03 | Q-26 |
@@ -108,6 +108,8 @@ Every point that BUILD-PLAN leaves open and that somebody has to decide. Q-65 to
 
 **Proposed default:** `SYP`, rounded to 1 unit. The company confirms the current code and the smallest note before the first price is entered.
 
+**Built on the default:** PLAN-15. Both are settings, and a version of a fare rule keeps the code and the unit with which it was made. Another answer changes the settings before the first real price.
+
 **Owner:** Company
 
 **Needed before:** PLAN-15
@@ -121,6 +123,8 @@ Every point that BUILD-PLAN leaves open and that somebody has to decide. Q-65 to
 **Why it matters:** `FareRule` has a zone and no time of day. A night price needs a new field.
 
 **Proposed default:** Prices may differ by zone. There is no price by time of day.
+
+**Built on the default:** PLAN-15. A version is for one zone or for all zones. A price by time of day would need a new field, and another way to find the version that counts.
 
 **Owner:** Company
 
@@ -1578,6 +1582,8 @@ Every point that BUILD-PLAN leaves open and that somebody has to decide. Q-65 to
 
 **Proposed default:** Every overlap that is more than a border counts. A corner that is dropped near a corner of another zone takes its place, so no strip comes up.
 
+**Built on the default:** PLAN-15 refuses every overlap of two zones that carry a fare rule of one service type.
+
 **Owner:** Team
 
 **Needed before:** PLAN-15
@@ -1623,5 +1629,103 @@ Every point that BUILD-PLAN leaves open and that somebody has to decide. Q-65 to
 **Owner:** Team
 
 **Needed before:** PLAN-43
+
+**Status:** Open
+
+### Q-114 — Zones with equal prices
+
+**Question:** May two zones overlap that carry a fare rule of one service type, when their prices are equal?
+
+**Why it matters:** F-15 BR-7 speaks of zones with different fare rules. Prices that are equal today can differ after the next version, and then nothing would say which one counts in the overlap.
+
+**Proposed default:** They may not. The rule holds for every two active zones that carry the same service type, whatever their prices are. Used in F-15.
+
+**Owner:** Team
+
+**Needed before:** PLAN-44
+
+**Status:** Open
+
+### Q-115 — Time between a publication and its start
+
+**Question:** Must a new fare be published a least time before it starts?
+
+**Why it matters:** R-15 asks for published prices. A fare that starts one minute after its publication is on the price page, and nobody had the time to read it.
+
+**Proposed default:** Any moment in the future is allowed. The company chooses it with the approval. Used in C-08.
+
+**Owner:** Authority
+
+**Needed before:** PLAN-39
+
+**Status:** Open
+
+### Q-116 — One estimate for several trips
+
+**Question:** May one estimate start more than one trip?
+
+**Why it matters:** A rider can send a request twice, or cancel a trip and ask again within the validity of the estimate.
+
+**Proposed default:** A trip uses an estimate once. Reading it does not use it up, so PLAN-16 decides where the use is stored. Used in F-04, F-05.
+
+**Owner:** Team
+
+**Needed before:** PLAN-16
+
+**Status:** Open
+
+### Q-117 — Life and number of the estimates
+
+**Question:** How long is an estimate kept after its end, and for how many may a rider ask?
+
+**Why it matters:** An estimate holds two places of a person, so it should live short. Without a limit an app with a fault could keep the route service busy.
+
+**Proposed default:** 60 minutes after its end, and 30 requests in 5 minutes. Used in F-04 and in the conventions, sections 10 and 13.
+
+**Owner:** Team
+
+**Needed before:** PLAN-41
+
+**Status:** Open
+
+### Q-118 — Sample trips of the comparison
+
+**Question:** Which three trips does the comparison of a new fare calculate?
+
+**Why it matters:** They should be trips that the riders of the town really make. Trips that nobody makes hide what a new price means.
+
+**Proposed default:** 2 km in 6 minutes, 7 km in 18 minutes and 20 km in 40 minutes. Used in F-15.
+
+**Owner:** Team
+
+**Needed before:** PLAN-44
+
+**Status:** Open
+
+### Q-119 — Fares after a change of the currency code
+
+**Question:** What happens to the prices when the code of the currency changes?
+
+**Why it matters:** `cfg.fare.currency` is one setting. An amount in the old currency under the new code would be a wrong price.
+
+**Proposed default:** A version keeps its code, and only a new version has the new one. So staff publish new versions that start at the change. Used in F-04, C-08.
+
+**Owner:** Team
+
+**Needed before:** PLAN-42
+
+**Status:** Open
+
+### Q-120 — End of the fares of a zone
+
+**Question:** How do the fares of one zone end, so that the fare for all zones counts there again?
+
+**Why it matters:** A version ends only when the next one of its series starts. A series of a zone has no last version.
+
+**Proposed default:** It does not end. Staff switch the zone off and draw a new one that carries nothing. Used in F-15.
+
+**Owner:** Team
+
+**Needed before:** PLAN-44
 
 **Status:** Open

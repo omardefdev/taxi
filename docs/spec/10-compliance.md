@@ -243,6 +243,8 @@ R-01 to R-20 come from the compliance table of BUILD-PLAN, in its order. R-21 to
 
 **Evidence expected:** The price page beside the fare rules, and the refused publication without an approval reference.
 
+**Built so far:** PLAN-15 built the versions of the fare rules. None is published without a text in the field of the approval reference, and the audit log names who published it. The system does not check that an approval exists: the company holds it in writing. The price page waits for PLAN-39, and the promotions for PLAN-53.
+
 **Company action:** Request the approval before each change.
 
 **Status:** to be confirmed with the authority

@@ -35,24 +35,29 @@ Before the request, the rider sees the estimated fare of each service type. It i
 
 ## 5. Business rules
 
-- **BR-1** — Fare = flag-fall + distance in km × price per kilometre + duration in minutes × price per minute.
+- **BR-1** — Fare = flag-fall + distance in km × price per kilometre + duration in minutes × price per minute. [proposed] Every step is a decimal, and nothing is rounded before the end of BR-3.
 - **BR-2** — A fare below the minimum fare becomes the minimum fare.
-- **BR-3** [proposed] — The minimum is applied first and the rounding last. The fare is rounded to the nearest multiple of the rule's rounding unit, and a half is rounded up.
+- **BR-3** [proposed] — The minimum is applied first and the rounding last. The fare is rounded to the nearest multiple of the rule's rounding unit, and a half is rounded up. A fare has five parts that add up to it: flag-fall, distance, time, what the minimum adds, and the rounding, which can be below zero.
 - **BR-4** [proposed] — The rule of the zone that contains the pickup point applies. Without one, the rule of the service type that has no zone applies.
 - **BR-5** — The rule version is the newest one whose effective date has been reached.
 - **BR-6** — The planned route and its duration come from the company's own route service. Live traffic is not part of the estimate.
-- **BR-7** [proposed] — An estimate is valid for `cfg.fare.estimate_ttl_min`. T-01 fixes it on the trip together with the rule version.
+- **BR-7** [proposed] — An estimate is valid for `cfg.fare.estimate_ttl_min`. All estimates of one answer end together. T-01 fixes it on the trip together with the rule version.
 - **BR-8** — Amounts are decimals with the code of `cfg.fare.currency`.
 - **BR-9** [proposed] — The app labels the amount as an estimate in both languages and never as a price.
+- **BR-10** [proposed] — The destination lies at least 50 metres from the pickup point, as the crow flies. A rider may ask 30 times in 5 minutes.
+- **BR-11** [proposed] — An estimate is known for 60 minutes after its end, so that the answer says that it ended. Then the server deletes it with both places.
 
 ## 6. Data
 
 - `FareRule`: service type, zone, flag-fall, price per kilometre, price per minute, minimum, rounding, effective date, approval reference.
 - `Trip`: estimated fare. The rule version on the trip is a field that BUILD-PLAN does not list.
+- An estimate has its rider, both places, the route, and for each service type the version and the fare. PLAN-15 built its tables in the module Catalog.
 
 ## 7. Interfaces
 
-- `POST /catalog/estimates` returns one estimate per available service type, with an identifier and an expiry.
+- `POST /catalog/estimates` returns one estimate per available service type, with an identifier, and one expiry for all of them.
+- For the other modules: `IFares` calculates a fare with its parts for a version that was published, also after its end. `IEstimates` gives one estimate to the rider who asked for it.
+- PLAN-15 built the calculation, the path and both interfaces. PLAN-16 takes the estimate over at the request of a trip, which completes AC-5 and AC-8, and PLAN-24 shows it in the app, which completes AC-6 and AC-7.
 
 ## 8. Permissions
 
@@ -83,4 +88,4 @@ The amounts are test values in currency units. The test rule has flag-fall 100, 
 
 ## 12. Open questions
 
-- `Q-05` decides the currency code and the rounding unit. `Q-06` decides whether prices differ by zone or time of day.
+- `Q-05` decides the currency code and the rounding unit. `Q-06` decides whether prices differ by zone or time of day. `Q-116` asks whether one estimate may start more than one trip, and `Q-117` how long an estimate is kept and how many a rider may ask for.
