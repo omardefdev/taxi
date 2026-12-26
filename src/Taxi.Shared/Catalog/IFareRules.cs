@@ -116,10 +116,10 @@ public sealed class FareRuleForm
     public decimal? FlagFall { get; init; }
 
     /// <summary>For 1,000 metres.</summary>
-    public decimal? PerKilometre { get; init; }
+    public decimal? PricePerKm { get; init; }
 
     /// <summary>For 60 seconds.</summary>
-    public decimal? PerMinute { get; init; }
+    public decimal? PricePerMinute { get; init; }
 
     public decimal? MinimumFare { get; init; }
 
@@ -137,8 +137,8 @@ public sealed class FareRuleForm
     {
         validation.Require(ServiceTypeId is not null, "serviceType", FieldError.Required);
         Check(FlagFall, 0, LargestAmount, "flagFall", validation);
-        Check(PerKilometre, 0, LargestAmount, "perKilometre", validation);
-        Check(PerMinute, 0, LargestAmount, "perMinute", validation);
+        Check(PricePerKm, 0, LargestAmount, "pricePerKm", validation);
+        Check(PricePerMinute, 0, LargestAmount, "pricePerMinute", validation);
         Check(MinimumFare, 0, LargestAmount, "minimumFare", validation);
         Check(Rounding, SmallestRounding, LargestRounding, "rounding", validation);
         validation.Require(EffectiveFrom is not { } start || start.UtcTicks % TimeSpan.TicksPerMinute == 0, "effectiveFrom", FieldError.Malformed);

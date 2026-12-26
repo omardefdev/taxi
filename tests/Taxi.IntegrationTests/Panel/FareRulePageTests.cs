@@ -30,7 +30,7 @@ public sealed class FareRulePageTests(PanelServer server) : IClassFixture<PanelS
         var (one, two, three) = (Midnight(1), Midnight(2), Midnight(3));
         // The list has the order in which somebody made them, so a second lies between two of them.
         await PublishedAsync(CatalogCalls.RuleForm(type, null, one));
-        await PublishedAsync(CatalogCalls.RuleForm(type, null, two, perKilometre: 2.5m));
+        await PublishedAsync(CatalogCalls.RuleForm(type, null, two, pricePerKm: 2.5m));
         await PublishedAsync(CatalogCalls.RuleForm(type, zone, three, flagFall: 1000));
         var back = await PublishedAsync(CatalogCalls.RuleForm(type, null, three.AddHours(14.5)));
         await server.Staff.CallAsync<IFareRules>(rules => rules.WithdrawAsync(Actor.System, back, "خطأ في السعر", 2, Cancellation));
@@ -102,7 +102,7 @@ public sealed class FareRulePageTests(PanelServer server) : IClassFixture<PanelS
             Assert.Equal(["", "", "", "", "", "", "1", "", "00:00", ""], FormOf(page));
 
             var answer = await browser.SaveAsync(
-                ("serviceType", type.ToString()), ("zone", "all"), ("flagFall", "١٠٠٫٥٠"), ("perKilometre", "20.5"), ("perMinute", "۵"),
+                ("serviceType", type.ToString()), ("zone", "all"), ("flagFall", "١٠٠٫٥٠"), ("pricePerKm", "20.5"), ("pricePerMinute", "۵"),
                 ("minimumFare", " 150 "), ("rounding", "٠٫٥"), ("effectiveFrom", "٢٠٢٩/٧/٥"), ("effectiveTime", "٩:٣٠"), ("approvalReference", "  م  12 "));
             Assert.Equal((303, List + "?done=added"), (answer.Status, answer.Location));
             Assert.Equal("أُضيف السجل.", (await browser.OpenAsync(answer.Location!)).Notice);
@@ -112,7 +112,7 @@ public sealed class FareRulePageTests(PanelServer server) : IClassFixture<PanelS
             Assert.Equal([type.ToString(), "all", "100.50", "20.50", "5", "150", "0.50", "2029-07-05", "09:30", "م 12"], FormOf(page));
             var rule = await server.Staff.RuleAsync(IdOf(page));
             Assert.Equal((FareRuleState.Draft, new DateTimeOffset(2029, 7, 5, 6, 30, 0, TimeSpan.Zero)), (rule.State, rule.EffectiveFrom));
-            Assert.Equal(new() { FlagFall = 100.5m, PerKilometre = 20.5m, PerMinute = 5, MinimumFare = 150, Rounding = 0.5m, Currency = "SYP" }, rule.Prices);
+            Assert.Equal(new() { FlagFall = 100.5m, PricePerKm = 20.5m, PricePerMinute = 5, MinimumFare = 150, Rounding = 0.5m, Currency = "SYP" }, rule.Prices);
             Assert.Equal([person.Id.ToString()], await server.Staff.QueryAsync<string>(
                 $"SELECT body ->> 'actorId' FROM catalog.outbox_events WHERE body ->> 'subjectId' = '{rule.Id}' AND body ->> 'action' = 'catalog.fare_rule.added'"));
 
@@ -135,7 +135,7 @@ public sealed class FareRulePageTests(PanelServer server) : IClassFixture<PanelS
         {
             await browser.OpenAsync(List + "/new");
             var page = await browser.SaveAsync(
-                ("flagFall", "1.234"), ("perKilometre", "-5"), ("perMinute", "1,000"), ("minimumFare", ""), ("rounding", "٠"),
+                ("flagFall", "1.234"), ("pricePerKm", "-5"), ("pricePerMinute", "1,000"), ("minimumFare", ""), ("rounding", "٠"),
                 ("effectiveFrom", "2029-02-30"), ("effectiveTime", "24:00"), ("approvalReference", new string('x', 101)));
 
             const string Malformed = "القيمة ليست بالصيغة الصحيحة.";
@@ -175,11 +175,11 @@ public sealed class FareRulePageTests(PanelServer server) : IClassFixture<PanelS
             await second.OpenAsync($"{List}/{id}");
             Assert.Equal(303, (await second.SaveAsync(("flagFall", "120"))).Status);
 
-            var page = await first.SaveAsync(("perMinute", "7"));
-            Assert.Equal((409, "120", "5"), (page.Status, page.Value("flagFall"), page.Value("perMinute")));
+            var page = await first.SaveAsync(("pricePerMinute", "7"));
+            Assert.Equal((409, "120", "5"), (page.Status, page.Value("flagFall"), page.Value("pricePerMinute")));
             Assert.StartsWith("تغيّر السجل عدّل شخص آخر هذا السجل", page.Refusal, StringComparison.Ordinal);
-            Assert.Equal(303, (await first.SaveAsync(("perMinute", "7"))).Status);
-            Assert.Equal((120m, 7m), ((await server.Staff.RuleAsync(id)).Prices.FlagFall, (await server.Staff.RuleAsync(id)).Prices.PerMinute));
+            Assert.Equal(303, (await first.SaveAsync(("pricePerMinute", "7"))).Status);
+            Assert.Equal((120m, 7m), ((await server.Staff.RuleAsync(id)).Prices.FlagFall, (await server.Staff.RuleAsync(id)).Prices.PricePerMinute));
         }
     }
 
@@ -272,9 +272,9 @@ public sealed class FareRulePageTests(PanelServer server) : IClassFixture<PanelS
 
             foreach (var (open, send) in ((Page, Func<Task<Page>>)[])
             [
-                (form, () => browser.SaveAsync(("perKilometre", "99"))),
+                (form, () => browser.SaveAsync(("pricePerKm", "99"))),
                 // Also in the newest version of the row (C-08/AC-4).
-                (form, () => browser.SaveAsync(("perKilometre", "99"), ("rowVersion", "2"))),
+                (form, () => browser.SaveAsync(("pricePerKm", "99"), ("rowVersion", "2"))),
                 (question, () => browser.SendAsync($"{List}/{id}/delete")),
                 (publish, () => browser.SaveAsync(("approvalReference", "A-2"))),
             ])
@@ -506,9 +506,13 @@ public sealed class FareRulePageTests(PanelServer server) : IClassFixture<PanelS
             Assert.EndsWith($"The other zone: \u2068West {number}\u2069", page.Refusal, StringComparison.Ordinal);
 
             // A zone and a service type that a version names are not deleted, and the page says what names them.
-            await browser.OpenAsync($"{PanelRoutes.Zones}/{west}/delete");
-            page = await browser.SendAsync($"{PanelRoutes.Zones}/{west}/delete");
-            Assert.Equal((409, "A record that something uses cannot be deleted. A fare rule uses it."), (page.Status, page.Refusal![(page.Refusal!.IndexOf(" A record", StringComparison.Ordinal) + 1)..]));
+            foreach (var address in (string[])[$"{PanelRoutes.Zones}/{west}/delete", $"{PanelRoutes.ServiceTypes}/{type}/delete"])
+            {
+                await browser.OpenAsync(address);
+                page = await browser.SendAsync(address);
+                Assert.Equal((address, 409), (address, page.Status));
+                Assert.EndsWith(" A record that something uses cannot be deleted. A fare rule uses it.", page.Refusal, StringComparison.Ordinal);
+            }
         }
     }
 
@@ -550,7 +554,7 @@ public sealed class FareRulePageTests(PanelServer server) : IClassFixture<PanelS
         }
     }
 
-    private static readonly string[] Names = ["serviceType", "zone", "flagFall", "perKilometre", "perMinute", "minimumFare", "rounding", "effectiveFrom", "effectiveTime", "approvalReference"];
+    private static readonly string[] Names = ["serviceType", "zone", "flagFall", "pricePerKm", "pricePerMinute", "minimumFare", "rounding", "effectiveFrom", "effectiveTime", "approvalReference"];
 
     /// <summary>The beginning of a day in Damascus, counted from the day of the clock.</summary>
     private DateTimeOffset Midnight(int days) =>
@@ -565,7 +569,7 @@ public sealed class FareRulePageTests(PanelServer server) : IClassFixture<PanelS
     [
         .. new (string Name, string? Value)[]
         {
-            ("serviceType", type.ToString()), ("zone", "all"), ("flagFall", "100"), ("perKilometre", "20"), ("perMinute", "5"), ("minimumFare", "150"), ("rounding", "10"),
+            ("serviceType", type.ToString()), ("zone", "all"), ("flagFall", "100"), ("pricePerKm", "20"), ("pricePerMinute", "5"), ("minimumFare", "150"), ("rounding", "10"),
             ("effectiveFrom", ""), ("effectiveTime", "00:00"), ("approvalReference", ""),
         }.Where(field => !changes.Any(change => change.Name == field.Name)),
         .. changes,

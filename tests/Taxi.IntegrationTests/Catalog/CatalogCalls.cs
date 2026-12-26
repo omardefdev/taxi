@@ -80,8 +80,8 @@ internal static class CatalogCalls
         DateTimeOffset? start = null,
         string? reference = null,
         decimal? flagFall = 100,
-        decimal? perKilometre = 20,
-        decimal? perMinute = 5,
+        decimal? pricePerKm = 20,
+        decimal? pricePerMinute = 5,
         decimal? minimumFare = 150,
         decimal? rounding = 10) => new()
         {
@@ -90,8 +90,8 @@ internal static class CatalogCalls
             EffectiveFrom = start,
             ApprovalReference = reference,
             FlagFall = flagFall,
-            PerKilometre = perKilometre,
-            PerMinute = perMinute,
+            PricePerKm = pricePerKm,
+            PricePerMinute = pricePerMinute,
             MinimumFare = minimumFare,
             Rounding = rounding,
         };

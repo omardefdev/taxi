@@ -108,7 +108,7 @@ internal sealed class CatalogDbContext(DbContextOptions<CatalogDbContext> option
         // Five amounts and one currency, because a version has one. A Money of its own would repeat it five times.
         foreach (var amount in (string[])
             [
-                nameof(FareRuleVersion.FlagFall), nameof(FareRuleVersion.PerKilometre), nameof(FareRuleVersion.PerMinute),
+                nameof(FareRuleVersion.FlagFall), nameof(FareRuleVersion.PricePerKm), nameof(FareRuleVersion.PricePerMinute),
                 nameof(FareRuleVersion.MinimumFare), nameof(FareRuleVersion.Rounding),
             ])
         {

@@ -92,8 +92,8 @@ public class FareCalculationTests
         return new()
         {
             FlagFall = amounts[0],
-            PerKilometre = amounts[1],
-            PerMinute = amounts[2],
+            PricePerKm = amounts[1],
+            PricePerMinute = amounts[2],
             MinimumFare = amounts[3],
             Rounding = amounts[4],
             Currency = "SYP",

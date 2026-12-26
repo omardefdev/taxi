@@ -36,7 +36,7 @@ public sealed class FareRuleTests(StaffServer server) : IClassFixture<StaffServe
             (type, new("اقتصادي أ", "Economy A"), (Guid?)zone, new("المدينة", "City"), (DateTimeOffset?)Tomorrow, "A 7"),
             (draft.ServiceTypeId, draft.ServiceType, draft.ZoneId, draft.Zone, draft.EffectiveFrom, draft.ApprovalReference));
         Assert.Equal(
-            new() { FlagFall = 2.5m, PerKilometre = 1.25m, PerMinute = 0.05m, MinimumFare = 0, Rounding = 0.01m, Currency = "SYP" }, draft.Prices);
+            new() { FlagFall = 2.5m, PricePerKm = 1.25m, PricePerMinute = 0.05m, MinimumFare = 0, Rounding = 0.01m, Currency = "SYP" }, draft.Prices);
         Assert.Equal(
             (FareRuleState.Draft, FareRuleStanding.Draft, null, null, null, null, null, 1L),
             (draft.State, draft.Standing, draft.Number, draft.PublishedAt, draft.WithdrawnAt, draft.WithdrawalReason, draft.EffectiveUntil, draft.RowVersion));
@@ -59,15 +59,15 @@ public sealed class FareRuleTests(StaffServer server) : IClassFixture<StaffServe
         Assert.Equal("", await AddAsync(RuleForm(type, null, null, null, 0, 0, 0, 0, 0.01m)));
         Assert.Equal("", await AddAsync(RuleForm(type, null, null, new('أ', 100), Most, Most, Most, Most, 1_000_000)));
         Assert.Equal(
-            "approvalReference: out_of_range, flagFall: out_of_range, minimumFare: out_of_range, perKilometre: out_of_range, perMinute: out_of_range, rounding: out_of_range",
+            "approvalReference: out_of_range, flagFall: out_of_range, minimumFare: out_of_range, pricePerKm: out_of_range, pricePerMinute: out_of_range, rounding: out_of_range",
             await AddAsync(RuleForm(type, null, null, new('أ', 101), -0.01m, -0.01m, -0.01m, -0.01m, 0)));
         Assert.Equal(
-            "flagFall: out_of_range, minimumFare: out_of_range, perKilometre: out_of_range, perMinute: out_of_range, rounding: out_of_range",
+            "flagFall: out_of_range, minimumFare: out_of_range, pricePerKm: out_of_range, pricePerMinute: out_of_range, rounding: out_of_range",
             await AddAsync(RuleForm(type, null, null, null, Most + 0.01m, Most + 0.01m, Most + 0.01m, Most + 0.01m, 1_000_000.01m)));
         Assert.Equal("flagFall: malformed, rounding: malformed", await AddAsync(RuleForm(type, flagFall: 1.005m, rounding: 0.015m)));
         Assert.Equal("rounding: out_of_range", await AddAsync(RuleForm(type, rounding: 0.009m)));
         Assert.Equal(
-            "flagFall: required, minimumFare: required, perKilometre: required, perMinute: required, rounding: required, serviceType: required",
+            "flagFall: required, minimumFare: required, pricePerKm: required, pricePerMinute: required, rounding: required, serviceType: required",
             await AddAsync(new()));
         Assert.Equal("effectiveFrom: malformed", await AddAsync(RuleForm(type, start: Tomorrow + Second)));
         Assert.Equal("approvalReference: malformed", await AddAsync(RuleForm(type, reference: "A\0")));
@@ -81,13 +81,13 @@ public sealed class FareRuleTests(StaffServer server) : IClassFixture<StaffServe
         var (type, zone) = (await server.AddAsync(TypeForm("عائلي ب", "Family B")), await server.AddAsync(ZoneForm(Square(35, 36), "الساحل")));
         var id = await server.CallAsync<IFareRules, Guid>(rules => rules.AddAsync(accountant, RuleForm(type, zone), Cancellation));
         await server.CallAsync<IFareRules>(rules => rules.ChangeAsync(accountant, id, RuleForm(type, zone), 1, Cancellation));
-        await server.CallAsync<IFareRules>(rules => rules.ChangeAsync(accountant, id, RuleForm(type, null, Tomorrow, "A-7", perMinute: 5.5m), 1, Cancellation));
+        await server.CallAsync<IFareRules>(rules => rules.ChangeAsync(accountant, id, RuleForm(type, null, Tomorrow, "A-7", pricePerMinute: 5.5m), 1, Cancellation));
         await server.CallAsync<IFareRules>(rules => rules.PublishAsync(administrator, id, " A-8 ", 2, Cancellation));
         await server.CallAsync<IFareRules>(rules => rules.WithdrawAsync(administrator, id, " خطأ في  السعر ", 3, Cancellation));
         var draft = await server.CallAsync<IFareRules, Guid>(rules => rules.AddAsync(accountant, RuleForm(type), Cancellation));
         await server.CallAsync<IFareRules>(rules => rules.RemoveAsync(accountant, draft, 1, Cancellation));
 
-        const string Amounts = "flag_fall={0}100.00 SYP{1} price_per_kilometre={0}20.00 SYP{1} price_per_minute={0}5.00 SYP{1} minimum_fare={0}150.00 SYP{1} rounding={0}10.00 SYP{1}";
+        const string Amounts = "flag_fall={0}100.00 SYP{1} price_per_km={0}20.00 SYP{1} price_per_minute={0}5.00 SYP{1} minimum_fare={0}150.00 SYP{1} rounding={0}10.00 SYP{1}";
         var start = FormattableString.Invariant($"{Tomorrow.UtcDateTime:yyyy-MM-dd}T{Tomorrow.UtcDateTime:HH:mm}Z");
         Assert.Equal(
             [
@@ -123,18 +123,18 @@ public sealed class FareRuleTests(StaffServer server) : IClassFixture<StaffServe
         // The words of a version that is fixed come before the ones of an old form (C-08/AC-4).
         await Assert.AllAsync([planned, withdrawn], async id =>
         {
-            Assert.Equal("catalog.fare_rule_fixed", await ChangeAsync(id, RuleForm(type, perKilometre: 1), 1));
-            Assert.Equal("catalog.fare_rule_fixed", await ChangeAsync(id, RuleForm(type, perKilometre: 1), 2));
+            Assert.Equal("catalog.fare_rule_fixed", await ChangeAsync(id, RuleForm(type, pricePerKm: 1), 1));
+            Assert.Equal("catalog.fare_rule_fixed", await ChangeAsync(id, RuleForm(type, pricePerKm: 1), 2));
             Assert.Equal("catalog.fare_rule_fixed", await RemoveAsync(id, 2));
             Assert.Equal("catalog.fare_rule_fixed", await PublishAsync(id, "A-9", 2));
-            Assert.Equal(20, (await server.RuleAsync(id)).Prices.PerKilometre);
+            Assert.Equal(20, (await server.RuleAsync(id)).Prices.PricePerKm);
         });
         Assert.Equal("catalog.fare_rule_fixed", await WithdrawAsync(withdrawn, 3));
         Assert.Equal("common.not_found", await WithdrawAsync(draft, 1));
 
-        Assert.Equal("common.version_conflict", await ChangeAsync(draft, RuleForm(type, perKilometre: 1), 7));
+        Assert.Equal("common.version_conflict", await ChangeAsync(draft, RuleForm(type, pricePerKm: 1), 7));
         Assert.Equal("common.version_conflict", await PublishAsync(draft, "A-9", 7));
-        Assert.Equal("", await ChangeAsync(draft, RuleForm(type, perKilometre: 1), 1));
+        Assert.Equal("", await ChangeAsync(draft, RuleForm(type, pricePerKm: 1), 1));
         Assert.Equal("", await RemoveAsync(draft, 2));
         Assert.Equal(
             ["common.not_found", "common.not_found", "common.not_found", "common.not_found"],
@@ -250,7 +250,7 @@ public sealed class FareRuleTests(StaffServer server) : IClassFixture<StaffServe
 
         async Task<string?> CopyAsync(string start, string number) => (await Assert.ThrowsAsync<Npgsql.PostgresException>(() => server.ExecuteAsync(
             $"""
-            INSERT INTO catalog.fare_rule_versions (id, service_type_id, zone_id, flag_fall, per_kilometre, per_minute, minimum_fare, rounding,
+            INSERT INTO catalog.fare_rule_versions (id, service_type_id, zone_id, flag_fall, price_per_km, price_per_minute, minimum_fare, rounding,
                 currency, effective_from, state, number, created_at, updated_at, row_version)
             SELECT gen_random_uuid(), service_type_id, zone_id, 1, 1, 1, 1, 1, currency, {start}, state, {number}, created_at, updated_at, 1
             FROM catalog.fare_rule_versions WHERE id = '{id}'
@@ -309,7 +309,7 @@ public sealed class FareRuleTests(StaffServer server) : IClassFixture<StaffServe
     {
         var type = await server.AddAsync(TypeForm());
         var start = Tomorrow;
-        var draft = await server.AddAsync(RuleForm(type, perKilometre: 30));
+        var draft = await server.AddAsync(RuleForm(type, pricePerKm: 30));
 
         Assert.Equal(
             new(null, [new(2_000, 360, Pounds(190), null), new(7_000, 1_080, Pounds(400), null), new(20_000, 2_400, Pounds(900), null)]),
@@ -319,11 +319,11 @@ public sealed class FareRuleTests(StaffServer server) : IClassFixture<StaffServe
         await server.AddPublishedAsync(RuleForm(type, null, start.AddDays(2), flagFall: 0));
         // Nothing is in force yet, and at a start of its own the first one will be.
         Assert.Null((await CompareAsync(draft)).FollowsNumber);
-        await server.CallAsync<IFareRules>(rules => rules.ChangeAsync(Actor.System, draft, RuleForm(type, null, start.AddDays(1), perKilometre: 30), 1, Cancellation));
+        await server.CallAsync<IFareRules>(rules => rules.ChangeAsync(Actor.System, draft, RuleForm(type, null, start.AddDays(1), pricePerKm: 30), 1, Cancellation));
         Assert.Equal(
             new(1, [new(2_000, 360, Pounds(190), Pounds(170)), new(7_000, 1_080, Pounds(400), Pounds(330)), new(20_000, 2_400, Pounds(900), Pounds(700))]),
             await CompareAsync(draft));
-        await server.CallAsync<IFareRules>(rules => rules.ChangeAsync(Actor.System, draft, RuleForm(type, null, start.AddDays(3), perKilometre: 30), 2, Cancellation));
+        await server.CallAsync<IFareRules>(rules => rules.ChangeAsync(Actor.System, draft, RuleForm(type, null, start.AddDays(3), pricePerKm: 30), 2, Cancellation));
         Assert.Equal((2, Pounds(150)), ((await CompareAsync(draft)).FollowsNumber, (await CompareAsync(draft)).Trips[0].OtherFare));
 
         async Task<Comparison> CompareAsync(Guid id)

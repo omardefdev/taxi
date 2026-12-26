@@ -169,8 +169,8 @@ internal sealed class FareRulePages(IFareRules rules, IRequestContext request, I
     public static IReadOnlyList<(string Name, PanelText Label, decimal Amount)> AmountsOf(FarePrices prices) =>
     [
         ("flagFall", PanelText.FlagFall, prices.FlagFall),
-        ("perKilometre", PanelText.PricePerKm, prices.PerKilometre),
-        ("perMinute", PanelText.PricePerMinute, prices.PerMinute),
+        ("pricePerKm", PanelText.PricePerKm, prices.PricePerKm),
+        ("pricePerMinute", PanelText.PricePerMinute, prices.PricePerMinute),
         ("minimumFare", PanelText.MinimumFare, prices.MinimumFare),
         ("rounding", PanelText.Rounding, prices.Rounding),
     ];
@@ -213,8 +213,8 @@ internal sealed class FareRulePages(IFareRules rules, IRequestContext request, I
             ChoiceField("serviceType", PanelText.ServiceType, ServiceTypesOf(offer), values),
             ChoiceField("zone", PanelText.Zone, ZonesOf(offer), values),
             AmountField("flagFall", PanelText.FlagFall, 0),
-            AmountField("perKilometre", PanelText.PricePerKm, 0),
-            AmountField("perMinute", PanelText.PricePerMinute, 0),
+            AmountField("pricePerKm", PanelText.PricePerKm, 0),
+            AmountField("pricePerMinute", PanelText.PricePerMinute, 0),
             AmountField("minimumFare", PanelText.MinimumFare, 0),
             AmountField("rounding", PanelText.Rounding, FareRuleForm.SmallestRounding, FareRuleForm.LargestRounding),
             new(StartDay, PanelText.EffectiveFrom, PanelFieldKind.Day, values(StartDay)) { Hint = Say(PanelText.EffectiveFromHint) },
@@ -335,8 +335,8 @@ internal sealed class FareRulePages(IFareRules rules, IRequestContext request, I
             ServiceTypeId = typed.Record("serviceType"),
             ZoneId = typed.Text("zone") == AllZones ? null : typed.Record("zone"),
             FlagFall = typed.Amount("flagFall"),
-            PerKilometre = typed.Amount("perKilometre"),
-            PerMinute = typed.Amount("perMinute"),
+            PricePerKm = typed.Amount("pricePerKm"),
+            PricePerMinute = typed.Amount("pricePerMinute"),
             MinimumFare = typed.Amount("minimumFare"),
             Rounding = typed.Amount("rounding"),
             EffectiveFrom = StartOf(typed),

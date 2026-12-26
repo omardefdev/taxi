@@ -21,9 +21,9 @@ internal sealed class FareRuleVersion : CatalogRecord
 
     public decimal FlagFall { get; private set; }
 
-    public decimal PerKilometre { get; private set; }
+    public decimal PricePerKm { get; private set; }
 
-    public decimal PerMinute { get; private set; }
+    public decimal PricePerMinute { get; private set; }
 
     public decimal MinimumFare { get; private set; }
 
@@ -52,8 +52,8 @@ internal sealed class FareRuleVersion : CatalogRecord
     public FarePrices Prices => new()
     {
         FlagFall = FlagFall,
-        PerKilometre = PerKilometre,
-        PerMinute = PerMinute,
+        PricePerKm = PricePerKm,
+        PricePerMinute = PricePerMinute,
         MinimumFare = MinimumFare,
         Rounding = Rounding,
         Currency = Currency,
@@ -64,8 +64,8 @@ internal sealed class FareRuleVersion : CatalogRecord
         ("service_type", ServiceType.NameArabic),
         ("zone", Zone?.NameArabic),
         ("flag_fall", Write(FlagFall)),
-        ("price_per_kilometre", Write(PerKilometre)),
-        ("price_per_minute", Write(PerMinute)),
+        ("price_per_km", Write(PricePerKm)),
+        ("price_per_minute", Write(PricePerMinute)),
         ("minimum_fare", Write(MinimumFare)),
         ("rounding", Write(Rounding)),
         ("effective_from", Start),
@@ -97,7 +97,7 @@ internal sealed class FareRuleVersion : CatalogRecord
     {
         (ServiceTypeId, ServiceType) = (serviceType.Id, serviceType);
         (ZoneId, Zone) = (zone?.Id, zone);
-        (FlagFall, PerKilometre, PerMinute) = (form.FlagFall!.Value, form.PerKilometre!.Value, form.PerMinute!.Value);
+        (FlagFall, PricePerKm, PricePerMinute) = (form.FlagFall!.Value, form.PricePerKm!.Value, form.PricePerMinute!.Value);
         (MinimumFare, Rounding) = (form.MinimumFare!.Value, form.Rounding!.Value);
         (EffectiveFrom, ApprovalReference) = (form.EffectiveFrom, reference);
     }

@@ -98,8 +98,8 @@ public sealed class RecordLeakTests(PanelServer server) : IClassFixture<PanelSer
     {
         var id = await FormAsync(
             PanelRoutes.FareRules,
-            wrong: [("flagFall", "٧٣٥١٩٫٢٥"), ("perKilometre", "81463.75"), ("perMinute", "Malachite"), ("effectiveFrom", "2031-08-17"), ("approvalReference", "ملكيت Malachite")],
-            right: [("serviceType", service), ("zone", "all"), ("perMinute", "0"), ("minimumFare", "0")]);
+            wrong: [("flagFall", "٧٣٥١٩٫٢٥"), ("pricePerKm", "81463.75"), ("pricePerMinute", "Malachite"), ("effectiveFrom", "2031-08-17"), ("approvalReference", "ملكيت Malachite")],
+            right: [("serviceType", service), ("zone", "all"), ("pricePerMinute", "0"), ("minimumFare", "0")]);
         foreach (var (step, field, value) in ((string, string, string)[])[("publish", "approvalReference", "ملكيت Malachite"), ("withdraw", "reason", "Turquoise")])
         {
             var address = $"{PanelRoutes.FareRules}/{id}/{step}";

@@ -7,10 +7,10 @@ public sealed record FarePrices
     public required decimal FlagFall { get; init; }
 
     /// <summary>The amount for 1,000 metres.</summary>
-    public required decimal PerKilometre { get; init; }
+    public required decimal PricePerKm { get; init; }
 
     /// <summary>The amount for 60 seconds.</summary>
-    public required decimal PerMinute { get; init; }
+    public required decimal PricePerMinute { get; init; }
 
     /// <summary>The lowest fare, before the rounding.</summary>
     public required decimal MinimumFare { get; init; }

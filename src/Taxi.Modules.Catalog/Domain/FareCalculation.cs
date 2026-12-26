@@ -27,7 +27,7 @@ internal static class FareCalculation
         ArgumentOutOfRangeException.ThrowIfNegative(distanceMetres);
         ArgumentOutOfRangeException.ThrowIfNegative(durationSeconds);
 
-        var (forMetres, forSeconds) = (distanceMetres * prices.PerKilometre, durationSeconds * prices.PerMinute);
+        var (forMetres, forSeconds) = (distanceMetres * prices.PricePerKm, durationSeconds * prices.PricePerMinute);
         // A minute has no decimal fraction: 20 seconds are 0.333… of one. So the sum stays sixty times as large
         // until the one division, which leaves no rest, and nothing is rounded before the end.
         var sixtySums = (SecondsOfAMinute * (prices.FlagFall + (forMetres / MetresOfAKilometre))) + forSeconds;

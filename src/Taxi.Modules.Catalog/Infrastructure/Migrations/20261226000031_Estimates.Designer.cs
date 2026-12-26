@@ -185,13 +185,13 @@ namespace Taxi.Modules.Catalog.Infrastructure.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("number");
 
-                    b.Property<decimal>("PerKilometre")
+                    b.Property<decimal>("PricePerKm")
                         .HasColumnType("numeric(18,2)")
-                        .HasColumnName("per_kilometre");
+                        .HasColumnName("price_per_km");
 
-                    b.Property<decimal>("PerMinute")
+                    b.Property<decimal>("PricePerMinute")
                         .HasColumnType("numeric(18,2)")
-                        .HasColumnName("per_minute");
+                        .HasColumnName("price_per_minute");
 
                     b.Property<DateTimeOffset?>("PublishedAt")
                         .HasColumnType("timestamp with time zone")
