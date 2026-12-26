@@ -1076,7 +1076,7 @@ The three commands take the commit that you have checked out. `bring` sends only
 
 1. Build one on your computer as in section 10, or by hand in the pipeline (section 8).
 2. `python tools/deploy.py bring-map test syria-<day>` brings it into the registry of the host as one thing: the tiles, the route data, the search data and the program of the search.
-3. `python tools/deploy.py use-map test syria-<day>` checks it and makes it live. The search gives no answer for up to half a minute, and the server answers without it. The command shows the pause.
+3. `python tools/deploy.py use-map test syria-<day>` checks it and makes it live. The search gives no answer for up to half a minute, and for a minute and a half or more on a busy host. The server answers without it. The command shows the pause.
 4. The way back is `use-map` with the build of before. The host keeps two.
 
 An environment works without a map. The apps then say that the map cannot be shown.

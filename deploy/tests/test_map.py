@@ -13,7 +13,7 @@ import unittest
 import urllib.parse
 from pathlib import Path
 
-from stage import RIGHTS, ROOT, ROOT_FILE, Stage, pinned, wait_until
+from stage import RIGHTS, ROOT, ROOT_FILE, Stage, docker, pinned, wait_until
 
 import maps
 
@@ -22,6 +22,23 @@ SITE = "https://" + NAME
 OTHER_SITE = "https://other.example.test"
 BUILD = "played-2027-01-31"
 TILE = b"\x1a\x07\x78\x02\x0a\x05place"  # A layer without a thing in it
+
+# A search service with one answer. It says what it was asked, one line each.
+PLAYED_SEARCH = """
+import http.server, json, time
+class Search(http.server.BaseHTTPRequestHandler):
+    def do_GET(self):
+        print(self.path)
+        text = json.dumps(ANSWER).encode()
+        self.send_response(200)
+        self.end_headers()
+        self.wfile.write(text)
+    def log_message(self, *words):
+        pass
+service = http.server.HTTPServer(("127.0.0.1", 2322), Search)
+print("ready")
+service.serve_forever()
+"""
 
 
 def write_build(path):
@@ -114,6 +131,49 @@ class Map(unittest.TestCase):
 
     def assert_kept(self, answer, how_long):
         self.assertEqual((answer.status, answer.header("Cache-Control"), answer.header("Access-Control-Allow-Origin")), (200, how_long, OTHER_SITE))
+
+
+class SearchCheck(unittest.TestCase):
+    """The search is ready when it answers what the server asks, and quickly. An open port says nothing about that on a busy host."""
+
+    @classmethod
+    def setUpClass(cls):
+        text = (ROOT / "deploy/compose.yaml").read_text(encoding="utf-8")
+        lines = re.search(r"\n  search:\n.*?- bash\n        - -c\n        - \|\n(.*?)\n      interval:", text, flags=re.S).group(1).splitlines()
+        cls.check = "\n".join(line[10:] for line in lines).replace("$$", "$")
+        cls.shell = pinned("compose.dev.yaml", "postgis")
+        cls.stage = Stage("search")
+        cls.addClassCleanup(cls.stage.close)
+
+    def look(self, name, answer):
+        """The exit code of the check beside a service that answers with this line of Python, and what the service was asked."""
+        name = self.stage.python(name, "-u", "-c", PLAYED_SEARCH.replace("ANSWER", answer), options=("--network", "none"))
+        wait_until(lambda: "ready" in docker("logs", name), "the played search")
+        code, said = self.stage.once(self.shell, "-c", self.check, options=("--network", "container:" + name, "--entrypoint", "bash"))
+        self.assertEqual(said, "")
+        return code, docker("logs", name).splitlines()[1:]
+
+    def test_it_asks_what_the_server_asks(self):
+        source = (ROOT / "src/Taxi.Modules.Catalog/Infrastructure/Maps/SearchService.cs").read_text(encoding="utf-8")
+        layers, excluded = (re.findall(r'"([a-z.]+)"', re.search(word + r" =\s*\[(.*?)\]", source, flags=re.S).group(1)) for word in ("Layers", "Excluded"))
+        kinds = "".join("&layer=" + layer for layer in layers) + "".join("&exclude=" + kind for kind in excluded)
+        self.assertGreater(min(len(layers), len(excluded)), 3)
+        code, asked = self.look("good", '{"features": []}')
+        self.assertEqual((code, [path.partition("?")[0] for path in asked]), (0, ["/api", "/api", "/reverse"]))
+        for path in asked:
+            self.assertIn(kinds, path)
+        self.assertIn("&zoom=12&location_bias_scale=0.4", asked[0])
+        for value in ("int Zoom = 12;", "double BiasScale = 0.4;", 'NameKilometres = "0.1";'):
+            self.assertIn(value, source)
+
+    def test_it_fails_without_a_service_with_another_answer_and_with_a_slow_one(self):
+        self.assertEqual(self.look("other", '{"message": "not ready"}')[0], 1)
+        # All three are asked, so the next round finds the service warmer.
+        code, asked = self.look("slow", 'time.sleep(1.8) or {"features": []}')
+        self.assertEqual((code, len(asked)), (1, 3))
+        code, said = self.stage.once(self.shell, "-c", self.check, options=("--network", "none", "--entrypoint", "bash"))
+        self.assertEqual(code, 1)
+        self.assertIn("refused", said)
 
 
 if __name__ == "__main__":
