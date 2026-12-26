@@ -1,3 +1,4 @@
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
@@ -20,14 +21,15 @@ internal sealed class SearchPracticeOptions
 /// wait. So the first person who searches would get no places of the map (D-328).
 /// </summary>
 internal sealed partial class SearchPractice(
-    MapServices services, IOptions<SearchPracticeOptions> options, TimeProvider clock, ILogger<SearchPractice> logger)
+    IServiceProvider services, IOptions<SearchPracticeOptions> options, TimeProvider clock, ILogger<SearchPractice> logger)
     : BackgroundService
 {
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
-        var search = new SearchService(services);
         try
         {
+            // Not in the constructor: a server without an important setting names that one first.
+            var search = new SearchService(services.GetRequiredService<MapServices>());
             for (var number = 1; number <= options.Value.Tries; number++)
             {
                 if (await search.PractiseAsync(stoppingToken))
