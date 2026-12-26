@@ -88,6 +88,8 @@ def told(kind, *names):
 containers = told("container", *ask("ps", "-aq", "--no-trunc").split())
 for one in containers:
     (one["State"].get("Health") or {}).pop("Log", None)
+    # There while the engine asks for the health. `entered` sees who else starts something in a container.
+    one.pop("ExecIDs", None)
 found = {"containers": containers, "volumes": told("volume", *ask("volume", "ls", "-q").split()),
          "networks": told("network", *ask("network", "ls", "-q", "--no-trunc").split()),
          "images": sorted(ask("image", "ls", "--all", "--no-trunc", "--format", "{{.ID}} {{.Repository}}:{{.Tag}}").splitlines()), "files": {}}
@@ -105,6 +107,9 @@ found["networks"].sort(key=lambda one: one["Name"])
 found["volumes"].sort(key=lambda one: one["Name"])
 print(json.dumps(found))
 '''
+
+# In the box, and not in the folder of a person.
+ENTERED = "/root/entered.txt"
 
 # Asks every second, and writes a line for each answer and for each one that is missing.
 ASKER = '''
@@ -160,6 +165,24 @@ class Neighbour:
                 raise RuntimeError("the played neighbour does not start")
             time.sleep(0.5)
         docker("run", "--detach", "--name", self.box.container + "-asker", "--label", "taxi-beside=" + self.box.container, PYTHON, "python", "-c", ASKER, self.box.address)
+
+    def watch(self):
+        """Writes down everything that starts inside a container of the shop from now on, and is seen to notice one."""
+        docker("exec", "--detach", self.box.container, "sh", "-c",
+               "echo $$ > {0}.pid; exec docker events --filter event=exec_create --format '{{{{.Actor.Attributes.name}}}} {{{{.Action}}}}' >> {0}".format(ENTERED))
+        self.in_box("for i in $(seq 100); do test -s {}.pid && exit 0; sleep 0.1; done; exit 1".format(ENTERED), user="root")
+        end = time.monotonic() + 30
+        while not self.entered():
+            if time.monotonic() > end:
+                raise RuntimeError("nobody sees who enters a container of the neighbour")
+            self.in_box("docker exec shop-web-1 python -c pass")
+            time.sleep(1)
+        self.in_box(": > " + ENTERED, user="root")
+
+    def entered(self):
+        """What started inside a container of the shop, but for its own question for its health."""
+        lines = self.in_box("kill -0 $(cat {0}.pid) && cat {0}".format(ENTERED), user="root").splitlines()
+        return [line for line in lines if line.startswith("shop-") and line.strip() != "shop-web-1 exec_create: python /shop.py look"]
 
     def snapshot(self):
         """Everything of the host in one text, to compare it byte for byte."""

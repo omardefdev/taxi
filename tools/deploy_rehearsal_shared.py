@@ -77,6 +77,7 @@ class SharedRehearsal(Rehearsal):
 
     def begin(self):
         furnish(self.box)
+        self.neighbour.watch()
         self.first = self.neighbour.snapshot()
         self.first_file().write_text(json.dumps(self.first), encoding="utf-8")
         self.say("a neighbour stands in the box: {} containers, {} networks and {} volumes with those of the engine, and {} files".format(
@@ -96,6 +97,8 @@ class SharedRehearsal(Rehearsal):
             need(now[kind] == first[kind], "after `{}` the {} of the neighbour differ:\n{}\n{}".format(part, kind, first[kind], now[kind]))
         keys = "/home/owner/.ssh/authorized_keys"
         need(self._keys().startswith(self._first_keys()), "after `{}` the keys of the neighbour differ in {}".format(part, keys))
+        entered = self.neighbour.entered()
+        need(not entered, "during `{}` something started inside a container of the neighbour: {}".format(part, entered))
         answers = self.neighbour.answers()
         need(not answers["missing"] and answers["areInOrder"], "during `{}` the neighbour did not answer: {}".format(part, answers))
         self.checks += 1
