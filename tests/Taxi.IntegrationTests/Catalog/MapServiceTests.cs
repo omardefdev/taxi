@@ -1,9 +1,11 @@
 using System.Net;
 using Microsoft.Extensions.DependencyInjection;
 using Taxi.IntegrationTests.Support;
+using Taxi.Modules.Catalog.Application.Search;
 using Taxi.Modules.Catalog.Infrastructure.Maps;
 using Taxi.Shared.Maps;
 using Taxi.Shared.Primitives;
+using Taxi.Shared.Requests;
 
 namespace Taxi.IntegrationTests.Catalog;
 
@@ -106,9 +108,27 @@ public sealed class MapServiceTests : IAsyncLifetime
     }
 
     [Fact]
-    public void The_limits_are_those_of_the_plan()
+    public async Task A_search_waits_its_own_time_and_not_that_of_a_route()
     {
-        Assert.Equal((3, 2), (MapServices.RoutesPatience.TotalSeconds, MapServices.SearchPatience.TotalSeconds));
+        _maps.Search.Reply = PlayedMapService.Silence("""{"features":[""");
+
+        var asking = _host.Services.GetRequiredService<IMapSearch>()
+            .SearchAsync("ساحة", null, 10, Language.Arabic, TestContext.Current.CancellationToken);
+        await _maps.Search.WaitForQuestionAsync();
+        _maps.Clock.Advance(TimeSpan.FromSeconds(4) - TimeSpan.FromMilliseconds(1));
+        // An answer that does not come has no moment to wait for, so this one is short and real.
+        await Task.WhenAny(asking, Task.Delay(200, TestContext.Current.CancellationToken));
+        Assert.False(asking.IsCompleted);
+        _maps.Clock.Advance(TimeSpan.FromMilliseconds(1));
+
+        Assert.Null(await asking);
+        Assert.StartsWith("Warning Search NoAnswerInTime ", Assert.Single(_maps.Warnings()), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void The_limits_are_those_of_the_decisions()
+    {
+        Assert.Equal((3, 4), (MapServices.RoutesPatience.TotalSeconds, MapServices.SearchPatience.TotalSeconds));
     }
 
     [Fact]

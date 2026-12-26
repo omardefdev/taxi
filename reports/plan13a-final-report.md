@@ -175,7 +175,7 @@ Start 2026-12-26 11:56 Damascus time. This file: the same day, 17:40. The two la
 
 Sections 1, 9, 11 and 12 describe the first run, without a host. This part takes their place for AC-13A-q to AC-13A-w.
 
-**The environment stands on the host, and the part of the host ended at a failure of the last check.** The first search of a client came too late. D-327 is on the host since then, and was only half of the cause: the first search after a start of the server still comes too late. The other half needs a change of the server, and the word of the owner for it. The third run in the progress log has the numbers.
+**The environment stands on the host with D-327 and D-328, and the part of the host ended at the trial of the maps.** The first search after a start takes 0.4 s there now, and 35 searches passed. The 36th, the heaviest of all, had no answer within 2 s in a busy moment of the host. The fifth run in the progress log has the numbers and the cause.
 
 | ID | Result | Evidence |
 | --- | --- | --- |
@@ -188,5 +188,5 @@ Sections 1, 9, 11 and 12 describe the first run, without a host. This part takes
 
 - **On the host now:** the folder `taxi-test`, seven containers, 0.9 GB of memory, 4.6 GB of disk, 57.3 GB free. `python tools/deploy.py take-off test <address>` removes it all.
 - **On the owner's computer:** `deploy/test.local.json` and the file with the password of the team. Both are needed to go on.
-- **Next:** the word about the server, the three trials, the pipeline, and the phone.
-- Rehearsals after the repair: 843 s with a neighbour, 1052 s alone. The numbers and the cause are in the progress log.
+- **Next:** the word about the wait of a search, the three trials, the pipeline, and the phone.
+- Rehearsals with D-328: 949 s with a neighbour, 1054 s alone. The numbers and the cause are in the progress log.

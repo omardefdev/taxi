@@ -21,8 +21,11 @@ internal sealed class MapServices
     /// <summary>The longest wait for a route, or for travel times.</summary>
     public static readonly TimeSpan RoutesPatience = TimeSpan.FromSeconds(3);
 
-    /// <summary>The longest wait for a search, or for the address of a point.</summary>
-    public static readonly TimeSpan SearchPatience = TimeSpan.FromSeconds(2);
+    /// <summary>
+    /// The longest wait for a search, or for the address of a point. A search for a text with a typing error
+    /// is heavy, and on a host that is busy with other work it can take more than two seconds (D-329).
+    /// </summary>
+    public static readonly TimeSpan SearchPatience = TimeSpan.FromSeconds(4);
 
     public MapServices(IConfiguration configuration, IHttpClientFactory clients, TimeProvider clock, ILogger<MapService> logger)
     {

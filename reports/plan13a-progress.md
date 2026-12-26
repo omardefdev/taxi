@@ -207,3 +207,50 @@ The owner allowed this one change in `src/`, asked for its tests, and then for t
 - **What stays:** who searches before the practice is done can still get only the places of the company.
 - Two slips on the way, both found by the whole stage: the practice asked for its settings too early and so hid the name of another missing one, and one test raced with its own clock.
 - Each rule was broken in a copy outside the repository, in eight ways, and the tests noticed each.
+- **Checks of the same commit on this computer:** stage `server` 1450 tests in each culture, 232 s. `apps` 225 s, `deploy` 116 s, `spec` 24 of 24. `rehearse shared` 949 s and `rehearse own` 1054 s, each from nothing.
+- `rehearse own` stopped at its first run, in the part `secrets`. Both rehearsals had the same commit, so the first one to end removed the images that the other one still needed. That was the order of the work and not the code. The second run was alone and passed.
+
+## The host, fourth run (2026-12-26, 22:32): the guard stopped it before its first step
+
+- The server with D-328 is on `main` as `84f41cf462da`. **It is not on the host.** There `f94a486f4776` runs on, and all seven containers of ours are healthy.
+- `state` was the only command of this run, and it changes nothing. It said: 25 containers, 7 networks, 27 volumes and 7 ports of others, and **one container of the neighbour has another start and more new starts than after our last step**.
+- The number of new starts grows when the engine starts a container again by itself after its end. A person who restarts it by hand does not change that number.
+- Our last step ended at 21:20 with an equal picture, and nothing of ours ran on the host between then and this look. 17.5 GB of memory were available, and the load was 5.1 on 8 cores. What ended that container was not looked at, because it belongs to the neighbour.
+- **By the rule of the first sign the part of the host ended there.** Only the owner can tell whether the neighbour changed by itself. After his word: `python tools/deploy.py picture test --accept`, and then the release, the three trials and the pipeline.
+
+## The host, fifth run (2026-12-26, 22:54 to 22:59)
+
+The owner looked at the difference of the neighbour, accepted it, and asked for the rest. The picture was asked once more before: the same one container and nothing else.
+
+| Step | Result |
+| --- | --- |
+| `picture --accept`, `bring`, `release` of `84f41cf462da` | Passed, with an equal picture after each. The release took 110 s, and the server was away for 85.5 s. The limit of N-33 is 15 minutes |
+| The practice of the search, D-328 | All 24 questions had their answer at the first try, within 4.2 s after the start |
+| `live_trial.py`, the maps | **It failed at the 36th search, and the part of the host ended there** |
+| After it | Only the logs of our server, search and proxy were read. All containers of ours are healthy, and the neighbour is equal |
+
+- **The practice does what it was built for.** The first search of the trial took 378 ms. In the two runs before it took 2390 and 2636 ms.
+- **This failure is another one.** 35 searches had their answer, most of them within 0.2 s. The 35th took 1323 ms, and the 36th had none within the 2 s. They are number three and number one of all 62 Arabic cases by weight, both with one wrong letter.
+- **What it is not, tried on this computer:** a kind that the practice left out (with such questions in the practice the times were the same), the way in which Java compiles (the present one is the cheapest, 0.1 s of a core for a wrongly spelled question), and memory on the disk (259 MB here, 250 to 282 MB there).
+- **What fits:** the containers of ours have a small share of the processor on purpose, so that the neighbour goes first (PLAN-13A section 3.5). With the real limits of ours on eight cores, and one busy loop in each container of others:
+
+| Busy containers of others | A common search, middle and slowest | One wrong letter, middle and slowest |
+| --- | --- | --- |
+| 8 | 0.12 and 0.72 s | 0.46 and 0.76 s |
+| 16 | 0.25 and 0.61 s | 0.92 and 1.43 s |
+| 24 | 0.46 and 1.38 s | 1.18 and 1.81 s |
+
+- A single core of this computer may well be faster than one of the host. How busy the host was in that second is not known, only its load of 5.8 on 8 cores two minutes before.
+- **What it means for a person:** in a busy moment a search with a typing error can show the places of the company alone. The server says that the answer is not complete.
+- The section 3.5 forbids to raise a limit of ours there, and it was not raised. The 2 s are D-195 and PLAN-11 section 3, in `src/`, so a longer wait needs the word of the owner. The trial was not made easier.
+- Not yet: the rest of the trial of the maps, a browser, the ports, the pipeline, and the phone.
+
+## Four seconds for a search (2026-12-26, D-329)
+
+The owner chose it, asked for its tests, and then for the release and for all that is left.
+
+- The wait for a search and for the name of a point is 4 s in the place of 2. The 3 s for a route stay. An app waits 20 s for an answer.
+- A new test holds the search to its own wait. The old wait, and the wait of a route in its place, were tried in copies outside the repository. Before that test the second one went unnoticed.
+- **`RecordLeakTests` failed once** in the whole stage, far from this change. It plants numbers in forms and looks for them in the log, and one of them had five digits. The log has about 230 different numbers of five digits in its random trace identifiers, so one of them is the planted one in 1 of 430 runs. Thirty runs of the test alone, ten at a time, found nothing. That it was chance is likely and not proven, because the test does not print the line. The number has nine digits now, so the next failure would be a real one.
+- **`rehearse shared` failed once**, at a route and not at a search: it had no answer within 3 s while the tests of the apps began on the same computer beside two rehearsals. It ran again from nothing without them, and passed.
+- **Passed on this computer, for the same commit:** stage `server` 1451 tests in each culture, 141 s. Stage `deploy` 119 s, `apps` 94 s, `spec` 24 of 24. `rehearse own` 1001 s, `rehearse shared` 694 s.
