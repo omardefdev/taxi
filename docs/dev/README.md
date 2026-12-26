@@ -829,6 +829,7 @@ How to read a failure: open the failed job and go to the last line that begins w
 | `The setting Public:Address is missing` or `Public:Proxy` at the start | The server runs outside `Development` without its public address or without the address of its proxy. `deploy/compose.yaml` gives both |
 | 421 from the server | A request with another name than the one of `Public:Address`. The proxy refuses such names by itself |
 | `deploy.py: The rehearsal FAILED` | The line names the part. The box stays, and `python tools/deploy.py rehearse <part>` tries it again |
+| `getaddrinfo failed` in the rehearsal of a host of its own | Windows knows `taxi-box.localhost` only while the computer is in some network. Connect it and start the part again. The shared host has an address, and needs no name |
 | `the values inside the app are the defaults of the specification` | A setting differs between `settings.dart` and `06-settings.md` |
 | `Unable to satisfy … pubspec.yaml using … pubspec.lock` | A dependency changed without the lock file. Run `flutter pub get` and commit `pubspec.lock` |
 | `leaks found` in `secrets` | A secret is in a commit. **Do not push again.** Make the secret invalid first, then tell the owner: a new commit does not remove it from the history |

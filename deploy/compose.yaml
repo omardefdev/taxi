@@ -204,9 +204,11 @@ services:
     # Java 21, for Photon. maps/search.json names the version of Photon and its hash.
     image: ${TAXI_REGISTRY?}eclipse-temurin:21-jre-noble@sha256:24993b031606539deb2743c4623a63285995177fcabbf8f99378a241dddab5f7
     entrypoint: ["sh", "-c"]
+    # Java compiles what it uses often a second time, and that takes more of the processor than all the searches.
+    # Without it the first answer after a start comes in a second. The server waits two seconds for one.
     command:
       - tar -xzf "/maps/search/${TAXI_MAPS_BUILD:-none}.tar.gz" -C /data
-        && exec java -Xmx512m -jar /maps/photon.jar serve -data-dir /data -listen-ip 0.0.0.0
+        && exec java -Xmx512m -XX:TieredStopAtLevel=1 -jar /maps/photon.jar serve -data-dir /data -listen-ip 0.0.0.0
     user: "1000:1000"
     labels:
       taxi.maps.build: ${TAXI_MAPS_BUILD:-none}

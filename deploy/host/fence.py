@@ -24,7 +24,7 @@ OF_A_NETWORK = {"name", "driver", "driver_opts", "ipam", "internal"}
 GATEWAY = {"com.docker.network.bridge.gateway_mode_ipv4": "isolated"}
 # PLAN-13A section 3.5: all containers of ours together, with the registry of deploy/registry/compose.yaml.
 MOST_CORES, MOST_MEMORY, MOST_SHARE, LEAST_TO_END = 3, 3.5 * 2 ** 30, 256, 500
-REGISTRY_CORES, REGISTRY_MEMORY = 0.25, 128 * 2 ** 20
+REGISTRY_CORES, REGISTRY_MEMORY = 0.15, 128 * 2 ** 20
 
 
 def check(environment, release):

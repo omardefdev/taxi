@@ -593,7 +593,7 @@ class TheCode(unittest.TestCase):
 
     def test_a_container_that_helps_for_a_moment_has_the_limits_of_ours(self):
         self.assertEqual([float(word.partition("=")[2].rstrip("m")) for word in here.LIMITS[:4]],
-                         [fence.REGISTRY_MEMORY / 2 ** 20, fence.REGISTRY_CORES, fence.MOST_SHARE, fence.LEAST_TO_END])
+                         [128, 0.25, fence.MOST_SHARE, fence.LEAST_TO_END])
         with mock.patch.object(here.subprocess, "run", return_value=mock.Mock(returncode=0, stdout=b"7\n")) as run:
             here.helper(types.SimpleNamespace(name="taxi-test"), "image", "du", quiet=True)
         words = run.call_args.args[0]
