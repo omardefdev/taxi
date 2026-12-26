@@ -14,11 +14,14 @@ namespace Taxi.IntegrationTests.Panel;
 /// </summary>
 public sealed class RecordLeakTests(PanelServer server) : IClassFixture<PanelServer>
 {
-    /// <summary>Parts that nothing else has. A log could round a number or cut a text, so the first signs are enough.</summary>
+    /// <summary>
+    /// Parts that nothing else has. A log could round a number or cut a text, so the first signs are enough. A
+    /// number without a point has nine digits: a short one stands in one of the hundreds of trace identifiers by chance.
+    /// </summary>
     private static readonly string[] Planted =
     [
         "زنوبيا", "Zenobia", "تدمرية", "Palmyrene", "قلعة", "Citadel", "ميزوبو", "Mesopot", "بئرية", "Wellside",
-        "ZQX", "90417", "Brandmark", "34.8712", "36.9184", "35.4719", "38.6627", "91.8712", "184.33", "زبرجد", "Peridot",
+        "ZQX", "904172653", "Brandmark", "34.8712", "36.9184", "35.4719", "38.6627", "91.8712", "184.33", "زبرجد", "Peridot",
         "73519.25", "٧٣٥١٩٫٢٥", "81463.75", "2031-08-17", "Malachite", "ملكيت", "Turquoise",
     ];
 
@@ -37,7 +40,7 @@ public sealed class RecordLeakTests(PanelServer server) : IClassFixture<PanelSer
 
         var service = await FormAsync(
             PanelRoutes.ServiceTypes,
-            wrong: [("nameArabic", "زنوبيا"), ("nameEnglish", "Zenobia"), ("capacity", "90417")],
+            wrong: [("nameArabic", "زنوبيا"), ("nameEnglish", "Zenobia"), ("capacity", "904172653")],
             right: [("capacity", "4"), ("order", "1")]);
         var type = await FormAsync(
             PanelRoutes.VehicleTypes,
@@ -45,7 +48,7 @@ public sealed class RecordLeakTests(PanelServer server) : IClassFixture<PanelSer
             right: [("seats", "4")]);
         await FormAsync(
             PanelRoutes.Vehicles,
-            wrong: [("plate", "ZQX 90417"), ("mark", "Brandmark 90417"), ("vehicleType", "Brandmark")],
+            wrong: [("plate", "ZQX 904172653"), ("mark", "Brandmark 904172653"), ("vehicleType", "Brandmark")],
             right: [("vehicleType", type), ("serviceType", service), ("colour", "White")]);
         await FormAsync(
             PanelRoutes.Zones,
@@ -59,7 +62,7 @@ public sealed class RecordLeakTests(PanelServer server) : IClassFixture<PanelSer
 
         // The refusals that a service gives after the form is read.
         await RefusedAsync(PanelRoutes.ServiceTypes, 409, ("nameArabic", "زنوبيا"), ("nameEnglish", "Wellside"), ("capacity", "4"), ("order", "1"));
-        await RefusedAsync(PanelRoutes.Vehicles, 409, ("plate", "zqx-90417"), ("vehicleType", type), ("serviceType", service), ("colour", "White"));
+        await RefusedAsync(PanelRoutes.Vehicles, 409, ("plate", "zqx-904172653"), ("vehicleType", type), ("serviceType", service), ("colour", "White"));
         await RefusedAsync(
             PanelRoutes.Zones, 400, ("nameArabic", "بئرية"), ("corners", Lines("34.871211, 36.918411", "34.901211, 36.958411", "34.871211, 36.958411", "34.901211, 36.918411")));
         await browser.OpenAsync($"{PanelRoutes.VehicleTypes}/{type}/delete");
@@ -68,7 +71,7 @@ public sealed class RecordLeakTests(PanelServer server) : IClassFixture<PanelSer
         // The filter of every list, its pages, and the switch of the language, which comes back to it.
         foreach (var list in (string[])[PanelRoutes.ServiceTypes, PanelRoutes.VehicleTypes, PanelRoutes.Vehicles, PanelRoutes.Zones, PanelRoutes.Places])
         {
-            Assert.Equal(200, (await browser.OpenAsync($"{list}?text={Uri.EscapeDataString("زبرجد Peridot")}&page=90417")).Status);
+            Assert.Equal(200, (await browser.OpenAsync($"{list}?text={Uri.EscapeDataString("زبرجد Peridot")}&page=904172653")).Status);
             Assert.Contains("Peridot", (await browser.SendAsync("/admin/language", ("language", "en"))).Html, StringComparison.Ordinal);
             await browser.SendAsync("/admin/language", ("language", "ar"));
         }
@@ -90,7 +93,7 @@ public sealed class RecordLeakTests(PanelServer server) : IClassFixture<PanelSer
             UNION ALL SELECT ST_AsText(point) || name_arabic FROM catalog.places
             UNION ALL SELECT row_to_json(row)::text FROM catalog.fare_rule_versions row
             """));
-        Assert.All((string[])["زنوبيا", "ZQX 90417", "Brandmark", "34.8712", "36.9184", "Citadel", "35.4719", "38.6627", "73519.25", "81463.75", "2031-08-16T21:00:00", "Malachite", "Turquoise"], part => Assert.Contains(part, stored, StringComparison.Ordinal));
+        Assert.All((string[])["زنوبيا", "ZQX 904172653", "Brandmark", "34.8712", "36.9184", "Citadel", "35.4719", "38.6627", "73519.25", "81463.75", "2031-08-16T21:00:00", "Malachite", "Turquoise"], part => Assert.Contains(part, stored, StringComparison.Ordinal));
     }
 
     /// <summary>A draft with its refusals, its publication and its withdrawal.</summary>
