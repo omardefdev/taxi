@@ -145,7 +145,34 @@ def is_open(question):
         return {"open": False, "why": type(failure).__name__}
 
 
-KINDS = {"ask": ask, "burst": burst, "begin": begin, "finish": finish, "websocket": websocket, "is_open": is_open}
+def raw(question):
+    """Sends bytes to a port, and tells every byte that comes back and how the connection ended."""
+    heard = b""
+    with socket.create_connection((question["host"], question["port"]), 5) as line:
+        line.sendall(question["text"].encode("latin-1"))
+        line.settimeout(question.get("timeout", 4))
+        try:
+            while True:
+                part = line.recv(4096)
+                if not part:
+                    return {"heard": heard.decode("latin-1"), "end": "closed"}
+                heard += part
+        except OSError as failure:
+            return {"heard": heard.decode("latin-1"), "end": type(failure).__name__}
+
+
+def certificate(question):
+    """What the certificate of an address says to a client that trusts it. `at` is another way to the same proxy."""
+    parts = urllib.parse.urlsplit(question["url"])
+    context = ssl.create_default_context(cafile=question.get("root"))
+    with socket.create_connection((question.get("at") or parts.hostname, parts.port or 443), 5) as plain, context.wrap_socket(plain, server_hostname=parts.hostname) as line:
+        told = line.getpeercert()
+    return {"names": told.get("subjectAltName"), "subject": told["subject"], "serial": told["serialNumber"],
+            "from": ssl.cert_time_to_seconds(told["notBefore"]), "to": ssl.cert_time_to_seconds(told["notAfter"])}
+
+
+KINDS = {"ask": ask, "burst": burst, "begin": begin, "finish": finish, "websocket": websocket, "is_open": is_open, "raw": raw,
+         "certificate": certificate}
 
 if __name__ == "__main__":
     for line in sys.stdin:

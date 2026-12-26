@@ -1,6 +1,6 @@
 # Open questions
 
-Every point that BUILD-PLAN leaves open and that somebody has to decide. Q-65 to Q-67 come from the reading of the regulation in PLAN-02, and Q-68 and Q-69 from the writing of its licensing file. Q-70 and Q-71 come from the first build of the apps in PLAN-03, Q-72 from the events of PLAN-04, Q-73 to Q-75 from the sign-in of PLAN-05, Q-76 to Q-81 from the staff accounts of PLAN-06, Q-82 to Q-84 from the apps of PLAN-07, Q-85 and Q-86 from the realtime channel of PLAN-08, Q-87 to Q-89 from the location of the driver in PLAN-09, Q-90 to Q-93 from the maps of PLAN-10, Q-94 to Q-97 from the routes and the search of PLAN-11, Q-98 to Q-100 from the map in the apps and in the panel of PLAN-12, Q-101 to Q-107 from the environments of PLAN-13, Q-108 to Q-113 from the records and the zones of PLAN-14, and Q-114 to Q-120 from the fares of PLAN-15. Each one has a proposed default, and the specs are written with it. If the answer differs, the setting or the spec changes before the named plan starts.
+Every point that BUILD-PLAN leaves open and that somebody has to decide. Q-65 to Q-67 come from the reading of the regulation in PLAN-02, and Q-68 and Q-69 from the writing of its licensing file. Q-70 and Q-71 come from the first build of the apps in PLAN-03, Q-72 from the events of PLAN-04, Q-73 to Q-75 from the sign-in of PLAN-05, Q-76 to Q-81 from the staff accounts of PLAN-06, Q-82 to Q-84 from the apps of PLAN-07, Q-85 and Q-86 from the realtime channel of PLAN-08, Q-87 to Q-89 from the location of the driver in PLAN-09, Q-90 to Q-93 from the maps of PLAN-10, Q-94 to Q-97 from the routes and the search of PLAN-11, Q-98 to Q-100 from the map in the apps and in the panel of PLAN-12, Q-101 to Q-107 from the environments of PLAN-13, Q-108 to Q-113 from the records and the zones of PLAN-14, Q-114 to Q-120 from the fares of PLAN-15, and Q-121 to Q-125 from the shared host of PLAN-13A. Each one has a proposed default, and the specs are written with it. If the answer differs, the setting or the spec changes before the named plan starts.
 
 - **Owner:** `Company` decides about business, `Team` about technology, `Authority` about the licensing rules.
 - **Needed before:** the plan that cannot be finished without the answer.
@@ -8,18 +8,18 @@ Every point that BUILD-PLAN leaves open and that somebody has to decide. Q-65 to
 
 ## 1. Overview
 
-120 questions: 42 for the company, 66 for the team, 12 for the authority. Eight are closed: Q-26, Q-40, Q-73, Q-74, Q-83, Q-86, Q-98 and Q-99.
+125 questions: 42 for the company, 71 for the team, 12 for the authority. Eight are closed: Q-26, Q-40, Q-73, Q-74, Q-83, Q-86, Q-98 and Q-99.
 
 | Owner | Questions |
 | --- | --- |
 | Company | Q-02, Q-03, Q-04, Q-05, Q-06, Q-07, Q-08, Q-09, Q-11, Q-12, Q-14, Q-16, Q-22, Q-23, Q-24, Q-27, Q-29, Q-30, Q-31, Q-32, Q-33, Q-36, Q-37, Q-41, Q-42, Q-43, Q-44, Q-45, Q-46, Q-47, Q-48, Q-49, Q-50, Q-52, Q-53, Q-54, Q-55, Q-56, Q-57, Q-61, Q-62, Q-64 |
-| Team | Q-01, Q-10, Q-13, Q-15, Q-25, Q-26, Q-28, Q-34, Q-35, Q-38, Q-39, Q-40, Q-51, Q-58, Q-59, Q-60, Q-63, Q-68, Q-70, Q-71, Q-72, Q-73, Q-74, Q-75, Q-76, Q-77, Q-78, Q-79, Q-80, Q-81, Q-83, Q-84, Q-85, Q-86, Q-87, Q-88, Q-89, Q-90, Q-91, Q-92, Q-93, Q-94, Q-95, Q-96, Q-97, Q-98, Q-99, Q-100, Q-101, Q-102, Q-103, Q-104, Q-105, Q-106, Q-107, Q-109, Q-110, Q-111, Q-112, Q-113, Q-114, Q-116, Q-117, Q-118, Q-119, Q-120 |
+| Team | Q-01, Q-10, Q-13, Q-15, Q-25, Q-26, Q-28, Q-34, Q-35, Q-38, Q-39, Q-40, Q-51, Q-58, Q-59, Q-60, Q-63, Q-68, Q-70, Q-71, Q-72, Q-73, Q-74, Q-75, Q-76, Q-77, Q-78, Q-79, Q-80, Q-81, Q-83, Q-84, Q-85, Q-86, Q-87, Q-88, Q-89, Q-90, Q-91, Q-92, Q-93, Q-94, Q-95, Q-96, Q-97, Q-98, Q-99, Q-100, Q-101, Q-102, Q-103, Q-104, Q-105, Q-106, Q-107, Q-109, Q-110, Q-111, Q-112, Q-113, Q-114, Q-116, Q-117, Q-118, Q-119, Q-120, Q-121, Q-122, Q-123, Q-124, Q-125 |
 | Authority | Q-17, Q-18, Q-19, Q-20, Q-21, Q-65, Q-66, Q-67, Q-69, Q-82, Q-108, Q-115 |
 
 | Needed for | Questions |
 | --- | --- |
 | Foundation (PLAN-01 to PLAN-13) | Q-01, Q-14, Q-15, Q-26, Q-34, Q-35, Q-39, Q-40, Q-43, Q-45, Q-73, Q-74, Q-83, Q-86, Q-93, Q-98, Q-99 |
-| Release 1 (PLAN-14 to PLAN-45) | Q-02, Q-03, Q-04, Q-05, Q-06, Q-08, Q-09, Q-10, Q-12, Q-16, Q-17, Q-18, Q-19, Q-20, Q-21, Q-22, Q-23, Q-25, Q-27, Q-28, Q-29, Q-30, Q-31, Q-32, Q-33, Q-36, Q-37, Q-38, Q-41, Q-42, Q-44, Q-59, Q-62, Q-63, Q-64, Q-65, Q-66, Q-67, Q-68, Q-69, Q-70, Q-71, Q-72, Q-75, Q-76, Q-77, Q-78, Q-79, Q-80, Q-81, Q-82, Q-84, Q-85, Q-87, Q-88, Q-89, Q-90, Q-91, Q-92, Q-94, Q-95, Q-96, Q-97, Q-100, Q-101, Q-102, Q-103, Q-104, Q-105, Q-106, Q-107, Q-108, Q-109, Q-110, Q-111, Q-112, Q-113, Q-114, Q-115, Q-116, Q-117, Q-118, Q-119, Q-120 |
+| Release 1 (PLAN-14 to PLAN-45) | Q-02, Q-03, Q-04, Q-05, Q-06, Q-08, Q-09, Q-10, Q-12, Q-16, Q-17, Q-18, Q-19, Q-20, Q-21, Q-22, Q-23, Q-25, Q-27, Q-28, Q-29, Q-30, Q-31, Q-32, Q-33, Q-36, Q-37, Q-38, Q-41, Q-42, Q-44, Q-59, Q-62, Q-63, Q-64, Q-65, Q-66, Q-67, Q-68, Q-69, Q-70, Q-71, Q-72, Q-75, Q-76, Q-77, Q-78, Q-79, Q-80, Q-81, Q-82, Q-84, Q-85, Q-87, Q-88, Q-89, Q-90, Q-91, Q-92, Q-94, Q-95, Q-96, Q-97, Q-100, Q-101, Q-102, Q-103, Q-104, Q-105, Q-106, Q-107, Q-108, Q-109, Q-110, Q-111, Q-112, Q-113, Q-114, Q-115, Q-116, Q-117, Q-118, Q-119, Q-120, Q-121, Q-122, Q-123, Q-124, Q-125 |
 | Release 2 (PLAN-46 to PLAN-59) | Q-07, Q-24, Q-46, Q-47, Q-48, Q-49 |
 | Release 3 (PLAN-60 to PLAN-74) | Q-11, Q-13, Q-50, Q-51, Q-52, Q-53, Q-54, Q-55, Q-56, Q-57, Q-58, Q-60, Q-61 |
 
@@ -1727,5 +1727,75 @@ Every point that BUILD-PLAN leaves open and that somebody has to decide. Q-65 to
 **Owner:** Team
 
 **Needed before:** PLAN-44
+
+**Status:** Open
+
+### Q-121 — A public name for the test environment
+
+**Question:** Does the test environment get a public name?
+
+**Why it matters:** It has the address of its host. Every installed test app and every link holds that address, and a new address of the host ends all of them at once.
+
+**Proposed default:** The address, until the owner has a name. Then a new description, a setup and a release bring the name, and every tester installs a new test app.
+
+**Owner:** Team
+
+**Needed before:** PLAN-44
+
+**Status:** Open
+
+### Q-122 — The host of the load trial
+
+**Question:** Does the test environment stay beside a neighbour when the load trial comes?
+
+**Why it matters:** A load trial takes what it gets. On a shared host the limits of ours would be measured and not the system, and the neighbour would feel it.
+
+**Proposed default:** The load trial needs a host of its own. The shared one keeps the test environment of every day.
+
+**Owner:** Team
+
+**Needed before:** PLAN-43
+
+**Status:** Open
+
+### Q-123 — The neighbour needs port 80
+
+**Question:** What happens when the neighbour of a shared host needs port 80 itself?
+
+**Why it matters:** The authority proves an address there, every few days. Without the port the certificate ends within a week, and with it every way into the environment.
+
+**Proposed default:** Ours gives the port back and takes a certificate from files, which the owner brings. With a public name, a proof through the DNS becomes possible too.
+
+**Owner:** Team
+
+**Needed before:** PLAN-42
+
+**Status:** Open
+
+### Q-124 — An address as the public address of the server
+
+**Question:** Shall the server itself take an address of IPv4 as its public address?
+
+**Why it matters:** PLAN-13 refuses it, so the proxy tells the server an inner name and translates the public one (D-310). It works, and it is one more thing to know. A name for the environment (Q-121) makes both needless.
+
+**Proposed default:** No. The proxy translates while the test environment has an address, and production has a name.
+
+**Owner:** Team
+
+**Needed before:** PLAN-42
+
+**Status:** Open
+
+### Q-125 — A release of the neighbour and our pipeline
+
+**Question:** May the pipeline go on after the neighbour changed by its own release?
+
+**Why it matters:** The guard cannot know who changed the neighbour. So each release of the neighbour stops our next one until a person accepts the new picture (D-318). When both release often, ours waits often.
+
+**Proposed default:** A person accepts it: `python tools/deploy.py picture test --accept`. The pipeline never does it by itself.
+
+**Owner:** Team
+
+**Needed before:** PLAN-42
 
 **Status:** Open

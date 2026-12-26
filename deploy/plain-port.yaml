@@ -1,0 +1,6 @@
+# The plain port of an environment, beside compose.yaml. A host of its own has it, and it sends a request on to the
+# public address. A shared host has it only while an authority asks there for its proof (PLAN-13A section 3.3).
+services:
+  proxy:
+    ports:
+      - "${TAXI_LISTEN:?}:${TAXI_HTTP_PORT:?}:80"

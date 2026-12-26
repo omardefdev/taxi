@@ -18,7 +18,11 @@ services:
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
     pids_limit: 256
-    mem_limit: 256m
+    # Its program takes about 50 MB. The rest holds pages of the images that it has just sent.
+    mem_limit: 128m
+    cpus: 0.15
+    cpu_shares: 256
+    oom_score_adj: 500
     restart: unless-stopped
     logging:
       driver: local

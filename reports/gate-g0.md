@@ -69,3 +69,30 @@ The owner is asked for his sentence once the three conditions are `Proven`: "I d
 ## 6. Since this record
 
 - 2026-12-25: by D-259 the owner lets wave 1 start while this gate stays open. Nothing was checked for it, and the three conditions keep the word `Not proven`.
+
+## 7. A shared host (PLAN-13A)
+
+State of 2026-12-26, for the version of the branch `plan-13a-shared-host`. This part declares nothing either.
+
+**There is still no test environment.** The tool can now stand beside a neighbour on a host, with an address in the place of a name. The owner's message named no host, no permission to stand beside its neighbour, no port 80, no word about the terms of the authority, and no phone. So nothing was asked of a host, of a real authority or of a phone.
+
+| Condition | Word | Day | What there is since the first record | What is missing |
+| --- | --- | --- | --- | --- |
+| Both apps sign in with a verification code | **Not proven** | 2026-12-26 | In the box of a shared host, the code of both apps signed in at an address of IPv4 with the port 8443, with a certificate of a played authority | The test environment, and a phone on the mobile network |
+| A phone shows the map of the governorate in Arabic | **Not proven** | 2026-12-26 | In the same box, Chrome drew the map of the panel, a style and a tile came through that address, and the code of the apps got its places and its routes | The same, with the phone of D-230 |
+| A location arrives from the background | **Not proven** | 2026-12-26 | In the same box, the code of the driver app sent the locations of a played phone, and they arrived | The same, for 10 minutes with the screen off |
+
+| Requirement | In the box of a shared host | At a host of the owner |
+| --- | --- | --- |
+| N-16, hidden services | Ours listens on 80 and 8443 for the world and on 5000 for the host alone, read from inside. 40 hidden paths are 404. Only our two ports are asked, because a question to another port is one to the neighbour | Not proven |
+| N-33, release and way back | A release that met a change of the neighbour went back by itself. The way back took 12.9 s. The limit is 15 minutes | Not proven |
+| N-34, without an outside registry | Every image came from our own registry in the box, which has no way to the outside | Not proven |
+
+**What the owner has to bring now.** It takes the place of section 5 when the host is a shared one:
+
+1. **The host:** the name with which SSH reaches it without a question, and the sentence that ours may stand beside its neighbour. It needs 6 GB of memory that are available, 20 GB of disk that are free, and the ports 8443 and 80 open for the world at its provider.
+2. **The word for port 80** of that host, for the proof of the authority alone.
+3. **The word that the terms of the authority are read and accepted** by the owner in person, and an address of contact.
+4. **A phone** as D-230 describes, on a cable, with the debugging by USB switched on and a card with mobile data.
+
+With these lines in the message, the same prompt runs for the host and the gate alone, on a branch `gate-g0-host`.

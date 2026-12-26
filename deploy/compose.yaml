@@ -4,6 +4,8 @@
 #
 # An image of others stands here with the digest that the rest of the repository pins. TAXI_REGISTRY is the
 # registry of the host with a slash at its end, and it is empty on the computer of a developer.
+# The port 80 of a host stands in plain-port.yaml, because a shared host does not always have it. A shared host
+# reads this file before it runs it, and refuses what deploy/host/fence.py does not know (PLAN-13A section 3.7).
 name: ${TAXI_PROJECT:?}
 
 x-container: &container
@@ -12,6 +14,10 @@ x-container: &container
   cap_drop: [ALL]
   security_opt: ["no-new-privileges:true"]
   pids_limit: 512
+  # When others on the host want the processor or the memory too, ours comes last (PLAN-13A section 3.5): it gets a
+  # quarter of the usual share, and the system ends one of ours first.
+  cpu_shares: 256
+  oom_score_adj: 500
   logging:
     driver: local
     options:
@@ -30,9 +36,15 @@ services:
       TAXI_ENVIRONMENT: ${TAXI_ENVIRONMENT:?}
       TAXI_PUBLIC_NAME: ${TAXI_PUBLIC_NAME:?}
       TAXI_PUBLIC_ADDRESS: ${TAXI_PUBLIC_ADDRESS:?}
+      TAXI_PUBLIC_KIND: ${TAXI_PUBLIC_KIND:?}
+      TAXI_PUBLIC_AUTHORITY: ${TAXI_PUBLIC_AUTHORITY:?}
+      TAXI_SERVER_NAME: ${TAXI_SERVER_NAME:?}
+      TAXI_PLAIN: ${TAXI_PLAIN:?}
       TAXI_CERTIFICATE: ${TAXI_CERTIFICATE:?}
       TAXI_AUTHORITY: ${TAXI_AUTHORITY:?}
       TAXI_CONTACT: ${TAXI_CONTACT-}
+      # Whom the proxy trusts when it asks the authority: those of its image. The rehearsal plays an authority.
+      SSL_CERT_FILE: ${TAXI_AUTHORITY_ROOTS:-/etc/ssl/certs/ca-certificates.crt}
       TAXI_LIMIT_CODES: ${TAXI_LIMIT_CODES:?}
       TAXI_WINDOW_CODES: ${TAXI_WINDOW_CODES:?}
       TAXI_LIMIT_HUBS: ${TAXI_LIMIT_HUBS:?}
@@ -44,7 +56,6 @@ services:
     ports:
       # Over IPv4. Docker hands a connection over IPv6 to such a network with an address of its own, and
       # then all clients would be one.
-      - "${TAXI_LISTEN:?}:${TAXI_HTTP_PORT:?}:80"
       - "${TAXI_LISTEN:?}:${TAXI_HTTPS_PORT:?}:443"
     volumes:
       # The certificates that the proxy gets by itself, and its account at the authority.
@@ -57,6 +68,7 @@ services:
         # The server believes this one sender.
         ipv4_address: ${TAXI_INNER_PROXY:?}
     mem_limit: ${TAXI_MEMORY_PROXY:?}
+    cpus: ${TAXI_CORES_PROXY:?}
     healthcheck:
       test: ["CMD", "nc", "-z", "127.0.0.1", "443"]
       interval: 10s
@@ -70,7 +82,8 @@ services:
     environment:
       ASPNETCORE_ENVIRONMENT: ${TAXI_ENVIRONMENT:?}
       Secrets__Folder: /run/secrets/taxi
-      Public__Address: ${TAXI_PUBLIC_ADDRESS:?}
+      # The public name, or the name that the proxy gives the server where the environment has only an address.
+      Public__Address: https://${TAXI_SERVER_NAME:?}
       Public__Proxy: ${TAXI_INNER_PROXY:?}
       Maps__MapService: ${TAXI_PUBLIC_ADDRESS:?}/tiles
       Maps__RouteService: http://routes:5000
@@ -81,6 +94,7 @@ services:
     tmpfs:
       - /tmp:mode=1777,size=64m
     mem_limit: ${TAXI_MEMORY_SERVER:?}
+    cpus: ${TAXI_CORES_SERVER:?}
     # The server ends its open requests within 20 seconds.
     stop_grace_period: 30s
     healthcheck:
@@ -96,6 +110,7 @@ services:
     <<: *server
     profiles: [command]
     restart: "no"
+    cpus: ${TAXI_CORES_COMMAND:?}
     healthcheck:
       disable: true
     volumes:
@@ -122,6 +137,7 @@ services:
       - /var/run/postgresql:uid=999,gid=999,mode=0775
     shm_size: 128m
     mem_limit: ${TAXI_MEMORY_DATABASE:?}
+    cpus: ${TAXI_CORES_DATABASE:?}
     # PostgreSQL ends its connections and writes what it holds.
     stop_signal: SIGINT
     stop_grace_period: 60s
@@ -150,6 +166,7 @@ services:
       - ${TAXI_FOLDER:?}/maps/styles:/maps/styles:ro
       - ../packages/ui/fonts:/maps/fonts:ro
     mem_limit: ${TAXI_MEMORY_MAPS:?}
+    cpus: ${TAXI_CORES_MAPS:?}
     healthcheck:
       test: ["CMD", "/usr/local/bin/martin", "health"]
       interval: 10s
@@ -173,6 +190,7 @@ services:
     volumes:
       - ${TAXI_FOLDER:?}/maps/routes:/maps/routes:ro
     mem_limit: ${TAXI_MEMORY_ROUTES:?}
+    cpus: ${TAXI_CORES_ROUTES:?}
     healthcheck:
       test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/5000"]
       interval: 10s
@@ -186,9 +204,11 @@ services:
     # Java 21, for Photon. maps/search.json names the version of Photon and its hash.
     image: ${TAXI_REGISTRY?}eclipse-temurin:21-jre-noble@sha256:24993b031606539deb2743c4623a63285995177fcabbf8f99378a241dddab5f7
     entrypoint: ["sh", "-c"]
+    # Java compiles what it uses often a second time, and that takes more of the processor than all the searches.
+    # Without it the first answer after a start comes in a second. The server waits two seconds for one.
     command:
       - tar -xzf "/maps/search/${TAXI_MAPS_BUILD:-none}.tar.gz" -C /data
-        && exec java -Xmx512m -jar /maps/photon.jar serve -data-dir /data -listen-ip 0.0.0.0
+        && exec java -Xmx512m -XX:TieredStopAtLevel=1 -jar /maps/photon.jar serve -data-dir /data -listen-ip 0.0.0.0
     user: "1000:1000"
     labels:
       taxi.maps.build: ${TAXI_MAPS_BUILD:-none}
@@ -204,6 +224,7 @@ services:
       - /tmp
       - /data:uid=1000,gid=1000
     mem_limit: ${TAXI_MEMORY_SEARCH:?}
+    cpus: ${TAXI_CORES_SEARCH:?}
     healthcheck:
       test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/2322"]
       interval: 10s

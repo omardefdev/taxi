@@ -3,12 +3,26 @@
 #   TAXI_ENVIRONMENT      Staging or Production. Only Staging has the door of the team
 #   TAXI_PUBLIC_NAME      the name of the environment, without a scheme and without a port
 #   TAXI_PUBLIC_ADDRESS   https:// and the name, and the port where it is not 443
+#   TAXI_PUBLIC_KIND      name or address. An address is one of IPv4 in the place of the name (PLAN-13A section 3.4)
+#   TAXI_PUBLIC_AUTHORITY the public address without https://
+#   TAXI_SERVER_NAME      the name that the server knows. Without an address it is the one of the public address
+#   TAXI_PLAIN            forward, proof or none: what the plain port does (PLAN-13A section 3.3)
 #   TAXI_CERTIFICATE      authority, files or own
 #   TAXI_AUTHORITY        the address of the authority, for the protocol ACME. Only with "authority"
 #   TAXI_CONTACT          the address of contact that the authority gets. Only with "authority"
 #   TAXI_LIMIT_<name> and TAXI_WINDOW_<name>, for CODES, HUBS, STAFF and TEAM
 # A setting that is missing stops the start.
+
+# A client that opens an address names nobody in its first words, so the proxy has to know whom it means.
+(public-name) {
+}
+
+(public-address) {
+	default_sni {$TAXI_PUBLIC_NAME}
+}
+
 {
+	import public-{$TAXI_PUBLIC_KIND}
 	# Nothing changes a running proxy.
 	admin off
 	persist_config off
@@ -24,6 +38,10 @@
 			contact delete
 			account delete
 			account_contact delete
+			# Of the one who asks for the proof of a certificate.
+			remote delete
+			remote_addr delete
+			user_agent delete
 			error regexp users/[^\s"]+ users/contact
 		}
 		level INFO
@@ -37,7 +55,15 @@
 		level INFO
 		include http.handlers.reverse_proxy.health_checker
 	}
-	servers {
+	servers :80 {
+		protocols h1
+		timeouts {
+			read_header 5s
+			read_body 5s
+			idle 5s
+		}
+	}
+	servers :443 {
 		# Without HTTP/3: an environment has no port over UDP.
 		protocols h1 h2
 		timeouts {
@@ -51,6 +77,23 @@
 
 import answers.caddy
 
+# An authority gives a certificate for an address only for a few days, and only with this profile. It asks for the proof
+# on port 80 or on port 443 of the address. Port 443 may be another system's, so an address and a shared host never use it.
+(issue-name) {
+}
+
+(issue-address) {
+	profile shortlived
+	disable_tlsalpn_challenge
+}
+
+(proof-forward) {
+}
+
+(proof-proof) {
+	disable_tlsalpn_challenge
+}
+
 # The three ways of the certificate.
 (certificate-authority) {
 	tls {
@@ -58,6 +101,8 @@ import answers.caddy
 		issuer acme {
 			dir {$TAXI_AUTHORITY}
 			email {$TAXI_CONTACT}
+			import issue-{$TAXI_PUBLIC_KIND}
+			import proof-{$TAXI_PLAIN}
 		}
 	}
 }
@@ -75,12 +120,25 @@ import answers.caddy
 	}
 }
 
+(others-authority) {
+	tls internal
+}
+
+(others-files) {
+	import certificate-files
+}
+
+(others-own) {
+	import certificate-own
+}
+
 # The page with the codes of the test environment. No setting opens it in another environment.
 (team-Staging) {
 	handle /dev/sms {
 		basic_auth {
 			team {file./run/secrets/team/hash}
 		}
+		import server-{$TAXI_PUBLIC_KIND}
 		reverse_proxy server:8080 {
 			import to-server
 			header_up -Authorization
@@ -100,8 +158,33 @@ import answers.caddy
 	}
 }
 
-http:// {
+# The server knows a name, and an address is none for it. So the proxy says that name exactly where a client said the
+# public address, and leaves everything else as it came: the server refuses another host and another origin by itself.
+(server-name) {
+}
+
+(server-address) {
+	@named header Host {$TAXI_PUBLIC_AUTHORITY}
+	@ofOurPage header Origin {$TAXI_PUBLIC_ADDRESS}
+	request_header @ofOurPage Origin https://{$TAXI_SERVER_NAME}
+	request_header @named Host {$TAXI_SERVER_NAME}
+}
+
+# The plain port. The proof of an authority is answered before this. On a shared host nothing else gets an answer.
+(plain-forward) {
 	redir {$TAXI_PUBLIC_ADDRESS}{uri} 308
+}
+
+(plain-proof) {
+	abort
+}
+
+(plain-none) {
+	abort
+}
+
+http:// {
+	import plain-{$TAXI_PLAIN}
 }
 
 https://{$TAXI_PUBLIC_NAME} {
@@ -159,6 +242,7 @@ https://{$TAXI_PUBLIC_NAME} {
 
 		@server path /api/v1/* /hubs/* /admin /admin/*
 		handle @server {
+			import server-{$TAXI_PUBLIC_KIND}
 			reverse_proxy server:8080 {
 				import to-server
 				health_uri /health
@@ -214,8 +298,9 @@ https://{$TAXI_PUBLIC_NAME} {
 	}
 }
 
-# A name that is not the name of this environment.
+# A name that is not the name of this environment. It has an issuer of its own that is never asked: with the same one as
+# above Caddy joins the two rules, and then signs an address of a private network by itself.
 https:// {
-	import certificate-{$TAXI_CERTIFICATE}
+	import others-{$TAXI_CERTIFICATE}
 	respond 404
 }

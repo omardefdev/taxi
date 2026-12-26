@@ -29,7 +29,7 @@ Run them in the root folder.
 | Our images and the containers of an environment together. Docker must run | `python tools/ci.py deploy` |
 | A debug APK of each app | `python tools/ci.py apk`, then `apps/<app>/build/app/outputs/flutter-apk/app-debug.apk` |
 | The environments: a host, a release and the way back, the maps, the team, the rehearsal | `python tools/deploy.py`, which prints its commands. See section 11 |
-| Everything that a host gets, in a box on this computer, in a quarter of an hour | `python tools/deploy.py rehearse` |
+| Everything that a host gets, and that a shared host gets, in a box on this computer, in half an hour | `python tools/deploy.py rehearse` |
 | Try the apps or the panel against an environment | `python tools/live_trial.py --environment <name>`, and the same with `browser_trial.py`, `device_trial.py` and `map_trial.py` |
 | Start the local database | `docker compose -f compose.dev.yaml up -d --wait` |
 | Start the server | `dotnet run --project src/Taxi.Host`, then open `http://localhost:5135/health/ready` |
@@ -102,7 +102,7 @@ Run them in the root folder.
 | `tools/db.py`, `tools/api.py` | The files of `db/` and `api/` |
 | `tools/client.py`, `tools/texts.py` | The files that a tool writes for the apps: the client, the types of the events, the class of the texts |
 | `tools/app_rules.py`, `tools/apk_check.py` | The rules of the apps, and the check of the built apps |
-| `tools/deploy.py` | The environments. `deploy_images.py`, `deploy_proxy.py`, `deploy_host.py`, `deploy_box.py`, `deploy_scan.py`, `deploy_trial.py` and `deploy_rehearsal.py` are its parts |
+| `tools/deploy.py` | The environments. `deploy_images.py`, `deploy_proxy.py`, `deploy_host.py`, `deploy_box.py`, `deploy_neighbour.py`, `deploy_scan.py`, `deploy_trial.py`, `deploy_rehearsal.py` and `deploy_rehearsal_shared.py` are its parts |
 | `tools/maps.py` | The maps. `map_sources.py`, `map_tiles.py`, `map_fonts.py`, `map_style.py`, `map_services.py` and `map_cases.py` are its parts |
 | `tools/pictures.py`, `tools/live_trial.py`, `tools/device_trial.py`, `tools/map_trial.py`, `tools/browser_trial.py` | Five trials that no stage runs. `browser_records.py` is a part of the last one |
 | `.github/` | The CI jobs, and how CI installs Flutter |
@@ -237,7 +237,7 @@ flutter build apk --release --android-project-arg=testApp=true --dart-define=TAX
 
 - Only a release build becomes one, and it takes an address with TLS alone. The Gradle property `testApp` adds the ending and the folder `android/app/src/testApp/res`.
 - Until PLAN-44 the key of a debug build signs it. Each computer has another one, so remove an app of another computer before you install yours.
-- `TAXI_TEST_NAME=<public name> python tools/ci.py apk` builds both into `build/test_apps` and checks them. The pipeline does it on `main` when the test environment exists.
+- `TAXI_TEST_NAME=<public name> python tools/ci.py apk` builds both apps, with the port behind the name where it is not 443, into `build/test_apps` and checks them. The pipeline does it on `main` when the test environment exists.
 
 ### The sending of the location on a device
 
@@ -734,7 +734,7 @@ For the map, in both apps:
 
 | Name | What |
 | --- | --- |
-| `TAXI_TEST_SSH`, `TAXI_TEST_PORT`, `TAXI_TEST_NAME` | The account with the address of the host, the port of SSH, the public name. They are secrets so that no log of a run shows them |
+| `TAXI_TEST_SSH`, `TAXI_TEST_PORT`, `TAXI_TEST_NAME` | The account with the address of the host, the port of SSH, the public name or the public address with its port. They are secrets so that no log of a run shows them |
 | `TAXI_TEST_KEY` | The private key of the pipeline. The host lets it ask for four things: which parts are missing, to bring parts, a release, and the record |
 | `TAXI_TEST_KNOWN_HOSTS` | The key of the host. The pipeline never trusts another one |
 | `TAXI_TEST_RELEASES` | The variable `yes`. Without it the job `release` does not run, and `map` keeps its build to itself |
@@ -822,10 +822,14 @@ How to read a failure: open the failed job and go to the last line that begins w
 | `deploy.py: The proxy has other words than the server` | A text of an error changed in the server. Run `python tools/deploy.py answers`, read the change and commit it |
 | `deploy.py: taxi/server:… is not right` | A file, a user or a setting is in an image and does not belong there. The lines below name it. `deploy/server/Dockerfile.dockerignore` keeps files out |
 | `deploy.py: The host of … does not fit` | The lines below say what is missing. Nothing was changed there |
+| `deploy.py: … changed since the last step` | Something beside ours changed on a shared host. See "The guard" in section 11 |
+| `the fence refuses this release` | The compose file of the release reaches beyond ours, or `tools/map_style.py` changed. The lines below name it. See "The fence" in section 11 |
+| `have to stay free` | The disk of a shared host is too full for this step. Nothing was written. Only the owner of the host frees it |
 | `deploy.py: SSH does not reach the host of …` | Try `ssh` with the same account. The tool asks no question, so the key must be known on both sides |
 | `The setting Public:Address is missing` or `Public:Proxy` at the start | The server runs outside `Development` without its public address or without the address of its proxy. `deploy/compose.yaml` gives both |
 | 421 from the server | A request with another name than the one of `Public:Address`. The proxy refuses such names by itself |
 | `deploy.py: The rehearsal FAILED` | The line names the part. The box stays, and `python tools/deploy.py rehearse <part>` tries it again |
+| `getaddrinfo failed` in the rehearsal of a host of its own | Windows knows `taxi-box.localhost` only while the computer is in some network. Connect it and start the part again. The shared host has an address, and needs no name |
 | `the values inside the app are the defaults of the specification` | A setting differs between `settings.dart` and `06-settings.md` |
 | `Unable to satisfy … pubspec.yaml using … pubspec.lock` | A dependency changed without the lock file. Run `flutter pub get` and commit `pubspec.lock` |
 | `leaks found` in `secrets` | A secret is in a commit. **Do not push again.** Make the secret invalid first, then tell the owner: a new commit does not remove it from the history |
@@ -978,6 +982,7 @@ Measured with the extract of 2026-12-22 on a computer with 32 processors. Sectio
 | Record | The file of the host with every release, way back, reset and exchange of the map |
 | Door of the team | The page `/dev/sms` with the codes, behind a password |
 | Box | A container of this computer that plays a host, for the rehearsal |
+| Shared host | A host on which ours stands beside a neighbour: what runs there and is not ours. See "A shared host" |
 
 ### What a host needs
 
@@ -985,9 +990,9 @@ Measured with the extract of 2026-12-22 on a computer with 32 processors. Sectio
 | --- | --- |
 | System | Linux on x86-64, with Docker Engine 28, Compose 2.24 and Python 3.8. The clock follows a time server |
 | Computer | 2 cores, 4 GB of memory, 40 GB of disk. The setup wants 20 GB of it free |
-| Account | One for the environment, with SSH by key. It reaches Docker without a password. **Such an account has all rights of the host.** So the host has no other work, unless its owner says that ours may stand beside it |
+| Account | One for the environment, with SSH by key. It reaches Docker without a password. **Such an account has all rights of the host.** So the host has no other work, unless its owner says that ours may stand beside it: see "A shared host" |
 | Network | 80 and 443 are open to everybody, and the port of SSH to those who need it. Docker opens a port past the firewall of the system. Every other container of the environment has no port |
-| Name | A public name whose DNS leads to the host, over IPv4. Without an entry for IPv6: the limits count addresses, and over IPv6 all clients would be one |
+| Name | A public name whose DNS leads to the host, over IPv4, or the address of the host itself. Without an entry for IPv6: the limits count addresses, and over IPv6 all clients would be one |
 | Certificate | One of three ways: `authority`, `files` or `own`. See below |
 
 ### The description of a host
@@ -1007,25 +1012,35 @@ It is no tracked file, because no address of a host stands in the repository. Wr
 | --- | --- | --- |
 | `port`, `key`, `knownHosts` | The port of SSH, the file of a key, the file with the keys of hosts | 22, and what your SSH takes by itself |
 | `folder` | The folder of the environment in the home of the account. It is also the name of its containers | `taxi-test` |
-| `httpPort`, `httpsPort`, `publicPort` | The ports of the host, and the one that clients use when a router stands before the host | 80, 443, and the one of the host |
+| `httpPort`, `httpsPort`, `publicPort` | The ports of the host, and the one that clients use when a router stands before the host | 80, 443, and the one of the host. On a shared host none, 8443, and the one of the host |
 | `registryPort` | The port of the registry on the loopback of the host | 5000 |
-| `mayStandBeside` | `true` when the owner of the host says that ours may stand beside his other work | `false` |
+| `mayStandBeside` | `true` when the owner of the host says that ours may stand beside his other work. The host is then a shared one | `false` |
+| `acceptedTerms` | `true` when the owner read and accepted the terms of the authority himself. The way `authority` needs it with an address and on a shared host | `false` |
 
 - **`authority`** gets a certificate by itself and renews it. It begins with the first release. Whoever writes this word accepts the terms of the authority, so **only the owner decides it**. The authority is the one in `deploy/environments/test.env`.
 - **`files`** takes a certificate that you have: `python tools/deploy.py certificate test <chain> <key>`, before the first release, and again before it ends.
 - **`own`** makes one that no phone and no browser trusts. The rehearsal takes it, and nobody else should.
 
+**A certificate for an address** is for an environment without a name: `publicName` is then the address of IPv4. The authority gives it for about six days, and the proxy renews it by itself, so a proxy that is down for a week has none. The proof comes over port 80, never over 443. The first release takes a certificate of the authority's directory for trials, which no app and no browser trusts. When that worked, ask the real one:
+
+```
+python tools/deploy.py ask-authority test real
+```
+
+The host counts these orders and refuses a fourth one within seven days. `state` shows from which directory the certificate came and when it ends, and says so loudly below two days. Then look at `log test proxy`.
+
 SSH has to know the key of the host. Connect once with `ssh`, and compare the fingerprint with the one that the provider shows. The tool never accepts an unknown host.
 
 ### The first time
 
-1. `python tools/deploy.py setup test` looks at the host first and changes nothing when something is missing. Then it makes the folder and the secrets, starts the registry, and brings the images of others, 0.5 GB. Run it again after a change of the description, of an image of others or of `deploy/host/`. It keeps the secrets and the data.
-2. `python tools/deploy.py build`, then `bring test`: our images of the commit that you have checked out.
-3. `python tools/deploy.py password test` makes the password of the team. The tool writes it into a file of your home and shows the path, never the password. Hand it over by a safe way. The command makes a new one each time, and the old one ends at once.
-4. `python tools/deploy.py release test`. The next part says what happens.
-5. Bring a build of the map and make it live: see "The maps of an environment".
-6. `python tools/deploy.py scan test`: only 80, 443 and the port of SSH answer, and the hidden paths are 404.
-7. `python tools/deploy.py connect-pipeline test`, when the pipeline shall release `main` by itself. See section 8.
+1. `python tools/deploy.py look test` shows in numbers what the host has and what it lacks. It changes nothing.
+2. `python tools/deploy.py setup test` looks at the host first and changes nothing when something is missing. Then it makes the folder and the secrets, starts the registry, and brings the images of others, 0.5 GB. Run it again after a change of the description, of an image of others or of `deploy/host/`. It keeps the secrets and the data.
+3. `python tools/deploy.py build`, then `bring test`: our images of the commit that you have checked out.
+4. `python tools/deploy.py password test` makes the password of the team. The tool writes it into a file of your home and shows the path, never the password. Hand it over by a safe way. The command makes a new one each time, and the old one ends at once.
+5. `python tools/deploy.py release test`. The next part says what happens.
+6. Bring a build of the map and make it live: see "The maps of an environment".
+7. `python tools/deploy.py scan test`: only 80, 443 and the port of SSH answer, and the hidden paths are 404.
+8. `python tools/deploy.py connect-pipeline test`, when the pipeline shall release `main` by itself. See section 8.
 
 ### A release
 
@@ -1086,9 +1101,60 @@ python tools/deploy.py server test add-places <file>
 
 No coordinate, no text of a search, no number and no address of a client is in a log of an environment. So the proxy writes no line for a request at all. It writes its start, its certificates, and whether a service behind it answers. `RUST_LOG` in `deploy/compose.yaml` does the same for the map service, which would name the tile of a request that fails. To find a fault, take the `traceId` of the answer and look for it in the log of the server.
 
+### A shared host
+
+Ours can stand on a host that has other work already, the **neighbour**. Then ours is a guest: it asks before it takes, and stops when something beside it changes.
+
+**What the owner of the host does himself.** Nobody else can do these, and the tool asks for none of them:
+
+- He says that ours may stand beside his work, and gives port 80 when the certificate shall come from an authority. He opens 8443 and 80 in the firewall of the provider.
+- He reads and accepts the terms of the authority.
+- He frees the disk when it is too small. Ours never removes a thing of the neighbour to make room.
+- He judges a change of the neighbour that the guard found.
+
+**The description** has some more words:
+
+```json
+{
+  "host": "<account>@<address of the host>",
+  "publicName": "<address of the host>",
+  "mayStandBeside": true,
+  "httpPort": 80,
+  "acceptedTerms": true,
+  "certificate": "authority",
+  "contact": "<address of contact for the authority>"
+}
+```
+
+Without the port 80 or without the terms, write `"certificate": "files"` and leave `httpPort` and `acceptedTerms` out. You need a certificate for the address then. With `"own"` the environment runs too, but no phone trusts it.
+
+| What | How it is on a shared host |
+| --- | --- |
+| Address | `https://<address of the host>:8443`, everywhere: for the apps, the panel, the door of the team and the tiles. Port 443 is the neighbour's |
+| Plain port | Port 80 answers the proof of the authority, and ends every other request without an answer. With `files` and `own` it is closed |
+| What the look wants | 6 GB of memory that are available and 20 GB of disk that are free, beside what every host needs, and our ports |
+| Limits | 3 cores and 3.5 GB of memory for the seven containers of ours together. A command of the server takes 0.5 GB more while it runs. The neighbour goes first when both want the processor, and one of ours ends first when the memory of the host is full |
+| Disk | Ours takes at most 10 GB, and leaves 10 GB free. `bring`, `bring-map`, `use-map` and `release` refuse with the numbers before they write |
+
+**The guard.** Before and after every step the host takes a picture of what is not ours: its containers with their state, its networks, its volumes and the ports that listen. A difference stops the work, and `record` shows it. A release that meets one goes back by itself.
+
+1. `python tools/deploy.py picture test` says in numbers what differs. The names are in `build/deploy/pictures`, which git ignores.
+2. Ask the owner whether the neighbour changed by itself, for example with a release of its own.
+3. If so, `python tools/deploy.py picture test --accept`, and the work goes on. **This also holds for the pipeline:** its releases are refused until a person did this.
+
+**The fence.** A commit says in `deploy/compose.yaml` what runs on the host. So the host reads that file before a release starts, and refuses what reaches beyond ours: more rights, a folder of the host, a port that the description does not name, a container without limits, a network or a volume of others, and everything that `deploy/host/fence.py` does not know. When you need a new key of Compose, add it there with a test in `deploy/tests/test_fence.py`, and run `setup` again before the release. The same holds for a change of `tools/map_style.py`, because it runs on the host outside a container. The key of the pipeline changes neither.
+
+**The keys of the account.** `connect-pipeline` adds one line to the file of keys and leaves every other byte. While its connection stays open, the tool proves with a new one that your own access still works. If not, the old file comes back by itself. It wants a release by a person first.
+
+**No scan.** `scan test` asks our two ports and no other one. What else listens is read from inside.
+
+**A test app on a phone.** The jobs of the pipeline build both test apps with the address and the port of the environment. Take them from the run as `test-apks-<commit>`, or build them with `TAXI_TEST_NAME=<address>:8443 python tools/ci.py apk` into `build/test_apps`, and install them with `adb install <file>`. A new address of the host makes every installed test app useless.
+
+`python tools/deploy.py take-off test <address>` removes all of ours. It compares the neighbour once more, and says so.
+
 ### The rehearsal
 
-`python tools/deploy.py rehearse` does all of the above on your computer, in a box, and takes about a quarter of an hour. It needs a build of the map from section 10, and a second one for the exchange. The box is a container with an engine and an SSH server of its own. It runs with the rights that an engine needs, its ports listen on this computer alone, and nothing inside reaches the outside.
+`python tools/deploy.py rehearse` does all of the above on your computer, in a box: first on a host of its own, then on a shared one. Together they take about half an hour, and `rehearse own` or `rehearse shared` does one of the two. It needs a build of the map from section 10, and a second one for the exchange. The box is a container with an engine and an SSH server of its own. It runs with the rights that an engine needs, its ports listen on this computer alone, and nothing inside reaches the outside.
 
 | Part | What it proves |
 | --- | --- |
@@ -1100,9 +1166,20 @@ No coordinate, no text of a search, no number and no address of a client is in a
 | `exchange` | Another build of the map under requests, and the way back |
 | `containers`, `secrets`, `scan`, `off` | The rights and the ports, no secret in an output, the scan from beside the box, and the removal |
 
-`python tools/deploy.py rehearse limit scan` runs these parts alone in a box that is there. `python tools/deploy.py box start` and `box stop` start and remove one by hand, and its name in every command is `box`. After a failure the box stays, so that you can look at it. The whole output is in `build/deploy/rehearsal.log`.
+On the shared host a played neighbour is there first: a small shop with a proxy on port 443, a database, and things that nobody uses. Two played authorities stand beside the box. After every part the neighbour is compared with what it was, byte for byte, something asks it for a sale every second, and a watcher notes who starts a program inside its containers.
 
-**A rehearsal is not the test environment.** It proves the tools, and says nothing about the network, the certificate and the disk of a real host.
+| Part of `rehearse shared` | What it proves |
+| --- | --- |
+| `look`, `setup`, `release` | A port that is taken and a small disk are refused, and nothing changes then. The first release |
+| `authority` | A certificate for the address, first from the directory for trials and then from the real one. An order that fails goes back |
+| `maps`, `outside`, `trials` | The map, the panel, the door and both apps through an address with a port |
+| `limits`, `plain`, `keys` | A container that wants everything ends alone. The plain port says nothing. A broken change of the keys is put back |
+| `guard`, `fence`, `pipeline` | Six changes of the neighbour stop the next step, and one takes a release back. 13 releases that reach beyond ours are refused |
+| `scan`, `back`, `off` | Our ports alone, the way back, and a host that is as before |
+
+`python tools/deploy.py rehearse limit scan` runs these parts alone in a box that is there. `python tools/deploy.py box start` and `box stop` start and remove one by hand, and its name in every command is `box`. With `shared` behind each of these it is the other one, `box-shared`. The two boxes share no name and no port, so `rehearse own` and `rehearse shared` can run at the same time from two copies of the repository, on two commits. After a failure the box stays, so that you can look at it. The whole output is in `build/deploy/rehearsal.log`.
+
+**A rehearsal is not the test environment.** It proves the tools, and says nothing about the network, the certificate, the disk and the neighbour of a real host.
 
 ### The gate G0
 

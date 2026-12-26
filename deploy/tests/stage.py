@@ -15,6 +15,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent.parent
 sys.path.insert(0, str(ROOT / "tools"))
 
+import deploy_host  # noqa: E402
 import deploy_images  # noqa: E402
 
 # The stage names what it built, so that a file that changes meanwhile does not matter.
@@ -134,10 +135,13 @@ class Stage:
 
     def proxy(self, name, public_name, outer, inner, changed=(), options=()):
         """Our proxy with the settings of the test environment, and with what a test needs otherwise."""
+        is_address = public_name.replace(".", "").isdigit()
         values = {**settings_of("test"), "TAXI_PUBLIC_NAME": public_name, "TAXI_PUBLIC_ADDRESS": "https://" + public_name,
-                  "TAXI_CERTIFICATE": "own", **dict(changed)}
+                  "TAXI_PUBLIC_KIND": "address" if is_address else "name", "TAXI_PLAIN": "forward", "TAXI_CERTIFICATE": "own", **dict(changed)}
+        authority = values["TAXI_PUBLIC_ADDRESS"].partition("://")[2]
+        values = {"TAXI_PUBLIC_AUTHORITY": authority, "TAXI_SERVER_NAME": deploy_host.INSIDE if is_address else authority, **values}
         docker("create", "--name", self.full(name), "--label", "taxi-stage=" + self.name, "--network", outer,
-               "--network-alias", public_name, *RIGHTS, "--volume", "/data", *options,
+               *(("--ip", public_name) if is_address else ("--network-alias", public_name)), *RIGHTS, "--volume", "/data", *options,
                *(word for setting in values.items() for word in ("--env", "{}={}".format(*setting))), image_of("proxy"))
         docker("network", "connect", inner, self.full(name))
         docker("start", self.full(name))

@@ -9,6 +9,8 @@
       copies/            what a release copied from the database
       maps/              the builds of the map, the two styles, and which build is live
       files/             what a command of the team reads
+      pictures/          on a shared host, what is not ours, before and after every step
+      keys-before        the keys of the account before the tool changed them
       state.json         which version runs, and which ran before
       record             one line for every release, way back, reset and exchange of the map
 
@@ -69,9 +71,36 @@ def now():
     return time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
 
 
+# What our programs ask of Docker on a host. `facts.py` alone looks at others, with commands of its own that only read.
+OF_DOCKER = ("compose", "image", "network", "ps", "rm", "run", "stats", "volume")
+OF_A_THING = ("inspect", "load", "ls", "rm")
+# A container that helps for a moment has them too (PLAN-13A section 3.5). Those of the compose files have their own.
+LIMITS = ("--memory=128m", "--cpus=0.25", "--cpu-shares=256", "--oom-score-adj=500", "--pids-limit=64")
+
+
+def problem_with(words):
+    """Why a command of Docker does not run: it works on everything, or it does not say on what (PLAN-13A section 3.1)."""
+    first, second = words[0], words[1] if len(words) > 1 else ""
+    if first not in OF_DOCKER or first in ("image", "network", "volume") and second not in OF_A_THING:
+        return "it is none of the commands that stay with ours"
+    if first == "compose" and "--project-name" not in words:
+        return "it does not name our project"
+    if (first == "ps" or second == "ls") and "--filter" not in words:
+        return "it lists what is not ours"
+    if first == "run" and set(LIMITS) - set(words):
+        return "it starts a container without the limits of ours"
+    named = [word for word in words[1 if first in ("rm", "stats") else 2:] if not word.startswith("-")]
+    if (first in ("rm", "stats") or second in ("rm", "inspect")) and not named:
+        return "it does not say what it works on"
+    return None
+
+
 def docker(*words, text=None, source=None, to=None, check=True, quiet=False):
     """Runs Docker and returns what it said. A setting of the account cannot reach a compose file."""
     words = [str(word) for word in words]
+    problem = problem_with(words)
+    if problem:
+        raise Trouble("docker {} does not run here: {}".format(" ".join(words[:2]), problem))
     if not quiet:
         say("  $ docker " + " ".join(words))
     clean = {name: value for name, value in os.environ.items() if not name.startswith(("TAXI_", "COMPOSE_"))}
@@ -81,6 +110,16 @@ def docker(*words, text=None, source=None, to=None, check=True, quiet=False):
         said = ((done.stdout or b"")[-3000:] + b"\n" + done.stderr).decode("utf-8", "replace").strip().splitlines()
         raise Trouble("docker {} ended with {}: {}".format(words[0], done.returncode, "\n".join(said[-15:])))
     return done.returncode if not check else (done.stdout or b"").decode("utf-8", "replace").strip()
+
+
+def helper(environment, *words, **options):
+    """A container that lives for one answer: with the mark of our project, without a network and without a right."""
+    return docker("run", "--rm", "--label", "com.docker.compose.project=" + environment.name, *LIMITS, "--network", "none", "--read-only",
+                  "--cap-drop", "ALL", "--security-opt", "no-new-privileges", *words, **options)
+
+
+class Refused(Trouble):
+    """A step that ended before it wrote or started anything."""
 
 
 class Environment:
@@ -143,8 +182,10 @@ class Environment:
         return self.values(version).get("TAXI_ENVIRONMENT") != "Staging" if version else False
 
     def files_of(self, version):
+        return self.files_in(self.release_folder(version))
+
+    def files_in(self, release):
         """The files with the settings of the containers. A later one goes before an earlier one."""
-        release = self.release_folder(version)
         files = [release / "deploy/environments" / (self.settings["TAXI_KIND"] + ".env"), self.folder / "host.env",
                  release / "images.env"]
         return files + [path for path in [self.folder / "maps/live.env"] if path.is_file()]
@@ -155,10 +196,26 @@ class Environment:
             found.update(read_settings(path))
         return found
 
+    def compose_files(self, release):
+        """The port 80 stands in a file of its own, because a shared host opens it only for the proof of an authority."""
+        files = [release / "deploy/compose.yaml"]
+        plain = release / "deploy/plain-port.yaml"
+        return files + [plain] if self.settings.get("TAXI_PLAIN") != "none" and plain.is_file() else files
+
     def compose(self, version, *words, **options):
-        arguments = ["--file", self.release_folder(version) / "deploy/compose.yaml"]
-        for path in self.files_of(version):
-            arguments += ["--env-file", path]
+        return self.compose_in(self.release_folder(version), *words, **options)
+
+    def compose_arguments(self, release):
+        # Its name stands here too: a setting of a release could name another project.
+        arguments = ["--project-name", self.name]
+        for path in self.compose_files(release):
+            arguments += ["--file", str(path)]
+        for path in self.files_in(release):
+            arguments += ["--env-file", str(path)]
+        return arguments
+
+    def compose_in(self, release, *words, **options):
+        arguments = self.compose_arguments(release)
         if self.live_map():
             arguments += ["--profile", "maps"]
         if not options.get("quiet"):

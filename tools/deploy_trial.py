@@ -32,6 +32,8 @@ class Environment:
         if self.host.known["certificate"] == "own" and self.host.known["rehearsal"]:
             self.root = Path(self._folder.name) / "root.crt"
             self.root.write_text(self.host.tool("root", quiet=True), encoding="utf-8")
+        elif self.host.known["playedAuthority"]:
+            self.root = Path(self.host.known["playedAuthority"]["roots"])
         self._context = ssl.create_default_context(cafile=str(self.root) if self.root else None)
         # A person who is new to the environment, so a trial can run more than once.
         self.shift = random.randrange(100)

@@ -1,0 +1,140 @@
+# PLAN-13A — Progress log
+
+| | |
+| --- | --- |
+| Start | 2026-12-26 11:56, Damascus time |
+| Branch | `plan-13a-shared-host`, from `49148d6` |
+| Input commit (AC-13A-b) | `8d572f5` |
+
+## Steps
+
+| Step | State |
+| --- | --- |
+| P-0 | Done |
+| P-1 | Done |
+| P-2 | Done |
+| P-3 to P-8 | Done, in one commit: their code stands in the same files. The checks that need a whole box come with P-9 |
+| P-9 | Done |
+| P-10 | Done |
+| P-11 | Done |
+| P-12 | Under way |
+
+## P-0 (AC-13A-a, AC-13A-c)
+
+| What | Found |
+| --- | --- |
+| The owner's lines | The host: no. Beside the neighbour: no. Port 80: no. The terms of the authority: no. The phone: no. His message held the example of the prompt with its empty place, and no line of his own. So P-13 to P-16 end as "not yet" |
+| Other plans | None under way. Every branch, local and at the host of the repository, is merged into `main` |
+| `main` | Equals `origin/main` at `49148d6`. Its last run, [51874516392](https://github.com/omardefdev/taxi/actions/runs/51874516392), is green in every job that ran |
+| Tree | Clean, apart from the two input files of this plan. No input file of another plan lies there |
+| Tools | Docker 29.9.3, Flutter 3.50.3 as pinned, .NET SDK 10.0.405, Python 3.15.3, `gh` signed in |
+| Maps | Two whole builds, one of them live |
+| `python tools/ci.py all` | Passed, as its four stages: `spec` 1 s, `server` 197 s alone, then `apps` 77 s and `deploy` 135 s beside each other |
+
+The first start of this run ended at once, because the two input files were not in the repository yet. The owner then put them there. The file of the prompt is newer than the text of the first message: it names `49148d6` and the disk after the owner's own cleaning. The file counts.
+
+## P-2 The first try (AC-13A-d)
+
+All of it ran in scratch folders, in scratch containers and in the box of PLAN-13. Nothing of it asked the host. Its containers, its networks and the box are removed.
+
+| Item | What the tool really did |
+| --- | --- |
+| Pages | Read: Caddy (the issuer ACME with `profile`, `disable_tlsalpn_challenge`, `trusted_roots`, `default_sni`, `abort`, the protocols of one server), Let's Encrypt (addresses, `shortlived`, the kinds of proof, the directory for trials, its limits), Pebble, Docker and Compose, OpenSSH. Newest stable: Caddy 2.11.9, which is the pinned one, and Pebble 2.10.3 (MPL-2.0, published by Let's Encrypt, 12.8 MB, one program) |
+| Played authority | Pebble 2.10.3 knows profiles by its settings, and takes an address as an identifier. It asked `http-01` on port 80 and gave a certificate with the address as its only name, without a common name, for 160 hours. Its reuse of a proof and its refused nonces are random, and settings switch both off |
+| Certificate for an address | Caddy 2.11.9 gets it with `profile shortlived` and with `disable_tlsalpn_challenge`. **It signed an address of a private network by itself instead, without a word**, as long as the site and the site for other names had the same issuer: Caddy then joins both rules and forgets for whom they are. With an issuer of its own for the other names it asks the authority. A public address does not have this fault in the code of 2.11.9, but the rehearsal and the tests use a private one |
+| Client without a name | A client that opens an address sends no name in its first words of TLS. Without `default_sni` it gets no certificate |
+| Renewal | With a life of 30 s and a look every 2 s the proxy renewed by itself, three times in 45 s |
+| Log of the proxy | Its part for certificates writes the address of the one who asks for the proof. It gets a filter. With it no line has the address of a client |
+| Plain port | `abort` ends every whole request without a byte, whatever name it has. The proxy also spoke HTTP/2 there, so the port gets HTTP/1.1 alone. What is no request at all, or one of HTTP/1.1 without a host, gets the short `400` of the library, which names nothing |
+| Limits | The engine of the box takes `cpus`, `cpu_shares` and `oom_score_adj` through Compose. Ours (500) and a played neighbour (0) each wanted 700 MB of 1.1 GB: ours ended, and the neighbour got all |
+| Disk | `statvfs` on the folder of the engine gives the free room without a right to look into the folder. The size of an image, `docker image inspect`, holds its packed and its unpacked form. The volumes are only seen from inside a container |
+| Picture | `docker inspect --format` with fixed fields. `.State.Health` fails for a container that has no check, and `index .State "Health"` does not. A restart, a new image, a removed volume, a new network and a new port are each seen in the comparison of P-6 |
+| Fence | `docker compose config --format json` with every profile shows each thing of the table in PLAN-13A 3.7 as a value. It also shows what the table does not name: `use_api_socket`, `post_start` with every right, and a volume whose options lead to a folder of the host |
+| Address in an app | The check of the server address takes `https://` with an address of IPv4 and a port. The client of Dart trusts such a certificate with the right root, and refuses it with another one and with those of the system |
+
+**Facts of PLAN-13A section 2 that P-2 corrects or adds to**
+
+- The report of January 2026 about Caddy and an address speaks of the proof over port 443 and of IPv6. Over IPv4 with `http-01`, 2.11.9 does it.
+- PLAN-13A says that the server takes its public address from the description, and its prompt says that the server does not change. **Both cannot hold**: the server refuses a public address without a letter, and a test of PLAN-13 pins that refusal for an address of IPv4. The check stays, and nothing is written in a way that slips past it. The proxy gives the server a name of its own inside, and translates exactly the public address in `Host` and in `Origin`. Everything else arrives as it came, and the server refuses it as before. What the server prints for a person, the link of `add-staff`, is translated back by the tool. This is a decision of this plan and a question for the team.
+- A release brings a program that runs on the host outside every container: `tools/map_style.py`. The fence of PLAN-13A 3.7 does not name it. The fence has to look at it too, or the key of the pipeline runs what it likes.
+
+## P-3 to P-8 What the tool and the host do now
+
+| Step | What | Where it is proven |
+| --- | --- | --- |
+| P-3 | `deploy.py look`. A description takes an address of IPv4. A shared host has the port 8443, and the port 80 only when its description names it. 16 wrong descriptions are refused | `tools/tests/test_deploy_host.py` |
+| P-4 | The proxy with an address, the short life, `http-01` alone, the plain port that ends every other request, the directory for trials and the real one with a count of three in seven days | `deploy/tests/test_address.py`, 10 tests with a played authority. `tools/tests/test_deploy_shared.py` |
+| P-5 | `cpus`, `cpu_shares` 256 and `oom_score_adj` 500 for each container, three cores together. The floor and the share of the disk before each step that writes | `deploy/tests/test_environment.py`, `test_deploy_shared.py` |
+| P-6 | The pictures and their comparison around each of eleven commands. A check of the code finds a command that works on everything, and `environment.docker` refuses to run one | `test_deploy_shared.py`, nine changes of a neighbour |
+| P-7 | The fence reads the compose file with every profile, and refuses what it does not know | `deploy/tests/test_fence.py`, more than 50 refused files |
+| P-8 | One line in the keys, a copy, a proof with a new connection, and the way back. A scan of our ports alone | `test_deploy_shared.py` |
+
+The test app with an address of IPv4 and a port was built in a scratch copy and passed `tools/apk_check.py` (stage `apk`, 504 s). An app needs no change for it.
+
+## P-9 The rehearsal with a played neighbour (AC-13A-n)
+
+`python tools/deploy.py rehearse` does both hosts now, one after the other, and `rehearse own` or `rehearse shared` one of them. The parts of the shared host ran one by one first. What they found, and what became of it:
+
+| Found by | Fault | Repair |
+| --- | --- | --- |
+| `off` | **One image of ours stayed on the host after the way off**, 0.4 GB. The list of our images took names with two or three parts, and `eclipse-temurin` has one. The room of ours was counted too small for the same reason | `deploy/host/room.py`, with a test that failed before |
+| `limits` | The seven containers together could take 3.6 GB of memory, and PLAN-13A 3.5 says 3.5. The six of a release stayed below it, and the registry came on top | The registry has 128 MB in place of 256. Its program takes about 50. The fence counts it now |
+| `look`, once in many runs | **The picture of the neighbour ended with an error when the oldest container of the host publishes no port.** The program cut the empty field at the end of the engine's answer. Which container of the shop is the oldest changes from run to run | `deploy/host/facts.py`. Two tests read answers to the letter, and fail five times without the repair. Until then no test had read what the engine really says |
+| `trials`, once in three runs | **The search was too slow for its limit of the processor.** With 0.3 cores it was ready 57 s after a start, its first answer took 4.3 s, and the server waits 2 s for one | Without the second compiler of Java and with 0.5 cores: ready after 14 s, the first answer in 1.0 s, 74 searches in 7 s in place of 41. Registry, tiles and routes gave 0.2 cores, so the sum is still 3 |
+| A look at the own diff | Two containers that help for a moment, for the hash of the password and for the size of the volumes, had not all limits of ours | One function starts them, with every limit. `environment.docker` refuses one without them, and the check of the code finds it |
+| A whole run | No fault of the tool: the computer lost its wireless network from 15:53 to 16:01, and Windows then did not know the name `taxi-box.localhost`. The run ended in `drills` | The guide says so. The run was started again |
+| `guard` | The rehearsal itself: a second version with the images of the first one says the wrong version, and the release goes back | It builds a real second version |
+| `logs` | The rehearsal itself: it read the rules of the proxy with a container that has no limits, and the new rule of `environment.docker` refused it | It takes the same function as the tool |
+| `setup`, once | The rehearsal itself: its picture met the engine while that asked the shop for its health, and said that a container of the neighbour differs. Nothing of ours was there | The picture leaves that one field out. In its place a watcher writes down everything that starts inside a container of the shop, from the first part to the last. It was seen to notice an entry, and to fail when it is gone |
+| `fence`, `pipeline` | The rehearsal itself: these parts could not run alone | They make the key of the pipeline when there is none |
+
+Every new rule was then broken once in a scratch copy outside the repository, and its tests had to fail:
+
+| Where | Broken | Seen at first | Seen now |
+| --- | --- | --- | --- |
+| The guard, the room, the certificate, the keys, the description, the check of the code | 34 | 30 | 34 |
+| The fence | 10 | 10 | 10 |
+| The rules of the proxy | 8 | 7 | 8 |
+
+Beside these 52, the limits of a helper, the field at the end of an answer and the watcher were each seen to fail before they were kept.
+
+The five that nobody had seen: a container of others that is new, one that is gone, a release that does not go back at a difference, a proof of the own access that always says yes, and the certificate for a client that says no name. The proxy of the test had the public address itself, and on a host the engine sends the connections on to another one. Each has a test now.
+
+**The last run, on `e51171f`, from nothing in two new copies of the repository.** Only documents and reports changed after it. The two hosts ran at the same time, beside each other on one computer.
+
+| | A shared host | A host of its own |
+| --- | --- | --- |
+| Result | Passed, all 16 parts | Passed, all 14 parts |
+| Time | 826 s | 915 s |
+| The setup in it | 182 s, nearly all of it the download of 518 MB of images | 148 s, the same |
+| The way back | 12.9 s | 12.0 and 14.1 s, without and with the copy of the database |
+| The neighbour | 801 questions in 800 s, none without an answer, the slowest 0.38 s. Compared 16 times, byte for byte. Nobody entered its containers | There is none |
+| Left on this computer | Nothing | Nothing |
+
+An earlier whole run of the host of its own, on `9fd586e`, passed too, in 932 s.
+
+## P-10 The apps and the jobs with an address
+
+- No app changes. A new test in `packages/core/test/server_address_test.dart` says that a release build takes an address of IPv4 with a port, over TLS alone.
+- The jobs `apk`, `release` and `map` hide the address without its port and the address of the host in their logs. GitHub hides a secret only as a whole, and a program may write a part of it.
+- The trials of the apps and the one of the panel ran against `https://<address>:<port>` in the rehearsal. The two trials of a phone take the same address, and no phone was there.
+- The stage `apps` passes, 59 s. A first try beside the rehearsal ended at a limit of time that the agent had set for its own command, and says nothing about a test.
+- The stage `apk` passes with an address of IPv4 and a port, 216 s. It built and checked both test apps. The address is one of the range for examples, so the two files are of no use on a phone.
+
+## P-11 The documents (AC-13A-o)
+
+The guide has the part "A shared host" in section 11, and the words, the conventions, N-16, N-33 and N-34 have theirs. D-308 to D-326 are new, and so are Q-121 to Q-125. The checker: 24 of 24.
+
+## P-12 The pipeline here
+
+| Stage | Result |
+| --- | --- |
+| `spec` | 24 of 24 |
+| `server` | Passed, 159 s, both cultures |
+| `apps` | Passed, 112 s beside the rehearsals, and 59 s alone |
+| `deploy` | Passed, 118 s |
+| `apk` | Passed, 216 s, with both test apps |
+
+`apps` and `deploy` ran on the final code. `server` and `apk` ran before the last repairs of the tool, which touch nothing that they read.
+
+`git diff --stat` against `main`: nothing in `src/`, `apps/`, `docs/client/` or `docs/licensing/`. No description of a host, no picture and no key is in it. The two input files are as the owner gave them.
