@@ -33,7 +33,15 @@ internal sealed class SearchService(MapServices services) : IMapSearch
         Layers.Select(layer => "&layer=" + layer).Concat(Excluded.Select(kind => "&exclude=" + kind)));
 
     public Task<IReadOnlyList<MapPlace>?> SearchAsync(
-        string text, GeoPoint? near, int most, Language language, CancellationToken cancellationToken)
+        string text, GeoPoint? near, int most, Language language, CancellationToken cancellationToken) =>
+        AskAsync(QuestionFor(text, near, most, language), language, cancellationToken);
+
+    /// <summary>Asks for a square, as a person does, and nobody gets the answer. True when it was there in time.</summary>
+    public Task<bool> PractiseAsync(CancellationToken cancellationToken) =>
+        services.Search.PractiseAsync<PlacesBody, IReadOnlyList<MapPlace>>(
+            QuestionFor("ساحة", null, 10, Language.Arabic), body => Read(body, Language.Arabic), cancellationToken);
+
+    private static string QuestionFor(string text, GeoPoint? near, int most, Language language)
     {
         var question = $"/api?q={Uri.EscapeDataString(PlaceText.ForMap(text))}&lang={Languages.CodeOf(language)}"
             + $"&limit={most.ToString(CultureInfo.InvariantCulture)}{Kinds}";
@@ -43,7 +51,7 @@ internal sealed class SearchService(MapServices services) : IMapSearch
                 + $"&location_bias_scale={BiasScale.ToString(CultureInfo.InvariantCulture)}";
         }
 
-        return AskAsync(question, language, cancellationToken);
+        return question;
     }
 
     public Task<IReadOnlyList<MapPlace>?> FindNearestAsync(GeoPoint point, Language language, CancellationToken cancellationToken) =>

@@ -54,6 +54,8 @@ internal sealed class MapServices
             .RemoveAllLoggers();
         services.AddSingleton<MapServices>();
         services.AddHostedService<MapServiceCheck>();
+        services.AddOptions<SearchPracticeOptions>();
+        services.AddHostedService<SearchPractice>();
     }
 
     private static Uri AddressIn(IConfiguration configuration, string setting)
