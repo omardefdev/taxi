@@ -426,4 +426,130 @@
   <data name="PickHint" xml:space="preserve">
     <value>Click on the map to choose the position, or type both numbers.</value>
   </data>
+  <data name="FareRules" xml:space="preserve">
+    <value>Fare rules</value>
+  </data>
+  <data name="FareRule" xml:space="preserve">
+    <value>Fare rule version</value>
+  </data>
+  <data name="FareRuleNew" xml:space="preserve">
+    <value>New fare rule draft</value>
+  </data>
+  <data name="FareRuleDelete" xml:space="preserve">
+    <value>Delete the draft</value>
+  </data>
+  <data name="FareRuleNumber" xml:space="preserve">
+    <value>Version</value>
+  </data>
+  <data name="AllZones" xml:space="preserve">
+    <value>All zones</value>
+  </data>
+  <data name="FlagFall" xml:space="preserve">
+    <value>Flag-fall</value>
+  </data>
+  <data name="PricePerKm" xml:space="preserve">
+    <value>Price per kilometre</value>
+  </data>
+  <data name="PricePerMinute" xml:space="preserve">
+    <value>Price per minute</value>
+  </data>
+  <data name="MinimumFare" xml:space="preserve">
+    <value>Minimum fare</value>
+  </data>
+  <data name="Rounding" xml:space="preserve">
+    <value>Rounding</value>
+  </data>
+  <data name="AmountLimits" xml:space="preserve">
+    <value>{0} to {1} {2}, with at most two decimals and no sign between thousands.</value>
+  </data>
+  <data name="EffectiveFrom" xml:space="preserve">
+    <value>Effective date</value>
+  </data>
+  <data name="EffectiveFromHint" xml:space="preserve">
+    <value>The year, the month and the day, such as 2027-03-01. A draft may leave it empty, and no version is published without it.</value>
+  </data>
+  <data name="EffectiveTime" xml:space="preserve">
+    <value>Effective time</value>
+  </data>
+  <data name="EffectiveTimeHint" xml:space="preserve">
+    <value>In the time of Damascus, 00:00 to 23:59.</value>
+  </data>
+  <data name="EffectiveUntil" xml:space="preserve">
+    <value>In force until</value>
+  </data>
+  <data name="ApprovalReference" xml:space="preserve">
+    <value>Approval reference</value>
+  </data>
+  <data name="ApprovalReferenceHint" xml:space="preserve">
+    <value>The number of the written approval of these prices. No version is published without it.</value>
+  </data>
+  <data name="PublishedAt" xml:space="preserve">
+    <value>Published at</value>
+  </data>
+  <data name="WithdrawnAt" xml:space="preserve">
+    <value>Withdrawn at</value>
+  </data>
+  <data name="WithdrawalReason" xml:space="preserve">
+    <value>Reason of the withdrawal</value>
+  </data>
+  <data name="RuleDraft" xml:space="preserve">
+    <value>Draft</value>
+  </data>
+  <data name="RulePlanned" xml:space="preserve">
+    <value>Published, still to start</value>
+  </data>
+  <data name="RuleInForce" xml:space="preserve">
+    <value>In force</value>
+  </data>
+  <data name="RuleEnded" xml:space="preserve">
+    <value>Ended</value>
+  </data>
+  <data name="RuleWithdrawn" xml:space="preserve">
+    <value>Withdrawn</value>
+  </data>
+  <data name="FareRulePublish" xml:space="preserve">
+    <value>Publish the version</value>
+  </data>
+  <data name="FareRulePublishQuestion" xml:space="preserve">
+    <value>After the publication nobody can change or delete the version. It can be withdrawn only before its start.</value>
+  </data>
+  <data name="Publish" xml:space="preserve">
+    <value>Publish</value>
+  </data>
+  <data name="Published" xml:space="preserve">
+    <value>The version is published.</value>
+  </data>
+  <data name="FareRuleWithdraw" xml:space="preserve">
+    <value>Withdraw the version</value>
+  </data>
+  <data name="FareRuleWithdrawQuestion" xml:space="preserve">
+    <value>A withdrawn version never comes into force, and it cannot be published again.</value>
+  </data>
+  <data name="Withdraw" xml:space="preserve">
+    <value>Withdraw</value>
+  </data>
+  <data name="Withdrawn" xml:space="preserve">
+    <value>The version is withdrawn.</value>
+  </data>
+  <data name="DraftFromThis" xml:space="preserve">
+    <value>New draft from this version</value>
+  </data>
+  <data name="SampleTrips" xml:space="preserve">
+    <value>Sample trips with the saved amounts</value>
+  </data>
+  <data name="SampleTripHead" xml:space="preserve">
+    <value>Trip</value>
+  </data>
+  <data name="SampleTrip" xml:space="preserve">
+    <value>{0} km in {1} minutes</value>
+  </data>
+  <data name="FareByThis" xml:space="preserve">
+    <value>Fare by this version</value>
+  </data>
+  <data name="FareByOther" xml:space="preserve">
+    <value>Fare by version {0} before it</value>
+  </data>
+  <data name="NothingToFollow" xml:space="preserve">
+    <value>No version is in force before it to compare with.</value>
+  </data>
 </root>

@@ -19,7 +19,16 @@ public sealed class RecordPageTests(PanelServer server) : IClassFixture<PanelSer
         new(PanelRoutes.VehicleTypes, Permissions.Catalog.ServiceTypeView, Permissions.Catalog.VehicleManage, HasFlag: false),
         new(PanelRoutes.Vehicles, Permissions.Catalog.ServiceTypeView, Permissions.Catalog.VehicleManage, HasFlag: true),
         new(PanelRoutes.Zones, Permissions.Catalog.ServiceTypeView, Permissions.Catalog.ZoneManage, HasFlag: true),
-        new(PanelRoutes.Places, Permissions.Catalog.PlaceManage, Permissions.Catalog.PlaceManage, HasFlag: false),
+        // A draft. What a published version shows, and who publishes, is in FareRulePageTests.
+        new(PanelRoutes.FareRules, Permissions.Catalog.ServiceTypeView, Permissions.Catalog.FareRuleManage, HasFlag: false)
+        {
+            Table = "fare_rule_versions",
+            Changers = ["SystemAdmin", "Accountant"],
+        },
+        new(PanelRoutes.Places, Permissions.Catalog.PlaceManage, Permissions.Catalog.PlaceManage, HasFlag: false)
+        {
+            Changers = ["SystemAdmin", "OperationsSupervisor", "CustomerService"],
+        },
     ];
 
     public static TheoryData<string> Addresses => [.. Kinds.Select(kind => kind.Address)];
@@ -35,7 +44,7 @@ public sealed class RecordPageTests(PanelServer server) : IClassFixture<PanelSer
             var (person, browser) = await server.SignInAsync(role);
             using (browser)
             {
-                var mayChange = role is "SystemAdmin" or "OperationsSupervisor" || (role == "CustomerService" && kind.See == kind.Change);
+                var mayChange = kind.Changers.Contains(role);
                 var maySee = kind.See != kind.Change || mayChange;
                 await AssertAccessAsync(browser, person, kind, id, maySee, mayChange, role);
             }
@@ -150,6 +159,9 @@ public sealed class RecordPageTests(PanelServer server) : IClassFixture<PanelSer
 
     private sealed record Kind(string Address, string See, string Change, bool HasFlag)
     {
-        public string Table => Address.Split('/')[^1].Replace('-', '_');
+        public string Table { get; init; } = Address.Split('/')[^1].Replace('-', '_');
+
+        /// <summary>The roles that have the permission to change.</summary>
+        public string[] Changers { get; init; } = ["SystemAdmin", "OperationsSupervisor"];
     }
 }

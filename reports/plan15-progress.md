@@ -22,6 +22,8 @@
 | P-9 | Done |
 | P-10 | Done |
 | P-11 | Done |
+| P-12 | Done |
+| P-13 | Done |
 
 ## P-0 (AC-15-a)
 
@@ -124,3 +126,21 @@ The table `catalog.fare_rule_versions` with its migration `FareRules`, `IFareRul
 ## P-11 (AC-15-u, first half)
 
 The description has one new path with its body and its answer, and nothing else changed. The client has `estimateFares`. The tool could write both, so it did not change. The stage `apps` passed.
+
+## P-12 (AC-15-o)
+
+`/admin/fare-rules` with the list, a draft, a new draft from another version, the deletion and the comparison.
+
+- The list has the newest version first, and filters by service type, zone and state. "All zones" is a value of the filter of its own.
+- `RecordPages` can now have a record that nobody can change any more, links and a table under a record, values as a text that differ from the form, and a page before a step to another state. The five earlier kinds of pages changed only the signature of one method.
+- The zone of a draft must be chosen. An empty choice would count as all zones, and nobody said that.
+- A day without a time is refused, and so is a time without a day. The form offers 00:00, so that one alone says nothing.
+- After a refusal of a save the page shows what was typed. If somebody else changed the draft or published it, the page shows what is stored.
+
+## P-13 (AC-15-p, AC-15-q, AC-15-s)
+
+- The page before a publication shows the version, the comparison and the reference. The one before a withdrawal asks for the reason.
+- An address of a step that the state does not allow leads to the version.
+- Each of the five roles is a test. A `POST` without the permission changes nothing and stands in the audit log.
+- The page of the zones does not say which fare rules a zone has. The list of the fare rules has a filter for the zone, and a refusal names the other zone.
+- The fare rules are in the list of the tests that run for every kind of record.

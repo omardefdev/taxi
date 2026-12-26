@@ -86,7 +86,7 @@ internal sealed class ZonePages(IZones zones, IServiceArea serviceArea, IRequest
         record.RowVersion,
         record.IsActive);
 
-    protected override Task<IReadOnlyList<PanelField>> FieldsAsync(Func<string, string?> values) => Task.FromResult<IReadOnlyList<PanelField>>(
+    protected override Task<IReadOnlyList<PanelField>> FieldsAsync(Func<string, string?> values, ZoneView? record) => Task.FromResult<IReadOnlyList<PanelField>>(
     [
         NameField("nameArabic", PanelText.NameArabic, ZoneForm.LongestName, isRequired: true, values),
         NameField("nameEnglish", PanelText.NameEnglish, ZoneForm.LongestName, isRequired: false, values) with { Hint = Say(PanelText.OptionalHint) },

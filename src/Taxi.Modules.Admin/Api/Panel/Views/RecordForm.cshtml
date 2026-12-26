@@ -20,10 +20,11 @@
     }
     <button>@Panel[PanelText.Save]</button>
 </form>
-<p class="links">
-    <a href="@Model.ListAddress">@Panel[Model.ListTitle]</a>
-    @if (Model.DeleteAddress is { } delete)
+@{
+    if (Model.Table is not null)
     {
-        <a href="@delete">@Panel[PanelText.Delete]</a>
+        await Html.RenderPartialAsync("_Table", Model.Table);
     }
-</p>
+
+    await Html.RenderPartialAsync("_Links", Model);
+}

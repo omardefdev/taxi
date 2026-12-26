@@ -1,0 +1,44 @@
+@model RecordList<FareRuleView>
+@{
+    Panel.Title = Panel[PanelText.FareRules];
+    await Html.RenderPartialAsync("_ListTop", Model.Frame);
+}
+@if (Model.Rows.Count > 0)
+{
+    <div class="table">
+        <table>
+            <thead>
+                <tr>
+                    <th scope="col">@Panel[PanelText.ServiceType]</th>
+                    <th scope="col">@Panel[PanelText.Zone]</th>
+                    <th scope="col">@Panel[PanelText.FareRuleNumber]</th>
+                    <th scope="col">@Panel[PanelText.State]</th>
+                    <th scope="col">@Panel[PanelText.EffectiveFrom]</th>
+                    @foreach (var (_, label, _) in FareRulePages.AmountsOf(Model.Rows[0].Prices))
+                    {
+                        <th scope="col">@Panel[label]</th>
+                    }
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var version in Model.Rows)
+                {
+                    <tr>
+                        <td><a href="@Model.Frame.AddressOf(version.Id)"><bdi>@version.ServiceType.In(Panel.Language)</bdi></a></td>
+                        <td><bdi>@(version.Zone?.In(Panel.Language) ?? Panel[PanelText.AllZones])</bdi></td>
+                        <td>@(version.Number?.ToString(CultureInfo.InvariantCulture) ?? Panel[PanelText.NoValue])</td>
+                        <td><span class="state" data-state="@FareRulePages.MarkOf(version.Standing)">@Panel[FareRulePages.WordsOf(version.Standing)]</span></td>
+                        <td><bdi>@(version.EffectiveFrom is { } start ? DamascusTime.Write(start) : Panel[PanelText.NoValue])</bdi></td>
+                        @foreach (var (_, _, amount) in FareRulePages.AmountsOf(version.Prices))
+                        {
+                            <td><bdi>@PanelView.Write(new Money(amount, version.Prices.Currency))</bdi></td>
+                        }
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+@{
+    await Html.RenderPartialAsync("_ListEnd", Model.Frame);
+}

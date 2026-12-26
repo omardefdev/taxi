@@ -47,6 +47,11 @@ h1 {
   font-size: 1.4rem;
 }
 
+h2 {
+  margin: 1.5rem 0 0.5rem;
+  font-size: 1.1rem;
+}
+
 label {
   display: block;
   margin-block: 1rem 0.25rem;
@@ -268,6 +273,11 @@ td button {
 .state[data-state="inactive"] {
   background: #e8eaee;
   color: #3d4654;
+}
+
+.state[data-state="planned"] {
+  background: #eaf1fb;
+  color: #1c4fa0;
 }
 
 .map {

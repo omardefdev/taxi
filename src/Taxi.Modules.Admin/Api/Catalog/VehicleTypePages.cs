@@ -64,7 +64,7 @@ internal sealed class VehicleTypePages(IVehicleTypes types, IRequestContext requ
         record.RowVersion,
         IsActive: null);
 
-    protected override Task<IReadOnlyList<PanelField>> FieldsAsync(Func<string, string?> values) => Task.FromResult<IReadOnlyList<PanelField>>(
+    protected override Task<IReadOnlyList<PanelField>> FieldsAsync(Func<string, string?> values, VehicleTypeView? record) => Task.FromResult<IReadOnlyList<PanelField>>(
     [
         NameField("nameArabic", PanelText.NameArabic, VehicleTypeForm.LongestName, isRequired: true, values),
         NameField("nameEnglish", PanelText.NameEnglish, VehicleTypeForm.LongestName, isRequired: true, values),

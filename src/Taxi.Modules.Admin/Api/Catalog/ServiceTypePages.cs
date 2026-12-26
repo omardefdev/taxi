@@ -92,7 +92,7 @@ internal sealed class ServiceTypePages(IServiceTypes types, IRequestContext requ
         record.RowVersion,
         record.IsActive);
 
-    protected override Task<IReadOnlyList<PanelField>> FieldsAsync(Func<string, string?> values) => Task.FromResult<IReadOnlyList<PanelField>>(
+    protected override Task<IReadOnlyList<PanelField>> FieldsAsync(Func<string, string?> values, ServiceTypeView? record) => Task.FromResult<IReadOnlyList<PanelField>>(
     [
         NameField("nameArabic", PanelText.NameArabic, ServiceTypeForm.LongestName, isRequired: true, values),
         NameField("nameEnglish", PanelText.NameEnglish, ServiceTypeForm.LongestName, isRequired: true, values),

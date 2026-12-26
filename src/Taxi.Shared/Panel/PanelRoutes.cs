@@ -44,6 +44,9 @@ public static class PanelRoutes
     /// <summary>The zones, S-A-12.</summary>
     public const string Zones = Prefix + "/zones";
 
+    /// <summary>The fare rules with their versions, S-A-13.</summary>
+    public const string FareRules = Prefix + "/fare-rules";
+
     /// <summary>The places of the company, S-A-14.</summary>
     public const string Places = Prefix + "/places";
 

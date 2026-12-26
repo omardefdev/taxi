@@ -3,8 +3,9 @@ using Taxi.Shared.Errors;
 namespace Taxi.Modules.Admin.Api.Panel;
 
 /// <summary>
-/// The page of one record: its form (view <c>RecordForm</c>), its values as a text (view <c>Record</c>), or
-/// the question before its deletion (view <c>RecordDelete</c>).
+/// The page of one record: its form (view <c>RecordForm</c>), its values as a text (view <c>Record</c>), the
+/// question before its deletion (view <c>RecordDelete</c>), or the one before a step to another state (view
+/// <c>RecordStep</c>).
 /// </summary>
 internal sealed record PanelForm
 {
@@ -40,7 +41,34 @@ internal sealed record PanelForm
 
     /// <summary>The map above the fields, or null.</summary>
     public PanelMap? Map { get; init; }
+
+    /// <summary>The table under the record, or null.</summary>
+    public PanelTable? Table { get; init; }
+
+    /// <summary>Where else the page leads to.</summary>
+    public IReadOnlyList<PanelLink> Links { get; init; } = [];
+
+    /// <summary>Before a step: the record as a text. The fields are what the step needs to know.</summary>
+    public IReadOnlyList<PanelField> Shown { get; init; } = [];
+
+    /// <summary>Before a step: what the person agrees to.</summary>
+    public PanelText Question { get; init; }
+
+    /// <summary>Before a step: the words of the button.</summary>
+    public PanelText Button { get; init; }
 }
+
+/// <summary>A link under a record.</summary>
+/// <param name="Address">Where it leads.</param>
+/// <param name="Text">Its words.</param>
+internal sealed record PanelLink(string Address, PanelText Text);
+
+/// <summary>A small table that belongs to a record (view <c>_Table</c>). Its cells are numbers, amounts and words of the page.</summary>
+/// <param name="Title">What it is.</param>
+/// <param name="Note">What a reader has to know before it, in the language of the page, or null.</param>
+/// <param name="Head">The words above the columns, in the language of the page.</param>
+/// <param name="Rows">Its rows. The first cell of each one says what the others are about.</param>
+internal sealed record PanelTable(PanelText Title, string? Note, IReadOnlyList<string> Head, IReadOnlyList<IReadOnlyList<string>> Rows);
 
 /// <summary>The words of a refusal above a form.</summary>
 /// <param name="Title">What happened.</param>
