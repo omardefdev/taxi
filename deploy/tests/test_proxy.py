@@ -247,6 +247,27 @@ class Proxy(unittest.TestCase):
         self.assertEqual((quiet.get("status"), quiet.get("message")), (101, "hello"), quiet)
         self.assertGreater(quiet["seconds"], 60)
 
+    # --- The files of the panel
+
+    def test_only_the_files_of_the_panel_are_compressed(self):
+        long = [["X-Long", "x" * 4000]]  # The played server says it again, so its answer is worth the work.
+        for kind in ("text/javascript;charset=utf-8", "text/css;charset=utf-8"):
+            path = "/admin/files/one/two.mjs?Content-Type=" + kind
+            small = self.ask("GET", path, [*long, ["Accept-Encoding", "gzip, deflate, br, zstd"]])
+            self.assertEqual((small.status, small.header("Content-Encoding"), small.header("Vary")), (200, "gzip", "Accept-Encoding"), small)
+            self.assertEqual((small.json["who"], small.json["path"], small.header("Content-Type")), ("server", path, kind))
+            self.assertLess(small.told["sent"], len(small.text) / 4)
+        whole = self.ask("GET", path, long)
+        self.assertEqual((whole.status, whole.header("Content-Encoding"), whole.told["sent"]), (200, None, len(whole.text)))
+        # A page can say something to one person, and so can a refusal.
+        team = [["Authorization", self.basic(self.password)]]
+        for path in ("/admin", "/admin/", "/admin/map", "/admin/sign-in", "/admin/setup/one-word", "/admin/filesystem", "/admin/files/../map",
+                     "/admin/files/one/two.mjs?status=404", "/admin/files/one/two.mjs?status=302", "/api/v1/account", "/dev/sms"):
+            answer = self.ask("GET", path + ("&" if "?" in path else "?") + "Content-Type=text/html",
+                              [*long, ["Accept-Encoding", "gzip"], *(team if path == "/dev/sms" else [])], client=self.other)
+            self.assertEqual((answer.json["who"], answer.header("Content-Type")), ("server", "text/html"), path)
+            self.assertEqual((answer.header("Content-Encoding"), answer.told["sent"]), (None, len(answer.text)), path)
+
     # --- The map
 
     def test_the_map_says_how_long_it_is_kept(self):

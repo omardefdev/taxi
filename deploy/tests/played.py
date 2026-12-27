@@ -40,7 +40,7 @@ class Played(http.server.BaseHTTPRequestHandler):
             self.close_connection = True
             return
         self.send_response(404 if path.startswith("/none-") else int(words.get("status", ["200"])[0]))
-        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Type", words.get("Content-Type", ["application/json"])[0])
         for name in ("Cache-Control", "Retry-After"):
             for value in words.get(name, []):
                 self.send_header(name, value)

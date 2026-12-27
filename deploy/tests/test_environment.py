@@ -118,6 +118,18 @@ class Environment(unittest.TestCase):
         socket_of = self.world.tell("websocket", url=SITE + "/hubs/rider", root=ROOT_FILE, headers=headers)
         self.assertEqual(socket_of["status"], 101)
 
+    def test_the_library_of_the_map_comes_compressed(self):
+        folder = ROOT / "src/Taxi.Modules.Admin/Api/Panel/MapLibre"
+        about = json.loads((folder / "files.json").read_text(encoding="utf-8"))
+        for name in ("maplibre-gl.mjs", "maplibre-gl-worker.mjs", "maplibre-gl.css"):
+            address = "{}/admin/files/maplibre-gl-{}/{}".format(SITE, about["version"], name)
+            file = (folder / name).read_text(encoding="utf-8")
+            answer = self.world.ask("GET", address, [["Accept-Encoding", "gzip, deflate, br, zstd"]], root=ROOT_FILE)
+            self.assertEqual((answer.status, answer.header("Content-Encoding")), (200, "gzip"), name)
+            self.assertEqual(answer.header("Cache-Control"), "public, max-age=31536000, immutable")
+            self.assertTrue(answer.text == file, name)  # Without the megabyte in the message.
+            self.assertLess(answer.told["sent"], len(file.encode("utf-8")) / 3, name)
+
     def test_only_the_proxy_has_a_port(self):
         found = {service: {port: [one["HostPort"] for one in where] for port, where in one["NetworkSettings"]["Ports"].items() if where}
                  for service, one in self.containers().items()}

@@ -242,6 +242,14 @@ https://{$TAXI_PUBLIC_NAME} {
 
 		@server path /api/v1/* /hubs/* /admin /admin/*
 		handle @server {
+			# The library of a map is large, and every client gets the same bytes. No other answer of the server is
+			# compressed: its length could tell what a page says to one person.
+			@files path /admin/files/*
+			encode @files gzip {
+				match {
+					status 200
+				}
+			}
 			import server-{$TAXI_PUBLIC_KIND}
 			reverse_proxy server:8080 {
 				import to-server

@@ -333,6 +333,7 @@ A rider gets a route with the fares of it from one path. Its two places stand in
 
 - `[proposed]` A body has at most 1 MiB. The next plan that needs more raises it for its path alone.
 - `[proposed]` What the proxy answers by itself under `/api/` and `/hubs/` is a problem document of section 5, in the language of the request: `common.not_found`, `common.payload_too_large`, `common.rate_limited` and `common.temporarily_unavailable`. The last two have `Retry-After`. Its `traceId` is a number of the proxy, and no log has it. Under `/admin/` it is a short page in both languages.
+- `[proposed]` The proxy compresses the files of the panel below `/admin/files/` with gzip, and no other answer of the server (D-331).
 - `[proposed]` The proxy writes no line for a request. Its log has its start, its certificates, and whether a service behind it answers.
 - `[proposed]` The server takes the address of the client, the scheme and the host from the proxy of its environment alone, and from one hop. It answers under the public name of its environment and under no other one. `Development` believes nobody.
 - `[proposed]` The version of the server is the start of the hash of its commit. `/health` has it, inside the environment only.
