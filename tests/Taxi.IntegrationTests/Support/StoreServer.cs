@@ -78,4 +78,13 @@ internal static class StoreSettings
         builder.ConfigureServices(services => services.Configure<FastStoreOptions>(
             options => options.Patience = patience ?? TimeSpan.FromSeconds(15)));
     }
+
+    /// <summary>Starts the server when it does not run yet, and waits until it has found its store.</summary>
+    internal static async Task UntilItIsThereAsync(TaxiHost host)
+    {
+        while (!host.Services.GetRequiredService<FastStore>().IsThere)
+        {
+            await Task.Delay(20, TestContext.Current.CancellationToken);
+        }
+    }
 }

@@ -18,7 +18,7 @@
 | P-5 | Done |
 | P-6 | Done |
 | P-7 | Done |
-| P-8 | |
+| P-8 | Done |
 | P-9 | |
 | P-10 | |
 | P-11 | |
@@ -152,3 +152,15 @@ The clock and the verdicts are three classes in the Domain of `Tracking` with no
 | `LocationTests.Nothing_is_judged` | Gone, because PLAN-17 §3.6 judges. In its place stand the tests of the verdicts, and that no batch is refused for its points |
 | `LocationReportTests` | One more line of the report |
 | The played server of the Dart tests | Its answer has the two new parts |
+
+## P-8 (AC-17-m, AC-17-n)
+
+| What | How |
+| --- | --- |
+| The keys | `tracking:places` is the index of the places, `tracking:moments` has the moment of each driver as a score, and `tracking:points` has the whole point. One script writes all three, so a driver is in all of them or in none, and a place that is older than 12 hours goes with the next write. Without a write all three end by themselves after 12 hours |
+| A search near a point | One script: the index gives the drivers by their distance, and the moments leave the silent ones out before the drivers are counted. The server measures each distance again, because the store rounds a place by less than a metre |
+| Two points with one moment | The one that was measured later is the newest. It happens inside a batch of a phone that is behind, where many points count from their arrival |
+| The way through the table | The store is believed when it says that a point is recent. A driver of whom it knows an old point, or none, is looked up in the table. Without that a store that was cut off for five minutes would come back with old places, and every driver would be called silent |
+| The questions | `IDriverLocator` has the first two, `IDriverPresence` the third, and `IDriverPlaces` the fourth beside the one of D-351. The first two answer null when the server cannot know |
+
+`DriverPlacesTests` has a clock that the test moves: 13 tests, the ones about one driver on both ways. The 131 tests of the trips pass without a change.

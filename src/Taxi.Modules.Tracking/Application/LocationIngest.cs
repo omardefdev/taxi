@@ -4,7 +4,7 @@ using Taxi.Shared.Settings;
 namespace Taxi.Modules.Tracking.Application;
 
 /// <summary>The way of a batch (F-07 section 5): the moment that counts, the checks, the write, and what the stored points move.</summary>
-internal sealed class LocationIngest(LocationWriter writer, ISettings settings, TimeProvider clock) : ILocationIngest
+internal sealed class LocationIngest(LocationWriter writer, INewestPoints newest, ISettings settings, TimeProvider clock) : ILocationIngest
 {
     public async Task<LocationsReceived> ReceiveAsync(Guid driverId, DateTimeOffset sentAt, IReadOnlyCollection<MeasuredPoint> points)
     {
@@ -12,14 +12,29 @@ internal sealed class LocationIngest(LocationWriter writer, ISettings settings, 
         // In the order of their times. Of two points with one time the first one of the batch counts.
         var pings = points.Select(point => PingOf(point, driverId, sentAt, now)).OrderBy(ping => ping.MeasuredAt)
             .DistinctBy(ping => ping.MeasuredAt).ToList();
-        (await RulesAsync()).Judge(pings, newest: null);
+        var before = await newest.FindAsync([driverId]);
+        (await RulesAsync()).Judge(pings, before?.GetValueOrDefault(driverId));
 
         var added = await writer.WriteAsync(pings);
+        await UseAsync(driverId, added);
         return new(
             added.Count,
             points.Count - added.Count,
             added.Count(ping => ping.Verdict != PointVerdict.Accepted),
             PhoneClock.AheadSeconds(sentAt, now));
+    }
+
+    /// <summary>
+    /// The points are stored, so nothing here fails the batch. Only what the table did not know and the checks accepted
+    /// moves something.
+    /// </summary>
+    private async Task UseAsync(Guid driverId, IReadOnlyList<LocationPing> added)
+    {
+        if (added.Where(ping => ping.Verdict == PointVerdict.Accepted)
+                .OrderBy(ping => ping.CountsAt).ThenBy(ping => ping.MeasuredAt).LastOrDefault() is { } last)
+        {
+            await newest.PutAsync(driverId, NewestPoint.Of(last));
+        }
     }
 
     private async Task<PointRules> RulesAsync() => new(
