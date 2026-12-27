@@ -26,6 +26,7 @@ public sealed class TrackingModule : IModule
         services.AddScoped<ILocationStore, LocationStore>();
         services.AddScoped<LocationBatches>();
         services.AddScoped<ILocationReports, LocationReports>();
+        services.AddScoped<IDriverPlaces, DriverPlaces>();
     }
 
     /// <inheritdoc />

@@ -1,3 +1,4 @@
+using System.ComponentModel.DataAnnotations;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
@@ -5,6 +6,7 @@ using Taxi.Modules.Trips.Application;
 using Taxi.Modules.Trips.Domain;
 using Taxi.Shared;
 using Taxi.Shared.Api;
+using Taxi.Shared.Errors;
 using Taxi.Shared.Requests;
 using Taxi.Shared.Trips;
 
@@ -18,6 +20,14 @@ internal sealed record RequestTripBody
 
     /// <summary>How the rider will pay.</summary>
     public required PaymentMethod PaymentMethod { get; init; }
+}
+
+/// <summary>What starts a ride. It is no record, because a record would write the code into every log line that names it.</summary>
+internal sealed class StartTripBody
+{
+    /// <summary>The code that the rider told the driver.</summary>
+    [Required]
+    public string Code { get; init; } = "";
 }
 
 /// <summary>The paths of a trip, for its rider and for its driver (F-05, F-08, F-09).</summary>
@@ -52,6 +62,25 @@ internal static class TripEndpoints
                 TypedResults.Ok(request.Show(await reading.GetAsync(id, request.Party(), cancellationToken))))
             .WithName("GetTrip")
             .WithSummary("One trip of the rider or of the driver.");
+        trips.MapPost("/{id:guid}/arrive", async (Guid id, IRequestContext request, TripRide ride, CancellationToken cancellationToken) =>
+                TypedResults.Ok(request.Show(await ride.ArriveAsync(request.Party(), id, cancellationToken))))
+            .ForDrivers()
+            .WithName("ArriveAtPickup")
+            .WithSummary("The driver is at the pickup point. The place that his app sent last decides.");
+        trips.MapPost("/{id:guid}/start", async (
+                Guid id, StartTripBody body, IRequestContext request, TripRide ride, CancellationToken cancellationToken) =>
+            {
+                new Validation().Require(!string.IsNullOrWhiteSpace(body.Code), "code", FieldError.Required).ThrowIfAny();
+                return TypedResults.Ok(request.Show(await ride.StartAsync(request.Party(), id, body.Code, cancellationToken)));
+            })
+            .ForDrivers()
+            .WithName("StartTrip")
+            .WithSummary("Starts the ride with the code of the rider.");
+        trips.MapPost("/{id:guid}/end", async (Guid id, IRequestContext request, TripRide ride, CancellationToken cancellationToken) =>
+                TypedResults.Ok(request.Show(await ride.EndAsync(request.Party(), id, cancellationToken))))
+            .ForDrivers()
+            .WithName("EndTrip")
+            .WithSummary("Ends the ride. The answer has the final fare.");
     }
 
     /// <summary>Who calls, as a party of a trip.</summary>

@@ -67,6 +67,9 @@ namespace Taxi.Modules.Tracking.Infrastructure.Migrations
                     b.HasKey("DriverId", "MeasuredAt")
                         .HasName("pk_location_pings");
 
+                    b.HasIndex("DriverId", "ReceivedAt")
+                        .HasDatabaseName("ix_location_pings_driver_id_received_at");
+
                     b.ToTable("location_pings", "tracking");
                 });
 #pragma warning restore 612, 618

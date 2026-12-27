@@ -18,6 +18,7 @@
 | P-5 | Done. A race showed that a save may write the trip event before the trip, so the loser can meet the unique index of the events. That counts as a lost race too |
 | P-6 | Done |
 | P-7 | Done |
+| P-8 | Done. A point counts by its real age: the time that the phone kept it and the time since it arrived |
 
 ## P-0 (AC-16-a)
 

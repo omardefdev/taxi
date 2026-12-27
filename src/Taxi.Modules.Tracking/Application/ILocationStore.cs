@@ -1,4 +1,5 @@
 using Taxi.Modules.Tracking.Domain;
+using Taxi.Shared.Primitives;
 
 namespace Taxi.Modules.Tracking.Application;
 
@@ -11,6 +12,16 @@ internal interface ILocationStore
     /// </summary>
     /// <returns>How many points were new.</returns>
     Task<int> AddAsync(IReadOnlyCollection<LocationPing> pings, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// The newest place of a driver among the points that are no mock location and whose age at this moment is
+    /// at most the given one. Null when there is none.
+    /// </summary>
+    /// <remarks>
+    /// The age is the time since the arrival and, before that, the time that the phone kept the point. Both ends
+    /// of each part are read from one clock, so a phone with a wrong clock does not change the age.
+    /// </remarks>
+    Task<GeoPoint?> FindNewestAsync(Guid driverId, DateTimeOffset now, TimeSpan oldest, CancellationToken cancellationToken);
 
     /// <summary>The arrivals of the points that a driver measured from one time to before another, in the order of their times.</summary>
     Task<IReadOnlyList<Arrival>> ArrivalsAsync(Guid driverId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken);

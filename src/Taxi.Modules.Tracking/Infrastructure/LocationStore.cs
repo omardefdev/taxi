@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Taxi.Modules.Tracking.Application;
 using Taxi.Modules.Tracking.Domain;
+using Taxi.Shared.Primitives;
 
 namespace Taxi.Modules.Tracking.Infrastructure;
 
@@ -37,6 +38,14 @@ internal sealed class LocationStore(TrackingDbContext context) : ILocationStore
             """,
             cancellationToken);
     }
+
+    public async Task<GeoPoint?> FindNewestAsync(Guid driverId, DateTimeOffset now, TimeSpan oldest, CancellationToken cancellationToken) =>
+        (await context.LocationPings
+            .Where(ping => ping.DriverId == driverId && ping.ReceivedAt >= now - oldest && !ping.IsMock
+                && ping.SentAt - ping.MeasuredAt <= ping.ReceivedAt - (now - oldest))
+            .OrderByDescending(ping => ping.MeasuredAt)
+            .Select(ping => new { ping.Place })
+            .FirstOrDefaultAsync(cancellationToken))?.Place;
 
     public async Task<IReadOnlyList<Arrival>> ArrivalsAsync(
         Guid driverId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken) =>
