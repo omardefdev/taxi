@@ -175,19 +175,20 @@ Start 2026-12-26 11:56 Damascus time. This file: the same day, 17:40. The two la
 
 Sections 1, 9, 11 and 12 describe the first run, without a host. This part takes their place for AC-13A-q to AC-13A-w.
 
-**The environment stands on the host with D-327 to D-329, and the part of the host ended at the trial in a browser.** The trials of the maps and of the ports passed. The browser looked at the map too early on a slow line: a fault of our trial, repaired and rehearsed (D-330), and not tried on the host again. The sixth run in the progress log has the numbers.
+**The environment stands on the host with D-327 to D-329, and all its trials passed.** The trial in a browser failed there once, because it looked at the map too early on a slow line: a fault of our trial, repaired and rehearsed (D-330). In the seventh run it passed. The progress log has the numbers. The pipeline and the phone are open.
 
 | ID | Result | Evidence |
 | --- | --- | --- |
 | AC-13A-q | Pass | 8 cores, 18.4 GB of memory available, 62.0 GB of disk free, our ports free |
 | AC-13A-r | Pass | Every step of the order, with an equal picture after each. The first `setup` failed when the connection of the owner's computer broke, and he asked for a second one |
 | AC-13A-s | Pass | One order at the real authority. The certificate ends on 2027-01-02, and the proxy renews it |
-| AC-13A-t | **Not yet** | The apps, the sending, the maps and the ports passed. The trial in a browser is missing |
+| AC-13A-t | Pass | The apps and the sending on `9ec223edebab`; the maps, the ports and the browser on `818113819874`. Between them only the search changed |
 | AC-13A-u, AC-13A-v | **Not yet** | No phone on the cable. Both test apps with the public address are built, in `build/test_apps` |
-| AC-13A-w | **Not yet** | The pipeline is not connected. It follows AC-13A-t |
+| AC-13A-w | **Not yet** | The pipeline is not connected. The owner left it out of the seventh run |
 
-- **On the host now:** the folder `taxi-test`, seven containers, 0.9 GB of memory, 5.3 GB of disk, 57.3 GB free. `python tools/deploy.py take-off test <address>` removes it all.
+- **On the host now:** the folder `taxi-test`, seven containers, 1.0 GB of memory, 5.6 GB of disk, 57.2 GB free. `python tools/deploy.py take-off test <address>` removes it all.
 - **On the owner's computer:** `deploy/test.local.json` and the file with the password of the team. Both are needed to go on.
-- **Next:** the word of the owner for the trial in a browser and the pipeline, and then the phone.
+- **Next:** the word of the owner for the pipeline, and the phone on the cable.
 - **A narrow margin:** the slowest of 15 routes took 2.39 s of the 3 s that a route may wait.
+- **A slow first map:** the panel showed it 15.5 s after its page, and 0.7 s once the browser had the files.
 - Rehearsals with D-330: 687 s with a neighbour, 839 s alone. The numbers and the causes are in the progress log.

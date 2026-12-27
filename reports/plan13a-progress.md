@@ -281,3 +281,18 @@ The owner chose it, asked for its tests, and then for the release and for all th
 - **`rehearse own` failed once, and not by this change.** Eight of its fourteen parts had passed, the trial in a browser among them. Then this computer lost its wireless network from 01:20 to 01:44, and without a network Windows does not know the name of the box: `getaddrinfo failed`, a known one in the guide. From nothing again it passed in 839 s.
 - **A finding beside it, not repaired:** the part `secrets` does not run without `team` and `drills` before it in the same call, because it takes a link and a key from them. The message does not say so.
 - Not yet: this trial on the host, the pipeline, and the phone. The host waits for the word of the owner.
+
+## The host, seventh run (2026-12-27, 04:22 to 04:25)
+
+The owner asked for the trial in a browser alone, and not for the pipeline.
+
+| Step | Result |
+| --- | --- |
+| `state` | `818113819874` runs, all containers of ours are healthy, and the neighbour is equal |
+| `browser_trial.py --environment test` | **Passed**, 89 s. A staff member set an account up and signed in through the pages. `/admin/map` has its map in Arabic and in English, and both pictures were looked at. 49 requests: 43 to the one public address, 12 of them for tiles, and 6 for pictures inside a file of the library. No breach of the content policy |
+| `state` after it | The same version, all healthy, and the neighbour is equal. A load of 7.4 on 8 cores, 17.2 GB of memory available |
+
+- **The first map was there 15.5 s after its page**, and the second one, with the files in the browser, after 0.7 s. In the box it is 1.0 s. The way from the owner's computer to the host is a part of that, and how large a part was not measured.
+- Nothing was released and no setting changed. The staff account of this trial stays in the environment beside the one of the failed trial, and `reset` removes both.
+- **AC-13A-t has all its parts now, on two versions:** the apps and the sending passed on `9ec223edebab`, the maps, the ports and the browser on `818113819874`. Between them only the search changed (D-327 to D-329).
+- Not yet: the pipeline, which the owner left out of this run, and the phone.

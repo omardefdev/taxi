@@ -101,12 +101,12 @@ With these lines in the message, the same prompt runs for the host and the gate 
 
 State of 2026-12-27, for the version `818113819874` of `main`. This part declares nothing either.
 
-**There is a test environment now.** It stands on the host of the owner beside its neighbour, with a certificate of the real authority for its public address. Three things of it are open: the trial in a browser, the pipeline, and a phone.
+**There is a test environment now.** It stands on the host of the owner beside its neighbour, with a certificate of the real authority for its public address. Its trials passed, the one in a browser as the last. Two things of it are open: the pipeline and a phone.
 
 | Condition | Word | Day | What there is since section 7 | What is missing |
 | --- | --- | --- | --- | --- |
 | Both apps sign in with a verification code | **Not proven** | 2026-12-26 | The code of both apps signed in through the public address, with codes from the door of the team | Both test apps on a phone |
-| A phone shows the map of the governorate in Arabic | **Not proven** | 2026-12-26 | The Arabic style and a tile of Damascus came through the public address. The trial of the maps passed there, with 76 searches and 15 routes | A phone |
+| A phone shows the map of the governorate in Arabic | **Not proven** | 2026-12-26 | The Arabic style and a tile of Damascus came through the public address. The trial of the maps passed there, with 76 searches and 15 routes, and the panel showed the map in Arabic in a browser of a computer | A phone |
 | A location arrives from the background | **Not proven** | 2026-12-26 | The code of the driver app sent 48 of 48 points through the public address, and the server has each once | A phone for 10 minutes with the screen off, on its mobile network |
 
 | Requirement | At the host of the owner |
