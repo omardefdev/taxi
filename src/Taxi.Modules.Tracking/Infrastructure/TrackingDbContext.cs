@@ -12,6 +12,10 @@ internal sealed class TrackingDbContext(DbContextOptions<TrackingDbContext> opti
     public DbSet<LocationPing> LocationPings => Set<LocationPing>();
 
     /// <inheritdoc />
-    protected override void ConfigureModel(ModelBuilder modelBuilder) =>
-        modelBuilder.Entity<LocationPing>().HasKey(ping => new { ping.DriverId, ping.MeasuredAt });
+    protected override void ConfigureModel(ModelBuilder modelBuilder) => modelBuilder.Entity<LocationPing>(ping =>
+    {
+        ping.HasKey(point => new { point.DriverId, point.MeasuredAt });
+        // For the points that arrived just now, whatever the phone measured before.
+        ping.HasIndex(point => new { point.DriverId, point.ReceivedAt });
+    });
 }

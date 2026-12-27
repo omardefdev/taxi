@@ -25,6 +25,12 @@ public interface IRequestContext
     Caller RequireCaller();
 
     /// <summary>
+    /// What tells this request from another one, on a path with <c>RequireIdempotencyKey</c>. On another one it
+    /// is a mistake in the code. <see cref="IKeptAnswers"/> takes it.
+    /// </summary>
+    RepeatableRequest RequireRepeatable();
+
+    /// <summary>
     /// The staff member who sends the request, or null outside the panel and on its pages without a
     /// session.
     /// </summary>

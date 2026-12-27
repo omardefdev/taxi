@@ -264,3 +264,9 @@ A flag hides a feature in the apps and refuses its requests. `[proposed]` Every 
 | 3 to 20 | `cfg.maps.search_results` |
 | on or off | `cfg.maps.service_area_required` |
 | 10 to 100 | `cfg.admin.page_size` |
+| 1 to 5 | `cfg.trip.max_active_per_rider` |
+| 30 to 1000 | `cfg.trip.arrival_radius_m` |
+| 1 to 60 | `cfg.trip.no_show_wait_min` |
+| 1 to 120 | `cfg.trip.attention_payment_min` |
+| 1 to 100 | `cfg.security.trip_requests_per_h` |
+| 1 to 72 | `cfg.security.idempotency_ttl_h` |

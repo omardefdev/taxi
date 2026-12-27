@@ -28,6 +28,21 @@ DESCRIPTION = {
                 },
             }
         },
+        "/api/v1/trips": {
+            "post": {
+                "operationId": "RequestTrip",
+                "summary": "A new trip.",
+                "security": [{"session": []}],
+                "parameters": [
+                    {"name": "Idempotency-Key", "in": "header", "required": True,
+                     "schema": {"type": "string", "format": "uuid"}},
+                ],
+                "requestBody": {"required": True, "content": {
+                    "application/json": {"schema": {"$ref": "#/components/schemas/GeoPoint"}}}},
+                "responses": {
+                    "201": {"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Trip"}}}}},
+            }
+        },
         "/api/v1/maps/search": {
             "get": {
                 "operationId": "SearchPlaces",
@@ -113,6 +128,11 @@ class ClientTests(unittest.TestCase):
             "Future<Trip> getTrip({required String id, DateTime? since}) => _sender.send(",
             "path: {'id': id}, query: {'since': ?since?.toUtc().toIso8601String()},")
 
+    def test_the_caller_gives_the_key_of_a_request_that_may_be_sent_twice(self):
+        self.assertHas(
+            "Future<Trip> requestTrip(GeoPoint body, {required String idempotencyKey}) =>",
+            "headers: {'Idempotency-Key': idempotencyKey}, body: body.toJson(),")
+
     def test_a_text_and_a_number_of_a_query_go_as_they_are(self):
         self.assertHas(
             "Future<String> searchPlaces({ required String q, required double lat, double? lng, }) =>",
@@ -174,9 +194,26 @@ class ClientTests(unittest.TestCase):
             self.assertIn(line, words)
         self.assertNotIn("PanelOnly", words)
 
-    def test_a_schema_of_both_descriptions_ends_it(self):
+    def test_a_schema_that_the_two_descriptions_give_two_forms_ends_it(self):
         with self.assertRaises(client.Unknown):
             client.make_events(REALTIME, DESCRIPTION["components"]["schemas"])
+
+    def test_a_schema_of_both_descriptions_is_the_type_of_the_client(self):
+        same = {"TripState": REALTIME["components"]["schemas"]["TripState"], "Trip": {}}
+        words = " ".join(client.formatted(client.make_events(REALTIME, same)).decode("utf-8").split())
+        self.assertIn("import 'package:taxi_core/src/client/taxi_client.dart' show TripState;", words)
+        self.assertIn("state: object.nullable('state', TripState.fromJson)", words)
+        self.assertNotIn("enum TripState", words)
+
+    def test_only_what_the_events_name_themselves_is_imported(self):
+        realtime = copy.deepcopy(REALTIME)
+        schemas = realtime["components"]["schemas"]
+        schemas["Ride"] = {"type": "object", "required": [], "properties": {
+            "state": {"$ref": "#/components/schemas/TripState"}}}
+        schemas["TripEnded"]["properties"]["state"] = {"$ref": "#/components/schemas/Ride"}
+        words = client.make_events(realtime, {name: schemas[name] for name in ("Ride", "TripState")})
+        self.assertIn("show Ride;", words)
+        self.assertNotIn("class Ride", words)
 
     def test_the_same_description_gives_the_same_bytes(self):
         description = json.loads(client.DESCRIPTION.read_text(encoding="utf-8"))

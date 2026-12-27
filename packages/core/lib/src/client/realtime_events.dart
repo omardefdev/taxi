@@ -1,6 +1,7 @@
 // Written by tools/client.py from api/realtime.v1.json. Never change it by hand:
 //   python tools/client.py write
 
+import 'package:taxi_core/src/client/taxi_client.dart' show TripState;
 import 'package:taxi_core/src/network/json_reader.dart';
 
 /// What the server and the apps agree on about the realtime channel.
@@ -20,6 +21,7 @@ abstract final class Realtime {
   /// Every event that an app knows, by its name and its version, and how its data is read.
   static const events = <(String, int), JsonReader<Object>>{
     ('ChannelTested', 1): ChannelTested.fromJson,
+    ('TripStatusChanged', 1): TripStatusChanged.fromJson,
   };
 }
 
@@ -83,4 +85,22 @@ final class RealtimeEnvelope {
     'sequence': sequence,
     'data': data,
   };
+}
+
+final class TripStatusChanged {
+  const TripStatusChanged({required this.state});
+
+  factory TripStatusChanged.fromJson(
+    Object? json, [
+    String place = 'TripStatusChanged',
+  ]) {
+    final object = JsonObject(json, place);
+    return TripStatusChanged(
+      state: object.required('state', TripState.fromJson),
+    );
+  }
+
+  final TripState state;
+
+  Map<String, Object?> toJson() => {'state': state.toJson()};
 }

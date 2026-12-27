@@ -8,8 +8,10 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Taxi.Modules.Catalog.Infrastructure.Estimates;
 using Taxi.Modules.Catalog.Infrastructure.Maps;
+using Taxi.Modules.Trips.Infrastructure;
 using Taxi.Persistence;
 using Taxi.Persistence.Events;
+using Taxi.Persistence.Requests;
 
 namespace Taxi.IntegrationTests.Support;
 
@@ -68,6 +70,11 @@ public class TaxiHost(string connection, Action<IWebHostBuilder>? configure = nu
         // A test that needs the deletion of old estimates runs a round itself.
         builder.ConfigureServices(services => services.Configure<EstimateRemovalOptions>(
             removal => removal.Interval = Timeout.InfiniteTimeSpan));
+        // The same for the answers that are kept for a request that comes twice.
+        builder.ConfigureServices(services => services.Configure<KeptAnswerRemovalOptions>(
+            removal => removal.Interval = Timeout.InfiniteTimeSpan));
+        // And for the payments that nobody confirmed.
+        builder.ConfigureServices(services => services.Configure<LatePaymentOptions>(late => late.Interval = Timeout.InfiniteTimeSpan));
         // The practice of the search would be among the calls that a test counts. SearchPracticeTests switches it on.
         builder.ConfigureServices(services => services.Configure<SearchPracticeOptions>(practice => practice.Tries = 0));
         if (connection == NoDatabase)

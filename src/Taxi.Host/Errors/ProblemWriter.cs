@@ -29,6 +29,7 @@ internal sealed class ProblemWriter(IOptions<JsonOptions> json) : IErrorWriter
         return WriteAsync(context, Describe(context, failure.Error) with
         {
             AttemptsLeft = failure.AttemptsLeft,
+            DistanceMetres = failure.DistanceMetres,
             Errors = failure.Fields?.ToDictionary(
                 field => field.Key,
                 IReadOnlyList<ProblemField> (field) => [.. field.Value.Select(error => new ProblemField(error.Code, error.Message.In(language)))],

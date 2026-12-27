@@ -28,6 +28,18 @@
       "data": {
         "$ref": "#/components/schemas/ChannelTested"
       }
+    },
+    {
+      "type": "TripStatusChanged",
+      "version": 1,
+      "module": "Trips",
+      "hubs": [
+        "rider",
+        "driver"
+      ],
+      "data": {
+        "$ref": "#/components/schemas/TripStatusChanged"
+      }
     }
   ],
   "components": {
@@ -80,6 +92,31 @@
             "format": "int64"
           },
           "data": {}
+        }
+      },
+      "TripState": {
+        "enum": [
+          "Requested",
+          "Searching",
+          "Accepted",
+          "Arrived",
+          "InProgress",
+          "AwaitingPayment",
+          "Completed",
+          "Cancelled",
+          "NoDriverFound"
+        ],
+        "type": "string"
+      },
+      "TripStatusChanged": {
+        "required": [
+          "state"
+        ],
+        "type": "object",
+        "properties": {
+          "state": {
+            "$ref": "#/components/schemas/TripState"
+          }
         }
       }
     }

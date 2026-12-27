@@ -51,7 +51,7 @@
 - **BR-10** (F-15.4) [proposed] — A vehicle type is a model with its number of seats. A vehicle can only get a service type whose capacity is not above its seats. The rule also holds when the capacity of a service type goes up and when the seats of a vehicle type go down. A vehicle type has 1 to 60 seats without the one of the driver, and a name in both languages.
 - **BR-11** (F-15.4) [proposed] — A plate is unique among active vehicles. Spaces and signs in it do not count. A vehicle that is switched off keeps its plate, and comes back only when no active one has it.
 - **BR-12** (F-15.1) — Every change is written to the audit log with the value before and after.
-- **BR-13** [proposed] — A record that something uses is not deleted. A vehicle uses its service type and its vehicle type. A version of a fare rule uses its service type and its zone, in every state. Another module says itself what it uses.
+- **BR-13** [proposed] — A record that something uses is not deleted. A vehicle uses its service type and its vehicle type. A version of a fare rule uses its service type and its zone, in every state. A trip uses its service type and its vehicle, also when it has ended and when its driver gave it back (AC-3). Another module says itself what it uses.
 
 ## 6. Data
 

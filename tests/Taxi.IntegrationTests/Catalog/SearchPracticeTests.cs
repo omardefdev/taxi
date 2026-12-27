@@ -64,7 +64,8 @@ public sealed class SearchPracticeTests : IAsyncLifetime
     {
         // More than the five failures that begin a pause.
         _maps.Search.Reply = PlayedMapService.Break();
-        Start(TimeSpan.FromMilliseconds(1));
+        // On a busy computer sixty tries can be over before the test gives the answer, so they do not run out here.
+        Start(TimeSpan.FromMilliseconds(1), tries: int.MaxValue);
         for (var arrived = 0; arrived < 8; arrived++)
         {
             await _maps.Search.WaitForQuestionAsync();

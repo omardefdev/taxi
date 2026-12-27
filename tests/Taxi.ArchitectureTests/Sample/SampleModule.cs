@@ -12,6 +12,20 @@ namespace Taxi.ArchitectureTests.Sample.Domain
 {
     public class CleanEntity;
 
+    // One function may set the state. The rule finds the second place, and the constructor.
+    public class SampleTrip(int first)
+    {
+        public int State { get; private set; } = first;
+
+        public void Move() => State = 1;
+
+        public async Task SecondPlace()
+        {
+            await Task.Yield();
+            State = 2;
+        }
+    }
+
     public class DomainUsesInfrastructure
     {
         public static int Read() => Infrastructure.Store.Load();
@@ -79,6 +93,19 @@ namespace Taxi.ArchitectureTests.Sample.Infrastructure
             await Task.Yield();
             return new Api.Controller();
         }
+    }
+
+    // Three ways that change a state past its type, and one question that changes nothing.
+    public class TripWriter
+    {
+        public static Task<int> ByUpdateAsync(IQueryable<Domain.SampleTrip> trips) =>
+            trips.ExecuteUpdateAsync(set => set.SetProperty(trip => trip.State, 4));
+
+        public static void ByEntry(DbContext context, Domain.SampleTrip trip) => context.Entry(trip).Property(row => row.State).CurrentValue = 5;
+
+        public static string BySql() => "UPDATE trips.trips SET state = 'Completed'";
+
+        public static IQueryable<Domain.SampleTrip> Ask(IQueryable<Domain.SampleTrip> trips) => trips.Where(trip => trip.State == 1);
     }
 
     // A layer that may store data, and still may not read the clock.

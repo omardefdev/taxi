@@ -1,4 +1,4 @@
-namespace Taxi.IntegrationTests.Support;
+namespace Taxi.Tests.Common;
 
 /// <summary>The files of the repository that the tests compare the server with.</summary>
 internal static class Repository

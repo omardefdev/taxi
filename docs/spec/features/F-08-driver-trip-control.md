@@ -46,24 +46,27 @@
 - **BR-2** (F-08.1) [proposed] — A new route is requested when the driver is more than 100 metres from the line, at most once every 10 seconds.
 - **BR-3** (F-08.1) — The map shows the text "© OpenMapTiles © OpenStreetMap contributors".
 - **BR-4** (F-08.2) — The buttons follow the state. Only the next allowed action is offered: arrive, confirm the code, end.
-- **BR-5** (F-08.2) — «وصلت» works within `cfg.trip.arrival_radius_m` of the pickup point.
+- **BR-5** (F-08.2) — «وصلت» works within `cfg.trip.arrival_radius_m` of the pickup point. [proposed] The newest place of the driver decides, measured as a straight line. It is at most 60 seconds old and no mock location. Without such a place «وصلت» is refused, and the answer names no distance.
 - **BR-6** (F-08.2) — The driver may cancel in `Accepted` and `Arrived` only, with one of the listed reasons.
-- **BR-7** (F-08.2) — A cancellation by the driver returns the trip to `Searching`. [proposed] It costs the rider nothing: `cfg.trip.cancel_fee` is 0.
+- **BR-7** (F-08.2) — A cancellation by the driver returns the trip to `Searching`. [proposed] It costs the rider nothing: `cfg.trip.cancel_fee` is 0. The driver is free at once, may not read the trip any more, and never gets it again.
 - **BR-8** (F-08.2) [proposed] — The app offers a button that calls `cfg.app.support_phone` during a trip.
 - **BR-9** (F-08.3) — An offer plays a sound. [proposed] It repeats until the driver answers or the offer ends.
 - **BR-10** (F-08.3) [proposed] — A cancellation and a returned connection play one short sound each. The two sounds differ from the sound of an offer.
 - **BR-11** (F-08.3) [proposed] — The offer sound uses the alarm volume of the phone, so silent mode does not hide it. If the phone forbids this, the app warns the driver when they go online.
+- **BR-12** (F-08.2) [proposed] — A trip keeps the radius and the wait of its request, so a change of a setting never moves a trip that is open.
+- **BR-13** (F-08.2) [proposed] — The report that the rider did not come is noted once. A second one answers like the first and tells nobody again.
 
 ## 6. Data
 
 - `Trip`: state, pickup, destination, time of each state.
-- `TripEvent`: from, to, actor, time. The reason of a cancellation is a field that BUILD-PLAN does not list.
+- `TripEvent`: from, to, actor, time. The reason of a cancellation is a field that BUILD-PLAN does not list. [proposed] The step, the row version, the driver, the vehicle and the text of a reason are others. A row is never changed and never deleted, and it holds no place.
 
 ## 7. Interfaces
 
 - `POST /trips/{id}/arrive`, `POST /trips/{id}/start`, `POST /trips/{id}/end`, `POST /trips/{id}/cancel`, `POST /trips/{id}/no-show`
 - `GET /maps/route`
 - DriverHub `TripStatusChanged`
+- PLAN-16 built the five paths and the event. This completes AC-7 and AC-8, and the part of the server in AC-4, AC-5 and AC-6. The notifications of AC-4 and AC-6 come with PLAN-19, and the search that passes the driver by with PLAN-18. PLAN-29 builds the screens. Every code of a trip is wrong until PLAN-20, so no trip starts before that plan.
 
 ## 8. Permissions
 
@@ -96,4 +99,4 @@
 
 ## 12. Open questions
 
-- `Q-64` decides whether text directions are enough. `Q-03` and `Q-04` confirm the reasons and the no-show rule. `Q-43` gives the support phone number.
+- `Q-64` decides whether text directions are enough. `Q-03` and `Q-04` confirm the reasons and the no-show rule. `Q-43` gives the support phone number. `Q-128` asks how old the place of BR-5 may be, and `Q-132` whether something limits a driver who gives trips back often.

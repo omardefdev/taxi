@@ -30,6 +30,7 @@ abstract interface class ApiSender {
     T Function(Object? json) read, {
     Map<String, Object> path,
     Map<String, Object?> query,
+    Map<String, String> headers,
     Object? body,
   });
 }

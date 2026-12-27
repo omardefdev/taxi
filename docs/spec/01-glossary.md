@@ -99,6 +99,11 @@ The identifier is the name to use in code. The Arabic term is the one to use on 
 | `Dropoff` | Destination | نقطة الوصول | Where the trip ends |
 | `TripCode` | Trip code | رمز الرحلة | The code the rider gives to the driver before the trip starts |
 | `TripEvent` | Trip event | حدث الرحلة | The record of one state change |
+| — | Open trip | رحلة مفتوحة | A trip in a state from `Requested` to `AwaitingPayment` |
+| — | Party of a trip | طرف الرحلة | Its rider, or the driver who holds it |
+| — | Trip number | رقم الرحلة | The number of a trip that people see |
+| `GiveBack` | Give back | إعادة الرحلة إلى البحث | The cancellation by the driver, after which the trip looks for another one |
+| `ReportNoShow` | No-show report | بلاغ عدم حضور الزبون | The word of the driver that the rider did not come |
 | `Rating` | Rating | التقييم | Stars, criteria and an optional comment after a completed trip |
 | `RatingCriteria` | Rating criteria | معايير التقييم | The defined points a rider can mark in a rating |
 | `ServiceType` | Service type | نوع الخدمة | A class of trip with a vehicle capacity and its own fare rules |
@@ -151,6 +156,7 @@ The identifier is the name to use in code. The Arabic term is the one to use on 
 | `FinalFare` | Final fare | الأجرة النهائية | The fare due at the end, from the actual distance and time |
 | `Cash` | Cash | النقد | Payment by hand to the driver |
 | `CollectedCash` | Collected cash | النقد المحصَّل | The amount the driver confirmed as received |
+| `Uncollected` | Uncollected | غير محصَّل | What the received cash is below the final fare |
 | `CashHandover` | Cash handover | تسليم النقد | The driver hands the collected cash of a day to a staff member |
 | `Variance` | Variance | الفرق | Received cash minus expected cash |
 | `Invoice` | Invoice | الفاتورة | The document of a completed trip |

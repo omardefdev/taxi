@@ -57,6 +57,8 @@ Each accepted trip has a code. The rider gets it by SMS and sees it in the app, 
 - `GET /trips/{id}` returns the code to the rider only
 - `/admin/trips/{id}` shows the code to staff with the permission, after a click
 
+PLAN-16 built the first path with its place for the code. The state is checked before the code, which serves AC-3, and a wrong code is `trips.code_wrong`. One question inside the module Trips, `ITripCodes`, asks whether a code is the one of the trip. It says no to every code until PLAN-20 builds the codes, with the attempts and the lock.
+
 ## 8. Permissions
 
 - Rider: `RL-1`. Driver: `RL-2`.

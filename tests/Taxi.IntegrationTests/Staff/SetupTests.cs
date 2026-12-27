@@ -125,7 +125,7 @@ public sealed class SetupTests(StaffServer server) : IClassFixture<StaffServer>
     [Fact]
     public void The_list_of_common_passwords_has_its_size_and_only_long_ones()
     {
-        var list = Support.Repository.Read("src/Taxi.Modules.Identity/Infrastructure/CommonPasswords.txt").Split('\n', StringSplitOptions.RemoveEmptyEntries);
+        var list = Repository.Read("src/Taxi.Modules.Identity/Infrastructure/CommonPasswords.txt").Split('\n', StringSplitOptions.RemoveEmptyEntries);
 
         Assert.Equal(10_000, list.Distinct().Count());
         Assert.All(list, password => Assert.InRange(password.Length, PasswordRules.Shortest, PasswordRules.Longest));

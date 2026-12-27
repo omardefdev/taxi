@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:taxi_core/src/client/realtime_events.dart' show Realtime;
 import 'package:taxi_core/taxi_core.dart';
 
 const _tokens = SessionTokens(
@@ -16,10 +17,23 @@ void main() {
     final sent = <String, String>{};
     final client = TaxiClient(_Notes(sent));
     final calls = <Future<Object?> Function()>[
+      () => client.arriveAtPickup(id: 't'),
+      () => client.cancelTrip(
+        const CancelTripBody(reason: CancellationReason.riderChangedMind),
+        id: 't',
+      ),
       () => client.changeDriverProfile(
         const ChangeDriverProfileBody(language: Language.en),
       ),
       () => client.changeRiderProfile(const ChangeRiderProfileBody(name: 'x')),
+      () => client.confirmCashPayment(
+        const ConfirmCashBody(
+          received: Money(amount: '380.00', currency: 'SYP'),
+        ),
+        id: 't',
+        idempotencyKey: 'k',
+      ),
+      () => client.endTrip(id: 't'),
       () => client.estimateFares(
         const EstimateFaresBody(
           pickup: GeoPoint(lat: 33.5, lng: 36.3),
@@ -36,16 +50,27 @@ void main() {
       client.getAppConfig,
       client.getDriverProfile,
       client.getRiderProfile,
+      () => client.getTrip(id: 't'),
+      client.listCurrentTrips,
       () => client.refreshTokens(
         const RefreshTokensBody(refreshToken: 'r', deviceId: 'd'),
       ),
       () => client.registerRider(const RegisterRiderBody(name: 'x')),
+      () => client.reportNoShow(id: 't'),
       () => client.requestCode(const RequestCodeBody(phone: 'x')),
+      () => client.requestTrip(
+        const RequestTripBody(
+          estimateId: 'e',
+          paymentMethod: PaymentMethod.cash,
+        ),
+        idempotencyKey: 'k',
+      ),
       () => client.searchPlaces(q: 'x'),
       () => client.sendLocations(
         LocationBatchBody(sentAt: DateTime.utc(2027), points: const []),
       ),
       client.signOut,
+      () => client.startTrip(const StartTripBody(code: '0000'), id: 't'),
       () => client.verifyCode(
         const VerifyCodeBody(phone: 'x', code: 'x', deviceId: 'd'),
       ),
@@ -151,10 +176,23 @@ void main() {
     expect((fare.amount, fare.currency), ('9999999999999999.10', 'SYP'));
   });
 
+  test('an event of the channel has the state that a trip is read with', () {
+    final heard = Realtime.events[('TripStatusChanged', 1)]!({
+      'state': 'InProgress',
+    }, 'data');
+
+    expect(heard, isA<TripStatusChanged>());
+    expect((heard as TripStatusChanged).state, TripState.inProgress);
+  });
+
   test('no type writes a token or a code into a text', () {
     const body = VerifyCodeBody(phone: 'p7', code: 'c7', deviceId: 'd7');
+    const start = StartTripBody(code: 'c7');
 
-    expect('$_tokens $body', isNot(matches(RegExp('p7|c7|d7|accessToken'))));
+    expect(
+      '$_tokens $body $start',
+      isNot(matches(RegExp('p7|c7|d7|accessToken'))),
+    );
   });
 }
 
@@ -187,6 +225,7 @@ final class _Notes implements ApiSender {
     T Function(Object? json) read, {
     Map<String, Object>? path,
     Map<String, Object?>? query,
+    Map<String, String>? headers,
     Object? body,
   }) async {
     sent[operation.id] = '${operation.method} ${operation.path}';

@@ -53,7 +53,7 @@ public sealed class HostTests : IAsyncDisposable
 
     [Theory]
     [InlineData("/api/v1")]
-    [InlineData("/api/v1/trips")]
+    [InlineData("/api/v1/nothing")]
     [InlineData("/api/v1/health")]
     public async Task A_path_that_nobody_maps_answers_404(string path)
     {

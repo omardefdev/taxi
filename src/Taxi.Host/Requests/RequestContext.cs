@@ -29,6 +29,13 @@ internal sealed class RequestContext : IRequestContext
     public Caller RequireCaller() => Caller
         ?? throw new InvalidOperationException("This path needs no session, so it has no caller. Mark it with ForRiders, ForDrivers or RequireSession.");
 
+    /// <summary>Set on a path that needs a key, before anything of the endpoint runs.</summary>
+    public RepeatableRequest? Repeatable { get; set; }
+
+    /// <inheritdoc />
+    public RepeatableRequest RequireRepeatable() => Repeatable
+        ?? throw new InvalidOperationException("This path does not ask for a key. Mark it with RequireIdempotencyKey.");
+
     /// <inheritdoc />
     public StaffCaller? Staff { get; set; }
 

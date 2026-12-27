@@ -24,14 +24,14 @@ public sealed class RealtimeDescriptionTests
     }
 
     [Fact]
-    public async Task This_plan_has_one_event_and_it_goes_to_every_hub()
+    public async Task Every_event_names_the_hubs_that_it_goes_to()
     {
         await using var host = new TaxiHost(TaxiHost.NoDatabase);
         var described = JsonNode.Parse(Describe(host))!;
 
-        var known = Assert.Single(described["events"]!.AsArray())!;
-        Assert.Equal(("ChannelTested", 1), ((string?)known["type"], (int)known["version"]!));
-        Assert.Equal("""["rider","driver","admin"]""", known["hubs"]!.ToJsonString());
+        Assert.Equal(
+            ["""ChannelTested 1 ["rider","driver","admin"]""", """TripStatusChanged 1 ["rider","driver"]"""],
+            described["events"]!.AsArray().Select(known => $"{known!["type"]} {known["version"]} {known["hubs"]!.ToJsonString()}"));
         Assert.Equal("""{"rider":"/hubs/rider","driver":"/hubs/driver","admin":"/admin/hub"}""", described["hubs"]!.ToJsonString());
     }
 
@@ -43,7 +43,7 @@ public sealed class RealtimeDescriptionTests
         var described = JsonNode.Parse(Describe(host))!;
         var schemas = described["components"]!["schemas"]!;
 
-        Assert.Equal(["ChannelTested", "ProbeForms", "ProbeItem", "ProbeState", "RealtimeEnvelope"], schemas.AsObject().Select(schema => schema.Key));
+        Assert.Equal(["ChannelTested", "ProbeForms", "ProbeItem", "ProbeState", "RealtimeEnvelope", "TripState", "TripStatusChanged"], schemas.AsObject().Select(schema => schema.Key));
         Assert.Equal("""{"enum":["First","Second"],"type":"string"}""", schemas["ProbeState"]!.ToJsonString());
         var probe = schemas["ProbeForms"]!;
         Assert.Equal("""["id","state","before","items","counts","note","at","share"]""", probe["required"]!.ToJsonString());

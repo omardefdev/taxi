@@ -45,3 +45,11 @@ VALUES ('20261223180036_Initial', '10.0.16');
 
 COMMIT;
 
+START TRANSACTION;
+CREATE INDEX ix_location_pings_driver_id_received_at ON tracking.location_pings (driver_id, received_at);
+
+INSERT INTO tracking.__ef_migrations_history (migration_id, product_version)
+VALUES ('20261227193622_PointsByTheirArrival', '10.0.16');
+
+COMMIT;
+

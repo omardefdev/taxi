@@ -45,10 +45,11 @@ At the end of the trip both apps show the final fare. The rider pays the driver 
 - **BR-6** — A confirmed payment is never edited. [proposed] A mistake is corrected at the cash handover, with a note (C-04).
 - **BR-7** — Amounts have two decimals and the currency code.
 - **BR-8** [proposed] — The driver gives change from their own cash. The system does not track change.
+- **BR-9** [proposed] — The reason of a lower amount is a text of 1 to 200 characters. It stands in the trip event, and in the audit log when staff confirm. No answer and no event has it. A reason that comes with the full amount is not kept.
 
 ## 6. Data
 
-- `Payment`: trip, method, amount, status. The reason for a lower amount is a field that BUILD-PLAN does not list.
+- `Payment`: trip, method, amount, status. The reason for a lower amount is a field that BUILD-PLAN does not list. [proposed] It is a field of the trip event. A payment has three amounts: what was due, what was received and what is uncollected. The module Payments stores it when it hears that the trip is completed, once for each trip, and the database refuses every change of it.
 - `Trip`: final fare, payment method.
 
 ## 7. Interfaces
@@ -56,6 +57,8 @@ At the end of the trip both apps show the final fare. The rider pays the driver 
 - `POST /trips/{id}/cash-payment` with an idempotency key
 - `GET /trips/{id}`
 - `TripStatusChanged` on RiderHub and DriverHub
+- For staff: `IStaffTrips` confirms the cash for a driver, with a reason
+- PLAN-16 built the confirmation, the payment and the round that notes a payment which nobody confirms. This completes AC-1 to AC-4 and AC-6. AC-5 has its event, and the notification comes with PLAN-19. PLAN-20 issues the invoice, PLAN-25 shows AC-7, PLAN-30 builds the screen of the driver, and PLAN-32 the page of staff.
 
 ## 8. Permissions
 
@@ -85,4 +88,4 @@ The amounts are test values in currency units.
 
 ## 12. Open questions
 
-- `Q-30` decides what happens when the rider pays less than the fare. `Q-33` confirms the help from staff.
+- `Q-30` decides what happens when the rider pays less than the fare. `Q-33` confirms the help from staff. `Q-130` asks whether the reason of a lower amount is a free text or one of a list.

@@ -185,3 +185,54 @@ BUILD-PLAN names the states and the actors. The rest is `[proposed]`: see `Q-02`
 - `Scheduled` and T-02 enter with the scheduled booking (F-25).
 - `[proposed]` A booking can be cancelled before its activation, by the rider or the administration, under the rules of T-09. BUILD-PLAN lists no transition out of `Scheduled` except T-02. See `Q-51`.
 - Stops and paid waiting (F-26) happen inside `InProgress` and add no state.
+
+## 7. The steps of the first release
+
+`[proposed]` The code has one name for each way between two states, and a `TripEvent` stores it. A test reads this table and tries every state, every step and every actor. T-02 belongs to release 3 and has no step yet.
+
+| Step | Transition | From | To | Who acts |
+| --- | --- | --- | --- | --- |
+| `StartSearch` | T-01 | `Requested` | `Searching` | Rider |
+| `Accept` | T-03 | `Searching` | `Accepted` | Driver |
+| `EndSearch` | T-04 | `Searching` | `NoDriverFound` | System |
+| `Arrive` | T-05 | `Accepted` | `Arrived` | Driver |
+| `Start` | T-06 | `Arrived` | `InProgress` | Driver |
+| `End` | T-07 | `InProgress` | `AwaitingPayment` | Driver, Staff |
+| `Complete` | T-08 | `AwaitingPayment` | `Completed` | Driver, Staff |
+| `Cancel` | T-09 | `Searching`, `Accepted`, `Arrived` | `Cancelled` | Rider, Staff |
+| `GiveBack` | T-09 | `Accepted`, `Arrived` | `Searching` | Driver |
+| `ReportNoShow` | Section 3 | `Arrived` | `Arrived` | Driver |
+
+`ReportNoShow` is a report and changes no state. The `TripEvent` stores it beside the nine steps.
+
+The checks of a step run in this order, and the first that fails answers:
+
+| The caller | Answer |
+| --- | --- |
+| Is no party of the trip: neither its rider nor the driver who holds it, or held it when it ended | `common.not_found` |
+| Is a party, and the step belongs to another kind of account | `common.permission_denied` |
+| Is the right party, and the state does not allow the step | `trips.invalid_transition` |
+| Is the right party in the right state, and the guard of the step fails | The code of the guard |
+
+Two callers may take a step at the same moment. One of them wins, and the other one gets `trips.invalid_transition`.
+
+A driver who gave a trip back is no party of it any more. A driver who held a trip at its end stays one.
+
+## 8. What PLAN-16 built, and what is still to come
+
+`[proposed]` The nine steps and the report work, each through one function in the module Trips. No other code sets the state of a trip, and a check of the code guards that.
+
+| Step | Comes through | As it is built | Still to come |
+| --- | --- | --- | --- |
+| `StartSearch` | `POST /trips` | The trip is created and searches in one transaction, so nobody reads a trip in `Requested` | Dispatch starts with PLAN-18 |
+| `Accept` | `ITripDispatch` | The trip gets its driver and the vehicle as it is then. A driver holds one trip at most, and never gets one that he gave back | PLAN-18 calls it, asks who is online and near, and withdraws the other offers. PLAN-20 creates the code |
+| `EndSearch` | `ITripDispatch` | The search ends | PLAN-18 calls it when the time is over. Until then a trip searches until its rider or staff cancel it |
+| `Arrive` | `POST /trips/{id}/arrive` | The newest place of the driver decides, when it is at most 60 seconds old and no mock location. What the request says does not count | PLAN-17 answers from its fast store |
+| `Start` | `POST /trips/{id}/start` | The state is checked before the code. Every code is wrong until PLAN-20, so no trip starts outside a test | PLAN-20 builds the code, its attempts and its lock |
+| `End` | `POST /trips/{id}/end`, `IStaffTrips` | The final fare uses the planned metres of the estimate, the whole seconds since the start, and the version of the fare rule that the trip keeps. The trip stores the method `Planned` | PLAN-21 brings the measured distance with its methods |
+| `Complete` | `POST /trips/{id}/cash-payment`, `IStaffTrips` | The trip keeps the received amount and what is uncollected. The module Payments stores the payment from the event | PLAN-20 issues the invoice and asks for the rating |
+| `Cancel` | `POST /trips/{id}/cancel`, `IStaffTrips` | The trip keeps who cancelled and the code of the reason. Its driver is free at once | PLAN-32 builds the page of staff |
+| `GiveBack` | `POST /trips/{id}/cancel` by the driver | The driver, the vehicle and the note of a report leave the trip. The time of the search begins again | PLAN-18 searches again |
+| `ReportNoShow` | `POST /trips/{id}/no-show` | The report is noted once, and the event `trips.trip.attention_needed.v1` goes out | PLAN-19 alerts staff |
+
+The notifications that sections 2 and 3 name come with PLAN-19, from the events. A payment that nobody confirms is noted once by a round that reads the database every minute, and tells the same event `trips.trip.attention_needed.v1`. The alert for a driver without a signal belongs to PLAN-17.
