@@ -81,12 +81,14 @@ public sealed class FastStoreTests(TestDatabase database, TestStore store, Store
         });
         using var client = host.CreateClient();
         await using var connection = await own.ConnectAsync();
-        var refused = await FillAsync(connection.GetDatabase());
-
-        Assert.StartsWith("OOM", refused, StringComparison.Ordinal);
-        Assert.Null(await WriteAsync(host, "more", "1"));
-        Assert.False(host.Services.GetRequiredService<FastStore>().IsThere);
-        Assert.Equal(HttpStatusCode.ServiceUnavailable, await ReadyAsync(client));
+        // What a connection needs counts too, so a little room can come back while the test looks.
+        await UntilAsync(async () =>
+        {
+            Assert.StartsWith("OOM", await FillAsync(connection.GetDatabase()), StringComparison.Ordinal);
+            return await WriteAsync(host, "more", "1") is null
+                && !host.Services.GetRequiredService<FastStore>().IsThere
+                && await ReadyAsync(client) == HttpStatusCode.ServiceUnavailable;
+        });
         // Nothing was dropped to make room.
         Assert.True(await connection.GetDatabase().KeyExistsAsync("fill-0"));
         Assert.Contains(log.Lines, line => line.Contains("The fast store is away (OOM)", StringComparison.Ordinal));
@@ -246,9 +248,11 @@ public sealed class FastStoreTests(TestDatabase database, TestStore store, Store
         return response.StatusCode;
     }
 
-    private static async Task UntilAsync(Func<bool> isSo)
+    private static Task UntilAsync(Func<bool> isSo) => UntilAsync(() => Task.FromResult(isSo()));
+
+    private static async Task UntilAsync(Func<Task<bool>> isSo)
     {
-        while (!isSo())
+        while (!await isSo())
         {
             await Task.Delay(50, TestContext.Current.CancellationToken);
         }

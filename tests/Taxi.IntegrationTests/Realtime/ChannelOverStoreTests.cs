@@ -142,8 +142,10 @@ public sealed class ChannelOverStoreTests(ChannelServers servers, TestStore stor
         }
     }
 
-    [Fact]
-    public async Task A_server_ends_well_while_its_store_is_away()
+    [Theory]
+    [InlineData("stops")]
+    [InlineData("hangs")]
+    public async Task A_server_ends_well_while_its_store_is_away(string how)
     {
         await using var own = await StoreContainer.StartAsync();
         var log = new CapturedLog();
@@ -151,11 +153,12 @@ public sealed class ChannelOverStoreTests(ChannelServers servers, TestStore stor
         var user = await servers.UserOfAsync(RealtimeRoutes.Rider);
         await using (var channel = await user.ConnectAsync(host))
         {
-            await own.StopAsync();
+            await (how == "stops" ? own.StopAsync() : own.HangAsync());
             await channel.WaitForCloseAsync();
         }
 
-        await host.DisposeAsync();
+        // It waits for no answer. The grace of a container ends after thirty seconds.
+        await host.DisposeAsync().AsTask().WaitAsync(TimeSpan.FromSeconds(15), TestContext.Current.CancellationToken);
 
         Assert.Equal(["Warning The fast store is away"], Said(log));
     }

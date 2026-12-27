@@ -129,6 +129,31 @@ public sealed partial class FastStore : IAsyncDisposable
         }
     }
 
+    /// <summary>
+    /// For a library that uses the store by itself. Unlike a question the work begins also while the store is away,
+    /// because the library may have something of its own to clear up. Returns false when the store failed it or gave
+    /// no answer in time, and then the store counts as away.
+    /// </summary>
+    public async Task<bool> TryAsync(Func<Task> work)
+    {
+        ArgumentNullException.ThrowIfNull(work);
+        var turn = Turn;
+        try
+        {
+            await work().WaitAsync(_patience, _clock);
+            return true;
+        }
+        catch (Exception failure) when (IsOfTheStore(failure))
+        {
+            if (turn is not null)
+            {
+                Change(isThere: false, turn.Value, ReasonOf(failure));
+            }
+
+            return false;
+        }
+    }
+
     /// <summary>True when the server names no store, or when the store takes what the server gives it, within three seconds.</summary>
     public async Task<bool> IsReachableAsync(CancellationToken cancellationToken) =>
         !IsNamed || await LookAsync(ReadinessPatience, cancellationToken);

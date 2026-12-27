@@ -1,7 +1,8 @@
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.AspNetCore.SignalR.StackExchangeRedis;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Options;
 using Taxi.Modules.Messaging.Application.Realtime;
 using Taxi.Persistence.Store;
 
@@ -16,16 +17,45 @@ internal static class ChannelOverStore
     /// <summary>Whether the channel of this server goes over the store. A server without a store says no.</summary>
     public const string Setting = "Realtime:OverStore";
 
-    // The name that the package gives its log. The base says once that the store is away, and that is enough.
-    private const string LogOfThePackage = "Microsoft.AspNetCore.SignalR.StackExchangeRedis";
-
     public static void AddChannelOverStore(this ISignalRServerBuilder hubs)
     {
         hubs.AddStackExchangeRedis();
         hubs.Services.AddOptions<RedisOptions>().Configure<FastStore>(
             (options, store) => options.ConnectionFactory = _ => Task.FromResult(store.ConnectionOfTheChannel()));
-        hubs.Services.AddLogging(logging => logging.AddFilter(LogOfThePackage, LogLevel.None));
+        hubs.Services.AddSingleton(typeof(HubLifetimeManager<>), typeof(HubOverStore<>));
         hubs.Services.AddSingleton<IChannelCarrier, StoreCarrier>();
+    }
+}
+
+/// <summary>
+/// The way of the package, for a store that may be away. It writes no log, because the base says once that the store
+/// is away and once that it is back. A connection that cannot join while the store fails closes, and that is no error.
+/// At its end it asks the store for nothing: one that gives no answer would hold up the stop of the server, and the
+/// base closes the one connection anyway.
+/// </summary>
+internal sealed class HubOverStore<THub>(
+    FastStore store, IOptions<RedisOptions> options, IHubProtocolResolver protocols, IOptions<HubOptions> ofAll, IOptions<HubOptions<THub>> ofThis)
+    : RedisHubLifetimeManager<THub>(NullLogger<RedisHubLifetimeManager<THub>>.Instance, options, protocols, ofAll, ofThis), IDisposable
+    where THub : Hub
+{
+    public override async Task OnConnectedAsync(HubConnectionContext connection)
+    {
+        if (!await store.TryAsync(() => base.OnConnectedAsync(connection)))
+        {
+            connection.Abort();
+        }
+    }
+
+    // What the store still knows of the connection ends with its own.
+    public override Task OnDisconnectedAsync(HubConnectionContext connection) =>
+        store.TryAsync(() => base.OnDisconnectedAsync(connection));
+
+    // The hub asks after its groups whether anything was lost, and closes the connection then.
+    public override Task AddToGroupAsync(string connectionId, string groupName, CancellationToken cancellationToken = default) =>
+        store.TryAsync(() => base.AddToGroupAsync(connectionId, groupName, cancellationToken));
+
+    void IDisposable.Dispose()
+    {
     }
 }
 

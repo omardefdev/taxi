@@ -24,7 +24,7 @@
 | P-11 | Done |
 | P-12 | Done |
 | P-13 | Done |
-| P-14 | |
+| P-14 | Done |
 | P-15 | |
 | P-16 | |
 | P-17 | |
@@ -258,3 +258,19 @@ The clock and the verdicts are three classes in the Domain of `Tracking` with no
 Tests of earlier plans that changed: the client of the tests of the channel (`ChannelClient`) waits for the first event and keeps it apart, so what each test counts stayed the same. `RealtimeDescriptionTests` and `taxi_client_test.dart` name the new event and the three operations of P-9. `test_fence.py` and `test_server.py` name the new setting.
 
 `python tools/live_trial.py apps`: passed in 66 s, with the channel of a real server over a real store. Its log has no line of a warning.
+
+## P-14 (AC-17-t)
+
+`StoreAwayTests` goes through the table of PLAN-17 section 3.15 row by row on one server, for a store that stops and for one that hangs: a batch, the questions about one driver and about a list, the two questions that say that they cannot know, the answer of a trip, an arrival, the wish and the state of a driver, both rounds, and both paths of the health. After 100 requests in between, the log of the server had one warning and one line. The channel is in `ChannelOverStoreTests`.
+
+N-20 in small: 50 drivers send every ten seconds while the store stops for 90 seconds and loses everything. After its start and one more point each of them is in every question again, no trip changed its state, and nobody was told as lost.
+
+Three faults came out, and were repaired:
+
+| Fault | Repair |
+| --- | --- |
+| A server whose store hangs could not stop: the package asks the store to forget each channel, waits for the answer and throws | The class `HubOverStore` asks for nothing at the end. The base closes the one connection anyway |
+| The package wrote an error of its own when a server started before its store | `HubOverStore` gives the package no log |
+| A connection that joined or left while the store gave no answer was an error in the log | A failure of the store closes the connection and counts as "the store is away". It writes nothing of its own |
+
+`FastStoreTests.A_store_that_is_full_refuses_a_write_and_counts_as_away_until_it_has_room` failed once in a run: what a connection of the store needs counts as memory too, so a little room can come back. It fills the store again until the server sees it full.
