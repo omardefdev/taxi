@@ -1,0 +1,151 @@
+using System.Net;
+using System.Text.Json;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.Extensions.DependencyInjection;
+using Taxi.IntegrationTests.Catalog;
+using Taxi.IntegrationTests.Identity;
+using Taxi.IntegrationTests.Support;
+using Taxi.Modules.Admin.Application;
+using Taxi.Modules.Trips.Domain;
+using Taxi.Shared.Catalog;
+using Taxi.Shared.Staff;
+using Taxi.Shared.Trips;
+
+namespace Taxi.IntegrationTests.Trips;
+
+/// <summary>
+/// A server with one service type that has the test rule of F-04, and a route of 10 kilometres and 16 minutes, so
+/// that every estimate is 380. The module Trips answers for the open trips, as on a server without a test.
+/// </summary>
+internal sealed class TripHost : IAsyncDisposable
+{
+    public const string Address = "/trips";
+
+    private readonly IdentityServer _server;
+
+    private TripHost(IdentityServer server, EstimateHost catalog, Guid type, Guid rule) =>
+        (_server, Catalog, Type, Rule) = (server, catalog, type, rule);
+
+    public EstimateHost Catalog { get; }
+
+    public TaxiHost Host => Catalog.Host;
+
+    public TestClock Clock => Catalog.Clock;
+
+    /// <summary>The service type of every trip.</summary>
+    public Guid Type { get; }
+
+    /// <summary>The version of the fare rule that is in force.</summary>
+    public Guid Rule { get; }
+
+    private static CancellationToken Cancellation => TestContext.Current.CancellationToken;
+
+    public static async Task<TripHost> StartAsync(IdentityServer server, Action<IWebHostBuilder>? configure = null)
+    {
+        var catalog = await EstimateHost.StartAsync(server, configure: builder =>
+        {
+            builder.ConfigureServices(services => services.Remove(services.Single(service => service.ImplementationInstance == server.Trips)));
+            configure?.Invoke(builder);
+        });
+        var type = await catalog.AddTypeAsync(CatalogCalls.TypeForm("اقتصادي", "Economy", mode: DispatchMode.Sequential));
+        return new(server, catalog, type, await catalog.AddRuleAsync(type));
+    }
+
+    public Task<AppUser> RiderAsync(string language = "ar") => Catalog.RiderAsync(language);
+
+    public Task<AppUser> DriverAsync() => Catalog.DriverAsync();
+
+    public Task<Guid> AccountOfAsync(AppUser user) => _server.AccountOfAsync(user);
+
+    /// <summary>An estimate of the service type, for the usual two places.</summary>
+    public async Task<Guid> EstimateAsync(AppUser rider) => (await EstimateHost.EstimateAsync(rider)).Single(item => item.Type == Type).Id;
+
+    public static Task<Answer> RequestAsync(AppUser rider, Guid estimate, Guid? key = null) =>
+        rider.PostOnceAsync(Address, key ?? Guid.NewGuid(), new { estimateId = estimate, paymentMethod = "Cash" });
+
+    /// <summary>A trip that searches, as its rider got it.</summary>
+    public async Task<Guid> SearchAsync(AppUser rider)
+    {
+        var answer = await RequestAsync(rider, await EstimateAsync(rider));
+        Assert.True(answer.Status == HttpStatusCode.Created, answer.Text);
+        return answer.Json.GetProperty("id").GetGuid();
+    }
+
+    /// <summary>
+    /// Leads a trip to a state by the one function, without the paths. An end state before the ride is a
+    /// cancellation by staff.
+    /// </summary>
+    public async Task<Trip> MoveAsync(Guid trip, TripState target, Guid driver)
+    {
+        var actor = TripActor.Driver(driver);
+        while (await TripRows.ReadAsync(Host, trip) is var now && now.State != target)
+        {
+            var at = Clock.GetUtcNow();
+            await TripRows.TakeAsync(Host, trip, (target, now.State) switch
+            {
+                (TripState.Cancelled, _) => new CancelAct { Actor = TripActor.Staff(Guid.NewGuid()), At = at, Reason = CancellationReason.AdminSafety },
+                (TripState.NoDriverFound, _) => new EndSearchAct { Actor = TripActor.System, At = at },
+                (_, TripState.Searching) => TripRows.Accept(driver, at),
+                (_, TripState.Accepted) => new ArriveAct { Actor = actor, At = at, Place = EstimateHost.Pickup },
+                (_, TripState.Arrived) => new StartAct { Actor = actor, At = at, IsCodeRight = true },
+                (_, TripState.InProgress) => new EndAct { Actor = actor, At = at, Fare = TripRows.Fare },
+                (_, TripState.AwaitingPayment) => new CompleteAct { Actor = actor, At = at, Cash = new(new(380, "SYP")) },
+                _ => throw new InvalidOperationException($"No way leads from {now.State} to {target}."),
+            });
+        }
+
+        return await TripRows.ReadAsync(Host, trip);
+    }
+
+    /// <summary>Moves the clock. An access token lives for minutes, so the apps of these people get a new one.</summary>
+    public async Task AdvanceAsync(TimeSpan time, params AppUser[] users)
+    {
+        Clock.Advance(time);
+        foreach (var user in users)
+        {
+            var answer = await user.RefreshAsync();
+            Assert.True(answer.Status == HttpStatusCode.OK, answer.Text);
+        }
+    }
+
+    public async Task SetAsync(string key, string value)
+    {
+        var version = await QueryAsync<long>($"SELECT row_version FROM admin.settings WHERE key = '{key}'");
+        await CallAsync<SettingService>(settings => settings.ChangeAsync(new(key, "global", value, version.SingleOrDefault()), Cancellation));
+    }
+
+    public async Task SwitchTypeAsync(bool isActive)
+    {
+        var version = Assert.Single(await QueryAsync<long>($"SELECT row_version FROM catalog.service_types WHERE id = '{Type}'"));
+        await CallAsync<IServiceTypes>(types => types.SwitchAsync(Actor.System, Type, isActive, version, Cancellation));
+    }
+
+    /// <summary>Switches the one zone of the service area on or off.</summary>
+    public async Task SwitchZoneAsync(bool isActive)
+    {
+        var zone = Assert.Single(await QueryAsync<Guid>("SELECT id FROM catalog.zones"));
+        var version = Assert.Single(await QueryAsync<long>("SELECT row_version FROM catalog.zones"));
+        await CallAsync<IZones>(zones => zones.SwitchAsync(Actor.System, zone, isActive, version, Cancellation));
+    }
+
+    public Task CallAsync<TService>(Func<TService, Task> call)
+        where TService : notnull => Catalog.CallAsync<TService, bool>(async service =>
+        {
+            await call(service);
+            return true;
+        });
+
+    public Task<List<T>> QueryAsync<T>(string sql) => _server.QueryAsync<T>(sql);
+
+    /// <summary>So many trips of a rider.</summary>
+    public async Task<long> CountAsync(AppUser rider) =>
+        Assert.Single(await QueryAsync<long>($"SELECT count(*) FROM trips.trips WHERE rider_id = '{await AccountOfAsync(rider)}'"));
+
+    /// <summary>The bodies of the events of a trip with this name, in their order.</summary>
+    public async Task<IReadOnlyList<JsonElement>> EventsAsync(Guid trip, string name) =>
+        [.. (await QueryAsync<string>(
+                $"SELECT body::text FROM trips.outbox_events WHERE ordering_key = '{trip}' AND type = 'trips.trip.{name}.v1' ORDER BY sequence"))
+            .Select(body => JsonDocument.Parse(body).RootElement)];
+
+    public ValueTask DisposeAsync() => Catalog.DisposeAsync();
+}

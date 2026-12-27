@@ -17,6 +17,8 @@ internal sealed class TripStore(TripsDbContext context) : ITripStore
             return await work();
         }
 
+        // A scope may take several steps, and each one reads its trip as it is now.
+        context.ChangeTracker.Clear();
         await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
         var result = await work();
         await transaction.CommitAsync(cancellationToken);
@@ -48,12 +50,40 @@ internal sealed class TripStore(TripsDbContext context) : ITripStore
         }
         catch (Exception failure) when (RefusalOf(failure) is { } refusal)
         {
+            context.ChangeTracker.Clear();
             throw refusal;
         }
     }
 
+    public Task WaitForTurnAsync(Guid riderId, CancellationToken cancellationToken)
+    {
+        var turn = $"trips.trips {riderId}";
+        return context.Database.ExecuteSqlAsync($"SELECT pg_advisory_xact_lock(hashtextextended({turn}, 0))", cancellationToken);
+    }
+
+    public Task<int> CountOpenAsync(Guid riderId, CancellationToken cancellationToken) => OpenTripsOf(riderId).CountAsync(cancellationToken);
+
+    public async Task<IReadOnlyList<DateTimeOffset>> ListRequestsAsync(
+        Guid riderId, DateTimeOffset after, int most, CancellationToken cancellationToken) =>
+        await context.Trips
+            .Where(trip => trip.RiderId == riderId && trip.RequestedAt > after)
+            .OrderByDescending(trip => trip.RequestedAt)
+            .Select(trip => trip.RequestedAt)
+            .Take(most)
+            .ToListAsync(cancellationToken);
+
+    public Task<bool> IsEstimateUsedAsync(Guid estimateId, CancellationToken cancellationToken) =>
+        context.Trips.AnyAsync(trip => trip.EstimateId == estimateId, cancellationToken);
+
+    public async Task<IReadOnlyList<Trip>> ListCurrentAsync(TripActor party, CancellationToken cancellationToken) =>
+        await (party.Kind == TripActorKind.Rider ? OpenTripsOf(party.AccountId!.Value) : HeldTripsOf(party.AccountId!.Value))
+            .AsNoTracking()
+            .OrderByDescending(trip => trip.RequestedAt)
+            .ThenByDescending(trip => trip.Number)
+            .ToListAsync(cancellationToken);
+
     public Task<bool> HoldsTripAsync(Guid driverId, CancellationToken cancellationToken) =>
-        context.Trips.AnyAsync(trip => trip.DriverId == driverId && EF.Constant(TripStates.Held).Contains(trip.State), cancellationToken);
+        HeldTripsOf(driverId).AnyAsync(cancellationToken);
 
     public async Task<IReadOnlyList<Guid>> ListGaveBackAsync(Guid tripId, CancellationToken cancellationToken) =>
         await context.TripEvents
@@ -61,6 +91,12 @@ internal sealed class TripStore(TripsDbContext context) : ITripStore
             .Select(written => written.DriverId!.Value)
             .Distinct()
             .ToListAsync(cancellationToken);
+
+    private IQueryable<Trip> OpenTripsOf(Guid riderId) =>
+        context.Trips.Where(trip => trip.RiderId == riderId && EF.Constant(TripStates.Open).Contains(trip.State));
+
+    private IQueryable<Trip> HeldTripsOf(Guid driverId) =>
+        context.Trips.Where(trip => trip.DriverId == driverId && EF.Constant(TripStates.Held).Contains(trip.State));
 
     /// <summary>
     /// Whether somebody else changed the trip first. The save of a step writes the trip event before or after the

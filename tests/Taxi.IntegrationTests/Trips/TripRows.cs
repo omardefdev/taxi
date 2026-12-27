@@ -14,6 +14,17 @@ internal static class TripRows
     public static readonly VehicleInfo Vehicle =
         new(Guid.NewGuid(), "123456", new("كيا ريو", "Kia Rio"), 4, VehicleColour.White, "خط أصفر", Guid.NewGuid(), true);
 
+    /// <summary>The fare of 10 kilometres and 16 minutes by the test rule of F-04.</summary>
+    public static readonly Fare Fare = new()
+    {
+        Total = new(380, "SYP"),
+        FlagFall = new(100, "SYP"),
+        Distance = new(200, "SYP"),
+        Time = new(80, "SYP"),
+        Minimum = new(0, "SYP"),
+        Rounding = new(0, "SYP"),
+    };
+
     private static CancellationToken Cancellation => TestContext.Current.CancellationToken;
 
     public static Trip New(DateTimeOffset now, Guid? estimate = null) => Trip.Request(

@@ -1,4 +1,5 @@
 using Taxi.Modules.Trips.Domain;
+using Taxi.Shared.Trips;
 
 namespace Taxi.Modules.Trips.Application;
 
@@ -27,6 +28,20 @@ internal interface ITripStore
     /// <see cref="AcceptRefusedException"/> for a driver who holds another trip.
     /// </remarks>
     Task<bool> TrySaveAsync(CancellationToken cancellationToken);
+
+    /// <summary>Makes the requests of one rider wait for each other until the transaction ends.</summary>
+    Task WaitForTurnAsync(Guid riderId, CancellationToken cancellationToken);
+
+    /// <summary>So many open trips a rider has.</summary>
+    Task<int> CountOpenAsync(Guid riderId, CancellationToken cancellationToken);
+
+    /// <summary>When a rider requested the last trips after a moment, the newest first.</summary>
+    Task<IReadOnlyList<DateTimeOffset>> ListRequestsAsync(Guid riderId, DateTimeOffset after, int most, CancellationToken cancellationToken);
+
+    Task<bool> IsEstimateUsedAsync(Guid estimateId, CancellationToken cancellationToken);
+
+    /// <summary>The open trips of a rider, or the trip that a driver holds, the newest first.</summary>
+    Task<IReadOnlyList<Trip>> ListCurrentAsync(TripActor party, CancellationToken cancellationToken);
 
     /// <summary>Whether a driver holds a trip.</summary>
     Task<bool> HoldsTripAsync(Guid driverId, CancellationToken cancellationToken);

@@ -16,6 +16,7 @@
 | P-3 | Done |
 | P-4 | Done. The check of the code failed once in a scratch copy, where `Trip.NoteLatePayment` set the state too |
 | P-5 | Done. A race showed that a save may write the trip event before the trip, so the loser can meet the unique index of the events. That counts as a lost race too |
+| P-6 | Done |
 
 ## P-0 (AC-16-a)
 

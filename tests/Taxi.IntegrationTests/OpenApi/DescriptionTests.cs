@@ -81,8 +81,9 @@ public sealed class DescriptionTests(PostgresServer server)
 
         Assert.Equal(
             [
-                "get /driver/profile", "get /maps/reverse", "get /maps/route", "get /maps/search", "get /rider/profile", "patch /driver/profile", "patch /rider/profile",
-                "post /auth/sign-out", "post /catalog/estimates", "post /driver/locations", "post /rider/registration",
+                "get /driver/profile", "get /maps/reverse", "get /maps/route", "get /maps/search", "get /rider/profile", "get /trips/current", "get /trips/{id}",
+                "patch /driver/profile", "patch /rider/profile",
+                "post /auth/sign-out", "post /catalog/estimates", "post /driver/locations", "post /rider/registration", "post /trips",
             ],
             withSession.Order(StringComparer.Ordinal));
         var scheme = document.GetProperty("components").GetProperty("securitySchemes").GetProperty("session");

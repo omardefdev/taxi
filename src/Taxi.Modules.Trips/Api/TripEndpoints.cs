@@ -1,0 +1,66 @@
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Routing;
+using Taxi.Modules.Trips.Application;
+using Taxi.Modules.Trips.Domain;
+using Taxi.Shared;
+using Taxi.Shared.Api;
+using Taxi.Shared.Requests;
+using Taxi.Shared.Trips;
+
+namespace Taxi.Modules.Trips.Api;
+
+/// <summary>What starts a trip. Everything else of it stands in the estimate.</summary>
+internal sealed record RequestTripBody
+{
+    /// <summary>One item of the answer that estimated the fares. It starts one trip.</summary>
+    public required Guid EstimateId { get; init; }
+
+    /// <summary>How the rider will pay.</summary>
+    public required PaymentMethod PaymentMethod { get; init; }
+}
+
+/// <summary>The paths of a trip, for its rider and for its driver (F-05, F-08, F-09).</summary>
+internal static class TripEndpoints
+{
+    public static void MapTrips(this IEndpointRouteBuilder endpoints)
+    {
+        var trips = endpoints.MapApi().MapGroup("/trips");
+        trips.MapPost("", async (
+                RequestTripBody body, IRequestContext request, TripRequests requests, IKeptAnswers answers, CancellationToken cancellationToken) =>
+            {
+                // The other modules are asked before the transaction that begins in the next line.
+                var wish = await requests.PrepareAsync(request.RequireCaller().AccountId, body.EstimateId, cancellationToken);
+                return await answers.OnceAsync(
+                    request.RequireRepeatable(),
+                    async () => KeptAnswer.Of(StatusCodes.Status201Created, request.Show(await requests.CreateAsync(wish, cancellationToken))),
+                    cancellationToken);
+            })
+            .ForRiders()
+            .RequireIdempotencyKey(ModuleNames.Trips)
+            .Produces<TripAnswer>(StatusCodes.Status201Created)
+            .WithName("RequestTrip")
+            .WithSummary("Requests a trip with an estimate. The trip looks for a driver at once.");
+        trips.MapGet("/current", async (IRequestContext request, TripReading reading, CancellationToken cancellationToken) =>
+                TypedResults.Ok(new CurrentTripsAnswer
+                {
+                    Items = [.. (await reading.ListCurrentAsync(request.Party(), cancellationToken)).Select(request.Show)],
+                }))
+            .WithName("ListCurrentTrips")
+            .WithSummary("The open trips of the rider, or the trip that the driver holds. None is an answer too.");
+        trips.MapGet("/{id:guid}", async (Guid id, IRequestContext request, TripReading reading, CancellationToken cancellationToken) =>
+                TypedResults.Ok(request.Show(await reading.GetAsync(id, request.Party(), cancellationToken))))
+            .WithName("GetTrip")
+            .WithSummary("One trip of the rider or of the driver.");
+    }
+
+    /// <summary>Who calls, as a party of a trip.</summary>
+    private static TripActor Party(this IRequestContext request)
+    {
+        var caller = request.RequireCaller();
+        return caller.Kind == AccountKind.Rider ? TripActor.Rider(caller.AccountId) : TripActor.Driver(caller.AccountId);
+    }
+
+    private static TripAnswer Show(this IRequestContext request, Trip trip) =>
+        TripAnswer.Of(trip, request.RequireCaller().Kind, request.Language);
+}

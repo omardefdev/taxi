@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Taxi.Modules.Trips.Api;
 using Taxi.Modules.Trips.Application;
 using Taxi.Modules.Trips.Infrastructure;
 using Taxi.Persistence;
@@ -27,10 +28,10 @@ public sealed class TripsModule : IModule
         services.AddScoped<ITripStore, TripStore>();
         services.AddScoped<TripNews>();
         services.AddScoped<TripSteps>();
+        services.AddScoped<TripRequests>();
+        services.AddScoped<TripReading>();
     }
 
     /// <inheritdoc />
-    public void MapEndpoints(IEndpointRouteBuilder endpoints)
-    {
-    }
+    public void MapEndpoints(IEndpointRouteBuilder endpoints) => endpoints.MapTrips();
 }
