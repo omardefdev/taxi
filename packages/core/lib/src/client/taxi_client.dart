@@ -72,6 +72,12 @@ abstract final class Operations {
     '/api/v1/driver/profile',
     needsSession: true,
   );
+  static const getDriverState = ApiOperation(
+    'GetDriverState',
+    'GET',
+    '/api/v1/driver/state',
+    needsSession: true,
+  );
   static const getRiderProfile = ApiOperation(
     'GetRiderProfile',
     'GET',
@@ -82,6 +88,18 @@ abstract final class Operations {
     'GetTrip',
     'GET',
     '/api/v1/trips/{id}',
+    needsSession: true,
+  );
+  static const goOffline = ApiOperation(
+    'GoOffline',
+    'POST',
+    '/api/v1/driver/offline',
+    needsSession: true,
+  );
+  static const goOnline = ApiOperation(
+    'GoOnline',
+    'POST',
+    '/api/v1/driver/online',
     needsSession: true,
   );
   static const listCurrentTrips = ApiOperation(
@@ -162,8 +180,11 @@ abstract final class Operations {
     findRoute,
     getAppConfig,
     getDriverProfile,
+    getDriverState,
     getRiderProfile,
     getTrip,
+    goOffline,
+    goOnline,
     listCurrentTrips,
     refreshTokens,
     registerRider,
@@ -274,6 +295,10 @@ final class TaxiClient {
   Future<DriverProfile> getDriverProfile() =>
       _sender.send(Operations.getDriverProfile, DriverProfile.fromJson);
 
+  /// Whether the driver is online, is present, and holds a trip.
+  Future<DriverStateAnswer> getDriverState() =>
+      _sender.send(Operations.getDriverState, DriverStateAnswer.fromJson);
+
   /// The name, the language and the state of the own account.
   Future<RiderProfile> getRiderProfile() =>
       _sender.send(Operations.getRiderProfile, RiderProfile.fromJson);
@@ -281,6 +306,14 @@ final class TaxiClient {
   /// One trip of the rider or of the driver.
   Future<TripAnswer> getTrip({required String id}) =>
       _sender.send(Operations.getTrip, TripAnswer.fromJson, path: {'id': id});
+
+  /// The driver wants no offers. Who holds a trip goes offline when the trip leaves him.
+  Future<DriverStateAnswer> goOffline() =>
+      _sender.send(Operations.goOffline, DriverStateAnswer.fromJson);
+
+  /// The driver wants offers from now on. It takes back an offline that waits for the end of a trip.
+  Future<DriverStateAnswer> goOnline() =>
+      _sender.send(Operations.goOnline, DriverStateAnswer.fromJson);
 
   /// The open trips of the rider, or the trip that the driver holds. None is an answer too.
   Future<CurrentTripsAnswer> listCurrentTrips() =>
@@ -739,6 +772,68 @@ final class DriverProfile {
     'name': name,
     'language': language.toJson(),
   };
+}
+
+final class DriverStateAnswer {
+  const DriverStateAnswer({
+    required this.wish,
+    required this.offlineAfterTrip,
+    required this.isPresent,
+    required this.holdsTrip,
+    required this.sequence,
+  });
+
+  factory DriverStateAnswer.fromJson(
+    Object? json, [
+    String place = 'DriverStateAnswer',
+  ]) {
+    final object = JsonObject(json, place);
+    return DriverStateAnswer(
+      wish: object.required('wish', DriverWish.fromJson),
+      offlineAfterTrip: object.required('offlineAfterTrip', readFlag),
+      isPresent: object.required('isPresent', readFlag),
+      holdsTrip: object.required('holdsTrip', readFlag),
+      sequence: object.required('sequence', readInteger),
+    );
+  }
+
+  final DriverWish wish;
+  final bool offlineAfterTrip;
+  final bool isPresent;
+  final bool holdsTrip;
+  final int sequence;
+
+  Map<String, Object?> toJson() => {
+    'wish': wish.toJson(),
+    'offlineAfterTrip': offlineAfterTrip,
+    'isPresent': isPresent,
+    'holdsTrip': holdsTrip,
+    'sequence': sequence,
+  };
+}
+
+enum DriverWish {
+  offline('Offline'),
+  online('Online'),
+
+  /// A value that this version of the app does not know. It is never sent.
+  unknown('');
+
+  const DriverWish(this.value);
+  factory DriverWish.fromJson(Object? json, [String place = 'DriverWish']) {
+    final value = readText(json, place);
+    return values.firstWhere(
+      (known) => known.value == value,
+      orElse: () => unknown,
+    );
+  }
+
+  /// As it stands in JSON.
+  final String value;
+
+  String toJson() => this == unknown
+      ? throw StateError('An unknown DriverWish is never sent.')
+      : value;
 }
 
 final class EstimateFaresBody {

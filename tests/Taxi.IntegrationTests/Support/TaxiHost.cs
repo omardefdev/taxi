@@ -9,6 +9,7 @@ using Microsoft.Extensions.Logging;
 using Taxi.Modules.Admin.Application;
 using Taxi.Modules.Catalog.Infrastructure.Estimates;
 using Taxi.Modules.Catalog.Infrastructure.Maps;
+using Taxi.Modules.Dispatch.Infrastructure;
 using Taxi.Modules.Tracking.Application;
 using Taxi.Modules.Trips.Infrastructure;
 using Taxi.Persistence;
@@ -77,6 +78,8 @@ public class TaxiHost(string connection, Action<IWebHostBuilder>? configure = nu
             removal => removal.Interval = Timeout.InfiniteTimeSpan));
         // And for the payments that nobody confirmed.
         builder.ConfigureServices(services => services.Configure<LatePaymentOptions>(late => late.Interval = Timeout.InfiniteTimeSpan));
+        // And for the drivers who fall silent.
+        builder.ConfigureServices(services => services.Configure<PresenceWatchOptions>(watch => watch.Interval = Timeout.InfiniteTimeSpan));
         // A batch of locations waits for no other one. LocationWriterTests switches the wait on.
         builder.ConfigureServices(services => services.Configure<LocationWriterOptions>(writer => writer.Waits = false));
         // The practice of the search would be among the calls that a test counts. SearchPracticeTests switches it on.

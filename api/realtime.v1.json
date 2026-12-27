@@ -30,6 +30,17 @@
       }
     },
     {
+      "type": "DriverStateChanged",
+      "version": 1,
+      "module": "Dispatch",
+      "hubs": [
+        "driver"
+      ],
+      "data": {
+        "$ref": "#/components/schemas/DriverStateChanged"
+      }
+    },
+    {
       "type": "TripStatusChanged",
       "version": 1,
       "module": "Trips",
@@ -54,6 +65,36 @@
             "type": "string"
           }
         }
+      },
+      "DriverStateChanged": {
+        "required": [
+          "wish",
+          "offlineAfterTrip",
+          "isPresent",
+          "holdsTrip"
+        ],
+        "type": "object",
+        "properties": {
+          "wish": {
+            "$ref": "#/components/schemas/DriverWish"
+          },
+          "offlineAfterTrip": {
+            "type": "boolean"
+          },
+          "isPresent": {
+            "type": "boolean"
+          },
+          "holdsTrip": {
+            "type": "boolean"
+          }
+        }
+      },
+      "DriverWish": {
+        "enum": [
+          "Offline",
+          "Online"
+        ],
+        "type": "string"
       },
       "RealtimeEnvelope": {
         "required": [
