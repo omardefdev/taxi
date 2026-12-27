@@ -30,8 +30,8 @@ OWN = Path.home() / ".taxi"
 REGISTRY_IMAGE = "taxi/registry:3.1.5"
 # Where the pictures of a shared host lie on the computer of a person. Git ignores the folder.
 PICTURES = ROOT / "build/deploy/pictures"
-RELEASE_FILES = ("deploy/compose.yaml", "deploy/plain-port.yaml", "deploy/environments/*.env", "deploy/database/prepare.sh", "db/bootstrap.sql", "maps/martin.yaml",
-                 "maps/style.json", "tools/map_style.py", "packages/ui/fonts/*")
+RELEASE_FILES = ("deploy/compose.yaml", "deploy/plain-port.yaml", "deploy/environments/*.env", "deploy/database/prepare.sh", "db/bootstrap.sql",
+                 "store/valkey.conf", "maps/martin.yaml", "maps/style.json", "tools/map_style.py", "packages/ui/fonts/*")
 MANIFEST = "application/vnd.oci.image.manifest.v1+json"
 
 DEFAULTS = {"port": 22, "key": None, "knownHosts": None, "folder": None, "kind": "test", "listen": "0.0.0.0", "httpPort": None, "httpsPort": None, "publicPort": None,

@@ -33,6 +33,7 @@ import release  # noqa: E402
 import room  # noqa: E402
 import deploy_images  # noqa: E402
 from deploy_images import ROOT, images  # noqa: E402
+from test_deploy_host import files_of_a_release  # noqa: E402
 
 VERSION = "0123456789ab"
 SETTINGS = {"TAXI_PROJECT": "taxi-test", "TAXI_KIND": "test", "TAXI_REGISTRY_PORT": "5000", "TAXI_HTTP_PORT": "80", "TAXI_HTTPS_PORT": "8443",
@@ -188,12 +189,13 @@ class TheRelease(OnASharedHost):
     def setUp(self):
         super().setUp()
         self.environment.write_state({"current": "ba9876543210", "before": []})
-        (self.folder / "secrets/team").mkdir(parents=True)
-        here.write_file(self.folder / "secrets/team/hash", "x")
+        for name in ("team/hash", "server/ConnectionStrings__Store", "store/users.acl"):
+            (self.folder / "secrets" / name).parent.mkdir(parents=True, exist_ok=True)
+            here.write_file(self.folder / "secrets" / name, "x")
         about = {"version": VERSION, "images": {"server": "sha256:" + "a" * 64, "proxy": "sha256:" + "b" * 64}, "others": []}
         self.asked = []
         for one in (mock.patch.object(release, "told_by", return_value=({"layers": [{"digest": "x"}]}, about, "sha256:" + "c" * 64)),
-                    mock.patch.object(release, "unpack", lambda _, __, ___, folder: folder.mkdir(parents=True)),
+                    mock.patch.object(release, "unpack", lambda _, __, ___, folder: files_of_a_release(folder, "server", "store")),
                     mock.patch.object(release, "image_problems", return_value=[]), mock.patch.object(release, "wake_registry"),
                     mock.patch.object(room, "of_release", return_value=1),
                     mock.patch.object(self.environment, "lock", contextlib.nullcontext),
@@ -216,6 +218,12 @@ class TheRelease(OnASharedHost):
             self.refused_by(module, name, here.Refused("this is why"))
             line = self.environment.record()[-1]
             self.assertEqual((line["what"], line["version"], line["by"], line["end"], line["why"]), ("release", VERSION, "the pipeline", "refused", "this is why"))
+        # Nor what a host lacks that was set up before the fast store.
+        (self.folder / "secrets/store/users.acl").unlink()
+        with mock.patch.object(release.fence, "check"), self.assertRaises(here.Refused) as refusal:
+            release.release(self.environment, VERSION, "the pipeline")
+        self.assertIn("tools/deploy.py setup", str(refusal.exception))
+        self.assertEqual((self.asked, list((self.folder / "releases").iterdir()), self.environment.record()[-1]["end"]), ([], [], "refused"))
         # A file that Compose cannot read is not released either.
         self.refused_by(release.fence, "check", here.Trouble("this is why"))
 

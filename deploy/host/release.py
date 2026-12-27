@@ -22,7 +22,7 @@ import fence
 import guard
 import images
 import room
-from environment import BUILD, SERVICES, VERSION, Refused, Trouble, docker, read_settings, say, write_file, write_settings
+from environment import BUILD, VERSION, Refused, Trouble, docker, read_settings, say, write_file, write_settings
 
 RELEASES = "taxi/release"
 MAPS = "taxi/map"
@@ -74,6 +74,9 @@ def take_release(environment, version):
            for name, image in about["images"].items()}})
     try:
         fence.check(environment, draft)
+        lacking = image_problems(environment, about) + secret_problems(environment, draft)
+        if lacking:
+            raise Refused("\n".join(lacking))
         room.need(environment, room.of_release(environment, named_images(about), environment.state()["current"]), "the release")
     except FAILURES:
         shutil.rmtree(str(draft))
@@ -81,9 +84,6 @@ def take_release(environment, version):
     if folder.is_dir():
         shutil.rmtree(str(folder))
     os.replace(str(draft), str(folder))
-    wrong = image_problems(environment, about)
-    if wrong:
-        raise Trouble("\n".join(wrong))
     environment.compose(version, "--profile", "maps", "pull", "--quiet")
     return about, digest
 
@@ -104,10 +104,20 @@ def image_problems(environment, about):
     for repository, tag, digest in named_images(about):
         found = environment.registry.manifest(repository, tag)
         if found is None:
-            problems.append("{}:{} is not in the registry of the host".format(repository, tag))
+            # Ours come with `bring`, and those of others with the setup of the host.
+            by = "bring" if repository.startswith("taxi/") else "setup"
+            problems.append("{}:{} is not in the registry of the host. Run first: python tools/deploy.py {} <environment>".format(repository, tag, by))
         elif images.digest_of(found[0]) != digest:
             problems.append("{}:{} is in the registry with the digest {}, and {} was named".format(repository, tag, images.digest_of(found[0]), digest))
     return problems
+
+
+def secret_problems(environment, release):
+    """A release with the fast store needs what only the setup of a host makes. `release` is its folder."""
+    needed = ("server/ConnectionStrings__Store", "store/users.acl") if "store" in environment.services_in(release) else ()
+    if all((environment.folder / "secrets" / name).is_file() for name in needed):
+        return []
+    return ["this host has no secret of the fast store yet. A person runs first: python tools/deploy.py setup <environment>"]
 
 
 def unpack(environment, repository, digest, folder):
@@ -127,16 +137,33 @@ def unpack(environment, repository, digest, folder):
 
 def start(environment, version):
     """Everything of the version, in its order. A container that is right already stays as it is."""
-    for services in (["database"], ["server"], ["proxy", *(["maps", "routes", "search"] if environment.live_map() else [])]):
+    stores = ["store"] if environment.has(version, "store") else []
+    for services in (["database", *stores], ["server"], ["proxy", *(["maps", "routes", "search"] if environment.live_map() else [])]):
         environment.compose(version, "up", "--detach", "--wait", "--wait-timeout", PATIENCE, "--no-build", *services)
 
 
+def forget_places(environment, version):
+    """Empties the fast store of a release that has one, because its database is another one now. The server is away meanwhile."""
+    if environment.has(version, "store") and environment.is_running(version, "store"):
+        environment.compose(version, "restart", "store")
+
+
+def end_what_was_new(environment, version, before):
+    """The containers that the release of before does not know. Its files could never stop them."""
+    new = [name for name in environment.services_in(environment.release_folder(version)) if not environment.has(before, name)]
+    if new:
+        environment.compose(version, "rm", "--stop", "--force", *new)
+
+
 def ask_inside(environment, version):
-    """The server beside the proxy says its version there, where nobody outside can ask."""
-    told = environment.compose(version, "exec", "--no-TTY", "proxy", "wget", "-q", "-O", "-", "-T", "5", "http://server:8080/health", quiet=True)
-    found = json.loads(told)
-    if found != {"status": "ok", "version": version}:
-        raise Trouble("the server says {}, and {} was released".format(found, version))
+    """The server beside the proxy says its version there, where nobody outside can ask, and that it is ready."""
+    if environment.has(version, "store") and environment.compose(version, "exec", "--no-TTY", "store", "valkey-cli", "-e", "ping", quiet=True) != "PONG":
+        raise Trouble("the fast store does not answer")
+    for path in ("/health", "/health/ready"):
+        told = environment.compose(version, "exec", "--no-TTY", "proxy", "wget", "-q", "-O", "-", "-T", "5", "http://server:8080" + path, quiet=True)
+        found = json.loads(told)
+        if found != {"status": "ok", "version": version}:
+            raise Trouble("the server says {}, and {} was released".format(found, version))
 
 
 def connection_to(environment, port):
@@ -330,12 +357,14 @@ def go_back(environment, state, version, copy):
     """What a release does when it fails, and what `back` does for a release that ended in the middle."""
     before = state["current"]
     running = environment.state()["running"] or {}
-    environment.compose(version, "stop", *(["server"] if before else SERVICES[:2]))
+    environment.compose(version, "stop", *(["server"] if before else [name for name in ("proxy", "server", "store") if environment.has(version, name)]))
     if not before:
         return
     if running.get("migrated"):
         say("The database of before comes back")
         environment.bring_back_database(before, copy)
+        forget_places(environment, version)
+    end_what_was_new(environment, version, before)
     renew_styles(environment, before)
     start(environment, before)
     check_of_before(environment, before)
@@ -366,6 +395,8 @@ def back(environment, with_copy, by):
             environment.compose(now_there, "stop", "server")
             if copy:
                 environment.bring_back_database(before, copy)
+                forget_places(environment, now_there)
+            end_what_was_new(environment, now_there, before)
             renew_styles(environment, before)
             start(environment, before)
             check_of_before(environment, before)
@@ -400,6 +431,7 @@ def reset(environment, name, by):
         environment.compose(version, "stop", "server")
         environment.empty_database(version)
         environment.prepare_database(version)
+        forget_places(environment, version)
         environment.compose(version, "run", "--rm", "--no-TTY", "command", "migrate")
         start(environment, version)
         check_of_before(environment, version)

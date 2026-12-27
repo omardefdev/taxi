@@ -144,7 +144,12 @@ def release(name, version=None):
     version = version or made.name
     if not deploy_images.is_released(version) and not host.known["rehearsal"]:
         raise HostError("This tree has changes. Commit them first: a release is a commit")
-    host.tool("release", version)
+    try:
+        host.tool("release", version)
+    except HostError as problem:
+        # A host whose programs are older than this version does not know that the setup would help.
+        raise HostError("{}\nIf the host says that it lacks an image of others or a secret, this version needs the setup once more: "
+                        "python tools/deploy.py setup {}".format(problem, name))
 
 
 def back(name, copy=None):

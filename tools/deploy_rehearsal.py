@@ -226,14 +226,14 @@ class Rehearsal:
         self.tool("setup", "box")
         listing = "cd taxi-box && sha256sum secrets/*/* && docker ps --no-trunc --quiet"
         before = self.in_box(listing)
-        need(before.count("secrets/") == 5, "the setup made other secrets")
+        need(before.count("secrets/") == 7, "the setup made other secrets")
         text = self.tool("setup", "box")
         need("The secrets of the host stay" in text and "0 of" in text, "a second setup did something")
         need(self.in_box(listing) == before, "a second setup changed a secret or a container")
         need(self.in_box("stat -c %a taxi-box").strip() == "700", "the folder is open")
         need("denied" in self.in_box("ls {} 2>&1".format(self.box.home), user="nobody", check=False), "another account reads the folder")
         need(self.in_box("netstat -ltn | grep ':5000 '").split()[3] == "127.0.0.1:5000", "the registry listens elsewhere too")
-        self.say("the setup made 5 secrets in a closed folder, and a second one changed nothing. The registry listens on the loopback")
+        self.say("the setup made 7 files of secrets in a closed folder, and a second one changed nothing. The registry listens on the loopback")
 
     def images(self):
         refusal = self.in_box("docker pull alpine:3.22 2>&1", check=False)
@@ -485,7 +485,7 @@ class Rehearsal:
             need(host["NanoCpus"] > 0 and host["CpuShares"] == 256 and host["OomScoreAdj"] == 500, service + " has no limit of the processor")
             need(host["LogConfig"]["Config"].get("max-size") and host["RestartPolicy"]["Name"] == "unless-stopped", service + " has no bound of its log")
             need(one["Config"]["User"] not in ("", "0", "root"), service + " runs as root")
-        need(set(names) == {"proxy", "server", "database", "maps", "routes", "search", "registry"}, "there are {}".format(sorted(names)))
+        need(set(names) == {"proxy", "server", "database", "store", "maps", "routes", "search", "registry"}, "there are {}".format(sorted(names)))
         # From the inner network to the host and back, beside the outer one that does reach the host.
         host = self.in_box("ip -4 -o addr show eth0 | awk '{print $4}' | cut -d/ -f1").strip()
         probe = "docker run --rm --network {} --entrypoint nc {} -z -w 3 {} 22; echo $?"
@@ -496,7 +496,7 @@ class Rehearsal:
         need(self.in_box("nc -z -w 3 {} 5432; echo $?".format(inner)).split()[-1] != "0", "the host reaches a container of the inner network")
         for line in self.in_box("docker stats --no-stream --format '{{.Name}} {{.MemUsage}}'").splitlines():
             self.times["memory of " + line.split()[0].replace("taxi-box-", "").rsplit("-", 1)[0]] = " ".join(line.split()[1:])
-        self.say("7 containers with bounds and few rights. The proxy alone has ports for the outside, and the inner network leads nowhere")
+        self.say("8 containers with bounds and few rights. The proxy alone has ports for the outside, and the inner network leads nowhere")
 
         # The host starts again, and nobody touches it.
         live = self.with_environment("print(e.live_map())").strip()
@@ -505,7 +505,7 @@ class Rehearsal:
         self._trial = None
         while True:
             told = self.in_box("docker ps --format '{{.Status}}'", check=False)
-            if told.count("(healthy)") == 7:
+            if told.count("(healthy)") == 8:
                 break
             need(time.monotonic() - begun < 240, "after a new start of the host there are:\n" + told)
             time.sleep(1)
@@ -516,12 +516,12 @@ class Rehearsal:
     def logs(self):
         planted = self._ask_with_planted_values()
         # Its parts stop, and the same requests come again.
-        for services in (["search", "routes"], ["maps"], ["database"], ["server"]):
+        for services in (["search", "routes"], ["maps"], ["store"], ["database"], ["server"]):
             self.with_environment("e.compose(v, 'stop', *{!r})".format(services))
             planted |= self._ask_with_planted_values(has_token=False)
         self.with_environment("release.start(e, v)")
         logs = self._logs()
-        need(len(logs) >= 7 and all(logs.values()), "a log is empty: {}".format({name: len(text) for name, text in logs.items()}))
+        need(len(logs) >= 8 and all(logs.values()), "a log is empty: {}".format({name: len(text) for name, text in logs.items()}))
         for name, text in logs.items():
             # The seconds of a time can look like a coordinate.
             text = re.sub(r"\d\d:\d\d:\d\d[.,]\d+|\"ts\":\d+\.\d+", "", text)
@@ -573,10 +573,12 @@ class Rehearsal:
 
     def secrets(self):
         known = {name: value for name, value in (line.split(" ", 1) for line in self.in_box(
-            "cd taxi-box/secrets && for one in $(find . -type f); do echo \"$one $(cat $one)\"; done").splitlines())}
-        need(len(known) == 6, "the host has other secrets: {}".format(sorted(known)))
+            "cd taxi-box/secrets && for one in $(find . -type f); do echo \"$one $(tr '\\n' ' ' < $one)\"; done").splitlines())}
+        need(len(known) == 8, "the host has other secrets: {}".format(sorted(known)))
         password = re.search("Password=([^;]+)", known["./server/ConnectionStrings__Taxi"]).group(1)
         known["the password of the application"] = password
+        known["the password of the store"] = known["./server/ConnectionStrings__Store"].partition("password=")[2]
+        known["the hash of the password of the store"] = re.search("#([0-9a-f]{64})", known["./store/users.acl"]).group(1)
         known["the password of the team"] = self.box.password_file().read_text(encoding="utf-8").split()[2]
         for name, path in {"the key of the owner": self.box.folder / "key", "the key of the pipeline": self.pipeline_key}.items():
             known[name] = path.read_text(encoding="utf-8").splitlines()[2]

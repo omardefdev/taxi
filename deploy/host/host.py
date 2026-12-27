@@ -28,7 +28,7 @@ import images  # noqa: E402
 import keys  # noqa: E402
 import release  # noqa: E402
 import room  # noqa: E402
-from environment import Environment, Trouble, docker, helper, read_settings, say, write_file, write_settings  # noqa: E402
+from environment import Environment, Trouble, docker, helper, read_settings, say, users_of_store, write_file, write_settings  # noqa: E402
 
 FOLDER = Path(__file__).resolve().parent.parent
 # What the key of the pipeline may ask, with the number of the arguments.
@@ -51,7 +51,7 @@ def setup():
     """
     asked = json.loads(sys.stdin.read())
     os.chmod(str(FOLDER), 0o700)
-    for name in ("secrets/server", "secrets/database", "secrets/team", "secrets/certificate", "releases", "copies",
+    for name in ("secrets/server", "secrets/database", "secrets/store", "secrets/team", "secrets/certificate", "releases", "copies",
                  "maps/tiles", "maps/styles", "maps/routes", "maps/search", "maps/sources", "files", "registry/data"):
         (FOLDER / name).mkdir(parents=True, exist_ok=True)
     if asked.get("authority"):
@@ -93,6 +93,13 @@ def make_secrets(folder):
     once("server/ConnectionStrings__Taxi", "Host=database;Database=taxi;Username=taxi_app;Password={};GSS Encryption Mode=Disable".format(password))
     once("server/Identity__SigningKeys__Current", base64.b64encode(secrets.token_bytes(32)).decode())
     once("server/Identity__PanelKeys__Current", base64.b64encode(secrets.token_bytes(32)).decode())
+    # The server gets the password of the fast store, and the store gets its hash.
+    address = once("server/ConnectionStrings__Store", "store:6379,user=server,password=" + secrets.token_hex(32))
+    users, path = users_of_store(address.partition(",password=")[2]), folder / "store/users.acl"
+    # A setup that ended between the two files would leave a hash of another password.
+    if not path.is_file() or path.read_text(encoding="utf-8") != users:
+        write_file(path, users, 0o444)
+        made.append("store/users.acl")
     return made
 
 

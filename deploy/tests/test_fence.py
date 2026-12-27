@@ -73,7 +73,7 @@ class Fence(unittest.TestCase):
     def test_the_real_file_passes_in_each_way_of_the_certificate(self):
         self.check()
         told = json.loads(here.Environment(self.folder).compose_in(self.release, "--profile", "*", "config", "--format", "json", quiet=True))
-        self.assertEqual(set(told["services"]), {"proxy", "server", "command", "database", "maps", "routes", "search"})
+        self.assertEqual(set(told["services"]), {"proxy", "server", "command", "database", "store", "maps", "routes", "search"})
         self.assertEqual(sorted(port["published"] for port in told["services"]["proxy"]["ports"]), ["80", "8443"])
         # With files there is no plain port at all.
         self.write_settings(TAXI_CERTIFICATE="files", TAXI_PLAIN="none", TAXI_HTTP_PORT="0")
@@ -119,12 +119,38 @@ class Fence(unittest.TestCase):
             self.assertIn(word, self.refused((line, "")), line)
         file = "deploy/environments/test.env"
         self.assertIn("more than 3 cores", self.refused(("TAXI_CORES_SERVER=0.75\n", "TAXI_CORES_SERVER=0.8\n"), file=file))
-        self.assertIn("more than 3.5 GB", self.refused(("TAXI_MEMORY_SEARCH=1024m\n", "TAXI_MEMORY_SEARCH=1025m\n"), file=file))
+        self.assertIn("more than 3.5 GB", self.refused(("TAXI_MEMORY_STORE=64m\n", "TAXI_MEMORY_STORE=65m\n"), file=file))
         # The registry has a file of its own, which no release brings.
         registry = (ROOT / "deploy/registry/compose.yaml").read_text(encoding="utf-8")
         self.assertIn("mem_limit: {}m\n".format(fence.REGISTRY_MEMORY // 2 ** 20), registry)
         self.assertIn("cpus: {}\n".format(fence.REGISTRY_CORES), registry)
         self.assertIn("limit of its log", self.refused(("    driver: local\n    options:\n      max-size: 10m\n      max-file: \"3\"\n", "    driver: syslog\n")))
+
+    def test_the_store_passes_as_it_is_and_with_nothing_more(self):
+        """AC-17-e."""
+        end = "    cpus: ${TAXI_CORES_STORE:?}\n"
+        self.assertIn("port of the host", self.refused((end, end + '    ports: ["127.0.0.1:6379:6379"]\n')))
+        self.assertIn("cap_add", self.refused((end, end + "    cap_add: [NET_ADMIN]\n")))
+        self.assertIn("more rights", self.refused((end, end + "    read_only: false\n")))
+        users = "      - ${TAXI_FOLDER:?}/secrets/store:/run/secrets/store:ro\n"
+        self.assertIn("may write", self.refused((users, users[:-4] + "\n")))
+        self.assertIn("outside our own", self.refused((users, users + "      - /var/lib/taxi:/data\n")))
+        self.assertIn("our registry", self.refused(("    image: ${TAXI_REGISTRY?}valkey/", "    image: valkey/")))
+
+    def test_the_store_has_no_volume_and_its_description_no_secret(self):
+        told = json.loads(here.Environment(self.folder).compose_in(self.release, "--profile", "*", "config", "--format", "json", quiet=True))
+        store = told["services"]["store"]
+        self.assertEqual([(one["type"], one["target"], one["read_only"]) for one in store["volumes"]],
+                         [("bind", "/etc/valkey/valkey.conf", True), ("bind", "/run/secrets/store", True)])
+        self.assertEqual(sorted(told["volumes"]), ["database", "proxy"])
+        for key in ("ports", "environment", "tmpfs"):
+            self.assertNotIn(key, store)
+        self.assertEqual(list(store["networks"]), ["inner"])
+        self.assertEqual(store["command"], ["valkey-server", "/etc/valkey/valkey.conf"])
+        self.assertEqual(store["healthcheck"]["test"], ["CMD", "valkey-cli", "-e", "ping"])
+        # The server gets the first part of the keys as a setting, and the address with the password as a file.
+        self.assertEqual({name: value for name, value in told["services"]["server"]["environment"].items() if "Store" in name},
+                         {"Store__Prefix": "taxi-test"})
 
     def test_a_name_that_is_not_ours_is_refused(self):
         self.assertIn("network outer has a name", self.refused(("networks:\n  outer:\n", "networks:\n  outer: {name: other_default}\n")))
