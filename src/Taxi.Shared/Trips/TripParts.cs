@@ -1,0 +1,41 @@
+namespace Taxi.Shared.Trips;
+
+/// <summary>The kind of who acts on a trip.</summary>
+public enum TripActorKind
+{
+    Rider,
+    Driver,
+    Staff,
+    System,
+}
+
+/// <summary>Who acted on a trip. It holds an identifier and no name.</summary>
+/// <param name="Kind">The kind of the account.</param>
+/// <param name="AccountId">The account, or null for the system.</param>
+public sealed record TripActor(TripActorKind Kind, Guid? AccountId)
+{
+    /// <summary>A round or the dispatch, where no person decides.</summary>
+    public static TripActor System { get; } = new(TripActorKind.System, null);
+
+    public static TripActor Rider(Guid id) => new(TripActorKind.Rider, id);
+
+    public static TripActor Driver(Guid id) => new(TripActorKind.Driver, id);
+
+    public static TripActor Staff(Guid id) => new(TripActorKind.Staff, id);
+}
+
+/// <summary>How a trip is paid. The first release knows cash alone.</summary>
+public enum PaymentMethod
+{
+    Cash,
+}
+
+/// <summary>Why staff should look at a trip.</summary>
+public enum TripAttention
+{
+    /// <summary>The driver waited at the pickup point, and the rider did not come (F-08).</summary>
+    RiderNoShow,
+
+    /// <summary>The trip has ended, and nobody confirmed the cash (F-09 BR-5).</summary>
+    PaymentNotConfirmed,
+}

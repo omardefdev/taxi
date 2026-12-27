@@ -34,6 +34,10 @@ public sealed record ProblemDocument
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public int? AttemptsLeft { get; init; }
 
+    /// <summary>Only with <c>trips.not_at_pickup</c>, when a place of the driver is known: the metres to the pickup point.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public int? DistanceMetres { get; init; }
+
     /// <summary>Only with <c>common.app_update_required</c>: the oldest version that still works.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? MinimumVersion { get; init; }

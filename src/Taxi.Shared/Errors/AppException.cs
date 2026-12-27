@@ -30,6 +30,12 @@ public sealed class AppException : Exception
     public TimeSpan? RetryAfter { get; init; }
 
     /// <summary>
+    /// For <c>trips.not_at_pickup</c>: how many whole metres lie between the driver and the pickup point, when a
+    /// place of the driver is known. It is a member of the answer.
+    /// </summary>
+    public int? DistanceMetres { get; init; }
+
+    /// <summary>
     /// For a border that is refused: where. No path of the interface answers with it yet, so the problem
     /// document has no such member. It is a place, so it goes to the person who sent it and into no log.
     /// </summary>

@@ -99,6 +99,15 @@ internal static class DescriptionServices
                 AppHeaders.Platform, "Where the app runs.", required: true, Names(Enum.GetValues<AppPlatform>().Select(AppHeaders.NameOf))));
         }
 
+        if (context.Description.ActionDescriptor.EndpointMetadata.OfType<RequiredIdempotencyKey>().Any())
+        {
+            operation.Parameters.Add(Header(
+                IdempotencyRules.HeaderName,
+                "A key for one press of a button. The same request with the same key gets the first answer again.",
+                required: true,
+                new() { Type = JsonSchemaType.String, Format = "uuid" }));
+        }
+
         if (CallerMiddleware.RuleOf(path, context.Description.ActionDescriptor.EndpointMetadata) is not null)
         {
             operation.Security = [new() { [new OpenApiSecuritySchemeReference(Session, context.Document)] = [] }];
@@ -143,10 +152,12 @@ internal static class DescriptionServices
     private static Task DescribePrimitives(
         OpenApiSchema schema, OpenApiSchemaTransformerContext context, CancellationToken cancellationToken)
     {
-        if (context.JsonTypeInfo.Type.IsEnum)
+        if ((Nullable.GetUnderlyingType(context.JsonTypeInfo.Type) ?? context.JsonTypeInfo.Type).IsEnum)
         {
-            // The framework names the values and not their type.
+            // The framework names the values and not their type. When a property that can be null speaks of the
+            // enumeration first, null stands among its values. The property itself says that it can be null.
             schema.Type = JsonSchemaType.String;
+            schema.Enum = [.. schema.Enum?.Where(value => value is not null) ?? []];
         }
         else if (context.JsonTypeInfo.Type == typeof(DateTimeOffset))
         {

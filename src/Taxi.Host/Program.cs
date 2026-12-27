@@ -92,6 +92,7 @@ app.UseMiddleware<PanelAccessMiddleware>();
 app.UseMiddleware<AppPathMiddleware>();
 app.UseMiddleware<CallerMiddleware>();
 app.UseMiddleware<FeatureMiddleware>();
+app.UseMiddleware<RepeatedRequestMiddleware>();
 
 app.MapModules();
 app.MapHealth();

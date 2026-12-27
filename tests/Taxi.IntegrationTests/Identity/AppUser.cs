@@ -1,4 +1,5 @@
 using System.Net.Http.Json;
+using System.Text;
 using System.Text.RegularExpressions;
 using Microsoft.Extensions.DependencyInjection;
 using Taxi.IntegrationTests.Support;
@@ -78,6 +79,20 @@ internal sealed partial class AppUser(IdentityServer server, string app, string 
 
     public Task<Answer> PostAsync(string path, object body) => SendAsync(HttpMethod.Post, path, body);
 
+    /// <summary>Sends a body as it stands, with more headers than an app always sends.</summary>
+    public async Task<Answer> PostTextAsync(string path, string body, params (string Name, string Value)[] headers)
+    {
+        using var content = new StringContent(body, Encoding.UTF8, "application/json");
+        return await SendAsync(HttpMethod.Post, path, content, null, headers);
+    }
+
+    /// <summary>Sends a request with a key, as an app does that may have to send it again.</summary>
+    public async Task<Answer> PostOnceAsync(string path, Guid key, object body)
+    {
+        using var content = JsonContent.Create(body);
+        return await SendAsync(HttpMethod.Post, path, content, null, ("Idempotency-Key", key.ToString()));
+    }
+
     public Task<Answer> PatchAsync(string path, object body) => SendAsync(HttpMethod.Patch, path, body);
 
     /// <summary>What a path of the app answers: <c>200</c>, or the status with the code of the error.</summary>
@@ -87,8 +102,14 @@ internal sealed partial class AppUser(IdentityServer server, string app, string 
 
     private async Task<Answer> SendAsync(HttpMethod method, string path, object? body, string? accessToken = null)
     {
-        using var client = Host.CreateClient();
         using var content = body is null ? null : JsonContent.Create(body);
+        return await SendAsync(method, path, content, accessToken, []);
+    }
+
+    private async Task<Answer> SendAsync(
+        HttpMethod method, string path, HttpContent? content, string? accessToken, params (string Name, string Value)[] headers)
+    {
+        using var client = Host.CreateClient();
         var token = accessToken ?? AccessToken;
         return await client.SendAsync(
             method,
@@ -97,6 +118,7 @@ internal sealed partial class AppUser(IdentityServer server, string app, string 
             [
                 ("X-App", app), ("X-App-Version", "1.0.0"), ("X-App-Platform", "android"), ("Accept-Language", Language),
                 .. token.Length == 0 ? [] : new[] { ("Authorization", "Bearer " + token) },
+                .. headers,
             ]);
     }
 

@@ -124,10 +124,12 @@ These rules hold for every interface of the system. What BUILD-PLAN decides is m
 | 404 | `common.not_found` | Nothing here, or not for this caller |
 | 405 | `common.method_not_allowed` | The path does not accept this method |
 | 409 | `trips.invalid_transition` | The state of the trip does not allow the action |
-| 409 | `trips.active_trip_exists` | The rider has an open trip already |
+| 409 | `trips.active_trip_exists` | The rider has as many open trips as `cfg.trip.max_active_per_rider` allows |
+| 409 | `trips.estimate_used` | The estimate started a trip already. The app asks for a new one |
 | 409 | `trips.already_rated` | The trip has a rating from this party |
 | 409 | `trips.rating_closed` | The time for a rating has ended |
-| 409 | `trips.not_at_pickup` | The driver is too far from the pickup point |
+| 409 | `trips.not_at_pickup` | The driver is too far from the pickup point. `distanceMetres` says how far, when a fresh place of the driver is known |
+| 409 | `trips.no_show_too_early` | The wait at the pickup point is not over. `Retry-After` says how long |
 | 409 | `dispatch.offer_no_longer_open` | Another driver won, or the offer ended |
 | 409 | `dispatch.driver_not_available` | The chosen driver is offline or has a trip |
 | 409 | `catalog.estimate_expired` | The estimate is too old for a request |
@@ -158,6 +160,7 @@ These rules hold for every interface of the system. What BUILD-PLAN decides is m
 | 413 | `common.payload_too_large` | The body is larger than the limit |
 | 415 | `common.unsupported_media_type` | The body is not JSON |
 | 422 | `common.idempotency_key_reused` | The same key came with another body |
+| 422 | `trips.code_wrong` | The code is not the code of this trip |
 | 422 | `identity.code_wrong` | The verification code is wrong. `attemptsLeft` says how many attempts are left |
 | 422 | `catalog.outside_service_area` | The pickup point is outside the service area |
 | 422 | `catalog.route_not_found` | No road connects the points |

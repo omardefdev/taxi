@@ -10,6 +10,7 @@ using Taxi.Modules.Catalog.Infrastructure.Estimates;
 using Taxi.Modules.Catalog.Infrastructure.Maps;
 using Taxi.Persistence;
 using Taxi.Persistence.Events;
+using Taxi.Persistence.Requests;
 
 namespace Taxi.IntegrationTests.Support;
 
@@ -67,6 +68,9 @@ public class TaxiHost(string connection, Action<IWebHostBuilder>? configure = nu
         builder.ConfigureServices(services => services.Configure<EventOptions>(events => events.Workers = 2));
         // A test that needs the deletion of old estimates runs a round itself.
         builder.ConfigureServices(services => services.Configure<EstimateRemovalOptions>(
+            removal => removal.Interval = Timeout.InfiniteTimeSpan));
+        // The same for the answers that are kept for a request that comes twice.
+        builder.ConfigureServices(services => services.Configure<KeptAnswerRemovalOptions>(
             removal => removal.Interval = Timeout.InfiniteTimeSpan));
         // The practice of the search would be among the calls that a test counts. SearchPracticeTests switches it on.
         builder.ConfigureServices(services => services.Configure<SearchPracticeOptions>(practice => practice.Tries = 0));

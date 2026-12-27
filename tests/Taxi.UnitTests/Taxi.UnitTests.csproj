@@ -3,6 +3,7 @@
   <ItemGroup>
     <ProjectReference Include="../../src/Taxi.Modules.Catalog/Taxi.Modules.Catalog.csproj" />
     <ProjectReference Include="../../src/Taxi.Modules.Identity/Taxi.Modules.Identity.csproj" />
+    <ProjectReference Include="../../src/Taxi.Modules.Trips/Taxi.Modules.Trips.csproj" />
     <ProjectReference Include="../../src/Taxi.Shared/Taxi.Shared.csproj" />
   </ItemGroup>
 

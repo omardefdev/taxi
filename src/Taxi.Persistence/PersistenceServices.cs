@@ -4,9 +4,11 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Npgsql;
 using Taxi.Persistence.Events;
+using Taxi.Persistence.Requests;
 using Taxi.Shared.Audit;
 using Taxi.Shared.Events;
 using Taxi.Shared.Realtime;
+using Taxi.Shared.Requests;
 
 namespace Taxi.Persistence;
 
@@ -23,7 +25,7 @@ public static class PersistenceServices
 
     private const string HistoryTable = "__ef_migrations_history";
 
-    /// <summary>The connection of the server, which all modules share, the migrations and the events.</summary>
+    /// <summary>The connection of the server, which all modules share, the migrations, the events and the kept answers.</summary>
     public static IServiceCollection AddPersistence(this IServiceCollection services)
     {
         services.TryAddSingleton(CreateDataSource);
@@ -36,7 +38,10 @@ public static class PersistenceServices
         services.TryAddScoped<IEventPublisher, EventPublisher>();
         services.TryAddScoped<IAuditLog, AuditLog>();
         services.TryAddScoped<IRealtimeOutbox, RealtimeOutbox>();
+        services.TryAddScoped<IKeptAnswers, KeptAnswers>();
+        services.TryAddScoped<KeptAnswerRemoval>();
         services.AddHostedService<EventDispatcher>();
+        services.AddHostedService<KeptAnswerRemover>();
         return services;
     }
 

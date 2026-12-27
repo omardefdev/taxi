@@ -11,6 +11,9 @@ public interface IServiceArea
     /// <summary>Whether a trip may start at a point.</summary>
     Task<bool> IsServedAsync(GeoPoint point, CancellationToken cancellationToken);
 
+    /// <summary>Fails with <c>catalog.outside_service_area</c> when no trip may start at a point.</summary>
+    Task RequireServedAsync(GeoPoint point, CancellationToken cancellationToken);
+
     /// <summary>Whether no trip can start anywhere: the setting is on, and no zone is active.</summary>
     Task<bool> IsClosedAsync(CancellationToken cancellationToken);
 
