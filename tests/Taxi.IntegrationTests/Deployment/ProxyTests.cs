@@ -46,7 +46,7 @@ public sealed class ProxyTests(StaffServer server) : IClassFixture<StaffServer>
     {
         await using var host = Start(sender, builder =>
         {
-            builder.UseEnvironment(environment);
+            builder.RunIn(environment);
             SilentSmsProvider.AddTo(builder);
         });
         using var client = host.CreateClient();

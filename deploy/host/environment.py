@@ -18,6 +18,7 @@ Standard library only, Python 3.8 or later, Linux.
 """
 
 import contextlib
+import hashlib
 import json
 import os
 import re
@@ -31,7 +32,7 @@ from images import Trouble
 
 VERSION = re.compile(r"[0-9a-f]{12}(-changed-[0-9a-f]{8})?")
 BUILD = re.compile(r"[a-z]+-[0-9]{4}-[0-9]{2}-[0-9]{2}(-[0-9]+)?")
-SERVICES = ("proxy", "server", "database", "maps", "routes", "search")
+SERVICES = ("proxy", "server", "database", "store", "maps", "routes", "search")
 
 
 def say(text):
@@ -65,6 +66,16 @@ def write_file(path, text, mode=0o644):
         os.fsync(file.fileno())
     os.chmod(str(draft), mode)
     os.replace(str(draft), str(path))
+
+
+def users_of_store(password):
+    """The users of the fast store (PLAN-17 section 3.3). It gets the hash of the password alone.
+
+    Whoever names no user may ask for a sign of life and for nothing else, so the check of its health needs no secret.
+    The server works with keys and with messages. It changes no setting, lists no keys and empties nothing at once.
+    """
+    return ("user default on nopass resetchannels -@all +ping\n"
+            "user server on #{} ~* &* +@all -@admin -@dangerous +info\n").format(hashlib.sha256(password.encode()).hexdigest())
 
 
 def now():
@@ -221,6 +232,15 @@ class Environment:
         if not options.get("quiet"):
             say("  $ docker compose " + " ".join(str(word) for word in words))
         return docker("compose", *arguments, *words, **{**options, "quiet": True})
+
+    def services_in(self, release):
+        """The containers that the files of a release have. One from before the fast store has no `store`."""
+        text = (release / "deploy/compose.yaml").read_text(encoding="utf-8")
+        lines = text.partition("\nservices:\n")[2].partition("\nnetworks:\n")[0].splitlines()
+        return [name for name in SERVICES if "  {}:".format(name) in lines]
+
+    def has(self, version, service):
+        return service in self.services_in(self.release_folder(version))
 
     def is_running(self, version, service):
         return bool(version) and bool(self.compose(version, "ps", "--quiet", "--status", "running", service, quiet=True))

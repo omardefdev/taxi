@@ -26,11 +26,15 @@ public sealed class SecretFileTests(IdentityServer server) : IClassFixture<Ident
     [Theory]
     [InlineData("ConnectionStrings__Taxi", "Host=database;Password=first;the-rest-of-it=1", "The setting ConnectionStrings:Taxi is no connection string.")]
     [InlineData("ConnectionStrings__Taxi", "Host=database;Port=the-rest-of-it", "The setting ConnectionStrings:Taxi is no connection string.")]
+    [InlineData("ConnectionStrings__Store", "store:6379,password=first,the-rest-of-it=1", "The setting ConnectionStrings:Store is no address of a store.")]
+    [InlineData("ConnectionStrings__Store", "", "The setting ConnectionStrings:Store is missing.")]
     [InlineData("Identity__SigningKeys__Current", "the-rest-of-it", "The setting Identity:SigningKeys:Current is no base64")]
     [InlineData("Identity__PanelKeys__Current", "the-rest-of-it", "The setting Identity:PanelKeys:Current is no base64")]
     public async Task A_broken_secret_stops_the_start_and_is_in_no_message(string file, string text, string reason)
     {
         Write("ConnectionStrings__Taxi", server.Connection);
+        // Nobody listens there. A store that is away stops no start.
+        Write("ConnectionStrings__Store", "127.0.0.1:1,password=none");
         Write("Identity__SigningKeys__Current", TaxiHost.NewKey());
         Write("Identity__PanelKeys__Current", TaxiHost.NewKey());
         Write(file, text);
@@ -39,7 +43,7 @@ public sealed class SecretFileTests(IdentityServer server) : IClassFixture<Ident
             "--environment", "Staging", "--urls", "http://127.0.0.1:0", $"--{SecretFiles.FolderSetting}={_folder.FullName}",
             "--Public:Address=" + TaxiHost.PublicAddress, "--Public:Proxy=" + TaxiHost.NoProxy,
             "--Maps:RouteService=" + TaxiHost.NoMapService, "--Maps:SearchService=" + TaxiHost.NoMapService,
-            "--Maps:MapService=" + TaxiHost.MapOfClients, "--Maps:FirstView=" + TaxiHost.FirstView);
+            "--Maps:MapService=" + TaxiHost.MapOfClients, "--Maps:FirstView=" + TaxiHost.FirstView, "--Store:Prefix=test");
 
         Assert.NotEqual(0, exitCode);
         Assert.Contains(reason, output + errors, StringComparison.Ordinal);

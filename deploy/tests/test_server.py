@@ -11,6 +11,8 @@ from urllib.parse import quote
 
 from stage import RIGHTS, ROOT, VERSION, Answer, Stage, deploy_images, docker, image_of, pinned, sign_in, wait_until
 
+from environment import users_of_store
+
 SERVER = "http://server:8080"
 # As an old keyboard or a copied text writes the same letters. Only a culture with its data folds them.
 OTHER_FORM = "ﺳﺎﺣﺔ ﺍﻷﻣﻮﻳﻴﻦ"
@@ -29,10 +31,13 @@ class ServerImage(unittest.TestCase):
         password = secrets.token_hex(16)
         (folder / "secrets").mkdir()
         (folder / "places").mkdir()
+        (folder / "store").mkdir()
+        (folder / "store/users.acl").write_bytes(users_of_store(password).encode())
         cls.secrets = {
             "ConnectionStrings__Taxi": "Host=database;Database=taxi;Username=taxi_app;Password={};GSS Encryption Mode=Disable".format(password),
             "Identity__SigningKeys__Current": base64.b64encode(secrets.token_bytes(32)).decode(),
-            "Identity__PanelKeys__Current": base64.b64encode(secrets.token_bytes(32)).decode()}
+            "Identity__PanelKeys__Current": base64.b64encode(secrets.token_bytes(32)).decode(),
+            "ConnectionStrings__Store": "store:6379,user=server,password={}".format(password)}
         for name, value in cls.secrets.items():
             (folder / "secrets" / name).write_text(value, encoding="utf-8")
         (folder / "places/places.csv").write_text(PLACES, encoding="utf-8")
@@ -44,6 +49,10 @@ class ServerImage(unittest.TestCase):
             "--network", network, "--network-alias", "database", "--env", "POSTGRES_DB=taxi",
             "--env", "POSTGRES_PASSWORD=" + password, "--env", "TAXI_DB_APP_PASSWORD=" + password,
             "--volume", "{}:/docker-entrypoint-initdb.d/20-bootstrap.sql:ro".format(ROOT / "db/bootstrap.sql")))
+        cls.stage.run("store", pinned("compose.dev.yaml", "valkey"), "valkey-server", "/etc/valkey/valkey.conf", options=(
+            "--network", network, "--network-alias", "store", *RIGHTS, "--user", "999:1000",
+            "--volume", "{}:/etc/valkey/valkey.conf:ro".format(ROOT / "store/valkey.conf"),
+            "--volume", "{}:/run/secrets/store:ro".format(folder / "store")))
         cls.stage.python("maps", "/tests/played.py", "maps", "2322", options=("--network", network, "--network-alias", "maps"))
         cls.client = cls.stage.client("client", options=("--network", network))
         cls.options = (
@@ -53,7 +62,7 @@ class ServerImage(unittest.TestCase):
                 "ASPNETCORE_ENVIRONMENT=Staging", "Secrets__Folder=/run/secrets/taxi", "Public__Address=https://taxi.example.test",
                 "Public__Proxy=" + cls.stage.address("client", network), "Maps__RouteService=http://maps:2322",
                 "Maps__SearchService=http://maps:2322", "Maps__MapService=https://taxi.example.test/tiles",
-                "Maps__FirstView=36.2021,37.1343,11") for word in ("--env", setting)))
+                "Maps__FirstView=36.2021,37.1343,11", "Store__Prefix=stage") for word in ("--env", setting)))
         wait_until(lambda: "accepting" in docker("exec", cls.stage.full("database"), "pg_isready", "--host=127.0.0.1",
                                                  "--username=taxi_app", "--dbname=taxi", check=False), "the database")
         code, said = cls.stage.once(cls.image, "migrate", options=cls.options)

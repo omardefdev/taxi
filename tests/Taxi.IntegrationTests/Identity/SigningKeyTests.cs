@@ -142,5 +142,7 @@ public sealed class SigningKeyTests : IDisposable
     }
 
     private static Task<(int ExitCode, string Output, string Errors)> StartAsync(string environment, params string[] settings) =>
-        HostProcess.RunAsync(["--environment", environment, "--ConnectionStrings:Taxi=" + TaxiHost.NoDatabase, "--urls", "http://127.0.0.1:0", .. settings]);
+        HostProcess.RunAsync([
+            "--environment", environment, "--ConnectionStrings:Taxi=" + TaxiHost.NoDatabase, "--urls", "http://127.0.0.1:0",
+            "--ConnectionStrings:Store=" + StoreSettings.Nowhere, "--Store:Prefix=nowhere", .. settings]);
 }

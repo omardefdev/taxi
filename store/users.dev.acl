@@ -1,0 +1,2 @@
+user default on nopass resetchannels -@all +ping
+user server on #08846e81b3a87fd9cc39d4023a75dcff47a6588055793a5f065212e668c94fe6 ~* &* +@all -@admin -@dangerous +info

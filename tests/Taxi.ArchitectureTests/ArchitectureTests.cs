@@ -11,7 +11,8 @@ using Taxi.Shared;
 namespace Taxi.ArchitectureTests;
 
 /// <summary>
-/// The rules ARCH-1 to ARCH-10 of PLAN-03 section 3.4 and PLAN-04 section 3.1, and ARCH-13 of PLAN-08 section 3.12.
+/// The rules ARCH-1 to ARCH-10 of PLAN-03 section 3.4 and PLAN-04 section 3.1, ARCH-13 of PLAN-08 section 3.12, and
+/// ARCH-14 of PLAN-17 section 3.16.
 /// The name of a test begins with its rule.
 /// ARCH-11 and ARCH-12 ask the running server, so they are in <c>PanelRuleTests</c> of the integration tests.
 /// The developer guide, docs/dev/README.md, says what each rule means for a new type.
@@ -188,6 +189,18 @@ public class ArchitectureTests
         if (project is not (MessagingName or HostName))
         {
             Assert.Empty(SignalRRules.TypesIn(Assembly.Load(project).Location));
+        }
+    }
+
+    [Theory]
+    [MemberData(nameof(SourceProjects))]
+    public void ARCH_14_only_the_base_the_host_an_Infrastructure_and_Messaging_name_a_type_of_the_store(string project)
+    {
+        if (project is not (PersistenceName or HostName or MessagingName))
+        {
+            // Shared has no layers, so nothing of it is allowed.
+            Assert.All(StoreRules.Uses(Assembly.Load(project).Location), use => Assert.StartsWith(
+                project == SharedName ? "nothing" : $"{project}.Infrastructure.", use, StringComparison.Ordinal));
         }
     }
 

@@ -50,6 +50,8 @@ public class TypeRulesTests
         [
             $"{Module}.Api.ApiUsesPersistence uses Taxi.Persistence.ModuleSchema",
             $"{Module}.Application.ApplicationUsesDatabase uses Microsoft.EntityFrameworkCore.DbContext",
+            $"{Module}.Application.ApplicationUsesStore uses StackExchange.Redis.RedisTimeoutException",
+            $"{Module}.Application.ApplicationUsesStore uses StackExchange.Redis.RedisValue",
             $"{Module}.Domain.DomainUsesPersistence uses Taxi.Persistence.ModuleSchema",
         ];
 
@@ -102,5 +104,17 @@ public class TypeRulesTests
         ];
 
         Assert.Equal(expected, SignalRRules.TypesIn(typeof(SampleModule).Assembly.Location));
+    }
+
+    [Fact]
+    public void A_type_of_the_client_of_the_store_is_found_with_the_type_that_names_it()
+    {
+        string[] expected =
+        [
+            $"{Module}.Application.ApplicationUsesStore uses StackExchange.Redis.RedisTimeoutException",
+            $"{Module}.Application.ApplicationUsesStore uses StackExchange.Redis.RedisValue",
+        ];
+
+        Assert.Equal(expected, StoreRules.Uses(typeof(SampleModule).Assembly.Location));
     }
 }

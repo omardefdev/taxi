@@ -22,6 +22,7 @@ public sealed class MapAddressTests
         // Side by side, because each one is a process of its own.
         var starts = await Task.WhenAll(cases.Select(one => HostProcess.RunAsync(
             "--environment", one.Environment, "--ConnectionStrings:Taxi=" + TaxiHost.NoDatabase, "--urls", "http://127.0.0.1:0",
+            "--ConnectionStrings:Store=" + StoreSettings.Nowhere, "--Store:Prefix=nowhere",
             "--Identity:SigningKeys:Current=" + TaxiHost.NewKey(), "--Identity:PanelKeys:Current=" + TaxiHost.NewKey(),
             "--Maps:MapService=" + TaxiHost.MapOfClients, "--Maps:FirstView=" + TaxiHost.FirstView,
             $"--{one.Other}={TaxiHost.NoMapService}")));

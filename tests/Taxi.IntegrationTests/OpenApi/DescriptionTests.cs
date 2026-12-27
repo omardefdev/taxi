@@ -116,7 +116,7 @@ public sealed class DescriptionTests(PostgresServer server)
         var connection = await server.CreateDatabaseAsync();
         await using var host = new TaxiHost(connection, builder =>
         {
-            builder.UseEnvironment(environment);
+            builder.RunIn(environment);
             SilentSmsProvider.AddTo(builder);
         });
         using var client = host.CreateClient();

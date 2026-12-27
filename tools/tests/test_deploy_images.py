@@ -93,7 +93,8 @@ class WhatAnImageHolds(unittest.TestCase):
         self.assertEqual(self.problems({"app/note.txt": b"x"}), ["app/note.txt is no part of the program"])
 
     def test_a_planted_secret_is_refused_and_not_repeated(self):
-        for text in (b"-----BEGIN " + b"PRIVATE KEY-----", b"Host=localhost;Password=" + b"local-dev"):
+        for text in (b"-----BEGIN " + b"PRIVATE KEY-----", b"Host=localhost;Password=" + b"local-dev",
+                     b"127.0.0.1:5443,user=server,password=" + b"local-dev"):
             problems = self.problems({"app/appsettings.json": b"{ " + text})
             self.assertEqual(len(problems), 1)
             self.assertTrue(problems[0].startswith("app/appsettings.json holds "))

@@ -157,7 +157,7 @@ REFUSED = {
     "a file of the repository": r"^(app/|etc/[^/]+/)?(\.git|bin|obj|docs|reports)/",
 }
 SECRETS = {"a private key": rb"-----BEGIN [A-Z ]*PRIVATE KEY-----",
-           "the password of the local database": rb"[Pp]assword=local-dev",
+           "a password of local development": rb"[Pp]assword=local-dev",
            "a token of the host of the repository": rb"\bgh[pousr]_[A-Za-z0-9]{36}\b"}
 
 

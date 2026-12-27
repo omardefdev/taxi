@@ -13,7 +13,7 @@
 | P-0 | Done |
 | P-1 | Done |
 | P-2 | Done |
-| P-3 | |
+| P-3 | Done |
 | P-4 | |
 | P-5 | |
 | P-6 | |
@@ -90,3 +90,24 @@ A point that the phone kept for a minute, with A for the arrival. The moment tha
 No point counts as older than it is, and none as newer by more than the minute that the phone kept it.
 
 The containers, the database and the scratch folders of this step are gone. The image of the store stays, because the next steps use it.
+
+## P-3 (AC-17-d)
+
+| What | How |
+| --- | --- |
+| The store of a developer | The service `store` in `compose.dev.yaml`, on `127.0.0.1:5443`, with no right, no disk and no volume. `store/valkey.conf` is the one file of its settings, for a developer, the tests and an environment |
+| The connection | `FastStore` in `Taxi.Persistence`. A question gets its answer or none: a store that is away, full or slow never throws. After a failure the next questions do not wait, and a watch looks every second until the store is back. One warning tells of the loss, and one line of the return |
+| The setting | `ConnectionStrings:Store`, and `Store:Prefix` for the names of one environment. A server in `Production` or `Staging` does not start without the address. It starts while the store is away. A command opens no connection |
+| The readiness | `/health/ready` asks the database and the store. `/health` asks neither |
+| The tests | One container for a run, and each test class has a prefix of its own. A test that takes the store away starts a container of its own |
+| ARCH-14 | A type of the client stands in the base, the host, the `Infrastructure` of a module and in `Messaging`. In a copy outside the repository a type of it in the `Application` of `Tracking` made the test fail, with the names of both types |
+
+Tests of earlier plans that changed, each because a server in `Production` or `Staging` now needs the address of a store (PLAN-17 §3.2):
+
+| Test | Change |
+| --- | --- |
+| `SecretFileTests` | The good settings name a store, and the missing address is one more refusal |
+| `MigrationTests`, `ProxyTests`, `SmsTests`, `DescriptionTests`, `MapPageTests`, `SigningKeyTests`, `EntranceTests`, `ClientMapTests`, `MapAddressTests` | Their servers in these environments name a store. In `MigrationTests` it is a real one, because the test asks for the readiness |
+| `test_server` of the deployment | The image of the server runs beside a store |
+
+`PostgresServer` and `live_trial.py` now read the image of a service by its name, because `compose.dev.yaml` has two. `python tools/deploy.py check` passes: every image has one digest in every file.

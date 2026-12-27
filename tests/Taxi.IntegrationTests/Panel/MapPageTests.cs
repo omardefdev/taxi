@@ -174,7 +174,7 @@ public sealed partial class MapPageTests(PanelServer server) : IClassFixture<Pan
     {
         await using var host = server.Staff.Start(builder =>
         {
-            builder.UseEnvironment(environment);
+            builder.RunIn(environment);
             SilentSmsProvider.AddTo(builder);
         });
         using var browser = await server.BrowserOfAsync(await server.Staff.JoinAsync("SystemAdmin"), host);
@@ -319,7 +319,7 @@ public sealed partial class MapPageTests(PanelServer server) : IClassFixture<Pan
 
     private TaxiHost Development(Action<IWebHostBuilder>? more = null) => server.Staff.Start(builder =>
     {
-        builder.UseEnvironment("Development");
+        builder.RunIn("Development");
         more?.Invoke(builder);
     });
 
