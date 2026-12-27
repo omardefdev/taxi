@@ -14,6 +14,7 @@
 | P-1 | Done |
 | P-2 | Done |
 | P-3 | Done |
+| P-4 | Done. The check of the code failed once in a scratch copy, where `Trip.NoteLatePayment` set the state too |
 
 ## P-0 (AC-16-a)
 

@@ -191,6 +191,17 @@ public class ArchitectureTests
         }
     }
 
+    /// <summary>The rule of the trip lifecycle that has no number: nothing but the one function moves a trip.</summary>
+    [Theory]
+    [MemberData(nameof(SourceProjects))]
+    public void Only_one_function_sets_the_state_of_a_trip(string project)
+    {
+        const string Trips = ModulePrefix + "Trips";
+        string[] expected = project == Trips ? [$"{Trips}.Domain.Trip.Take sets it by its setter"] : [];
+
+        Assert.Equal(expected, TripStateRules.Places(Assembly.Load(project).Location, $"{Trips}.Domain.Trip"));
+    }
+
     /// <summary>The services of one module, as the host adds them. Nothing connects to the database.</summary>
     private static ServiceProvider Services(string module)
     {

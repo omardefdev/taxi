@@ -1,0 +1,80 @@
+using Taxi.Shared.Catalog;
+using Taxi.Shared.Primitives;
+using Taxi.Shared.Trips;
+
+namespace Taxi.Modules.Trips.Domain;
+
+/// <summary>
+/// What somebody does with a trip: a step, who takes it and when, with the facts that its guard needs. None of
+/// the acts is a record, because some hold a place or a text about a person.
+/// </summary>
+internal abstract class TripAct(TripStep step)
+{
+    public TripStep Step { get; } = step;
+
+    public required TripActor Actor { get; init; }
+
+    public required DateTimeOffset At { get; init; }
+
+    /// <summary>For staff who act for a driver: why the driver does not do it.</summary>
+    public string? HelpReason { get; init; }
+}
+
+internal sealed class StartSearchAct() : TripAct(TripStep.StartSearch);
+
+/// <summary>The actor is the driver who takes the trip.</summary>
+internal sealed class AcceptAct() : TripAct(TripStep.Accept)
+{
+    /// <summary>Null when nobody knows the vehicle.</summary>
+    public required VehicleInfo? Vehicle { get; init; }
+
+    public required bool HoldsAnotherTrip { get; init; }
+
+    public required bool GaveItBack { get; init; }
+}
+
+internal sealed class EndSearchAct() : TripAct(TripStep.EndSearch);
+
+internal sealed class ArriveAct() : TripAct(TripStep.Arrive)
+{
+    /// <summary>The newest place of the driver, or null when none is fresh.</summary>
+    public required GeoPoint? Place { get; init; }
+}
+
+internal sealed class StartAct() : TripAct(TripStep.Start)
+{
+    public required bool IsCodeRight { get; init; }
+}
+
+internal sealed class EndAct() : TripAct(TripStep.End)
+{
+    /// <summary>For the planned metres and the seconds of <see cref="Trip.SecondsUntil"/>, by the version of the trip.</summary>
+    public required Fare Fare { get; init; }
+}
+
+internal sealed class CompleteAct() : TripAct(TripStep.Complete)
+{
+    public required ReceivedCash Cash { get; init; }
+}
+
+internal sealed class CancelAct() : TripAct(TripStep.Cancel)
+{
+    public required CancellationReason Reason { get; init; }
+
+    public string? Text { get; init; }
+}
+
+internal sealed class GiveBackAct() : TripAct(TripStep.GiveBack)
+{
+    public required CancellationReason Reason { get; init; }
+
+    public string? Text { get; init; }
+}
+
+internal sealed class ReportNoShowAct() : TripAct(TripStep.ReportNoShow);
+
+/// <summary>The guard of an acceptance failed. The dispatch gets the outcome as a value, so it has no code.</summary>
+internal sealed class AcceptRefusedException(AcceptOutcome outcome) : Exception($"The acceptance ended with {outcome}.")
+{
+    public AcceptOutcome Outcome { get; } = outcome;
+}

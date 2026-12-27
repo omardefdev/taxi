@@ -50,7 +50,7 @@ internal static class ClockRules
         || (called.DeclaringType.FullName == "System.Guid" && called.Name == "CreateVersion7" && called.Parameters.Count == 0);
 
     /// <summary>The names in the source. An async method <c>Load</c> is compiled into a type <c>&lt;Load&gt;d__1</c>.</summary>
-    private static string SourceName(TypeDefinition type, MethodDefinition method)
+    internal static string SourceName(TypeDefinition type, MethodDefinition method)
     {
         var name = method.Name;
         while (type.IsNested && type.Name.StartsWith('<'))

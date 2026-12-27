@@ -185,3 +185,33 @@ BUILD-PLAN names the states and the actors. The rest is `[proposed]`: see `Q-02`
 - `Scheduled` and T-02 enter with the scheduled booking (F-25).
 - `[proposed]` A booking can be cancelled before its activation, by the rider or the administration, under the rules of T-09. BUILD-PLAN lists no transition out of `Scheduled` except T-02. See `Q-51`.
 - Stops and paid waiting (F-26) happen inside `InProgress` and add no state.
+
+## 7. The steps of the first release
+
+`[proposed]` The code has one name for each way between two states, and a `TripEvent` stores it. A test reads this table and tries every state, every step and every actor. T-02 belongs to release 3 and has no step yet.
+
+| Step | Transition | From | To | Who acts |
+| --- | --- | --- | --- | --- |
+| `StartSearch` | T-01 | `Requested` | `Searching` | Rider |
+| `Accept` | T-03 | `Searching` | `Accepted` | Driver |
+| `EndSearch` | T-04 | `Searching` | `NoDriverFound` | System |
+| `Arrive` | T-05 | `Accepted` | `Arrived` | Driver |
+| `Start` | T-06 | `Arrived` | `InProgress` | Driver |
+| `End` | T-07 | `InProgress` | `AwaitingPayment` | Driver, Staff |
+| `Complete` | T-08 | `AwaitingPayment` | `Completed` | Driver, Staff |
+| `Cancel` | T-09 | `Searching`, `Accepted`, `Arrived` | `Cancelled` | Rider, Staff |
+| `GiveBack` | T-09 | `Accepted`, `Arrived` | `Searching` | Driver |
+| `ReportNoShow` | Section 3 | `Arrived` | `Arrived` | Driver |
+
+`ReportNoShow` is a report and changes no state. The `TripEvent` stores it beside the nine steps.
+
+The checks of a step run in this order, and the first that fails answers:
+
+| The caller | Answer |
+| --- | --- |
+| Is no party of the trip: neither its rider nor the driver who holds it, or held it when it ended | `common.not_found` |
+| Is a party, and the step belongs to another kind of account | `common.permission_denied` |
+| Is the right party, and the state does not allow the step | `trips.invalid_transition` |
+| Is the right party in the right state, and the guard of the step fails | The code of the guard |
+
+Two callers may take a step at the same moment. One of them wins, and the other one gets `trips.invalid_transition`.

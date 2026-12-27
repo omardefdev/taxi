@@ -1,0 +1,237 @@
+using Taxi.Modules.Trips.Domain;
+using Taxi.Shared.Catalog;
+using Taxi.Shared.Errors;
+using Taxi.Shared.Primitives;
+using Taxi.Shared.Trips;
+
+namespace Taxi.UnitTests;
+
+/// <summary>The guard of each step, and what a trip keeps of it (PLAN-16 sections 3.8 to 3.14).</summary>
+public class TripGuardTests
+{
+    private static readonly TripActor Rider = TripSample.ActorOf(TripActorKind.Rider);
+    private static readonly TripActor Driver = TripSample.ActorOf(TripActorKind.Driver);
+    private static readonly TripActor Staff = TripSample.ActorOf(TripActorKind.Staff);
+
+    [Theory]
+    [InlineData(true, true, false, AcceptOutcome.DriverGaveItBack)]
+    [InlineData(false, true, false, AcceptOutcome.DriverHoldsAnotherTrip)]
+    [InlineData(false, false, false, AcceptOutcome.VehicleUnknown)]
+    public void An_acceptance_that_is_refused_says_why(bool gaveItBack, bool holdsAnother, bool knowsVehicle, AcceptOutcome outcome)
+    {
+        var trip = TripSample.In(TripState.Searching);
+
+        var refusal = Assert.Throws<AcceptRefusedException>(() => trip.Take(new AcceptAct
+        {
+            Actor = Driver,
+            At = TripSample.Next(trip),
+            GaveItBack = gaveItBack,
+            HoldsAnotherTrip = holdsAnother,
+            Vehicle = knowsVehicle ? TripSample.Vehicle : null,
+        }));
+
+        Assert.Equal((outcome, TripState.Searching, null), (refusal.Outcome, trip.State, trip.DriverId));
+    }
+
+    [Fact]
+    public void A_trip_keeps_its_driver_and_the_vehicle_until_he_gives_it_back()
+    {
+        var trip = TripSample.In(TripState.Arrived);
+        trip.Take(new ReportNoShowAct { Actor = Driver, At = TripSample.Next(trip) });
+        Assert.Equal(
+            (TripSample.Driver, TripSample.Vehicle.Id, "123456", "كيا ريو", "Kia Rio", VehicleColour.White, "خط أصفر"),
+            (trip.DriverId, trip.VehicleId, trip.VehiclePlate, trip.VehicleTypeArabic, trip.VehicleTypeEnglish, trip.VehicleColour, trip.VehicleMark));
+        Assert.NotNull(trip.NoShowReportedAt);
+        var at = TripSample.Next(trip);
+
+        trip.Take(new GiveBackAct { Actor = Driver, At = at, Reason = CancellationReason.DriverEmergency });
+
+        Assert.Equal((TripState.Searching, at), (trip.State, trip.SearchingAt));
+        Assert.All(
+            [
+                trip.DriverId, trip.VehicleId, trip.VehiclePlate, trip.VehicleTypeArabic, trip.VehicleTypeEnglish, trip.VehicleColour, trip.VehicleMark,
+                trip.AcceptedAt, trip.ArrivedAt, trip.NoShowReportedAt, trip.CancellationReason,
+            ],
+            (object? value) => Assert.Null(value));
+    }
+
+    [Theory]
+    // One metre of a latitude is about 0.000009 degrees.
+    [InlineData(33.05, null, "to Arrived")]
+    [InlineData(33.05134, null, "to Arrived")]
+    [InlineData(33.05136, 152, "trips.not_at_pickup")]
+    [InlineData(33.06, 1112, "trips.not_at_pickup")]
+    [InlineData(null, null, "trips.not_at_pickup")]
+    public void A_driver_arrives_within_the_radius_that_the_trip_keeps(double? latitude, int? metres, string expected)
+    {
+        var trip = TripSample.In(TripState.Accepted);
+        var act = new ArriveAct { Actor = Driver, At = TripSample.Next(trip), Place = latitude is { } lat ? new(lat, 36.05) : null };
+
+        var refusal = Record.Exception(() => trip.Take(act)) as AppException;
+
+        Assert.Equal((expected, metres), (refusal?.Error.Code ?? $"to {trip.State}", refusal?.DistanceMetres));
+    }
+
+    [Fact]
+    public void A_wrong_code_starts_no_trip()
+    {
+        var trip = TripSample.In(TripState.Arrived);
+
+        AssertRefused("trips.code_wrong", () => trip.Take(new StartAct { Actor = Driver, At = TripSample.Next(trip), IsCodeRight = false }));
+
+        Assert.Equal((TripState.Arrived, null), (trip.State, trip.StartedAt));
+    }
+
+    [Theory]
+    [InlineData(0, 0)]
+    [InlineData(999, 0)]
+    [InlineData(1_000, 1)]
+    [InlineData(961_999, 961)]
+    public void The_end_counts_whole_seconds_and_the_planned_metres(int milliseconds, int seconds)
+    {
+        var trip = TripSample.In(TripState.InProgress);
+        var at = trip.StartedAt!.Value.AddMilliseconds(milliseconds);
+        Assert.Equal(seconds, trip.SecondsUntil(at));
+
+        trip.Take(new EndAct { Actor = Driver, At = at, Fare = TripSample.FareOf(390) });
+
+        Assert.Equal((10_000, seconds, DistanceMethod.Planned, 390m), (trip.FinalMetres, trip.FinalSeconds, trip.DistanceMethod, trip.FinalFare));
+        Assert.Equal((100m, 200m, 80m, 0m, 0m), (trip.FlagFallPart, trip.DistancePart, trip.TimePart, trip.MinimumPart, trip.RoundingPart));
+    }
+
+    [Fact]
+    public void A_final_fare_in_another_currency_is_a_mistake_of_the_code()
+    {
+        var trip = TripSample.In(TripState.InProgress);
+
+        Assert.Throws<InvalidOperationException>(() => trip.Take(new EndAct { Actor = Driver, At = TripSample.Next(trip), Fare = TripSample.FareOf(390, "USD") }));
+    }
+
+    [Theory]
+    [InlineData("380", "SYP", null, "0 null")]
+    [InlineData("380", "SYP", "لا يهم", "0 null")]
+    [InlineData("300", "SYP", " نقص  النقد ", "80 نقص النقد")]
+    [InlineData("0", "SYP", "x", "380 x")]
+    [InlineData("379.99", "SYP", null, "lowerAmountReason: required")]
+    [InlineData("300", "SYP", "  ", "lowerAmountReason: required")]
+    [InlineData("300", "SYP", "\u0007", "lowerAmountReason: malformed")]
+    [InlineData("380.01", "SYP", "x", "received: out_of_range")]
+    [InlineData("-0.01", "SYP", "x", "received: out_of_range")]
+    [InlineData("380", "USD", null, "received: unknown_value")]
+    public void The_cash_is_the_final_fare_or_less_with_a_reason(string amount, string currency, string? reason, string expected)
+    {
+        var trip = TripSample.In(TripState.AwaitingPayment);
+        var act = new CompleteAct
+        {
+            Actor = Driver,
+            At = TripSample.Next(trip),
+            Cash = new(new(decimal.Parse(amount, System.Globalization.CultureInfo.InvariantCulture), currency), reason),
+        };
+
+        Assert.Equal(expected, Answer(() =>
+        {
+            var written = trip.Take(act)!;
+            Assert.Null(written.ReasonText);
+            Assert.Equal(380m, trip.ReceivedAmount + trip.UncollectedAmount);
+            Assert.Equal((TripActorKind.Driver, TripSample.Driver), (trip.ConfirmedByKind, trip.ConfirmedById));
+            return string.Create(System.Globalization.CultureInfo.InvariantCulture, $"{trip.UncollectedAmount:0.##} {written.LowerAmountReason ?? "null"}");
+        }));
+    }
+
+    [Fact]
+    public void Every_reason_belongs_to_one_actor_and_only_another_reason_needs_a_text()
+    {
+        foreach (var (reason, actor) in from reason in Enum.GetValues<CancellationReason>() from actor in new[] { Rider, Staff, Driver } select (reason, actor))
+        {
+            var isOwn = CancellationReasons.ActorOf(reason) == actor.Kind;
+            foreach (var text in new[] { null, "نص", new string('ا', 200), new string('ا', 201) })
+            {
+                var trip = TripSample.In(TripState.Accepted);
+                var at = TripSample.Next(trip);
+                TripAct act = actor == Driver
+                    ? new GiveBackAct { Actor = actor, At = at, Reason = reason, Text = text }
+                    : new CancelAct { Actor = actor, At = at, Reason = reason, Text = text };
+
+                var answer = Answer(() => trip.Take(act)!.ReasonText ?? "no text");
+
+                var expected = !isOwn ? "reason: unknown_value"
+                    : !CancellationReasons.NeedsText(reason) ? "no text"
+                    : text is null ? "text: required"
+                    : text.Length > 200 ? "text: out_of_range"
+                    : text;
+                Assert.Equal((reason, expected), (reason, answer));
+            }
+        }
+    }
+
+    [Fact]
+    public void Staff_help_a_driver_only_with_a_reason()
+    {
+        foreach (var (state, step) in new[] { (TripState.InProgress, TripStep.End), (TripState.AwaitingPayment, TripStep.Complete) })
+        {
+            foreach (var (text, expected) in new[] { (null, "reason: required"), (new string('x', 201), "reason: out_of_range"), (" الهاتف  معطل ", "الهاتف معطل") })
+            {
+                var trip = TripSample.In(state);
+                var at = TripSample.Next(trip);
+                TripAct act = step == TripStep.End
+                    ? new EndAct { Actor = Staff, At = at, HelpReason = text, Fare = TripSample.FareOf(380) }
+                    : new CompleteAct { Actor = Staff, At = at, HelpReason = text, Cash = new(new(300, "SYP"), "نقص") };
+
+                Assert.Equal(expected, Answer(() => trip.Take(act)!.ReasonText!));
+            }
+        }
+    }
+
+    [Fact]
+    public void A_report_waits_for_the_minutes_of_the_trip_and_counts_once()
+    {
+        var trip = TripSample.In(TripState.Arrived);
+        var possible = trip.ArrivedAt!.Value.AddMinutes(10);
+        Assert.Equal(possible, trip.NoShowPossibleFrom);
+
+        var refusal = AssertRefused("trips.no_show_too_early", () => trip.Take(new ReportNoShowAct { Actor = Driver, At = possible.AddSeconds(-1) }));
+        Assert.Equal(TimeSpan.FromSeconds(1), refusal.RetryAfter);
+
+        Assert.NotNull(trip.Take(new ReportNoShowAct { Actor = Driver, At = possible }));
+        Assert.Null(trip.Take(new ReportNoShowAct { Actor = Driver, At = possible.AddMinutes(1) }));
+        Assert.Equal((TripState.Arrived, possible), (trip.State, trip.NoShowReportedAt));
+    }
+
+    [Fact]
+    public void A_late_payment_is_noted_once_and_only_while_the_trip_waits_for_it()
+    {
+        foreach (var state in Enum.GetValues<TripState>())
+        {
+            var trip = TripSample.In(state);
+            Assert.Equal(state == TripState.AwaitingPayment, trip.NoteLatePayment(TripSample.Start.AddDays(1)));
+            Assert.False(trip.NoteLatePayment(TripSample.Start.AddDays(2)));
+        }
+
+        var waiting = TripSample.In(TripState.AwaitingPayment);
+        var due = waiting.EndedAt!.Value.AddMinutes(15);
+        Assert.False(waiting.NoteLatePayment(due.AddTicks(-1)));
+        Assert.True(waiting.NoteLatePayment(due));
+        Assert.Equal((TripState.AwaitingPayment, due), (waiting.State, waiting.PaymentAttentionAt));
+    }
+
+    private static AppException AssertRefused(string code, Func<object?> act)
+    {
+        var refusal = Assert.Throws<AppException>(act);
+        Assert.Equal(code, refusal.Error.Code);
+        return refusal;
+    }
+
+    /// <summary>What the act returns, or the refused field with its code.</summary>
+    private static string Answer(Func<string> act)
+    {
+        try
+        {
+            return act();
+        }
+        catch (AppException refusal) when (refusal.Fields is { } fields)
+        {
+            var (field, errors) = Assert.Single(fields);
+            return $"{field}: {Assert.Single(errors).Code}";
+        }
+    }
+}

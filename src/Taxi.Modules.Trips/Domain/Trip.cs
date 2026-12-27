@@ -1,0 +1,443 @@
+using Taxi.Shared.Catalog;
+using Taxi.Shared.Errors;
+using Taxi.Shared.Primitives;
+using Taxi.Shared.Trips;
+
+namespace Taxi.Modules.Trips.Domain;
+
+/// <summary>How the metres of a final fare were found.</summary>
+internal enum DistanceMethod
+{
+    /// <summary>The length of the planned route. PLAN-21 measures the way and adds its own methods.</summary>
+    Planned,
+}
+
+/// <summary>What a trip keeps of the settings at its request.</summary>
+internal sealed record TripTerms(int ArrivalRadiusMetres, int NoShowWaitMinutes, int PaymentAttentionMinutes);
+
+/// <summary>
+/// A trip with everything that must stay as it was (PLAN-16 section 3.1). It is no record, because it holds two
+/// places of a person. <see cref="Take"/> is the one place that changes its state, and a test of the code
+/// guards that.
+/// </summary>
+internal sealed class Trip : IRowVersioned
+{
+    private Trip()
+    {
+    }
+
+    public required Guid Id { get; init; }
+
+    /// <summary>What people see. The database gives it, and there may be gaps.</summary>
+    public long Number { get; private set; }
+
+    public required Guid RiderId { get; init; }
+
+    /// <summary>An estimate starts one trip.</summary>
+    public required Guid EstimateId { get; init; }
+
+    public required GeoPoint Pickup { get; init; }
+
+    public required GeoPoint Dropoff { get; init; }
+
+    public required int PlannedMetres { get; init; }
+
+    public required int PlannedSeconds { get; init; }
+
+    /// <summary>An encoded polyline with six decimals.</summary>
+    public required string PlannedLine { get; init; }
+
+    /// <summary>The currency of every amount of the trip.</summary>
+    public required string Currency { get; init; }
+
+    public required decimal EstimatedFare { get; init; }
+
+    /// <summary>The version that gives the final fare too, also when a newer one is in force.</summary>
+    public required Guid FareRuleId { get; init; }
+
+    public required int FareRuleNumber { get; init; }
+
+    public required Guid ServiceTypeId { get; init; }
+
+    public required string ServiceTypeArabic { get; init; }
+
+    public string? ServiceTypeEnglish { get; init; }
+
+    public required int Capacity { get; init; }
+
+    public required DispatchMode DispatchMode { get; init; }
+
+    public required int ArrivalRadiusMetres { get; init; }
+
+    public required int NoShowWaitMinutes { get; init; }
+
+    public required int PaymentAttentionMinutes { get; init; }
+
+    public required PaymentMethod PaymentMethod { get; init; }
+
+    public TripState State { get; private set; }
+
+    /// <summary>Who holds the trip, or held it when it ended. Null while it searches.</summary>
+    public Guid? DriverId { get; private set; }
+
+    public Guid? VehicleId { get; private set; }
+
+    public string? VehiclePlate { get; private set; }
+
+    public string? VehicleTypeArabic { get; private set; }
+
+    public string? VehicleTypeEnglish { get; private set; }
+
+    public VehicleColour? VehicleColour { get; private set; }
+
+    public string? VehicleMark { get; private set; }
+
+    public required DateTimeOffset RequestedAt { get; init; }
+
+    /// <summary>The request, or the last time that a driver gave the trip back.</summary>
+    public DateTimeOffset? SearchingAt { get; private set; }
+
+    public DateTimeOffset? AcceptedAt { get; private set; }
+
+    public DateTimeOffset? ArrivedAt { get; private set; }
+
+    public DateTimeOffset? StartedAt { get; private set; }
+
+    public DateTimeOffset? EndedAt { get; private set; }
+
+    public DateTimeOffset? CompletedAt { get; private set; }
+
+    public DateTimeOffset? CancelledAt { get; private set; }
+
+    public DateTimeOffset? NoDriverFoundAt { get; private set; }
+
+    /// <summary>When the driver reported that the rider did not come.</summary>
+    public DateTimeOffset? NoShowReportedAt { get; private set; }
+
+    /// <summary>When staff were told that nobody confirmed the payment.</summary>
+    public DateTimeOffset? PaymentAttentionAt { get; private set; }
+
+    public int? FinalMetres { get; private set; }
+
+    public int? FinalSeconds { get; private set; }
+
+    public DistanceMethod? DistanceMethod { get; private set; }
+
+    public decimal? FinalFare { get; private set; }
+
+    public decimal? FlagFallPart { get; private set; }
+
+    public decimal? DistancePart { get; private set; }
+
+    public decimal? TimePart { get; private set; }
+
+    public decimal? MinimumPart { get; private set; }
+
+    public decimal? RoundingPart { get; private set; }
+
+    public decimal? ReceivedAmount { get; private set; }
+
+    /// <summary>The final fare less the received amount.</summary>
+    public decimal? UncollectedAmount { get; private set; }
+
+    public TripActorKind? ConfirmedByKind { get; private set; }
+
+    public Guid? ConfirmedById { get; private set; }
+
+    public TripActorKind? CancelledByKind { get; private set; }
+
+    public Guid? CancelledById { get; private set; }
+
+    /// <summary>Its text stands in the trip event alone.</summary>
+    public CancellationReason? CancellationReason { get; private set; }
+
+    public long RowVersion { get; private set; }
+
+    /// <summary>A trip in <see cref="TripState.Requested"/>. The search starts in the same transaction.</summary>
+    /// <param name="riderId">Who requests it.</param>
+    /// <param name="estimate">What the rider confirmed.</param>
+    /// <param name="serviceType">The service type of the estimate as it is now.</param>
+    /// <param name="terms">The settings as they are now.</param>
+    /// <param name="now">The moment of the request.</param>
+    public static Trip Request(Guid riderId, Estimate estimate, ServiceTypeInfo serviceType, TripTerms terms, DateTimeOffset now) => new()
+    {
+        Id = Guid.CreateVersion7(now),
+        RiderId = riderId,
+        EstimateId = estimate.Id,
+        Pickup = estimate.Pickup,
+        Dropoff = estimate.Dropoff,
+        PlannedMetres = estimate.DistanceMetres,
+        PlannedSeconds = estimate.DurationSeconds,
+        PlannedLine = estimate.Line,
+        Currency = estimate.Fare.Currency,
+        EstimatedFare = estimate.Fare.Amount,
+        FareRuleId = estimate.FareRuleId,
+        FareRuleNumber = estimate.FareRuleNumber,
+        ServiceTypeId = serviceType.Id,
+        ServiceTypeArabic = serviceType.Names.Arabic,
+        ServiceTypeEnglish = serviceType.Names.English,
+        Capacity = serviceType.Capacity,
+        DispatchMode = serviceType.Mode,
+        ArrivalRadiusMetres = terms.ArrivalRadiusMetres,
+        NoShowWaitMinutes = terms.NoShowWaitMinutes,
+        PaymentAttentionMinutes = terms.PaymentAttentionMinutes,
+        PaymentMethod = PaymentMethod.Cash,
+        RequestedAt = now,
+    };
+
+    /// <summary>The first row of its events. It is saved with the trip.</summary>
+    public TripEvent Creation() => new()
+    {
+        Id = Guid.CreateVersion7(RequestedAt),
+        TripId = Id,
+        ToState = State,
+        RowVersion = RowVersion + 1,
+        ActorKind = TripActorKind.Rider,
+        ActorId = RiderId,
+        HappenedAt = RequestedAt,
+    };
+
+    /// <summary>
+    /// The first three checks of a step, in their order: the caller is a party, the step belongs to this kind of
+    /// account, and the state allows it. <see cref="Take"/> asks them again.
+    /// </summary>
+    public void Check(TripStep step, TripActor actor)
+    {
+        var rule = TripRules.Of(step);
+        // A driver becomes a party by the acceptance.
+        if (!IsParty(actor) && (step, actor.Kind) != (TripStep.Accept, TripActorKind.Driver))
+        {
+            throw new AppException(CommonErrors.NotFound);
+        }
+
+        if (!rule.Actors.Contains(actor.Kind))
+        {
+            throw new AppException(CommonErrors.PermissionDenied);
+        }
+
+        if (!rule.From.Contains(State))
+        {
+            throw new AppException(TripErrors.InvalidTransition);
+        }
+    }
+
+    /// <summary>
+    /// The one function that moves a trip. It asks the checks of <see cref="Check"/> and the guard of the step,
+    /// changes the trip, and returns the row for its events. A refusal changes nothing. Null says that there
+    /// was nothing left to do: the driver reported a rider who did not come for the second time.
+    /// </summary>
+    public TripEvent? Take(TripAct act)
+    {
+        Check(act.Step, act.Actor);
+        if (act.Step == TripStep.ReportNoShow && NoShowReportedAt is not null)
+        {
+            return null;
+        }
+
+        var (before, driver) = (State, DriverId);
+        var texts = Apply(act);
+        State = TripRules.Of(act.Step).To;
+        return new()
+        {
+            Id = Guid.CreateVersion7(act.At),
+            TripId = Id,
+            Step = act.Step,
+            FromState = before,
+            ToState = State,
+            RowVersion = RowVersion + 1,
+            ActorKind = act.Actor.Kind,
+            ActorId = act.Actor.AccountId,
+            DriverId = act switch
+            {
+                AcceptAct => DriverId,
+                GiveBackAct or { Actor.Kind: TripActorKind.Staff, Step: not TripStep.Cancel } => driver,
+                _ => null,
+            },
+            VehicleId = act is AcceptAct ? VehicleId : null,
+            Reason = (act as CancelAct)?.Reason ?? (act as GiveBackAct)?.Reason,
+            ReasonText = texts.Reason,
+            LowerAmountReason = texts.LowerAmount,
+            HappenedAt = act.At,
+        };
+    }
+
+    /// <summary>The rider, and the driver who holds the trip or held it when it ended. Staff and the system see every trip.</summary>
+    public bool IsParty(TripActor actor) => actor.Kind switch
+    {
+        TripActorKind.Rider => actor.AccountId == RiderId,
+        TripActorKind.Driver => actor.AccountId == DriverId,
+        _ => true,
+    };
+
+    /// <summary>The whole seconds from the start of the ride. A part of a second is dropped.</summary>
+    public int SecondsUntil(DateTimeOffset moment) => (int)((moment - StartedAt!.Value).Ticks / TimeSpan.TicksPerSecond);
+
+    /// <summary>From when the driver may report that the rider did not come. Null before the arrival.</summary>
+    public DateTimeOffset? NoShowPossibleFrom => ArrivedAt?.AddMinutes(NoShowWaitMinutes);
+
+    /// <summary>
+    /// Notes once that nobody confirmed the payment in the minutes of the trip. The state stays. False says that
+    /// there is nothing to note.
+    /// </summary>
+    public bool NoteLatePayment(DateTimeOffset now)
+    {
+        if (State != TripState.AwaitingPayment || PaymentAttentionAt is not null || now < EndedAt!.Value.AddMinutes(PaymentAttentionMinutes))
+        {
+            return false;
+        }
+
+        PaymentAttentionAt = now;
+        return true;
+    }
+
+    /// <summary>An amount of the trip with its currency.</summary>
+    public Money MoneyOf(decimal amount) => new(amount, Currency);
+
+    /// <summary>The guard of a step, and what the trip keeps of it. The guard comes before the first change.</summary>
+    /// <returns>The clean texts for the trip event.</returns>
+    private (string? Reason, string? LowerAmount) Apply(TripAct act)
+    {
+        // Staff act for a driver with a reason. It is the first guard of both acts.
+        var help = act is { Actor.Kind: TripActorKind.Staff, Step: TripStep.End or TripStep.Complete }
+            ? ReasonText.Require(act.HelpReason, "reason")
+            : null;
+        switch (act)
+        {
+            case StartSearchAct:
+                SearchingAt = act.At;
+                break;
+            case AcceptAct accept:
+                Accept(accept);
+                break;
+            case EndSearchAct:
+                NoDriverFoundAt = act.At;
+                break;
+            case ArriveAct arrive:
+                Arrive(arrive);
+                break;
+            case StartAct start:
+                StartedAt = start.IsCodeRight ? act.At : throw new AppException(TripErrors.CodeWrong);
+                break;
+            case EndAct end:
+                End(end);
+                break;
+            case CompleteAct complete:
+                return (help, Complete(complete));
+            case CancelAct cancel:
+                return (Cancel(cancel), null);
+            case GiveBackAct giveBack:
+                return (GiveBack(giveBack), null);
+            case ReportNoShowAct:
+                ReportNoShow(act.At);
+                break;
+            default:
+                throw new InvalidOperationException($"No trip knows what {act.GetType().Name} does.");
+        }
+
+        return (help, null);
+    }
+
+    private void Accept(AcceptAct act)
+    {
+        var refusal = act switch
+        {
+            { GaveItBack: true } => AcceptOutcome.DriverGaveItBack,
+            { HoldsAnotherTrip: true } => AcceptOutcome.DriverHoldsAnotherTrip,
+            { Vehicle: null } => AcceptOutcome.VehicleUnknown,
+            _ => AcceptOutcome.Done,
+        };
+        if (refusal != AcceptOutcome.Done)
+        {
+            throw new AcceptRefusedException(refusal);
+        }
+
+        SetVehicle(act.Vehicle);
+        (DriverId, AcceptedAt) = (act.Actor.AccountId, act.At);
+    }
+
+    private void Arrive(ArriveAct act)
+    {
+        var distance = act.Place?.MetresTo(Pickup);
+        if (distance is null || distance > ArrivalRadiusMetres)
+        {
+            // Rounded up, so that nobody reads a distance that would be near enough.
+            throw new AppException(TripErrors.NotAtPickup) { DistanceMetres = distance is { } metres ? (int)Math.Ceiling(metres) : null };
+        }
+
+        ArrivedAt = act.At;
+    }
+
+    private void End(EndAct act)
+    {
+        var fare = act.Fare;
+        if (fare.Total.Currency != Currency)
+        {
+            throw new InvalidOperationException("The final fare has another currency than the trip.");
+        }
+
+        (FinalMetres, FinalSeconds, DistanceMethod) = (PlannedMetres, SecondsUntil(act.At), Domain.DistanceMethod.Planned);
+        (FinalFare, FlagFallPart, DistancePart) = (fare.Total.Amount, fare.FlagFall.Amount, fare.Distance.Amount);
+        (TimePart, MinimumPart, RoundingPart) = (fare.Time.Amount, fare.Minimum.Amount, fare.Rounding.Amount);
+        EndedAt = act.At;
+    }
+
+    private string? Complete(CompleteAct act)
+    {
+        const string Field = "received";
+        var (due, received) = (FinalFare!.Value, act.Cash.Amount);
+        new Validation()
+            .Require(received.Currency == Currency, Field, FieldError.UnknownValue)
+            .Require(received.Amount >= 0 && received.Amount <= due, Field, FieldError.OutOfRange(0m, due))
+            .ThrowIfAny();
+        var reason = received.Amount < due ? ReasonText.Require(act.Cash.LowerAmountReason, "lowerAmountReason") : null;
+        (ReceivedAmount, UncollectedAmount) = (received.Amount, due - received.Amount);
+        (ConfirmedByKind, ConfirmedById, CompletedAt) = (act.Actor.Kind, act.Actor.AccountId, act.At);
+        return reason;
+    }
+
+    private string? Cancel(CancelAct act)
+    {
+        var text = CheckReason(act.Reason, act.Text, act.Actor.Kind);
+        (CancelledByKind, CancelledById) = (act.Actor.Kind, act.Actor.AccountId);
+        (CancellationReason, CancelledAt) = (act.Reason, act.At);
+        return text;
+    }
+
+    private string? GiveBack(GiveBackAct act)
+    {
+        var text = CheckReason(act.Reason, act.Text, act.Actor.Kind);
+        SetVehicle(null);
+        (DriverId, AcceptedAt, ArrivedAt, NoShowReportedAt) = (null, null, null, null);
+        // The total search time starts from zero.
+        SearchingAt = act.At;
+        return text;
+    }
+
+    private void ReportNoShow(DateTimeOffset now)
+    {
+        var left = NoShowPossibleFrom!.Value - now;
+        if (left > TimeSpan.Zero)
+        {
+            throw new AppException(TripErrors.NoShowTooEarly) { RetryAfter = left };
+        }
+
+        NoShowReportedAt = now;
+    }
+
+    private void SetVehicle(VehicleInfo? vehicle)
+    {
+        (VehicleId, VehiclePlate, VehicleMark) = (vehicle?.Id, vehicle?.Plate, vehicle?.Mark);
+        (VehicleTypeArabic, VehicleTypeEnglish, VehicleColour) = (vehicle?.Type.Arabic, vehicle?.Type.English, vehicle?.Colour);
+    }
+
+    /// <summary>Each kind of actor has its own reasons. A text beside a reason that says enough is not kept.</summary>
+    private static string? CheckReason(CancellationReason reason, string? text, TripActorKind actor)
+    {
+        if (CancellationReasons.ActorOf(reason) != actor)
+        {
+            throw Validation.Failure("reason", FieldError.UnknownValue);
+        }
+
+        return CancellationReasons.NeedsText(reason) ? ReasonText.Require(text, "text") : null;
+    }
+}

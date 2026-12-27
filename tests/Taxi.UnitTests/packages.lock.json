@@ -293,6 +293,13 @@
           "Taxi.Shared": "[1.0.0, )"
         }
       },
+      "taxi.modules.trips": {
+        "type": "Project",
+        "dependencies": {
+          "Taxi.Persistence": "[1.0.0, )",
+          "Taxi.Shared": "[1.0.0, )"
+        }
+      },
       "taxi.persistence": {
         "type": "Project",
         "dependencies": {

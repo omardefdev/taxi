@@ -75,6 +75,22 @@ public class TypeRulesTests
     }
 
     [Fact]
+    public void A_second_place_that_sets_the_state_of_a_trip_is_found()
+    {
+        string[] expected =
+        [
+            $"{Module}.Domain.SampleTrip..ctor sets it by its field",
+            $"{Module}.Domain.SampleTrip.Move sets it by its setter",
+            $"{Module}.Domain.SampleTrip.SecondPlace sets it by its setter",
+            $"{Module}.Infrastructure.TripWriter.ByEntry sets it by set_CurrentValue",
+            $"{Module}.Infrastructure.TripWriter.BySql sets it by SQL",
+            $"{Module}.Infrastructure.TripWriter.ByUpdateAsync sets it by ExecuteUpdateAsync",
+        ];
+
+        Assert.Equal(expected, TripStateRules.Places(typeof(SampleModule).Assembly.Location, $"{Module}.Domain.SampleTrip"));
+    }
+
+    [Fact]
     public void A_type_of_SignalR_is_found()
     {
         string[] expected =
