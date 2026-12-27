@@ -39,6 +39,10 @@ namespace Taxi.Modules.Tracking.Infrastructure.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("accuracy_metres");
 
+                    b.Property<DateTimeOffset>("CountsAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("counts_at");
+
                     b.Property<double?>("DirectionDegrees")
                         .HasColumnType("double precision")
                         .HasColumnName("direction_degrees");
@@ -64,11 +68,19 @@ namespace Taxi.Modules.Tracking.Infrastructure.Migrations
                         .HasColumnType("double precision")
                         .HasColumnName("speed_metres_per_second");
 
+                    b.Property<string>("Verdict")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("verdict");
+
                     b.HasKey("DriverId", "MeasuredAt")
                         .HasName("pk_location_pings");
 
-                    b.HasIndex("DriverId", "ReceivedAt")
-                        .HasDatabaseName("ix_location_pings_driver_id_received_at");
+                    b.HasIndex("DriverId", "CountsAt")
+                        .IsDescending(false, true)
+                        .HasDatabaseName("ix_location_pings_driver_id_counts_at")
+                        .HasFilter("verdict = 'Accepted'");
 
                     b.ToTable("location_pings", "tracking");
                 });

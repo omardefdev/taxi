@@ -15,7 +15,10 @@ internal sealed class TrackingDbContext(DbContextOptions<TrackingDbContext> opti
     protected override void ConfigureModel(ModelBuilder modelBuilder) => modelBuilder.Entity<LocationPing>(ping =>
     {
         ping.HasKey(point => new { point.DriverId, point.MeasuredAt });
-        // For the points that arrived just now, whatever the phone measured before.
-        ping.HasIndex(point => new { point.DriverId, point.ReceivedAt });
+        ping.Property(point => point.Verdict).HasMaxLength(16);
+        // For the newest place of a driver, which only an accepted point makes.
+        ping.HasIndex(point => new { point.DriverId, point.CountsAt })
+            .IsDescending(false, true)
+            .HasFilter("verdict = 'Accepted'");
     });
 }

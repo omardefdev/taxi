@@ -6,8 +6,10 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using Taxi.Modules.Admin.Application;
 using Taxi.Modules.Catalog.Infrastructure.Estimates;
 using Taxi.Modules.Catalog.Infrastructure.Maps;
+using Taxi.Modules.Tracking.Application;
 using Taxi.Modules.Trips.Infrastructure;
 using Taxi.Persistence;
 using Taxi.Persistence.Events;
@@ -75,6 +77,8 @@ public class TaxiHost(string connection, Action<IWebHostBuilder>? configure = nu
             removal => removal.Interval = Timeout.InfiniteTimeSpan));
         // And for the payments that nobody confirmed.
         builder.ConfigureServices(services => services.Configure<LatePaymentOptions>(late => late.Interval = Timeout.InfiniteTimeSpan));
+        // A batch of locations waits for no other one. LocationWriterTests switches the wait on.
+        builder.ConfigureServices(services => services.Configure<LocationWriterOptions>(writer => writer.Waits = false));
         // The practice of the search would be among the calls that a test counts. SearchPracticeTests switches it on.
         builder.ConfigureServices(services => services.Configure<SearchPracticeOptions>(practice => practice.Tries = 0));
         if (connection == NoDatabase)
@@ -102,6 +106,15 @@ public class TaxiHost(string connection, Action<IWebHostBuilder>? configure = nu
     /// <summary>Applies the migrations, as the command <c>migrate</c> does.</summary>
     public Task MigrateAsync() =>
         Services.GetRequiredService<DatabaseMigrator>().MigrateAsync(TestContext.Current.CancellationToken);
+
+    /// <summary>Changes a setting for the whole system, as staff do. This server uses it at once.</summary>
+    public async Task SetAsync(string key, string value)
+    {
+        var version = await TestDatabase.QueryAsync<long>(connection, $"SELECT row_version FROM admin.settings WHERE key = '{key}'");
+        await using var scope = Services.CreateAsyncScope();
+        await scope.ServiceProvider.GetRequiredService<SettingService>()
+            .ChangeAsync(new(key, "global", value, version.SingleOrDefault()), TestContext.Current.CancellationToken);
+    }
 }
 
 /// <summary>Stands for the table of the keys in a host without a database.</summary>

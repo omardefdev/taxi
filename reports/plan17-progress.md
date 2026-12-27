@@ -16,7 +16,7 @@
 | P-3 | Done |
 | P-4 | |
 | P-5 | Done |
-| P-6 | |
+| P-6 | Done |
 | P-7 | |
 | P-8 | |
 | P-9 | |
@@ -123,3 +123,16 @@ The clock and the verdicts are three classes in the Domain of `Tracking` with no
 | A time that the phone names in the year 1 or 9999 | The moment is counted in ticks, so nothing overflows |
 | The point before | The one that was measured last before the point, whether it is in the batch or was known before |
 | The answer about the clock | Whole seconds without their rest: 30.9 seconds are 30, and nobody hears of it |
+
+## P-6 (AC-17-k)
+
+| What | How |
+| --- | --- |
+| The columns | `counts_at` and `verdict`, both always there. One migration, `PointsWithTheirVerdict` |
+| The points from before | Their moment by the rule of today, and the verdict that a point has without the one before it, with the limits of the defaults. Nobody judged their speed. A test compares them with the code, and goes the way back too |
+| The indexes | New is `(driver_id, counts_at DESC)` over the accepted points alone. The one over the arrival went, because its only question moves to the new one |
+| The writer | `LocationWriter`, one for a server. The first batch opens a group. The group is written after `cfg.tracking.write_batch_s`, or when it is full, or when the server begins to stop. One group after the other |
+| Which points are new | The statement returns their keys. Of two points with one key in a group the first one counts, so a point is new for one batch alone |
+| The time of a point | Cut to the microseconds of the database, because it is half of the key |
+
+`LocationWriterTests` has a clock that the test moves, and servers that wait: 7 tests, passed three times under `ar-SA`. The full queue is a real one: another transaction holds the table while 50,000 points wait. No test shows how long 50,000 points take on a small host.

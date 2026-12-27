@@ -7,11 +7,11 @@ namespace Taxi.Modules.Tracking.Application;
 internal interface ILocationStore
 {
     /// <summary>
-    /// Stores the points that are not known yet, all of them or none. Two batches at the same moment
+    /// Stores the points that are not known yet, all of them or none. Two groups at the same moment
     /// never store a point twice.
     /// </summary>
-    /// <returns>How many points were new.</returns>
-    Task<int> AddAsync(IReadOnlyCollection<LocationPing> pings, CancellationToken cancellationToken);
+    /// <returns>The keys of the points that were new.</returns>
+    Task<IReadOnlyList<PingKey>> AddAsync(IReadOnlyCollection<LocationPing> pings, CancellationToken cancellationToken);
 
     /// <summary>
     /// The newest place of a driver among the points that are no mock location and whose age at this moment is
@@ -25,6 +25,12 @@ internal interface ILocationStore
 
     /// <summary>The arrivals of the points that a driver measured from one time to before another, in the order of their times.</summary>
     Task<IReadOnlyList<Arrival>> ArrivalsAsync(Guid driverId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken);
+}
+
+/// <summary>What makes a point one point: its driver, and the time of its measurement in the microseconds of the database.</summary>
+internal sealed record PingKey(Guid DriverId, DateTimeOffset MeasuredAt)
+{
+    public static PingKey Of(LocationPing ping) => new(ping.DriverId, ping.MeasuredAt);
 }
 
 /// <summary>What the report needs of a point. It has no place.</summary>

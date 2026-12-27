@@ -11,11 +11,11 @@ internal sealed record LocationsReceived(int NewPoints, int KnownPoints);
 /// The first receiver of the locations (PLAN-09 section 3.4). It stores every point once and judges
 /// none: the checks of F-07 BR-2, the last location and the presence come with PLAN-17.
 /// </summary>
-internal sealed class LocationBatches(ILocationStore store)
+internal sealed class LocationBatches(LocationWriter writer)
 {
-    public async Task<LocationsReceived> ReceiveAsync(IReadOnlyCollection<LocationPing> pings, CancellationToken cancellationToken)
+    public async Task<LocationsReceived> ReceiveAsync(IReadOnlyCollection<LocationPing> pings)
     {
-        var added = await store.AddAsync(pings, cancellationToken);
-        return new(added, pings.Count - added);
+        var added = await writer.WriteAsync(pings);
+        return new(added.Count, pings.Count - added.Count);
     }
 }

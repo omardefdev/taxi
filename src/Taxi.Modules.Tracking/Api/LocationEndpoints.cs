@@ -62,14 +62,13 @@ internal static class LocationEndpoints
                 LocationBatchBody body,
                 IRequestContext request,
                 LocationBatches batches,
-                TimeProvider clock,
-                CancellationToken cancellationToken) =>
+                TimeProvider clock) =>
             {
                 Check(body);
                 var driver = request.RequireCaller().AccountId;
                 var now = clock.GetUtcNow();
                 return TypedResults.Ok(await batches.ReceiveAsync(
-                    [.. body.Points.Select(point => PingOf(point, driver, body.SentAt, now))], cancellationToken));
+                    [.. body.Points.Select(point => PingOf(point, driver, body.SentAt, now))]));
             })
             .WithMetadata(new RequestSizeLimitAttribute(LargestBody))
             .WithName("SendLocations")
@@ -107,10 +106,14 @@ internal static class LocationEndpoints
         validation.ThrowIfAny();
     }
 
+    /// <summary>The database keeps no smaller part of a second, and the time is half of the key of a point.</summary>
+    private static DateTimeOffset InMicroseconds(DateTimeOffset time) =>
+        new(time.UtcTicks - (time.UtcTicks % TimeSpan.TicksPerMicrosecond), TimeSpan.Zero);
+
     private static LocationPing PingOf(LocationPointBody point, Guid driver, DateTimeOffset sentAt, DateTimeOffset now) => new()
     {
         DriverId = driver,
-        MeasuredAt = point.MeasuredAt,
+        MeasuredAt = InMicroseconds(point.MeasuredAt),
         Place = point.Place,
         AccuracyMetres = point.AccuracyMetres,
         SpeedMetresPerSecond = point.SpeedMetresPerSecond,
@@ -118,5 +121,6 @@ internal static class LocationEndpoints
         IsMock = point.IsMock,
         SentAt = sentAt,
         ReceivedAt = now,
+        CountsAt = PhoneClock.MomentOf(point.MeasuredAt, sentAt, now),
     };
 }

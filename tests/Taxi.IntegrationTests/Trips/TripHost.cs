@@ -158,11 +158,7 @@ internal sealed class TripHost : IAsyncDisposable
         }
     }
 
-    public async Task SetAsync(string key, string value)
-    {
-        var version = await QueryAsync<long>($"SELECT row_version FROM admin.settings WHERE key = '{key}'");
-        await CallAsync<SettingService>(settings => settings.ChangeAsync(new(key, "global", value, version.SingleOrDefault()), Cancellation));
-    }
+    public Task SetAsync(string key, string value) => Host.SetAsync(key, value);
 
     public async Task SwitchTypeAsync(bool isActive)
     {
