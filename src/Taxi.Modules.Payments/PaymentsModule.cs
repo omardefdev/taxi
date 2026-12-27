@@ -1,7 +1,11 @@
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Taxi.Modules.Payments.Infrastructure;
+using Taxi.Persistence;
+using Taxi.Persistence.Events;
 using Taxi.Shared;
+using Taxi.Shared.Trips;
 
 namespace Taxi.Modules.Payments;
 
@@ -14,6 +18,8 @@ public sealed class PaymentsModule : IModule
     /// <inheritdoc />
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
+        services.AddModuleDbContext<PaymentsDbContext>(Name);
+        services.AddInboxEventHandler<PaymentsDbContext, TripCompleted, CompletedTrips>();
     }
 
     /// <inheritdoc />

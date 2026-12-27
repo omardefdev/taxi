@@ -7,7 +7,7 @@ using Taxi.Shared.Trips;
 namespace Taxi.Modules.Trips.Application;
 
 /// <summary>
-/// The ride from the way to the rider to its end (F-08, PLAN-16 section 3.9). Each step asks the state first, then
+/// The ride from the way to the rider to the cash (F-08, F-09, PLAN-16 sections 3.9 and 3.10). Each step asks the state first, then
 /// the module that knows the fact of the guard, and takes the step at last. The state is asked again there.
 /// </summary>
 internal sealed class TripRide(TripSteps steps, IDriverPlaces places, ITripCodes codes, IFares fares, TimeProvider clock)
@@ -43,4 +43,15 @@ internal sealed class TripRide(TripSteps steps, IDriverPlaces places, ITripCodes
             ?? throw new InvalidOperationException("Nobody knows the fare rule version of a trip.");
         return await steps.TakeAsync(tripId, new EndAct { Actor = actor, At = now, Fare = fare, HelpReason = helpReason }, cancellationToken, staff);
     }
+
+    /// <summary>The cash is in the hand of the driver, and the trip is completed. The module Payments hears of it.</summary>
+    /// <param name="actor">The driver, or a staff member who helps him.</param>
+    /// <param name="tripId">The trip.</param>
+    /// <param name="cash">What the driver received.</param>
+    /// <param name="cancellationToken">Ends the step.</param>
+    /// <param name="helpReason">For staff: why the driver does not do it.</param>
+    /// <param name="staff">For staff: who acts, for the audit log.</param>
+    public Task<Trip> ConfirmCashAsync(
+        TripActor actor, Guid tripId, ReceivedCash cash, CancellationToken cancellationToken, string? helpReason = null, Actor? staff = null) =>
+        steps.TakeAsync(tripId, new CompleteAct { Actor = actor, At = clock.GetUtcNow(), Cash = cash, HelpReason = helpReason }, cancellationToken, staff);
 }

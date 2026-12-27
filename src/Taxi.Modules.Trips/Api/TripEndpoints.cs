@@ -7,6 +7,7 @@ using Taxi.Modules.Trips.Domain;
 using Taxi.Shared;
 using Taxi.Shared.Api;
 using Taxi.Shared.Errors;
+using Taxi.Shared.Primitives;
 using Taxi.Shared.Requests;
 using Taxi.Shared.Trips;
 
@@ -28,6 +29,16 @@ internal sealed class StartTripBody
     /// <summary>The code that the rider told the driver.</summary>
     [Required]
     public string Code { get; init; } = "";
+}
+
+/// <summary>The cash that the driver received. It is no record, because it may hold a text about a person.</summary>
+internal sealed class ConfirmCashBody
+{
+    /// <summary>Not below zero and not above the final fare, in its currency.</summary>
+    public required Money Received { get; init; }
+
+    /// <summary>1 to 200 characters when the amount is below the final fare. Otherwise it is not kept.</summary>
+    public string? LowerAmountReason { get; init; }
 }
 
 /// <summary>The paths of a trip, for its rider and for its driver (F-05, F-08, F-09).</summary>
@@ -81,6 +92,20 @@ internal static class TripEndpoints
             .ForDrivers()
             .WithName("EndTrip")
             .WithSummary("Ends the ride. The answer has the final fare.");
+        trips.MapPost("/{id:guid}/cash-payment", async (
+                Guid id, ConfirmCashBody body, IRequestContext request, TripRide ride, IKeptAnswers answers, CancellationToken cancellationToken) =>
+                await answers.OnceAsync(
+                    request.RequireRepeatable(),
+                    async () => KeptAnswer.Of(
+                        StatusCodes.Status200OK,
+                        request.Show(await ride.ConfirmCashAsync(
+                            request.Party(), id, new(body.Received, body.LowerAmountReason), cancellationToken))),
+                    cancellationToken))
+            .ForDrivers()
+            .RequireIdempotencyKey(ModuleNames.Trips)
+            .Produces<TripAnswer>()
+            .WithName("ConfirmCashPayment")
+            .WithSummary("Confirms the cash that the driver received, and completes the trip.");
     }
 
     /// <summary>Who calls, as a party of a trip.</summary>
