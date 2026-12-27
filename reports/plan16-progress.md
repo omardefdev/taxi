@@ -1,0 +1,49 @@
+# PLAN-16 — Progress log
+
+| | |
+| --- | --- |
+| Start | 2026-12-27 21:48, Damascus time |
+| Branch | `plan-16-trip-request-state-machine`, from `aeb678e` |
+| Input commit (AC-16-b) | `9a73ac4` |
+
+## Steps
+
+| Step | State |
+| --- | --- |
+| P-0 | Done |
+| P-1 | Done |
+| P-2 | Done |
+
+## P-0 (AC-16-a)
+
+| What | Found |
+| --- | --- |
+| Decisions of the owner before this plan | No branch `owner-decisions-before-plan-16` |
+| `main` | Equals `origin/main` at `aeb678e` |
+| Last run of `main` | <https://github.com/omardefdev/taxi/actions/runs/52145923975>, green in `spec`, both jobs of `server`, `apps`, `secrets`, `deploy` and `apk`. `map` and `release` did not run, as they should |
+| Tree | Clean except the two input files |
+| Tools | Python 3.15.3, .NET SDK 10.0.405, Docker 29.9.3, Flutter 3.50.3 as `pubspec.yaml` pins it, `gh` signed in |
+| The four stages of `python tools/ci.py all` | Passed on the untouched tree. They ran side by side, each as a call of its own: `spec` 0 s with 24 of 24, `server` 207 s with 1,451 tests in each culture, `apps` 206 s, `deploy` 145 s |
+
+Another project of the owner runs containers on this computer. They are not touched.
+
+## P-2 (AC-16-c)
+
+No fact of PLAN-16 §2 was wrong. The database ran from the image that `compose.dev.yaml` pins, on a free port of the loopback. What each try showed:
+
+| Try | Found |
+| --- | --- |
+| 1. The ports | The stage `server` alone, 147 s: 3,372 closed connections hold a port at its end, 13,012 of 16,384 are free. This is the number before the plan |
+| 2. A change on a condition | 1,000 meetings of two changes: 1,000 won, and 1,000 got `AppException` with `common.version_conflict` from the base of the context. The state can stand in the condition beside the row version. After the refusal the transaction lives on, and a new read and a new save in it work |
+| 3. Two guards | An index that refuses gives `DbUpdateException` with SqlState 23505 and the name of the index in `ConstraintName`. Nothing else has both. Of 100 pairs of trips for one driver, 100 were taken and 100 refused. A trip that ended does not count for the index |
+| 4. A database that refuses | The way of the audit log works for both kinds: a trigger for each statement, and the right taken from the role. SqlState is 42501, also when the role gives itself the right again. A row with a foreign key to a trip can still be added. A test database is a copy of a template and is dropped as a whole, so nothing stands in the way |
+| 5. One rider after the other | 20 requests at one moment with a limit of one: 1 trip with the lock of the transaction for the rider, 18 without it |
+| 6. A request that is sent twice | 200 pairs with one key: 200 changes and 200 equal answers. 200 of 200 other bodies were refused. The same body is one that the server reads as the same: the order of the members and the spaces do not count |
+| 7. Two modules | Each module has a context and a transaction of its own. A handler with an inbox writes its note in the transaction of its change, so a second delivery changes nothing. An event whose handler fails comes again with a growing pause, holds back only its own key, and is parked after 12 failures |
+| 8. The channel | 30 trips with two messages each, in two saves: the two of one trip came in their order every time. The order between two trips is not promised |
+| 9. The newest point | With 1,000,000 points of 20 drivers. By the key of the table alone a driver who sends takes 0.05 ms, and one who stopped an hour ago reads his 49,000 points in 7 ms. With an index on the driver and the moment of arrival both take under 0.1 ms. That index is taken |
+| 10. An answer with a new fact | `AppException` carries the time to wait and the attempts, and one writer makes the document of it. A whole number of metres goes the same way, and is left out when it is null |
+| 11. The path and the client | `api.py` writes the header, the list and the names. `client.py` refuses a header that the base does not send, and a schema that stands in both descriptions, as the state of a trip does. Both have to be taught. A name that may be null loses its type in the description, and the host has to say it |
+| 12. Work that runs by itself | A round with `RunAsync` and a service around it, as in the removal of the estimates. Three rounds at one moment over 50 trips noted 31, 16 and 3 of them: the condition of the change lets each trip be noted once |
+
+The database, its container and the scratch folders of this step are gone.
