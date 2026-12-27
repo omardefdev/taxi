@@ -191,7 +191,7 @@ Sections 1, 9, 11 and 12 describe the first run, without a host. This part takes
 - **On the owner's computer:** `deploy/test.local.json` and the file with the password of the team. Both are needed to go on.
 - **`1f0a1b1d6e50` runs there since 2026-12-27, 14:28.** The trials of AC-13A-t ran on the versions before it.
 - **From the owner's computer 8443 ends at the SSH service of the host, but only through his VPN.** On a phone with mobile data the page opens. A trial from that computer needs the host left out of the VPN.
-- **Next:** the phone on mobile data, and the word of the owner for the pipeline. A code was asked for by hand, perhaps for a real number: only a `reset` removes it.
+- **Next:** the phone on mobile data, and the word of the owner for the pipeline. With his word the database was emptied on 2026-12-27, 20:23: no account, number or place of the trials is left.
 - **A narrow margin:** the slowest of 15 routes took 2.39 s of the 3 s that a route may wait.
 - **A slow first map:** the panel showed it 15.5 s after its page. The proxy compresses its files now (D-331). On the owner's phone the map appeared, with its last file from our server after 4.2 s. Another line, so no fair comparison.
 - Rehearsals with D-331: 811 s with a neighbour, 985 s alone. The numbers and the causes are in the progress log.
