@@ -101,7 +101,7 @@ With these lines in the message, the same prompt runs for the host and the gate 
 
 State of 2026-12-27, for the version `818113819874` of `main`. This part declares nothing either.
 
-**There is a test environment now.** It stands on the host of the owner beside its neighbour, with a certificate of the real authority for its public address. Its trials passed, the one in a browser as the last. Two things of it are open: the pipeline and a phone. Since the morning of 2026-12-27 its port does not lead to it from the owner's computer, and an administrator of the host has to look.
+**There is a test environment now.** It stands on the host of the owner beside its neighbour, with a certificate of the real authority for its public address. Its trials passed, the one in a browser as the last. Two things of it are open: the pipeline and a phone. Since 2026-12-27, 14:28, the version is `1f0a1b1d6e50`, on which these trials did not run again.
 
 | Condition | Word | Day | What there is since section 7 | What is missing |
 | --- | --- | --- | --- | --- |
@@ -112,5 +112,5 @@ State of 2026-12-27, for the version `818113819874` of `main`. This part declare
 | Requirement | At the host of the owner |
 | --- | --- |
 | N-16, hidden services | The `scan` passed through the public address: 8443 answers, 40 hidden paths are 404, and 80 gives no answer to anybody. Read from inside, nothing else of ours listens for the world. The other ports belong to the neighbour and were not asked. The scan of production is missing: **not proven** |
-| N-33, release and way back | Four releases: 217 s with the first download, then 295, 110 and 100 s. No way back was needed or tried: **not proven** |
-| N-34, without an outside registry | Every image of the four releases came from our own registry on the host. A way back did not run: **not proven** |
+| N-33, release and way back | Five releases: 217 s with the first download, then 295, 110, 100 and 101 s. No way back was needed or tried: **not proven** |
+| N-34, without an outside registry | Every image of the five releases came from our own registry on the host. A way back did not run: **not proven** |

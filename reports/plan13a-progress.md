@@ -314,3 +314,25 @@ The owner asked why the first map took 15.5 s, and then for the repair, without 
 - The proxy compresses `/admin/files/` alone, and only the answer 200. One new test asks eleven other addresses that must stay whole. Another one compares the three real files behind the real server. Six breaks in copies outside the repository, and each was noticed.
 - **Passed on this computer, for the same commit:** stage `deploy` 116 s, `spec` 24 of 24. `rehearse shared` 811 s: on its slow line the map was there 7.5 s after the page, and the same line without a proxy gave 14.1 to 14.5 s before. `rehearse own` 985 s.
 - Not on the host: it runs `818113819874` without this.
+
+## The port was never wrong on the host (2026-12-27, 11:04 to 14:20)
+
+- The owner asked for the port to be put right. So commands beside the tool ran on the host this once, with the rights of an administrator, and they only read. Nothing changed there.
+- **No rule of the host redirects 8443.** The one rule that names it is the engine's, and it leads to our proxy. Five connections that the owner's computer sent to 8443 arrived at the network card already addressed to port 22.
+- **It is the way through the VPN of that computer.** On a phone with mobile data the sign-in page opens, as the owner says. Through a second server of the VPN the port still answered as the SSH service. Why the VPN does this was not found, and the night before the same way worked.
+- So the guess of the section above, a rule of the firewall or of the provider, was wrong.
+- **What follows:** a release goes over SSH and works. A trial from this computer through the public address does not, until the owner leaves the host out of the VPN.
+
+## The host, eighth run (2026-12-27, 14:26 to 14:30)
+
+The owner asked for the release of the compressed files, and looks at the map on his phone himself.
+
+| Step | Result |
+| --- | --- |
+| `state` before | `818113819874`, all healthy, the neighbour equal |
+| `bring` of `1f0a1b1d6e50` | Passed, 61 s. 5 of 16 parts were missing there, 5 MB. The neighbour equal |
+| `release` | Passed, 101 s, and the server was away for 80.8 s. The neighbour equal |
+| `state` and our logs after it | All healthy, the neighbour equal, and the search answered the practice at the first try. No warning of the server |
+
+- The images differ from those of the two rehearsals in nothing but the version: only reports changed between the commits.
+- **Not tried on this version:** the trials of the apps, of the maps, of the ports and in a browser, because they go through the public address. How long the first map takes there now is not measured.
