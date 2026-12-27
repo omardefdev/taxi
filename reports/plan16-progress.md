@@ -21,6 +21,7 @@
 | P-8 | Done. A point counts by its real age: the time that the phone kept it and the time since it arrived |
 | P-9 | Done |
 | P-10 | Done |
+| P-11 | Done |
 
 ## P-0 (AC-16-a)
 
