@@ -1,0 +1,92 @@
+# PLAN-17 — Progress log
+
+| | |
+| --- | --- |
+| Start | 2026-12-28 01:13, Damascus time |
+| Branch | `plan-17-location-ingest-presence`, from `4e1483a` |
+| Input commit (AC-17-b) | `f5fde97` |
+
+## Steps
+
+| Step | State |
+| --- | --- |
+| P-0 | Done |
+| P-1 | Done |
+| P-2 | Done |
+| P-3 | |
+| P-4 | |
+| P-5 | |
+| P-6 | |
+| P-7 | |
+| P-8 | |
+| P-9 | |
+| P-10 | |
+| P-11 | |
+| P-12 | |
+| P-13 | |
+| P-14 | |
+| P-15 | |
+| P-16 | |
+| P-17 | |
+| P-18 | |
+| P-19 | |
+| P-20 | |
+
+## P-0 (AC-17-a)
+
+| What | Found |
+| --- | --- |
+| Decisions of the owner before this plan | No branch `owner-decisions-before-plan-17` |
+| `main` | Equals `origin/main` at `4e1483a` |
+| Last run of `main` | <https://github.com/omardefdev/taxi/actions/runs/52171718684>, green in `spec`, both jobs of `server`, `apps`, `secrets`, `deploy` and `apk`. `map` and `release` did not run, as they should |
+| Tree | Clean except the two input files |
+| Tools | Python 3.15.3, .NET SDK 10.0.405, Docker 29.9.3, Flutter 3.50.3 as `pubspec.yaml` pins it, `gh` signed in |
+| `python tools/ci.py all` | Passed on the untouched tree, one stage after the other: `spec` 1 s with 24 of 24, `server` 283 s with 1,670 tests in each culture, `apps` 62 s, `deploy` 119 s |
+
+Another project of the owner runs containers on this computer, and one database of development stands there without running. They are not touched.
+
+## P-2 (AC-17-c)
+
+Two facts of PLAN-17 §2 were wrong. Every other one that a try could reach was right.
+
+| Fact | What is right |
+| --- | --- |
+| The newest release of the line 9 of Valkey is 9.2.1 | It is **9.2.2** of 2026-12-09, which repairs security faults |
+| Nothing says so, but §3.14 needs it: `tools/client.py` can write every event of the channel | It cannot write one that holds nothing. The class for it is no Dart. The tool has to learn it for `ChannelOpened` |
+
+| Try | Found |
+| --- | --- |
+| 1. The ports | Read as the guide says, with `netstat -ano -p tcp` and the lines with `TIME_WAIT`. At the end of the stage `server` of P-0, with both cultures: 2,981 closed connections, **13,403 of 16,384 ports free**. This is the number before the plan |
+| 2. The image | `valkey/valkey:9.2.2-alpine3.25`, 22 MB packed, and the same release on Debian, 48 MB. Both start as the user 999 and declare no volume. The licence is not in the image: it is the BSD licence with three clauses in `COPYING` of the release. Without a right, with a file system that it cannot write, 64 MB, 0.1 core and no volume it stood after 0.5 s |
+| 2. Its password | The file of its users holds the SHA-256 of the password. The first user, `default`, has no password and may say `PING` and nothing else, so the check of the health needs no secret. The user `server` may do everything with keys and channels, and none of `CONFIG`, `KEYS`, `FLUSHALL`, `MONITOR`, `ACL`, `SAVE`, `SHUTDOWN`. `docker inspect` and the log have neither the password nor the hash |
+| 2. Its memory | Empty 0.65 MB, with 1,000 places 0.76 MB, the container 4 MB. Filled to its bound of 40 MB it refused 1,001 of 5,000 writes with `OOM command not allowed`, went on to answer questions and `PING`, and a deletion made room. The container then had 45 MB |
+| 2. What it writes down | Nothing on a disk. Its log has the start and the end. The lists of slow and large commands, the list of refused users and the report of a crash hold commands with their values, and each has a switch |
+| 3. The client | `StackExchange.Redis` 3.6.0, MIT, brings `RESPite` and `System.IO.Hashing`, both MIT. `Microsoft.AspNetCore.SignalR.StackExchangeRedis` 10.0.16, MIT, brings `MessagePack` 2.5.303 and `Microsoft.NET.StringTools`, both MIT. The restore warns of nothing, and NuGet knows no weakness of any of them. **With the newest client a message crosses between two servers in both directions** |
+| 3. A store that is away | A first connection returns without one after two tries, and goes on trying. A call fails at once when the client is told not to queue it. After the start of the store the connection was back after 0.7 s by itself, with its channels. Two events tell of the loss and of the return, one for each of its two connections. A store that hangs costs each call the whole 2 seconds, and the loss is seen after 9 s. So the server needs a mark of its own that spares the next calls the wait |
+| 3. The prefix | A prefix that stands in the options of the channel does not count when the connection comes from outside. It has to stand in the connection |
+| 4. The channel | A client calls its connection open after the greeting, while the hub still holds the join. **A message to the group in that time was lost.** While the store is away a sending fails at once with an exception, the old connections stay open and hear nothing, and a new one is closed from inside the hub. An event that fails is tried again after 1, 2, 4 … seconds with a warning each time, and is parked after twelve failures. So the delivery of the channel needs a way to wait without a failure. A server closes a connection with `OpenConnections`, which has all of its own |
+| 6. The writer | One million rows. One statement with an array for each column: 5,000 points in 76 ms, 200 in 4.7 ms, one in 2.0 ms. A binary copy into a table of the moment and then one statement: 82 ms, 8.2 ms and 5.5 ms. The arrays win. `RETURNING` names the new ones. Two writers with the same keys in another order: 99 of 100 meetings ended in a deadlock. With the keys in one order: none of 100, and the slowest took 59 ms |
+| 7. The table | Two empty columns 1 ms, a million old rows filled 9.5 s, `NOT NULL` 0.15 s, the index 0.6 s. The transaction holds the table alone meanwhile. An index over the driver and the moment, of the accepted points alone, finds the newest one of a driver in 0.04 ms and of 1,000 drivers in 13 ms, one after the other. With `GROUP BY` it reads every point of theirs, 100 ms |
+| 8. The readers of `compose.dev.yaml` | `PostgresServer` takes the only line with an image, and breaks with a second one. `live_trial.py` takes the first one. `pinned` of the deploy tests takes a name. `deploy_images.py` reads all of them. A container of the tests can get a file before its start and a port of the loopback |
+| 9. The readiness | `/health` says that the server runs, and the proxy asks it. `/health/ready` asks the database for at most 3 s. The command `ready` asks it for the health of the container, and a release waits for that. `live_trial.py`, the tests of the image of the server and the test of the environment start a server and wait for it |
+| 10. The environments | Everything that §2 says is right. The first step of a release refuses with `Refused` before it changed anything, and one of its refusals names `setup` already |
+| 11. Two modules | `identity.session.ended.v1` names the session, the account and its kind. `completed` and `returned_to_search` name the driver, and `cancelled` names one when one held the trip. A round is a class that a test calls by itself, and a server of the tests does not start its watch |
+| 12. A setting | As §2 says. An order of two settings is one line in the module |
+| 13. The descriptions | A `POST` without a body, an event without a trip and a new part of an answer change the two files and the client, and nothing else. A number that is always there is `required`, and one that may be missing is `nullable`. An app of today leaves out what it does not know |
+
+**The phone (try 5).** `location_point.dart` takes the time that the phone gives its fix, `batch_sender.dart` the clock of the phone at each try. A `200` takes the points out of the queue. An ended session, a blocked account and an old version end the sending. Every other answer keeps the points, and they come again.
+
+A point that the phone kept for a minute, with A for the arrival. The moment that counts is the earlier one of A and the later reading:
+
+| The clock of the phone | Who stamped the point | Measured | Sent | As it stands | Moved | Counts | Its real time |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Right | The satellites | A − 60 | A | A − 60 | A − 60 | A − 60 | A − 60 |
+| Right | The phone | A − 60 | A | A − 60 | A − 60 | A − 60 | A − 60 |
+| 2 minutes ahead | The satellites | A − 60 | A + 120 | A − 60 | A − 180 | A − 60 | A − 60 |
+| 2 minutes ahead | The phone | A + 60 | A + 120 | A + 60 | A − 60 | A | A − 60 |
+| 2 minutes behind | The satellites | A − 60 | A − 120 | A − 60 | A + 60 | A | A − 60 |
+| 2 minutes behind | The phone | A − 180 | A − 120 | A − 180 | A − 60 | A − 60 | A − 60 |
+
+No point counts as older than it is, and none as newer by more than the minute that the phone kept it.
+
+The containers, the database and the scratch folders of this step are gone. The image of the store stays, because the next steps use it.
