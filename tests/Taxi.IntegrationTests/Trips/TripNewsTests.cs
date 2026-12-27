@@ -132,6 +132,8 @@ public sealed class TripNewsTests(TripNewsTests.Server fixture) : IClassFixture<
         await StepAsync(person, returned, "cancel", new { reason = "rider_changed_mind" });
         await EventHost.WaitUntilAsync(async () =>
             Assert.Single(await _host.QueryAsync<long>("SELECT count(*) FROM trips.outbox_events WHERE handled_at IS NULL")) == 0);
+        // The server has sent everything then, and the last message can still be on its way to a client.
+        await EventHost.WaitUntilAsync(() => rider.Events.Count >= 11 && one.Events.Count >= 6 && two.Events.Count >= 2);
 
         Assert.Equal(["Searching 2", "Accepted 3", "Arrived 4", "InProgress 5", "AwaitingPayment 6", "Completed 7"], Heard(rider, whole));
         Assert.Equal(["Accepted 3", "Arrived 4", "InProgress 5", "AwaitingPayment 6", "Completed 7"], Heard(one, whole));

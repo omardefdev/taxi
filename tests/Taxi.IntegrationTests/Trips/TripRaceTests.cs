@@ -2,6 +2,7 @@ using System.Net;
 using Npgsql;
 using Taxi.IntegrationTests.Events;
 using Taxi.IntegrationTests.Identity;
+using Taxi.IntegrationTests.Support;
 using Taxi.Modules.Trips.Domain;
 using Taxi.Shared.Trips;
 using static Taxi.IntegrationTests.Trips.TripHost;
@@ -154,8 +155,7 @@ public sealed class TripRaceTests(IdentityServer server) : IClassFixture<Identit
     private async Task<(TFirst First, TSecond Second)> MeetAsync<TFirst, TSecond>(
         int number, string hold, Func<Task<TFirst>> first, Func<Task<TSecond>> second)
     {
-        await using var connection = new NpgsqlConnection(server.Connection);
-        await connection.OpenAsync(Cancellation);
+        await using var connection = await DatabasePools.Of(server.Connection).OpenConnectionAsync(Cancellation);
         await using var holder = await connection.BeginTransactionAsync(Cancellation);
         await RunAsync(hold);
         Task<TFirst>? one = null;

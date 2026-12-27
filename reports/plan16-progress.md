@@ -84,7 +84,7 @@ In a scratch copy outside the repository, one rule at a time was switched off, a
 | Stage | Time | Result |
 | --- | --- | --- |
 | `spec` | 0 s | 24 of 24 |
-| `server` | 271 s | 1,670 tests in each culture. Before the plan they were 1,451 |
+| `server` | 268 s | 1,670 tests in each culture. Before the plan they were 1,451 |
 | `apps` | 84 s | Passed |
 | `deploy` | 209 s | Passed |
 
@@ -95,4 +95,9 @@ In the first run the four stages ran side by side, and `server` failed for two r
 | When | Closed connections at its end | Free of 16,384 |
 | --- | --- | --- |
 | Before the plan (P-2) | 3,372 | 13,012 |
-| Now | 3,469 | 12,915 |
+| After P-16 | 3,469 | 12,915 |
+| At the end, with the corrected tests | 2,972 | 13,412 |
+
+**The first run of the request**, <https://github.com/omardefdev/taxi/actions/runs/52166169671>: green but for `server (en-US)`, where one test of 1,670 failed. `SearchPracticeTests.It_tries_again_until_the_search_answers_…` is from the gate G0, and this plan did not touch it. It gave the practice 60 tries with 1 ms between them, and changed the played answer after the eighth question. On a busy computer the tries were over before the change. A pause at that place showed the same failure here. The tries of this test do not run out any more, and it checks what it checked before.
+
+The repeat of the stage here found one more test that hoped for time, and this one is of this plan: `TripNewsTests` looked at the messages of a client as soon as the server had sent them all, and the last one was still on its way. A client that hears 100 ms late showed it every time. The test waits for the messages themselves now. `TripRaceTests` opened its connections in a pool of its own, against the guide, and uses the shared one now. After that the 158 tests of the trip, of the repeated request and of the practice ran four times side by side, twice under each culture, and all of them passed.
