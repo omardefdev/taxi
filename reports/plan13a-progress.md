@@ -296,3 +296,21 @@ The owner asked for the trial in a browser alone, and not for the pipeline.
 - Nothing was released and no setting changed. The staff account of this trial stays in the environment beside the one of the failed trial, and `reset` removes both.
 - **AC-13A-t has all its parts now, on two versions:** the apps and the sending passed on `9ec223edebab`, the maps, the ports and the browser on `818113819874`. Between them only the search changed (D-327 to D-329).
 - Not yet: the pipeline, which the owner left out of this run, and the phone.
+
+## The port of the clients leads elsewhere (2026-12-27, seen at 09:44)
+
+- **From the owner's computer nobody reaches the environment since then.** A connection to 8443 of the public address ends at the SSH service of the same host: it says so by itself, and has the same key. At 04:24 the trial in a browser still went through. At 10:32 it was unchanged.
+- All containers of ours are healthy, the port still listens for our proxy, and `state` calls the neighbour equal. The record of the host has nothing of ours between the trial and this look.
+- **Likely, and not seen:** a new rule that forwards the port, in the firewall of the host or at its provider. To read it takes the rights of an administrator, so it is the owner's to look. The guard compares the engine and the ports that listen, and not the firewall, so it cannot notice this.
+- About fifty connections of ours broke at that service before the cause was known. Whether the port is as wrong from another network was not tried.
+
+## The files of the map are compressed (2026-12-27, D-331)
+
+The owner asked why the first map took 15.5 s, and then for the repair, without a release.
+
+- **The cause:** the library of the map went out whole, 1.62 MB, and neither the server nor the proxy compressed it. The log of our server shows 9.4 s between the start of the library and that of its worker file, so the line gave about 115 kB in a second. Why the line is so slow was not found.
+- **Measured on this computer** with that line and 150 ms for each request, three times each, from the request for the page: 18.7 s as it was, 8.0 s with gzip, 7.8 s with an earlier start of the library as well. The last one was left out.
+- **The first numbers of this measurement were wrong and are not used:** the page of the trial gave 404 for the worker file, so no map came.
+- The proxy compresses `/admin/files/` alone, and only the answer 200. One new test asks eleven other addresses that must stay whole. Another one compares the three real files behind the real server. Six breaks in copies outside the repository, and each was noticed.
+- **Passed on this computer, for the same commit:** stage `deploy` 116 s, `spec` 24 of 24. `rehearse shared` 811 s: on its slow line the map was there 7.5 s after the page, and the same line without a proxy gave 14.1 to 14.5 s before. `rehearse own` 985 s.
+- Not on the host: it runs `818113819874` without this.

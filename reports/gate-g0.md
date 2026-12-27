@@ -101,7 +101,7 @@ With these lines in the message, the same prompt runs for the host and the gate 
 
 State of 2026-12-27, for the version `818113819874` of `main`. This part declares nothing either.
 
-**There is a test environment now.** It stands on the host of the owner beside its neighbour, with a certificate of the real authority for its public address. Its trials passed, the one in a browser as the last. Two things of it are open: the pipeline and a phone.
+**There is a test environment now.** It stands on the host of the owner beside its neighbour, with a certificate of the real authority for its public address. Its trials passed, the one in a browser as the last. Two things of it are open: the pipeline and a phone. Since the morning of 2026-12-27 its port does not lead to it from the owner's computer, and an administrator of the host has to look.
 
 | Condition | Word | Day | What there is since section 7 | What is missing |
 | --- | --- | --- | --- | --- |
