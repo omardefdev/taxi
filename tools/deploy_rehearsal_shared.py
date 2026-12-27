@@ -66,7 +66,7 @@ def furnish(box=deploy_box.SHARED):
 
 class SharedRehearsal(Rehearsal):
     box = deploy_box.SHARED
-    PARTS = ("look", "setup", "release", "authority", "maps", "outside", "trials", "limits", "plain", "keys", "guard", "fence", "pipeline", "scan", "back", "off")
+    PARTS = ("look", "setup", "release", "authority", "maps", "outside", "trials", "limits", "plain", "keys", "guard", "fence", "pipeline", "scan", "back", "reset", "off")
 
     def __init__(self):
         super().__init__()
@@ -493,6 +493,32 @@ class SharedRehearsal(Rehearsal):
         self.tool("clean", self.name)
         need(self.trial.ask("/admin/sign-in")[0] == 200, "after the way back nobody answers")
         self.say("the way back took {} s, and the cleaning took nothing of the neighbour".format(self.times["way back"]))
+
+    def reset(self):
+        """What a person left there goes: the rows, and the number that asked for a code and that the server has in memory."""
+        driver, place = "0955000{}".format(800 + os.urandom(1)[0] % 100), "Before-the-reset"
+        self.tool("server", self.name, "add-driver", driver, "سامر حداد")
+        self.add_place(place)
+        app = {"X-App": "driver", "X-App-Version": "1.0.0", "X-App-Platform": "android", "Accept-Language": "ar", "Content-Type": "application/json"}
+        need(self.trial.ask("/api/v1/auth/otp/request", app, json.dumps({"phone": driver}).encode("utf-8"))[0] == 200, "the driver got no code")
+        self.trial.code_for(driver)
+        need(place in self.places(), "the place is not there")
+        rest = "cd {} && sha256sum secrets/*/* maps/live.env host.env".format(self.box.container)
+        before = self.in_box(rest)
+        self.tool("reset", self.name, "other.example.test", refused=self.box.public_name)
+        text = self.tool("reset", self.name, self.box.public_name)
+        self._needs_nothing_of(text)
+        need("The neighbour is as it was before this step" in text, "the reset does not speak of the neighbour")
+        need(place not in self.places(), "the reset kept a place")
+        try:
+            self.trial.code_for(driver)
+        except LookupError:
+            pass
+        else:
+            raise Failed("the page of the codes still has the number")
+        need(self.in_box(rest) == before, "the reset changed more than the database")
+        need(self.trial.ask("/admin/sign-in")[0] == 200, "after the reset nobody answers")
+        self.say("the reset emptied our database alone, and the page of the codes with it")
 
     def off(self):
         self.tool("take-off", self.name, "other.example.test", refused=self.box.public_name)

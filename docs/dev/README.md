@@ -1180,7 +1180,7 @@ On the shared host a played neighbour is there first: a small shop with a proxy 
 | `maps`, `outside`, `trials` | The map, the panel, the door and both apps through an address with a port |
 | `limits`, `plain`, `keys` | A container that wants everything ends alone. The plain port says nothing. A broken change of the keys is put back |
 | `guard`, `fence`, `pipeline` | Six changes of the neighbour stop the next step, and one takes a release back. 13 releases that reach beyond ours are refused |
-| `scan`, `back`, `off` | Our ports alone, the way back, and a host that is as before |
+| `scan`, `back`, `reset`, `off` | Our ports alone, the way back, an emptied database, and a host that is as before |
 
 `python tools/deploy.py rehearse limit scan` runs these parts alone in a box that is there. `python tools/deploy.py box start` and `box stop` start and remove one by hand, and its name in every command is `box`. With `shared` behind each of these it is the other one, `box-shared`. The two boxes share no name and no port, so `rehearse own` and `rehearse shared` can run at the same time from two copies of the repository, on two commits. After a failure the box stays, so that you can look at it. The whole output is in `build/deploy/rehearsal.log`.
 

@@ -380,3 +380,14 @@ The four pictures show Aleppo in the first view of D-229 and a street, with join
 - **Three faults of our trial are repaired.** It waits for the page of the code before it reads one. A missing code fails one part and not the tool. The trial of the maps asks for the network again at its end (D-332). Each has a test that failed without its repair.
 - The environment took all of it without a warning in 3,500 lines of our log. The neighbour was equal after every step. Both apps are off the phone.
 - **One code was asked for by hand** in the first run, at 19:28:52, for a number that the trial did not choose. Nobody signed in with it, and nobody read the number. It may be a real one, which the environment must not have. It stays there until a `reset`, and so do the places of the ten minutes, which are those of the owner's phone.
+
+## The database of the test environment is empty (2026-12-27, 20:03 to 20:25)
+
+The owner asked for all accounts and places of the test environment to go for good, and for no new trial now.
+
+- **First in the box.** The reset had passed on a host of its own, and never beside a neighbour. `rehearse shared` has the part `reset` now: a driver, a place and a requested code are there before it and gone after it, and nothing else of ours changes. With a reset that does nothing the part failed, as it should. It ran with `look`, `setup`, `release`, `authority`, `maps` and `off`, in 594 s: the neighbour was asked 537 times, and no answer is missing. The other parts did not run again.
+- **Then on the host:** `reset`, 67 s as seen from the owner's computer. The neighbour was equal before and after it.
+- **What went:** the whole database, with the accounts of the staff, the riders and the drivers, the places of the owner's phone, and the number that somebody typed by hand. The copies of the database that the releases had made went too. The codes in the memory of the server went with its new start.
+- **Looked at after it:** the page of the codes shows no number, and the list of the places has none. The panel, the settings of an app and the style of the map answer through the public address. All services are healthy, and 400 lines of our log have no warning.
+- **What stays:** `1f0a1b1d6e50`, the map, the certificate, the secrets and the password of the team. No version before this one can bring the old data back.
+- Nobody has an account for the panel there now. `add-staff` makes the next one.
