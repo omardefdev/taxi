@@ -8,6 +8,7 @@ using Microsoft.Extensions.FileProviders;
 using Microsoft.Extensions.Primitives;
 using Taxi.Modules.Messaging.Application.Realtime;
 using Taxi.Shared.Api;
+using Taxi.Shared.Errors;
 using Taxi.Shared.Json;
 using Taxi.Shared.Panel;
 using Taxi.Shared.Realtime;
@@ -20,9 +21,10 @@ namespace Taxi.Modules.Messaging.Api.Realtime;
 /// </summary>
 internal static class HubEndpoints
 {
-    public static IServiceCollection AddHubs(this IServiceCollection services)
+    public static ISignalRServerBuilder AddHubs(this IServiceCollection services)
     {
-        services
+        services.AddSingleton<IHubs, Hubs>();
+        return services
             .AddSignalR(options =>
             {
                 options.KeepAliveInterval = RealtimeTimes.SignOfLife;
@@ -33,7 +35,6 @@ internal static class HubEndpoints
                 options.StreamBufferCapacity = 1;
             })
             .AddJsonProtocol(options => JsonRules.Apply(options.PayloadSerializerOptions));
-        return services.AddSingleton<IHubs, Hubs>();
     }
 
     public static void MapHubs(this IEndpointRouteBuilder endpoints)
@@ -57,8 +58,18 @@ internal static class HubEndpoints
             options.ApplicationMaxBufferSize = RealtimeTimes.LargestClientMessage;
         });
         hub.WithMetadata(new HttpMethodMetadata([HttpMethods.Get]));
+        hub.Add(RefuseWhileNothingIsCarried);
         endpoints.DataSources.Add(own);
         return hub;
+    }
+
+    /// <summary>An app that hears no reads through REST and tries again. One that got a silent connection would wait.</summary>
+    private static void RefuseWhileNothingIsCarried(EndpointBuilder endpoint)
+    {
+        var connect = endpoint.RequestDelegate!;
+        endpoint.RequestDelegate = context => context.RequestServices.GetRequiredService<OpenConnections>().Turn is null
+            ? throw new AppException(CommonErrors.TemporarilyUnavailable)
+            : connect(context);
     }
 
     /// <summary>

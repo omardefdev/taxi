@@ -18,9 +18,22 @@ internal sealed record OpenConnection(
 internal sealed class OpenConnections
 {
     private readonly Lock _lock = new();
+    private readonly IChannelCarrier _carrier;
 
     // The connections of a session in the order in which they were opened.
     private readonly Dictionary<Guid, List<OpenConnection>> _sessions = [];
+
+    public OpenConnections(IChannelCarrier carrier)
+    {
+        _carrier = carrier;
+        carrier.Lost += CloseAll;
+    }
+
+    /// <summary>What <see cref="IsHeard"/> compares. Nothing while no connection may open.</summary>
+    public int? Turn => _carrier.Turn;
+
+    /// <summary>Whether everything that was sent since that turn reached the groups of this server.</summary>
+    public bool IsHeard(int turn) => _carrier.Turn == turn;
 
     /// <summary>Notes a new connection. When its session has too many, the oldest one closes.</summary>
     public void Add(OpenConnection connection)
@@ -69,6 +82,19 @@ internal sealed class OpenConnections
         }
 
         closing?.ForEach(connection => connection.Close());
+    }
+
+    /// <summary>Closes every connection, because no message reaches it any more. Its app reads through REST until it has another one (N-08).</summary>
+    private void CloseAll()
+    {
+        List<OpenConnection> closing;
+        lock (_lock)
+        {
+            closing = [.. _sessions.Values.SelectMany(connections => connections)];
+            _sessions.Clear();
+        }
+
+        closing.ForEach(connection => connection.Close());
     }
 
     /// <summary>What is open at this moment on some of the hubs, by its session.</summary>

@@ -62,7 +62,7 @@ class ServerImage(unittest.TestCase):
                 "ASPNETCORE_ENVIRONMENT=Staging", "Secrets__Folder=/run/secrets/taxi", "Public__Address=https://taxi.example.test",
                 "Public__Proxy=" + cls.stage.address("client", network), "Maps__RouteService=http://maps:2322",
                 "Maps__SearchService=http://maps:2322", "Maps__MapService=https://taxi.example.test/tiles",
-                "Maps__FirstView=36.2021,37.1343,11", "Store__Prefix=stage") for word in ("--env", setting)))
+                "Maps__FirstView=36.2021,37.1343,11", "Store__Prefix=stage", "Realtime__OverStore=true") for word in ("--env", setting)))
         wait_until(lambda: "accepting" in docker("exec", cls.stage.full("database"), "pg_isready", "--host=127.0.0.1",
                                                  "--username=taxi_app", "--dbname=taxi", check=False), "the database")
         code, said = cls.stage.once(cls.image, "migrate", options=cls.options)

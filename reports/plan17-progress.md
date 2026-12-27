@@ -23,7 +23,7 @@
 | P-10 | Done |
 | P-11 | Done |
 | P-12 | Done |
-| P-13 | |
+| P-13 | Done |
 | P-14 | |
 | P-15 | |
 | P-16 | |
@@ -236,3 +236,25 @@ The clock and the verdicts are three classes in the Domain of `Tracking` with no
 | Another driver | A trip that is given back loses its note, so the next driver begins without it |
 
 `LostSignalTests`: 9 tests with a moved clock.
+
+**A second whole run** at the commit of P-11 and P-12, in the copy: 1,824 tests under each culture, and none failed.
+
+## P-13 (AC-17-s)
+
+| What | How |
+| --- | --- |
+| Who says that the channel goes over the store | `Realtime:OverStore`. `deploy/compose.yaml` and the settings of development say yes. Without the setting it stays inside, and a server that is told so without a store does not start |
+| The connection | The package gets the connection of the base and opens none of its own. So "the store is there" is one word for both, and a command of the server opens nothing |
+| The prefix | Of the connection: every channel begins with the prefix of the environment |
+| The first event | `ChannelOpened`, version 1, to the one connection, after its groups. It holds nothing, and its `sequence` is 0 |
+| The app | `RealtimeChannel` says connected when it has that event. What came before it is passed on after it. A connection that closes before it, or that never gets it, is a loss like any other one |
+| The store goes away | The base raises one word, and the server closes every connection. A new one gets 503 `common.temporarily_unavailable` before it becomes a WebSocket. A connection that joined while the store went away closes too |
+| A stored message meanwhile | It waits and comes again after 5 seconds. That counts as no failure, writes no line and never parks, and the later messages of its key wait for it |
+| A message at once meanwhile | It is lost, and its sender hears of no failure |
+| The log of the package | Silent. The base says once that the store is away |
+
+`ChannelOverStoreTests`: 11 tests, with two servers, one store and the three hubs, for a store that stops and one that hangs. `ChannelJoinTests` holds back the join of a real connection while a driver takes the trip. `realtime_channel_test.dart` has two new tests and `test_client.py` one: the writer of the client knows an event that holds nothing.
+
+Tests of earlier plans that changed: the client of the tests of the channel (`ChannelClient`) waits for the first event and keeps it apart, so what each test counts stayed the same. `RealtimeDescriptionTests` and `taxi_client_test.dart` name the new event and the three operations of P-9. `test_fence.py` and `test_server.py` name the new setting.
+
+`python tools/live_trial.py apps`: passed in 66 s, with the channel of a real server over a real store. Its log has no line of a warning.

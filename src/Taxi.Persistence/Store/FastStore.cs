@@ -74,6 +74,35 @@ public sealed partial class FastStore : IAsyncDisposable
         }
     }
 
+    /// <summary>Raised when the store goes away. Whoever listens does something short.</summary>
+    public event Action? Lost;
+
+    /// <summary>Nothing while the store is away. After each loss it is another number.</summary>
+    public int? Turn
+    {
+        get
+        {
+            lock (_lock)
+            {
+                return _isThere is true ? _turn : null;
+            }
+        }
+    }
+
+    /// <summary>
+    /// The connection for the messages of the realtime channel, while the store is there. It is the one that every
+    /// question uses, so the channel is never open without what <see cref="IsThere"/> says.
+    /// </summary>
+    public IConnectionMultiplexer ConnectionOfTheChannel()
+    {
+        lock (_lock)
+        {
+            return _isThere is true && _connecting is { IsCompletedSuccessfully: true }
+                ? _connecting.Result
+                : throw new RedisException("The fast store is away.");
+        }
+    }
+
     /// <summary>
     /// Asks the store, or writes into it. Returns nothing when the store is away, takes no write, or gives no
     /// answer in time. After one such answer the next questions do not wait, until the store is back.
@@ -201,13 +230,10 @@ public sealed partial class FastStore : IAsyncDisposable
 
     private void Lose(string reason)
     {
-        lock (_lock)
+        // Before the first look the connection may still try, and the look says how that ended.
+        if (Turn is { } turn)
         {
-            // Before the first look the connection may still try, and the look says how that ended.
-            if (_isThere is true)
-            {
-                Change(isThere: false, _turn, reason);
-            }
+            Change(isThere: false, turn, reason);
         }
     }
 
@@ -232,6 +258,11 @@ public sealed partial class FastStore : IAsyncDisposable
             {
                 LogBack(_logger);
             }
+        }
+
+        if (!isThere)
+        {
+            Lost?.Invoke();
         }
     }
 

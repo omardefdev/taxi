@@ -150,7 +150,7 @@ class Fence(unittest.TestCase):
         self.assertEqual(store["healthcheck"]["test"], ["CMD", "valkey-cli", "-e", "ping"])
         # The server gets the first part of the keys as a setting, and the address with the password as a file.
         self.assertEqual({name: value for name, value in told["services"]["server"]["environment"].items() if "Store" in name},
-                         {"Store__Prefix": "taxi-test"})
+                         {"Store__Prefix": "taxi-test", "Realtime__OverStore": "true"})
 
     def test_a_name_that_is_not_ours_is_refused(self):
         self.assertIn("network outer has a name", self.refused(("networks:\n  outer:\n", "networks:\n  outer: {name: other_default}\n")))

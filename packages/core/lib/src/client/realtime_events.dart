@@ -21,11 +21,26 @@ abstract final class Realtime {
 
   /// Every event that an app knows, by its name and its version, and how its data is read.
   static const events = <(String, int), JsonReader<Object>>{
+    ('ChannelOpened', 1): ChannelOpened.fromJson,
     ('ChannelTested', 1): ChannelTested.fromJson,
     ('DriverLocationUpdated', 1): DriverLocationUpdated.fromJson,
     ('DriverStateChanged', 1): DriverStateChanged.fromJson,
     ('TripStatusChanged', 1): TripStatusChanged.fromJson,
   };
+}
+
+final class ChannelOpened {
+  const ChannelOpened();
+
+  factory ChannelOpened.fromJson(
+    Object? json, [
+    String place = 'ChannelOpened',
+  ]) {
+    JsonObject(json, place);
+    return const ChannelOpened();
+  }
+
+  Map<String, Object?> toJson() => const {};
 }
 
 final class ChannelTested {

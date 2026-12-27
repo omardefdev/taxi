@@ -17,6 +17,19 @@
   },
   "events": [
     {
+      "type": "ChannelOpened",
+      "version": 1,
+      "module": "Messaging",
+      "hubs": [
+        "rider",
+        "driver",
+        "admin"
+      ],
+      "data": {
+        "$ref": "#/components/schemas/ChannelOpened"
+      }
+    },
+    {
       "type": "ChannelTested",
       "version": 1,
       "module": "Messaging",
@@ -66,6 +79,11 @@
   ],
   "components": {
     "schemas": {
+      "ChannelOpened": {
+        "required": [],
+        "type": "object",
+        "properties": {}
+      },
       "ChannelTested": {
         "required": [
           "note"

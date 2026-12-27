@@ -71,6 +71,7 @@ internal sealed partial class EventDelivery(
     {
         using var trace = StartTrace(stored);
         string? error = null;
+        var isLater = false;
         foreach (var subscription in _subscriptions[stored.Type])
         {
             // A worker can still get an event that another one gave back because the server stops.
@@ -85,6 +86,10 @@ internal sealed partial class EventDelivery(
                 await CallAsync(subscription, stored, stopping);
                 stored.CompletedHandlers.Add(subscription.Handler);
             }
+            catch (NotNowException)
+            {
+                isLater = true;
+            }
 #pragma warning disable CA1031 // Whatever a handler throws, the event is tried again.
             // When the server stops, the event is given back without counting a failure.
             catch (Exception failure) when (!stopping.IsCancellationRequested)
@@ -95,7 +100,12 @@ internal sealed partial class EventDelivery(
             }
         }
 
-        if (error is null)
+        if (error is null && isLater)
+        {
+            // No failure, so it never parks, and whoever is away has said so in the log already.
+            stored.Postpone(clock.GetUtcNow() + options.Value.PauseOfLater);
+        }
+        else if (error is null)
         {
             stored.MarkHandled(clock.GetUtcNow());
         }

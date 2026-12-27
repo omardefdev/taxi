@@ -91,6 +91,8 @@ services:
       Maps__FirstView: ${TAXI_FIRST_VIEW:?}
       # The first part of every key and of every channel in the store.
       Store__Prefix: ${TAXI_PROJECT:?}
+      # The messages of the realtime channel go over the store, so a second server of the environment has them too.
+      Realtime__OverStore: "true"
     volumes:
       - ${TAXI_FOLDER:?}/secrets/server:/run/secrets/taxi:ro
     tmpfs:

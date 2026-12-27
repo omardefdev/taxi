@@ -194,6 +194,15 @@ class ClientTests(unittest.TestCase):
             self.assertIn(line, words)
         self.assertNotIn("PanelOnly", words)
 
+    def test_an_event_that_says_nothing_but_its_name_becomes_a_type_without_fields(self):
+        realtime = copy.deepcopy(REALTIME)
+        realtime["components"]["schemas"]["TripEnded"] = {"type": "object", "required": [], "properties": {}}
+        words = " ".join(client.formatted(client.make_events(realtime, {})).decode("utf-8").split())
+        self.assertIn("final class TripEnded { const TripEnded(); factory TripEnded.fromJson(", words)
+        # What is no object is still not read.
+        self.assertIn("{ JsonObject(json, place); return const TripEnded(); }", words)
+        self.assertIn("Map<String, Object?> toJson() => const {};", words)
+
     def test_a_schema_that_the_two_descriptions_give_two_forms_ends_it(self):
         with self.assertRaises(client.Unknown):
             client.make_events(REALTIME, DESCRIPTION["components"]["schemas"])

@@ -14,6 +14,9 @@ internal sealed record EventSubscription(
     string Handler,
     Func<IServiceProvider, OutboxEvent, CancellationToken, Task> HandleAsync);
 
+/// <summary>A handler cannot do its work at this moment, through no fault of its own or of the event.</summary>
+internal sealed class NotNowException : Exception;
+
 /// <summary>How a module registers its handlers.</summary>
 public static class EventSubscriptions
 {
@@ -65,9 +68,14 @@ public static class EventSubscriptions
     {
         foreach (var module in ModuleNames.All)
         {
-            services.Add<TReceiver>(RealtimeOutbox.EventOf(module), (scope, stored, cancellationToken) =>
-                scope.GetRequiredService<TReceiver>().DeliverAsync(
-                    stored.Id, stored.OccurredAt, stored.Read<RealtimeMessage>(), cancellationToken));
+            services.Add<TReceiver>(RealtimeOutbox.EventOf(module), async (scope, stored, cancellationToken) =>
+            {
+                if (!await scope.GetRequiredService<TReceiver>().DeliverAsync(
+                    stored.Id, stored.OccurredAt, stored.Read<RealtimeMessage>(), cancellationToken))
+                {
+                    throw new NotNowException();
+                }
+            });
         }
 
         return services;

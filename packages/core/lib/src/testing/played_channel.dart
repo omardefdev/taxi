@@ -24,6 +24,9 @@ final class PlayedChannel implements ChannelConnector {
   /// Messages that come before the phone knows that the connection is open.
   final List<Object?> early = [];
 
+  /// Whether the server says at once that a new connection receives everything. Otherwise [join] does.
+  bool joinsAtOnce = true;
+
   /// Every text in the data of an event that was sent. None may be in the log or in a store.
   final List<String> textsOfData = [];
 
@@ -63,8 +66,25 @@ final class PlayedChannel implements ChannelConnector {
     final connection = _PlayedConnection(onMessage, _open.remove);
     _open.add(connection);
     early.forEach(onMessage);
+    if (joinsAtOnce) {
+      onMessage(_opened());
+    }
     return connection;
   }
+
+  /// The open connections receive everything from now on, and the server says so.
+  void join() => sendMessage(_opened());
+
+  /// The first event of a connection. It has an identifier of its own, as every one.
+  Map<String, Object?> _opened() => RealtimeEnvelope(
+    eventId: 'played-opening-${attempts.length}',
+    type: 'ChannelOpened',
+    version: 1,
+    occurredAt: clock.now(),
+    tripId: null,
+    sequence: 0,
+    data: const ChannelOpened().toJson(),
+  ).toJson();
 
   /// Every open connection closes, as after a loss of the network.
   void drop() {

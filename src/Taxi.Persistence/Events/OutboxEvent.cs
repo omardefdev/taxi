@@ -75,6 +75,9 @@ internal sealed class OutboxEvent
 
     public void MarkHandled(DateTimeOffset now) => HandledAt = now;
 
+    /// <summary>It comes again at that time, and the later events of its key wait for it.</summary>
+    public void Postpone(DateTimeOffset until) => NextAttemptAt = until;
+
     /// <summary>Notes a failure. Returns true when it was the last attempt.</summary>
     public bool MarkFailed(string error, DateTimeOffset now, EventOptions options)
     {

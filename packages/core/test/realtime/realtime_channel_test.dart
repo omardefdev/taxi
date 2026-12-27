@@ -1,6 +1,7 @@
 import 'package:fake_async/fake_async.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:taxi_core/src/client/realtime_events.dart' show Realtime;
+import 'package:taxi_core/src/client/realtime_events.dart'
+    show ChannelOpened, Realtime;
 import 'package:taxi_core/taxi_core.dart';
 import 'package:taxi_core/testing.dart';
 
@@ -321,6 +322,37 @@ void main() {
       });
     });
 
+    test(
+      'a connection that never opens is given up, and one that closes too',
+      () {
+        inOwnTime((time) {
+          phone.channel.joinsAtOnce = false;
+          final core = open(time);
+          final states = statesOf(core);
+
+          time.elapse(
+            RealtimeChannel.connectLimit - const Duration(seconds: 1),
+          );
+          expect(phone.channel.openConnections, 1);
+          time.elapse(const Duration(seconds: 1));
+          expect(phone.channel.openConnections, 0);
+          expect(states, [ChannelState.connecting, ChannelState.lost]);
+
+          // The next one closes before it opened, as at a server whose store went away.
+          time.elapse(const Duration(seconds: 2));
+          expect(phone.channel.openConnections, 1);
+          phone.channel
+            ..drop()
+            ..joinsAtOnce = true;
+          time.elapse(const Duration(seconds: 5));
+          expect(states.last, ChannelState.connected);
+          expect(phone.channel.openConnections, 1);
+          core.close();
+          expect(phone.channel.openConnections, 0);
+        });
+      },
+    );
+
     test('nothing opens after the app went to the back', () {
       inOwnTime((time) {
         phone.channel.delay = const Duration(seconds: 5);
@@ -576,6 +608,39 @@ void main() {
         core.close();
       });
     });
+
+    test(
+      'comes to a connection that its server has opened, and to no other',
+      () {
+        inOwnTime((time) {
+          phone.channel.joinsAtOnce = false;
+          final core = signIn(time, phone);
+          final states = statesOf(core);
+          final events = <Object>[];
+          core.events.listen((event) => events.add(event.data));
+
+          core.comeToFront();
+          time.elapse(const Duration(seconds: 5));
+          // The server has answered, and the connection has not joined yet.
+          expect(phone.channel.openConnections, 1);
+          phone.channel.send({'note': 'before'});
+          expect(states.last, ChannelState.connecting);
+
+          phone.channel.join();
+          time.elapse(Duration.zero);
+          expect(states.last, ChannelState.connected);
+          // The app never sees the event of the opening.
+          expect(events, [
+            isA<ChannelTested>().having((it) => it.note, 'note', 'before'),
+          ]);
+          expect(
+            Realtime.events[('ChannelOpened', 1)]!(<String, Object?>{}, ''),
+            isA<ChannelOpened>(),
+          );
+          core.close();
+        });
+      },
+    );
 
     test('is not remembered for ever', () {
       inOwnTime((time) {

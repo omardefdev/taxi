@@ -319,6 +319,8 @@ def enumeration_of(name, schema):
 
 
 def object_of(name, schema):
+    if not schema["properties"]:
+        return empty_object_of(name, schema)
     required = set(schema.get("required", []))
     parameters, reads, fields, writes = [], [], [], []
     for key, value in schema["properties"].items():
@@ -339,6 +341,20 @@ def object_of(name, schema):
         "return {}({});".format(name, " ".join(reads)),
         "}", "", *fields, "",
         "Map<String, Object?> toJson() => {{{}}};".format(" ".join(writes)),
+        "}", ""])
+
+
+def empty_object_of(name, schema):
+    """The type of an event that says nothing but its name. Dart takes no empty list of parameters in braces."""
+    return "\n".join([
+        *comment(schema.get("description", "")),
+        "final class {} {{".format(name),
+        "const {}();".format(name), "",
+        "factory {0}.fromJson(Object? json, [String place = {1}]) {{".format(name, text(name)),
+        "JsonObject(json, place);",
+        "return const {}();".format(name),
+        "}", "",
+        "Map<String, Object?> toJson() => const {};",
         "}", ""])
 
 
