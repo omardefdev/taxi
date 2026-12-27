@@ -43,9 +43,13 @@ internal sealed class TripHost : IAsyncDisposable
 
     private static CancellationToken Cancellation => TestContext.Current.CancellationToken;
 
-    public static async Task<TripHost> StartAsync(IdentityServer server, Action<IWebHostBuilder>? configure = null)
+    /// <param name="server">The server of the class.</param>
+    /// <param name="configure">What the host gets beside the played route service, or null.</param>
+    /// <param name="prepare">What happens to the host before its start, or null.</param>
+    public static async Task<TripHost> StartAsync(
+        IdentityServer server, Action<IWebHostBuilder>? configure = null, Action<TaxiHost>? prepare = null)
     {
-        var catalog = await EstimateHost.StartAsync(server, configure: builder =>
+        var catalog = await EstimateHost.StartAsync(server, prepare, builder =>
         {
             builder.ConfigureServices(services => services.Remove(services.Single(service => service.ImplementationInstance == server.Trips)));
             configure?.Invoke(builder);
@@ -132,7 +136,7 @@ internal sealed class TripHost : IAsyncDisposable
                 (TripState.Cancelled, _) => new CancelAct { Actor = TripActor.Staff(Guid.NewGuid()), At = at, Reason = CancellationReason.AdminSafety },
                 (TripState.NoDriverFound, _) => new EndSearchAct { Actor = TripActor.System, At = at },
                 (_, TripState.Searching) => TripRows.Accept(driver, at),
-                (_, TripState.Accepted) => new ArriveAct { Actor = actor, At = at, Place = EstimateHost.Pickup },
+                (_, TripState.Accepted) => new ArriveAct { Actor = actor, At = at, Place = now.Pickup },
                 (_, TripState.Arrived) => new StartAct { Actor = actor, At = at, IsCodeRight = true },
                 (_, TripState.InProgress) => new EndAct { Actor = actor, At = at, Fare = TripRows.Fare },
                 (_, TripState.AwaitingPayment) => new CompleteAct { Actor = actor, At = at, Cash = new(new(380, "SYP")) },

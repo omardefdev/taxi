@@ -25,6 +25,7 @@
 | P-12 | Done |
 | P-13 | Done |
 | P-14 | Done. `tools/client.py` learned two things: the header that a caller gives, and a type that both descriptions have |
+| P-15 | Done. `db/payments.sql` had been written before its second migration had its content; `tools/db.py check` found it, and it is right now |
 
 ## P-0 (AC-16-a)
 

@@ -81,6 +81,18 @@ VALUES ('20261227193938_Initial', '10.0.16');
 COMMIT;
 
 START TRANSACTION;
+CREATE FUNCTION payments.refuse_payment_change() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+    RAISE EXCEPTION 'A payment is never changed or deleted.' USING ERRCODE = 'insufficient_privilege';
+END
+$$;
+
+CREATE TRIGGER payments_never_change
+    BEFORE UPDATE OR DELETE OR TRUNCATE ON payments.payments
+    FOR EACH STATEMENT EXECUTE FUNCTION payments.refuse_payment_change();
+
+REVOKE UPDATE, DELETE, TRUNCATE ON payments.payments FROM CURRENT_USER;
+
 INSERT INTO payments.__ef_migrations_history (migration_id, product_version)
 VALUES ('20261227194052_PaymentsNeverChange', '10.0.16');
 
