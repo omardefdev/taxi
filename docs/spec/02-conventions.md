@@ -16,7 +16,7 @@ These rules hold for every interface of the system. What BUILD-PLAN decides is m
 | `/auth` | Rider and driver before and during a session | `POST /auth/otp/request` |
 | `/rider` | The signed-in rider | `GET /rider/saved-addresses` |
 | `/driver` | The signed-in driver | `GET /driver/offers/current` |
-| `/trips` | A party of the trip | `GET /trips/{id}` |
+| `/trips` | A party of the trip. The rider alone creates one | `GET /trips/{id}` |
 | `/complaints` | The signed-in rider or driver who sent the complaint | `POST /complaints` |
 | `/catalog` | The signed-in rider | `POST /catalog/estimates`, the one path of the group |
 | `/maps` | Signed-in apps | `GET /maps/search`, `GET /maps/reverse`, `GET /maps/route` |
@@ -28,6 +28,21 @@ These rules hold for every interface of the system. What BUILD-PLAN decides is m
 - `[proposed]` Resource names are plural nouns in lower case with hyphens. An action that is not a plain update is a sub-resource with a verb: `POST /trips/{id}/cancel`.
 - `[proposed]` Property names are `camelCase`. Enumerations are strings that equal the glossary identifiers, for example `InProgress`. A client treats an unknown value as "not supported" and does not fail.
 - `[proposed]` A new optional property or a new path is a compatible change. Removing or changing one needs `/api/v2`, and `v1` stays until the minimum app version has moved past it.
+- `[proposed]` The paths of a trip:
+
+| Path | Caller | What it does |
+| --- | --- | --- |
+| `POST /trips` | Rider | Requests a trip with `estimateId` and `paymentMethod`. 201 with the trip, which searches already |
+| `GET /trips/current` | Rider or driver | `items` with the open trips of the caller, the newest first. A driver gets the one that he holds |
+| `GET /trips/{id}` | A party | The trip |
+| `POST /trips/{id}/arrive` | Its driver | The driver is at the pickup point. No body |
+| `POST /trips/{id}/start` | Its driver | Starts the ride with `code` |
+| `POST /trips/{id}/end` | Its driver | Ends the ride. The answer has the final fare |
+| `POST /trips/{id}/cash-payment` | Its driver | Confirms the cash with `received`, and `lowerAmountReason` for less than the fare |
+| `POST /trips/{id}/cancel` | A party | Ends the trip for a rider, and gives it back for a driver, with `reason`, and `text` for "another reason". 204, because a driver may not read the trip any more |
+| `POST /trips/{id}/no-show` | Its driver | Reports that the rider did not come |
+
+- `[proposed]` Every step that keeps its caller as a party answers 200 with the trip as it is after the step. A member that has nothing to say yet is null. The answer never has the text of a reason.
 - `[decided]` The admin panel consists of server-rendered MVC pages. They have no public REST interface. The specs name them by area, for example `/admin/trips`.
 
 ## 2. Realtime
@@ -65,11 +80,29 @@ These rules hold for every interface of the system. What BUILD-PLAN decides is m
 
 `ChannelTested` goes to every hub. It proves the way, and a client does nothing with it.
 
+`TripStatusChanged` holds the new state of a trip in `data.state` and nothing else. The envelope has the trip, and its `sequence` is the one that `GET /trips/{id}` answers. It goes to the parties that the trip has after the step: always to the rider, and to the driver when the trip has one. A driver who gave a trip back hears nothing of it any more. A report of a no-show changes no state and sends nothing.
+
 ## 3. Domain events and the outbox
 
 - `[decided]` An event that goes to SignalR or to notifications is first written to the Outbox table, in the same transaction as the trip change.
 - `[proposed]` A domain event is named `<module>.<entity>.<past verb>.v<n>`, for example `trips.trip.accepted.v1`.
 - `[proposed]` Handlers are idempotent. An event has an ordering key, for example the trip. Events of one key are handled in the order of their `sequence`.
+- `[proposed]` A trip tells the other modules ten events. Each holds the trip and what the table says:
+
+| Event | Beside the trip |
+| --- | --- |
+| `trips.trip.search_started.v1` | The rider, the service type, the dispatch mode |
+| `trips.trip.accepted.v1` | The rider, the driver, the vehicle |
+| `trips.trip.no_driver_found.v1` | The rider |
+| `trips.trip.driver_arrived.v1` | The rider, the driver |
+| `trips.trip.started.v1` | The rider, the driver |
+| `trips.trip.ended.v1` | The rider, the driver, the final fare |
+| `trips.trip.completed.v1` | The rider, the driver, the method, the due amount, the received amount, what is uncollected, and who confirmed |
+| `trips.trip.cancelled.v1` | The rider, the driver when one held the trip, who cancelled, the code of the reason, the state before |
+| `trips.trip.returned_to_search.v1` | The rider, the driver who gave it back, the code of the reason |
+| `trips.trip.attention_needed.v1` | The reason: `RiderNoShow` or `PaymentNotConfirmed` |
+
+- `[proposed]` No event of a trip holds a place, a line, the text of a reason, a name, a phone number or a trip code.
 - `[decided]` A module never reads the tables of another module. It uses the interfaces and events in `Taxi.Shared`.
 
 ## 4. Formats
@@ -106,6 +139,7 @@ These rules hold for every interface of the system. What BUILD-PLAN decides is m
 
 - `[proposed]` `identity.code_wrong` also has `attemptsLeft`. `common.rate_limited` has the header `Retry-After` in seconds. A 401 has the header `WWW-Authenticate: Bearer`.
 - `[proposed]` `common.app_update_required` also has `minimumVersion`, and `downloadUrl` when the address is set.
+- `[proposed]` `trips.not_at_pickup` also has `distanceMetres`, a whole number, when a fresh place of the driver is known. `trips.no_show_too_early` has the header `Retry-After` in seconds.
 - `[proposed]` An error never says whether another person's record exists: a record that the caller may not see returns 404.
 
 | Status | Code | When |
@@ -179,6 +213,9 @@ These rules hold for every interface of the system. What BUILD-PLAN decides is m
 
 - `[proposed]` These requests need an `Idempotency-Key` header with a UUID: a trip request, an offer acceptance, a payment or cash confirmation, and from release 2 a top-up, a tip and a gift-card redemption.
 - `[proposed]` The server keeps the first answer for `cfg.security.idempotency_ttl_h` and returns it again for the same key and the same body.
+- `[proposed]` A key belongs to one account and one path. Two bodies are the same when they are the same JSON: spaces and the order of the members do not count. Another body with the same key is `common.idempotency_key_reused`.
+- `[proposed]` The answer is stored in the transaction of the change, in the schema of the module that makes it. So two requests with one key at the same moment make one change, and both get its answer. A refusal is not kept: the same request is checked again when it comes again.
+- `[proposed]` The body of such a request has at most 16 KiB. The header without a UUID is `common.validation_failed`, and without a value `common.idempotency_key_required`.
 - `[proposed]` The app creates the key when the user presses the button and keeps it for every retry of that press.
 - `[proposed]` A location batch needs no key: the server ignores a point that it already has for the same driver and time. Its answer says how many points were new and how many were known, so the app may send a batch again without harm.
 
@@ -232,6 +269,7 @@ The checker reads these three forms. Areas, modules, resources, names and events
 - `[proposed]` Verification codes, trip codes, tokens, passwords, card data, message texts and coordinates are never written to a log.
 - `[proposed]` The text of a search and the places of a request for a route are in no log: not of the server, not of the route service, not of the search service, and not of the reverse proxy. The text of a search is stored nowhere.
 - `[proposed]` An estimate holds two places of a person and the way between them. None of them is in a log, in the text of an error, in an event or in the audit log. The server deletes an estimate 60 minutes after its end.
+- `[proposed]` A trip holds two places of a person and the way between them, and its first answer is kept with them for the hours of `cfg.security.idempotency_ttl_h`. No place, no line and no trip code is in a log, in the text of an error, in an event or in the audit log. The text of a reason stands in the trip event, and for an act of staff in the entry of the audit log too. It stands nowhere else.
 - `[proposed]` The reverse proxy writes no line for a request (section 18). So no log joins the address of a client with what the client asked.
 - `[proposed]` Every request has a `traceId` that connects the error, the log lines and the audit record.
 

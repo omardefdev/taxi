@@ -1,6 +1,6 @@
 # Open questions
 
-Every point that BUILD-PLAN leaves open and that somebody has to decide. Q-65 to Q-67 come from the reading of the regulation in PLAN-02, and Q-68 and Q-69 from the writing of its licensing file. Q-70 and Q-71 come from the first build of the apps in PLAN-03, Q-72 from the events of PLAN-04, Q-73 to Q-75 from the sign-in of PLAN-05, Q-76 to Q-81 from the staff accounts of PLAN-06, Q-82 to Q-84 from the apps of PLAN-07, Q-85 and Q-86 from the realtime channel of PLAN-08, Q-87 to Q-89 from the location of the driver in PLAN-09, Q-90 to Q-93 from the maps of PLAN-10, Q-94 to Q-97 from the routes and the search of PLAN-11, Q-98 to Q-100 from the map in the apps and in the panel of PLAN-12, Q-101 to Q-107 from the environments of PLAN-13, Q-108 to Q-113 from the records and the zones of PLAN-14, Q-114 to Q-120 from the fares of PLAN-15, and Q-121 to Q-125 from the shared host of PLAN-13A. Each one has a proposed default, and the specs are written with it. If the answer differs, the setting or the spec changes before the named plan starts.
+Every point that BUILD-PLAN leaves open and that somebody has to decide. Q-65 to Q-67 come from the reading of the regulation in PLAN-02, and Q-68 and Q-69 from the writing of its licensing file. Q-70 and Q-71 come from the first build of the apps in PLAN-03, Q-72 from the events of PLAN-04, Q-73 to Q-75 from the sign-in of PLAN-05, Q-76 to Q-81 from the staff accounts of PLAN-06, Q-82 to Q-84 from the apps of PLAN-07, Q-85 and Q-86 from the realtime channel of PLAN-08, Q-87 to Q-89 from the location of the driver in PLAN-09, Q-90 to Q-93 from the maps of PLAN-10, Q-94 to Q-97 from the routes and the search of PLAN-11, Q-98 to Q-100 from the map in the apps and in the panel of PLAN-12, Q-101 to Q-107 from the environments of PLAN-13, Q-108 to Q-113 from the records and the zones of PLAN-14, Q-114 to Q-120 from the fares of PLAN-15, Q-121 to Q-125 from the shared host of PLAN-13A, and Q-126 to Q-133 from the trip of PLAN-16. Each one has a proposed default, and the specs are written with it. If the answer differs, the setting or the spec changes before the named plan starts.
 
 - **Owner:** `Company` decides about business, `Team` about technology, `Authority` about the licensing rules.
 - **Needed before:** the plan that cannot be finished without the answer.
@@ -8,18 +8,18 @@ Every point that BUILD-PLAN leaves open and that somebody has to decide. Q-65 to
 
 ## 1. Overview
 
-125 questions: 42 for the company, 71 for the team, 12 for the authority. Eight are closed: Q-26, Q-40, Q-73, Q-74, Q-83, Q-86, Q-98 and Q-99.
+133 questions: 42 for the company, 79 for the team, 12 for the authority. Eight are closed: Q-26, Q-40, Q-73, Q-74, Q-83, Q-86, Q-98 and Q-99.
 
 | Owner | Questions |
 | --- | --- |
 | Company | Q-02, Q-03, Q-04, Q-05, Q-06, Q-07, Q-08, Q-09, Q-11, Q-12, Q-14, Q-16, Q-22, Q-23, Q-24, Q-27, Q-29, Q-30, Q-31, Q-32, Q-33, Q-36, Q-37, Q-41, Q-42, Q-43, Q-44, Q-45, Q-46, Q-47, Q-48, Q-49, Q-50, Q-52, Q-53, Q-54, Q-55, Q-56, Q-57, Q-61, Q-62, Q-64 |
-| Team | Q-01, Q-10, Q-13, Q-15, Q-25, Q-26, Q-28, Q-34, Q-35, Q-38, Q-39, Q-40, Q-51, Q-58, Q-59, Q-60, Q-63, Q-68, Q-70, Q-71, Q-72, Q-73, Q-74, Q-75, Q-76, Q-77, Q-78, Q-79, Q-80, Q-81, Q-83, Q-84, Q-85, Q-86, Q-87, Q-88, Q-89, Q-90, Q-91, Q-92, Q-93, Q-94, Q-95, Q-96, Q-97, Q-98, Q-99, Q-100, Q-101, Q-102, Q-103, Q-104, Q-105, Q-106, Q-107, Q-109, Q-110, Q-111, Q-112, Q-113, Q-114, Q-116, Q-117, Q-118, Q-119, Q-120, Q-121, Q-122, Q-123, Q-124, Q-125 |
+| Team | Q-01, Q-10, Q-13, Q-15, Q-25, Q-26, Q-28, Q-34, Q-35, Q-38, Q-39, Q-40, Q-51, Q-58, Q-59, Q-60, Q-63, Q-68, Q-70, Q-71, Q-72, Q-73, Q-74, Q-75, Q-76, Q-77, Q-78, Q-79, Q-80, Q-81, Q-83, Q-84, Q-85, Q-86, Q-87, Q-88, Q-89, Q-90, Q-91, Q-92, Q-93, Q-94, Q-95, Q-96, Q-97, Q-98, Q-99, Q-100, Q-101, Q-102, Q-103, Q-104, Q-105, Q-106, Q-107, Q-109, Q-110, Q-111, Q-112, Q-113, Q-114, Q-116, Q-117, Q-118, Q-119, Q-120, Q-121, Q-122, Q-123, Q-124, Q-125, Q-126, Q-127, Q-128, Q-129, Q-130, Q-131, Q-132, Q-133 |
 | Authority | Q-17, Q-18, Q-19, Q-20, Q-21, Q-65, Q-66, Q-67, Q-69, Q-82, Q-108, Q-115 |
 
 | Needed for | Questions |
 | --- | --- |
 | Foundation (PLAN-01 to PLAN-13) | Q-01, Q-14, Q-15, Q-26, Q-34, Q-35, Q-39, Q-40, Q-43, Q-45, Q-73, Q-74, Q-83, Q-86, Q-93, Q-98, Q-99 |
-| Release 1 (PLAN-14 to PLAN-45) | Q-02, Q-03, Q-04, Q-05, Q-06, Q-08, Q-09, Q-10, Q-12, Q-16, Q-17, Q-18, Q-19, Q-20, Q-21, Q-22, Q-23, Q-25, Q-27, Q-28, Q-29, Q-30, Q-31, Q-32, Q-33, Q-36, Q-37, Q-38, Q-41, Q-42, Q-44, Q-59, Q-62, Q-63, Q-64, Q-65, Q-66, Q-67, Q-68, Q-69, Q-70, Q-71, Q-72, Q-75, Q-76, Q-77, Q-78, Q-79, Q-80, Q-81, Q-82, Q-84, Q-85, Q-87, Q-88, Q-89, Q-90, Q-91, Q-92, Q-94, Q-95, Q-96, Q-97, Q-100, Q-101, Q-102, Q-103, Q-104, Q-105, Q-106, Q-107, Q-108, Q-109, Q-110, Q-111, Q-112, Q-113, Q-114, Q-115, Q-116, Q-117, Q-118, Q-119, Q-120, Q-121, Q-122, Q-123, Q-124, Q-125 |
+| Release 1 (PLAN-14 to PLAN-45) | Q-02, Q-03, Q-04, Q-05, Q-06, Q-08, Q-09, Q-10, Q-12, Q-16, Q-17, Q-18, Q-19, Q-20, Q-21, Q-22, Q-23, Q-25, Q-27, Q-28, Q-29, Q-30, Q-31, Q-32, Q-33, Q-36, Q-37, Q-38, Q-41, Q-42, Q-44, Q-59, Q-62, Q-63, Q-64, Q-65, Q-66, Q-67, Q-68, Q-69, Q-70, Q-71, Q-72, Q-75, Q-76, Q-77, Q-78, Q-79, Q-80, Q-81, Q-82, Q-84, Q-85, Q-87, Q-88, Q-89, Q-90, Q-91, Q-92, Q-94, Q-95, Q-96, Q-97, Q-100, Q-101, Q-102, Q-103, Q-104, Q-105, Q-106, Q-107, Q-108, Q-109, Q-110, Q-111, Q-112, Q-113, Q-114, Q-115, Q-116, Q-117, Q-118, Q-119, Q-120, Q-121, Q-122, Q-123, Q-124, Q-125, Q-126, Q-127, Q-128, Q-129, Q-130, Q-131, Q-132, Q-133 |
 | Release 2 (PLAN-46 to PLAN-59) | Q-07, Q-24, Q-46, Q-47, Q-48, Q-49 |
 | Release 3 (PLAN-60 to PLAN-74) | Q-11, Q-13, Q-50, Q-51, Q-52, Q-53, Q-54, Q-55, Q-56, Q-57, Q-58, Q-60, Q-61 |
 
@@ -66,6 +66,8 @@ Every point that BUILD-PLAN leaves open and that somebody has to decide. Q-65 to
 
 **Proposed default:** No fee. `cfg.trip.cancel_fee` is 0.
 
+**Built on the default:** PLAN-16. No step of a trip charges anybody, and no code reads the setting. A fee would need an amount on the trip and a way to collect it.
+
 **Owner:** Company
 
 **Needed before:** PLAN-16
@@ -80,6 +82,8 @@ Every point that BUILD-PLAN leaves open and that somebody has to decide. Q-65 to
 
 **Proposed default:** The list in [05-trip-lifecycle.md](05-trip-lifecycle.md), section 3.
 
+**Built on the default:** PLAN-16. The fourteen codes are in the code with both texts, and each belongs to one actor. A trip and its trip events store the code, so a code that was used can get another text and cannot go.
+
 **Owner:** Company
 
 **Needed before:** PLAN-16
@@ -93,6 +97,8 @@ Every point that BUILD-PLAN leaves open and that somebody has to decide. Q-65 to
 **Why it matters:** BUILD-PLAN sends a trip back to the search when the driver cancels, and that would send a second driver to an absent rider.
 
 **Proposed default:** The driver waits 10 minutes and reports it. A staff member calls the rider and cancels for the administration. No fee.
+
+**Built on the default:** PLAN-16. The driver reports after the minutes that the trip keeps. The report is noted once and changes no state, and staff cancel with `admin_rider_no_show`.
 
 **Owner:** Company
 
@@ -462,6 +468,8 @@ Every point that BUILD-PLAN leaves open and that somebody has to decide. Q-65 to
 
 **Proposed default:** The driver enters the received amount and a reason, and the trip is completed. The difference is not expected from the driver. Staff see it and can block the rider.
 
+**Built on the default:** PLAN-16. The trip is completed with the received amount and with what is uncollected, and the reason stands in the trip event. Nothing blocks the rider or the driver.
+
 **Owner:** Company
 
 **Needed before:** PLAN-30
@@ -503,6 +511,8 @@ Every point that BUILD-PLAN leaves open and that somebody has to decide. Q-65 to
 **Why it matters:** BUILD-PLAN names only the driver. Without help such a trip stays open for ever, and its driver cannot work.
 
 **Proposed default:** Yes, supervisors only, with a reason, after speaking to the driver. The audit log keeps it.
+
+**Built on the default:** PLAN-16. `IStaffTrips` ends a trip and confirms its cash for a driver, with the permission `perm.trips.trip.assist`, a reason, and an entry in the audit log. PLAN-32 builds the page.
 
 **Owner:** Company
 
@@ -1668,6 +1678,8 @@ Every point that BUILD-PLAN leaves open and that somebody has to decide. Q-65 to
 
 **Proposed default:** A trip uses an estimate once. Reading it does not use it up, so PLAN-16 decides where the use is stored. Used in F-04, F-05.
 
+**Built on the default:** PLAN-16. The trip names its estimate, and an index of the database lets one trip do so. A second one is refused with `trips.estimate_used`. More trips from one estimate would need another index and no other change.
+
 **Owner:** Team
 
 **Needed before:** PLAN-16
@@ -1797,5 +1809,117 @@ Every point that BUILD-PLAN leaves open and that somebody has to decide. Q-65 to
 **Owner:** Team
 
 **Needed before:** PLAN-42
+
+**Status:** Open
+
+### Q-126 — What the trip number shows
+
+**Question:** May the number of a trip show how many trips the company has?
+
+**Why it matters:** The number grows by one with every trip. Whoever requests a trip today and another one next week can count what lies between them. A number that says nothing is longer and harder to say on the phone.
+
+**Proposed default:** A number that grows, with gaps. It is short, and staff find a trip by it.
+
+**Owner:** Team
+
+**Needed before:** PLAN-24
+
+**Status:** Open
+
+### Q-127 — A refused request and the limit of a rider
+
+**Question:** Does a request that was refused count for `cfg.security.trip_requests_per_h`?
+
+**Why it matters:** A rider whose estimate has ended tries again, and should not lose one of the ten. A program that asks again and again is refused each time, and only the limits of the proxy and of the estimates slow it down.
+
+**Proposed default:** No. Only a trip that was created counts.
+
+**Owner:** Team
+
+**Needed before:** PLAN-41
+
+**Status:** Open
+
+### Q-128 — How old the place of an arrival may be
+
+**Question:** How old may the newest place of a driver be for «وصلت», and does a mock location count?
+
+**Why it matters:** The phone sends a place every few seconds. A weak network keeps the newest one back, and then a driver who stands at the door is refused. An old place lets a driver arrive who has left again.
+
+**Proposed default:** 60 seconds, from the measurement on the phone to the moment of the press. A mock location never counts.
+
+**Owner:** Team
+
+**Needed before:** PLAN-29
+
+**Status:** Open
+
+### Q-129 — What an acceptance asks of the vehicle
+
+**Question:** Does the trip itself check that the vehicle is switched on and has the service type of the trip?
+
+**Why it matters:** The dispatch chooses the driver with the vehicle, and staff can switch a vehicle off a second later. Two places that check the same rule can differ.
+
+**Proposed default:** No. The dispatch checks it, and the trip asks only whether the vehicle exists.
+
+**Owner:** Team
+
+**Needed before:** PLAN-18
+
+**Status:** Open
+
+### Q-130 — The reason of a lower amount
+
+**Question:** Is the reason of a lower amount a free text or one of a list?
+
+**Why it matters:** A list can be counted in a report and typed with one tap. A text says what happened, and it may name a person.
+
+**Proposed default:** A text of 1 to 200 characters. No answer and no event has it.
+
+**Owner:** Team
+
+**Needed before:** PLAN-30
+
+**Status:** Open
+
+### Q-131 — The places in a kept answer
+
+**Question:** May the answer that is kept for a repeated request hold the places of its trip?
+
+**Why it matters:** The first answer has the pickup point, the destination and the way between them. It is kept for `cfg.security.idempotency_ttl_h`, 24 hours at first, beside the trip that keeps the same places.
+
+**Proposed default:** Yes. It is deleted with the answer, and no log has it.
+
+**Owner:** Team
+
+**Needed before:** PLAN-40
+
+**Status:** Open
+
+### Q-132 — A driver who gives trips back often
+
+**Question:** Does something limit a driver who gives trips back again and again?
+
+**Why it matters:** Each time a rider waits longer, and it costs the driver nothing. A limit could also hit a driver with a broken vehicle.
+
+**Proposed default:** Nothing limits it. The trip events have every case with its reason, and a report shows them.
+
+**Owner:** Team
+
+**Needed before:** PLAN-36
+
+**Status:** Open
+
+### Q-133 — An old app version in an open trip
+
+**Question:** Do the paths of an open trip stay open to an app below the minimum version?
+
+**Why it matters:** Conventions section 11 says that the check of the version never interrupts a trip. The server refuses every path of an old app today, and since PLAN-16 trips exist. A driver could then not end a ride until the app is updated.
+
+**Proposed default:** Yes, as the conventions say. The first plan with a screen of a trip builds the exception, and until then the minimum version is not raised while trips are open.
+
+**Owner:** Team
+
+**Needed before:** PLAN-24
 
 **Status:** Open

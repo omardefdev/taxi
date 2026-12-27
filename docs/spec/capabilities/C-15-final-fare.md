@@ -60,6 +60,8 @@ At the end of the trip the system measures the real route on the roads and the r
 - `POST /trips/{id}/end`, `GET /trips/{id}`
 - `/admin/trips/{id}` shows route, method, parts and difference
 
+PLAN-16 built the first two paths. Until PLAN-21 the distance is the planned one of the estimate, with the method `Planned`, and the duration is the whole seconds from the start to the end. The fare comes from `IFares` with the version of the trip, which serves AC-4, and no route service is asked, which serves AC-3. No path and no interface changes a final fare (AC-7). PLAN-21 adds the measured distance and its methods, the time of the press, and the alert for a large difference.
+
 ## 8. Permissions
 
 - Rider: `RL-1`. Driver: `RL-2`.

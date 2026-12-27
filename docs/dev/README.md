@@ -80,12 +80,18 @@ Run them in the root folder.
 | `src/Taxi.Shared/Catalog` | What another module may ask the module `Catalog`: about a service type, a vehicle, a zone and the service area, about a fare by a version, and about the estimate of a rider. It also has how a module says that it uses a record |
 | `src/Taxi.Modules.Catalog` | Beside the maps and the places: the records of the catalog. Their rules are in `Domain/`, their services with the one lock in `Application/Records/`, their tables in `Infrastructure/Records/` |
 | `src/Taxi.Modules.Catalog/Domain/FareCalculation.cs` | The one calculation of a fare. The versions of the fare rules are in `Application/Fares/` and `Infrastructure/Fares/`, the estimates of the riders in the folders `Estimates/` beside them |
+| `src/Taxi.Shared/Trips` | What another module may ask of a trip, what it hears of one, the states, and the reasons with their texts |
+| `src/Taxi.Shared/Tracking` | The question for the newest place of a driver |
+| `src/Taxi.Modules.Trips` | The trip. The one function that moves it is in `Domain/Trip.cs`, and who may take which step stands in `TripRules.cs` beside it. `Application/TripSteps.cs` is its only caller. The paths are in `Api/` |
+| `src/Taxi.Modules.Payments` | One payment for each trip that was completed. The module makes it from the event |
+| `src/Taxi.Shared/Requests`, `src/Taxi.Host/Requests`, `src/Taxi.Persistence/Requests` | A request that is sent twice: the interface, the check before the endpoint, and the kept answers with their removal |
 | `src/Taxi.Shared/Primitives/DamascusTime.cs` | The one place that turns a moment into a day and a time in Damascus, and back |
 | `src/Taxi.Modules.Admin/Api/Panel/MapLibre` | The files of MapLibre GL JS as its project publishes them, with their licence, and `files.json` with the version and the hashes |
 | `tests/Taxi.UnitTests` | Logic without a host |
 | `tests/Taxi.IntegrationTests` | Tests that start the host in memory, with a real database in a container |
 | `tests/Taxi.ArchitectureTests` | The rules of section 5 |
-| `tests/Common` | Tests that every test project runs: the culture of the run |
+| `tests/Taxi.IntegrationTests/Trips` | The tests of a trip. `TripHost` starts a server with a played route service and plays the dispatch. `TripRows` makes trips without a request |
+| `tests/Common` | Tests that every test project runs, such as the culture of the run, and the way to a file of the repository |
 | `apps/rider`, `apps/driver` | The two apps, Android only for now |
 | `packages/core` | `taxi_core`: the client of the interface, the realtime channel, the session, the settings, the errors, the log of the phone. No screen |
 | `packages/ui` | `taxi_ui`: the theme, the components, the texts of both apps, the screens that both share, the start and the navigation |
@@ -171,6 +177,7 @@ They are tests, so a change that breaks a module border fails the job `server`. 
 
 - The tests find the module projects on the disk. A new one is checked without a change of the tests.
 - `tests/Taxi.ArchitectureTests/Sample` breaks the rules about types on purpose. `TypeRulesTests` expects each violation there, so the rules cannot go silent.
+- One more rule has no number, because it belongs to one module: `Only_one_function_sets_the_state_of_a_trip`. It reads the code of every project and names each method that sets the state of a trip, also through EF Core or through SQL. `Trip.Take` is the only one.
 - When a rule of the server fails, the message names both types: `Taxi.Modules.Trips.Domain.Trip uses Taxi.Modules.Trips.Infrastructure.Store`. Move the type or put an interface between them. Do not change the rule: it changes only through a decision in the [register](../DECISIONS.md).
 
 
@@ -339,6 +346,16 @@ The module `Admin` is the example for every list.
 4. Run `python tools/db.py add <Name> <WhatChanges>`. Read the new part of `db/<schema>.sql`: that is what happens to the data.
 5. Commit the migration and the file together.
 
+### A table that the database keeps from a change
+
+A trip event and a payment are never changed, and a trip is never deleted. The audit log is the same. The migration `TripsAndTheirEventsStay` in the module `Trips` is the example.
+
+1. Make the table with one migration, and an empty second one with `python tools/db.py add <Module> <WhatStays>`. Write the SQL into it by hand, with the way back in `Down`.
+2. **A trigger** `BEFORE UPDATE OR DELETE OR TRUNCATE … FOR EACH STATEMENT` calls a function that raises an error with `insufficient_privilege`. The role of the application owns the table and could give itself every right again, and the trigger refuses it all the same.
+3. **`REVOKE`** the same rights from `CURRENT_USER`. It never gives a new right to anybody.
+4. Run `python tools/db.py script`, and look for the trigger in `db/<schema>.sql`.
+5. A test sends the forbidden SQL twice: as the application is, and after a `GRANT`. See `TripTableTests`.
+
 ### An event and its handler
 
 1. The event is a record that implements `IDomainEvent`, with a name `<module>.<entity>.<past verb>.v<n>`. When another module handles it, it stands in `src/Taxi.Shared/`.
@@ -394,6 +411,28 @@ The tests compare the codes with the table, and refuse a code without Arabic or 
 6. A path of an open group that needs a session, like the sign-out, gets `.RequireSession()`.
 
 The rules are in `src/Taxi.Shared/Api/CallerRules.cs`. To end every session of an account, use `Sessions.EndAllAsync` of the module Identity in the transaction that blocks the account.
+
+### A request that is sent twice
+
+An app that got no answer sends its request again. A trip must not be requested twice then, and cash not confirmed twice. The app sends the header `Idempotency-Key` with a UUID, and the server gives every repeat the first answer. `POST /trips` is the example.
+
+1. The path gets `.RequireIdempotencyKey(ModuleNames.<Name>)`, and it needs a session. Its description names the header by itself.
+2. The first such path of a module: call `modelBuilder.MapKeptAnswers()` in `ConfigureModel` of its context, and add the migration. The removal of old answers finds the table by itself.
+3. The endpoint makes its change inside `IKeptAnswers`:
+
+```csharp
+return await answers.OnceAsync(
+    request.RequireRepeatable(),
+    async () => KeptAnswer.Of(StatusCodes.Status201Created, request.Show(await requests.CreateAsync(wish, cancellationToken))),
+    cancellationToken);
+```
+
+4. Everything inside runs in one transaction with the stored answer. Ask another module before it, and send nothing at once inside it.
+5. A refusal throws, as everywhere, and nothing is kept. The same request is checked again when it comes again.
+6. The stored answer may hold places of a person. It is in no log, and it goes after `cfg.security.idempotency_ttl_h`.
+7. Give the endpoint `.Produces<TAnswer>(status)`, because the description cannot see the body through a kept answer.
+
+`RepeatedRequestTests` has a test for each rule, with a path of its own.
 
 ### A page of the panel
 
@@ -482,7 +521,46 @@ A fare rule is a draft, then published or withdrawn. `FareRulePages.cs` is the e
 - **What did the rider see before the request?** `IEstimates.GetAsync(riderId, estimateId)` gives both places, the route, the service type, the fare, and the version with its number. It throws `common.not_found`, `catalog.estimate_expired` or `catalog.service_type_unavailable`, and a request of a trip lets each of them pass. Copy what the trip needs: the estimate is deleted an hour after its end. Reading it does not use it up.
 - **Which prices are published?** `IFareRules.ListPublishedAsync` gives the versions that are in force and those that start later.
 - An estimate holds two places of a person. Write none of it into a log, into an event or into the text of an error.
-- In a test, `EstimateHost` in `tests/Taxi.IntegrationTests/Catalog/` starts a server with a played route service, and gives types, fare rules and riders.
+- In a test, `EstimateHost` in `tests/Taxi.IntegrationTests/Catalog/` starts a server with a played route service, and gives types, fare rules and riders. `TripHost` builds on it for a trip.
+
+### A step of a trip, in the module Trips
+
+Every change of a state goes through `Trip.Take`. The table of the steps is in [05-trip-lifecycle.md](../spec/05-trip-lifecycle.md) section 7.
+
+1. Change the table there first, then `TripRules`. A test reads the file and tries every state, step and actor against the code.
+2. An act in `Domain/TripActs.cs` is the step with what its guard needs, such as `ArriveAct` with a place. It is a class and no record.
+3. The service asks `steps.CheckAsync(…)` first, then the module that knows the fact, and at last `steps.TakeAsync(…)`:
+
+```csharp
+await steps.CheckAsync(tripId, TripStep.Arrive, driver, cancellationToken);
+var place = await places.FindNewestAsync(driver.AccountId!.Value, cancellationToken);
+return await steps.TakeAsync(tripId, new ArriveAct { Actor = driver, At = clock.GetUtcNow(), Place = place }, cancellationToken);
+```
+
+4. `TripSteps` saves the trip with its trip event, its event for the other modules, its message for the apps, and the entry of the audit log for staff. A new step gets its event in `TripNews`.
+5. Never set the state in another place, and write no SQL that changes `trips.trips`. The rule `Only_one_function_sets_the_state_of_a_trip` finds it.
+6. Of two callers at one moment one wins, and the other one gets `trips.invalid_transition`. `TripRaceTests` lets two sides meet a hundred times. Add a new pair there when a step can meet another one.
+7. `ITripCodes` says whether a code is right, and it always says no until PLAN-20. `TripHost` puts a class of the tests in its place.
+
+### A step of a trip, from another module
+
+- **The dispatch** takes `ITripDispatch` of `Taxi.Shared/Trips`: `FindSearchAsync` for what a search needs, `AcceptAsync` to give the trip its driver, and `EndSearchAsync` when nobody was found. The answers are values, and the caller makes codes of its own from them. Whether the driver is online and near, and whether the vehicle fits, is the question of the dispatch.
+- **A page of staff** takes `IStaffTrips`: cancel a trip, end a ride, confirm the cash. It asks for the permission itself and writes the entry of the audit log. The page gives the `Actor`, the reason and, for the cash, the amount.
+- No other module changes a trip. When a plan needs one more act, it gets a method in one of the two interfaces and a step in the machine.
+
+### What another module hears and asks of a trip
+
+- **Is this account in a trip?** `IOpenTrips` for a rider or a driver.
+- **What happened?** The ten records in `Taxi.Shared/Trips/TripEvents.cs`, with a handler as in "An event and its handler". `CompletedTrips` in the module `Payments` is the example: it makes one payment, and an event that comes twice makes no second one. The events of one trip arrive in their order.
+- An event holds identifiers, amounts and codes. It holds no place, no text of a person, no name and no trip code, and it never will. When a handler needs more, add a method to an interface in `Taxi.Shared/Trips`.
+- **The apps** hear `TripStatusChanged` with the new state, and read the rest with `GET /trips/{id}`.
+- `CancellationReasons` has the code, the texts and the actor of each reason.
+
+### The newest place of a driver
+
+`IDriverPlaces.FindNewestAsync(driverId)` of `Taxi.Shared/Tracking` gives the place, or null when none is at most 60 seconds old. A mock location never counts. Decide what null means: `Arrive` refuses. Write the place into no log, no event and no answer, and say at most how far away it is.
+
+In a test, `TripHost.SendPlaceAsync` sends a place as the app of a driver does, with an age and as a mock when you want one.
 
 ### Work that runs by itself
 
@@ -623,6 +701,8 @@ The words of an error come from the server, not from here.
 3. A call throws only an `ApiFailure`: `NoAnswer`, `Refusal` with its code, `UnreadableAnswer` or `NotSignedIn`. Decide by the code and never by a text. A code that the app decides by goes into `ErrorCodes`, and a test compares it with the conventions.
 4. Teach `PlayedServer` in `packages/core/lib/src/testing/` the answer, and test the screen with it. One other answer in one test: `server.instead[Operations.<name>] = …`.
 
+**A path with a key**, such as `requestTrip`, asks for `idempotencyKey`. Make the UUID when the person presses the button, keep it with what the form says, and send the same one with every repeat. A new press makes a new one. The client never makes it, because only the screen knows which press it is.
+
 An enumeration can have the value `unknown`, from a newer server. Never send it, and show it as "not supported".
 
 ### A live value on a screen
@@ -630,19 +710,17 @@ An enumeration can have the value `unknown`, from a newer server. Never send it,
 A state that changes while a person looks at it, such as a trip or an offer, is a `LiveValue`. It reads through REST at its start, follows the events, reads at every `cfg.app.poll_interval_s` while the channel is lost, and never goes back to an older state. A screen gives three functions:
 
 ```dart
-final trip = core.live<Trip>(
+final trip = core.live<TripAnswer>(
   read: () => core.client.getTrip(tripId),
-  sequenceOf: (trip) => trip.version,
+  sequenceOf: (trip) => trip.sequence,
   change: (trip, event) => switch (event.data) {
-    TripStatusChanged(:final status) when event.tripId == trip.id =>
-      ChangedTo(trip.withStatus(status, event.sequence)),
-    TripRouteChanged() when event.tripId == trip.id => const ReadAgain(),
+    TripStatusChanged() when event.tripId == trip.id => const ReadAgain(),
     _ => const Unrelated(),
   },
 );
 ```
 
-1. `Trip` and its events are only the example here. PLAN-12 and the plans after it bring them.
+1. `ReadAgain` fits a trip, because a new state brings more than its name: the vehicle, a moment, the final fare. When an event says the whole change, give `ChangedTo` with the new value.
 2. Make it in a provider, listen to `trip.current`, and call `trip.close()` in `ref.onDispose`. `current.value.value` is the newest state, and `failure` says why the last reading failed.
 3. Show `ConnectionNotice` while `ref.watch(isChannelLateProvider)` is true, as the temporary home does.
 4. Test it with `PlayedPhone.channel`: `send(…)` sends an event, `drop()` ends the connections, and `isReachable = false` keeps the channel away while REST works. `packages/core/test/realtime/live_value_test.dart` has one test for each rule.
@@ -809,6 +887,13 @@ How to read a failure: open the failed job and go to the last line that begins w
 | `Every_page_without_a_map_has_the_policy_of_before…` | A page got the content policy of a map without `[ShowsMap]`, or a new page has the mark. Then add it to the test |
 | `… uses Taxi.Modules.….Infrastructure.…+<T…>` from ARCH-4, and no code does | Two generic types have a type parameter with the same name, and the tool of the rule takes one for the other. Give the one in `Infrastructure` another name |
 | `EstimateLeakTests` names some digits | A part of a place or of a route of an estimate is in the log. Look for a class that became a record, and for an exception with the text of an answer |
+| `Only_one_function_sets_the_state_of_a_trip` | The message names a method and its way: a setter, a field, EF Core or SQL. Take the step through `TripSteps` instead |
+| `TripMachineTests` fails after a change of the lifecycle file | The table of section 7 and `TripRules` say different things. Change both, or neither |
+| `TripLeakTests` names a part | This part of a place, of a line, of a trip code or of the text of a reason is where it must not be: in the log, in a refusal, in an event or in the audit log. Look for a class that became a record, and for a text in an exception |
+| `The two sides did not meet.` from `TripRaceTests` | One of the two callers waited for no lock within the time. The lock of the rider or the condition on the row version is gone, or the computer is very slow |
+| `A trip event is never changed or deleted`, `A trip is never deleted` or the same of a payment | The database refuses it. Correct a wrong record with another one |
+| `trips.code_wrong` for every code, on a running server | No trip has a code before PLAN-20 |
+| `client.py: the two descriptions differ in the schema …` | A type is in the interface and in an event, with two forms. Give the event a type with a name of its own, or make both the same |
 | `RecordLeakTests` names a word | This planted name, plate, corner, place, amount or reference is in the log. A page or a service wrote it there, or gave it to an exception |
 | `browser_trial.py: … the map does not fill its area` | The map took the size of its area at a moment when the area had none. Look at `map.mjs` and at the heights in `panel.css` |
 | `browser_trial.py: … a request has no answer: […]` | The page waits for these paths since a minute. Ask the first of them yourself, and look at the log of the server and of the map service |

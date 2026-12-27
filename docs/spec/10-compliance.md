@@ -67,6 +67,8 @@ R-01 to R-20 come from the compliance table of BUILD-PLAN, in its order. R-21 to
 
 **Evidence expected:** The refused deletion of a trip and a payment, and a restored backup that contains them.
 
+**Built so far:** PLAN-16 built the trip, its events and the payment. The database refuses to delete each of them, and a test shows it. The time for which they are kept waits for PLAN-40, and the restored backup for PLAN-42.
+
 **Company action:** None. A deleted account becomes anonymous, and its financial records stay. The authority should confirm that this meets the duty for subscriber data.
 
 **Status:** to be confirmed with the authority
