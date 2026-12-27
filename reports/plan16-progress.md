@@ -24,6 +24,7 @@
 | P-11 | Done |
 | P-12 | Done |
 | P-13 | Done |
+| P-14 | Done. `tools/client.py` learned two things: the header that a caller gives, and a type that both descriptions have |
 
 ## P-0 (AC-16-a)
 

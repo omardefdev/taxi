@@ -297,6 +297,37 @@ void main() {
     });
   });
 
+  test('a request that may be sent twice carries its key', () async {
+    server
+      ..startSession()
+      ..instead[Operations.requestTrip] = (request) =>
+          request.refuse('trips.active_trip_exists');
+
+    final refusal = await _refusalOf(_requestTrip(client, key: 'k1'));
+
+    expect(refusal.code, 'trips.active_trip_exists');
+    expect(
+      server.requests.single.headers,
+      containsPair('idempotency-key', 'k1'),
+    );
+    expect(server.requests.single.headers, containsPair('x-app', 'rider'));
+    expect(log.lines.join(), isNot(contains('k1')));
+  });
+
+  test('a limit holds a wish back whatever its key is', () async {
+    server
+      ..startSession()
+      ..instead[Operations.requestTrip] = (request) => request.refuse(
+        ErrorCodes.rateLimited,
+        retryAfter: const Duration(seconds: 90),
+      );
+
+    await _refusalOf(_requestTrip(client, key: 'k1'));
+    await _refusalOf(_requestTrip(client, key: 'k2'));
+
+    expect(server.requests, hasLength(1));
+  });
+
   test('a limit holds the same request back until its time', () {
     inOwnTime((time) {
       const first = RequestCodeBody(phone: '+963944000001');
@@ -357,6 +388,12 @@ void main() {
     },
   );
 }
+
+Future<TripAnswer> _requestTrip(TaxiClient client, {required String key}) =>
+    client.requestTrip(
+      const RequestTripBody(estimateId: 'e', paymentMethod: PaymentMethod.cash),
+      idempotencyKey: key,
+    );
 
 Future<Refusal> _refusalOf(Future<Object?> request) async {
   try {

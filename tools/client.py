@@ -49,6 +49,8 @@ HUBS_OF_THE_APPS = ("rider", "driver")
 
 # The base sends these with every request (packages/core/lib/src/network/api_base.dart).
 HEADERS_OF_THE_BASE = {"Accept-Language", "X-App", "X-App-Version", "X-App-Platform"}
+# The caller gives these, because only the caller knows whether a request is a new wish or an old one again.
+HEADERS_OF_A_CALL = {"Idempotency-Key"}
 METHODS = ("get", "put", "post", "patch", "delete")
 WORDS_OF_DART = {
     "assert", "break", "case", "catch", "class", "const", "continue", "default", "do", "else", "enum",
@@ -141,7 +143,7 @@ def read_parameters(path, operation):
         name, place = parameter["name"], parameter["in"]
         if place == "header" and name in HEADERS_OF_THE_BASE:
             continue
-        if place not in ("path", "query"):
+        if place not in ("path", "query") and not (place == "header" and name in HEADERS_OF_A_CALL):
             raise Unknown("{} has the parameter {} in the {}".format(path, name, place))
         yield {"name": name, "place": place, "schema": parameter["schema"],
                "required": place == "path" or parameter.get("required", False)}
@@ -192,7 +194,7 @@ def client_of(operations):
 
 def method_of(operation):
     named, given = [], []
-    for place in ("path", "query"):
+    for place, argument in (("path", "path"), ("query", "query"), ("header", "headers")):
         entries = []
         for parameter in operation["parameters"]:
             if parameter["place"] != place:
@@ -205,7 +207,7 @@ def method_of(operation):
                 text(parameter["name"]), "" if required else "?",
                 written(parameter["schema"], name, nullable=not required)))
         if entries:
-            given.append("{}: {{{}}}".format(place, ", ".join(entries)))
+            given.append("{}: {{{}}}".format(argument, ", ".join(entries)))
     arguments = []
     if operation["body"] is not None:
         arguments.append("{} body".format(dart_type(operation["body"])))
@@ -226,10 +228,23 @@ def make_events(description, schemas_of_the_client):
     schemas = schemas_of(description)
     events = [event for event in description["events"] if set(HUBS_OF_THE_APPS) & set(event["hubs"])]
     wanted = used_by([description["envelope"], *(event["data"] for event in events)], schemas)
-    both = sorted(wanted & set(schemas_of_the_client))
-    if both:
-        raise Unknown("both descriptions have the schema {}".format(", ".join(both)))
-    return "\n".join([HEAD_OF_EVENTS, channel_of(description, events), *(type_of(name, schemas[name]) for name in sorted(wanted))])
+    both = wanted & set(schemas_of_the_client)
+    other = sorted(name for name in both if schemas[name] != schemas_of_the_client[name])
+    if other:
+        raise Unknown("the two descriptions differ in the schema {}".format(", ".join(other)))
+    # A type of both is the one of the client, so that an app compares what it read with what it heard.
+    own = sorted(wanted - both)
+    named = names_in([description["envelope"], *(event["data"] for event in events), *(schemas[name] for name in own)])
+    return "\n".join([head_of_events(sorted(both & named)), channel_of(description, events),
+                      *(type_of(name, schemas[name]) for name in own)])
+
+
+def head_of_events(shared):
+    if not shared:
+        return HEAD_OF_EVENTS
+    first, rest = HEAD_OF_EVENTS.split("import ", 1)
+    return "{}import 'package:taxi_core/src/client/taxi_client.dart' show {};\nimport {}".format(
+        first, ", ".join(shared), rest)
 
 
 def channel_of(description, events):
@@ -251,16 +266,23 @@ def channel_of(description, events):
 
 def used_by(schemas, known):
     """The names of all schemas that these ones speak of, directly or not."""
+    found, new = set(), names_in(schemas)
+    while new:
+        found |= new
+        new = names_in([known[name] for name in new]) - found
+    return found
+
+
+def names_in(schemas):
+    """The names of the schemas that these ones speak of directly."""
     found, open_ones = set(), list(schemas)
     while open_ones:
         schema = open_ones.pop()
         if isinstance(schema, list):
             open_ones += schema
         elif isinstance(schema, dict):
-            name = schema.get("$ref", "").rsplit("/", 1)[-1] if isinstance(schema.get("$ref"), str) else ""
-            if name and name not in found:
-                found.add(name)
-                open_ones.append(known[name])
+            if isinstance(schema.get("$ref"), str):
+                found.add(schema["$ref"].rsplit("/", 1)[-1])
             open_ones += [value for key, value in schema.items() if key != "$ref"]
     return found
 

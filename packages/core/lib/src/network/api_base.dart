@@ -81,9 +81,10 @@ final class ApiBase implements ApiSender {
     T Function(Object? json) read, {
     Map<String, Object> path = const {},
     Map<String, Object?> query = const {},
+    Map<String, String> headers = const {},
     Object? body,
   }) async {
-    final request = _Request(operation, _address, path, query, body);
+    final request = _Request(operation, _address, path, query, headers, body);
     _refuseWhileLimited(request);
     try {
       return read(await _withSession(request));
@@ -164,6 +165,7 @@ final class ApiBase implements ApiSender {
           method: request.operation.method,
           contentType: request.body == null ? null : Headers.jsonContentType,
           headers: {
+            ...request.headers,
             AppKind.headerName: _app.headerValue,
             'X-App-Version': '$_version',
             'X-App-Platform': _platform,
@@ -256,6 +258,7 @@ final class _Request {
     ServerAddress address,
     Map<String, Object> path,
     Map<String, Object?> query,
+    this.headers,
     Object? body,
   ) : address = address.of(
         path.entries.fold(
@@ -272,12 +275,16 @@ final class _Request {
   final ApiOperation operation;
   final String address;
   final Map<String, Object> query;
+
+  /// What the caller adds to the headers of the app.
+  final Map<String, String> headers;
   final String? body;
 
   /// How often it went out again without an answer.
   int repeats = 0;
 
-  /// Two requests with the same key ask for the same thing.
+  /// Two requests with the same key ask for the same thing. The headers of the caller do not count: a
+  /// wish that is sent again with a new `Idempotency-Key` is still the same wish.
   String get key => '${operation.method} $address $query $body';
 }
 
@@ -293,10 +300,11 @@ final class _WithToken implements ApiSender {
     T Function(Object? json) read, {
     Map<String, Object> path = const {},
     Map<String, Object?> query = const {},
+    Map<String, String> headers = const {},
     Object? body,
   }) async => read(
     await _base._exchange(
-      _Request(operation, _base._address, path, query, body),
+      _Request(operation, _base._address, path, query, headers, body),
       _accessToken,
     ),
   );
