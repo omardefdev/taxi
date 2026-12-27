@@ -106,7 +106,7 @@ State of 2026-12-27, for the version `818113819874` of `main`. This part declare
 | Condition | Word | Day | What there is since section 7 | What is missing |
 | --- | --- | --- | --- | --- |
 | Both apps sign in with a verification code | **Not proven** | 2026-12-26 | The code of both apps signed in through the public address, with codes from the door of the team | Both test apps on a phone |
-| A phone shows the map of the governorate in Arabic | **Not proven** | 2026-12-26 | The Arabic style and a tile of Damascus came through the public address. The trial of the maps passed there, with 76 searches and 15 routes, and the panel showed the map in Arabic in a browser of a computer | A phone |
+| A phone shows the map of the governorate in Arabic | **Not proven** | 2026-12-26 | The Arabic style and a tile of Damascus came through the public address. The trial of the maps passed there, with 76 searches and 15 routes, and the panel showed the map in Arabic in a browser of a computer. On 2026-12-27 the owner saw the map of the panel in the browser of his phone, without a picture that was kept | Both test apps on a phone, with pictures |
 | A location arrives from the background | **Not proven** | 2026-12-26 | The code of the driver app sent 48 of 48 points through the public address, and the server has each once | A phone for 10 minutes with the screen off, on its mobile network |
 
 | Requirement | At the host of the owner |

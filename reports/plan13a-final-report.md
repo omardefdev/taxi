@@ -192,5 +192,5 @@ Sections 1, 9, 11 and 12 describe the first run, without a host. This part takes
 - **From the owner's computer 8443 ends at the SSH service of the host, but only through his VPN.** On a phone with mobile data the page opens. A trial from that computer needs the host left out of the VPN.
 - **Next:** the trials on this version, the word of the owner for the pipeline, and the phone on the cable.
 - **A narrow margin:** the slowest of 15 routes took 2.39 s of the 3 s that a route may wait.
-- **A slow first map:** the panel showed it 15.5 s after its page. The proxy compresses its files now (D-331). On the host this is not measured yet.
+- **A slow first map:** the panel showed it 15.5 s after its page. The proxy compresses its files now (D-331). On the owner's phone the map appeared, with its last file from our server after 4.2 s. Another line, so no fair comparison.
 - Rehearsals with D-331: 811 s with a neighbour, 985 s alone. The numbers and the causes are in the progress log.
