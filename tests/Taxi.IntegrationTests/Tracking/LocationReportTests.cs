@@ -28,6 +28,7 @@ public sealed class LocationReportTests(IdentityServer server) : IClassFixture<I
                 "expected  60, one in 5.0 s",
                 "share     80.0 percent",
                 "mock      1",
+                "verdicts  Accepted 47, Clock 0, Mock 1, Accuracy 0, Speed 0",
                 "delay     5.0 s at least, 120.0 s for half, 290.0 s for 95 percent, 300.0 s at most",
                 "gaps      1, longer than 7.5 s",
                 $"  from {Text(start.AddSeconds(115))} for 65.0 s",

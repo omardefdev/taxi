@@ -5,7 +5,6 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Routing;
 using Taxi.Modules.Tracking.Application;
-using Taxi.Modules.Tracking.Domain;
 using Taxi.Shared.Api;
 using Taxi.Shared.Errors;
 using Taxi.Shared.Primitives;
@@ -61,20 +60,17 @@ internal static class LocationEndpoints
         endpoints.MapApi().MapGroup(ApiRoutes.Driver).MapPost("/locations", async (
                 LocationBatchBody body,
                 IRequestContext request,
-                LocationBatches batches,
-                TimeProvider clock) =>
+                ILocationIngest ingest) =>
             {
                 Check(body);
-                var driver = request.RequireCaller().AccountId;
-                var now = clock.GetUtcNow();
-                return TypedResults.Ok(await batches.ReceiveAsync(
-                    [.. body.Points.Select(point => PingOf(point, driver, body.SentAt, now))]));
+                return TypedResults.Ok(await ingest.ReceiveAsync(
+                    request.RequireCaller().AccountId, body.SentAt, [.. body.Points.Select(PointOf)]));
             })
             .WithMetadata(new RequestSizeLimitAttribute(LargestBody))
             .WithName("SendLocations")
-            .WithSummary("Takes the locations that the phone of the driver measured. A point with a time that is known already is not stored again, so the same batch may be sent twice.");
+            .WithSummary("Takes the locations that the phone of the driver measured. A point with a time that is known already is not stored again, so the same batch may be sent twice. A point that the server does not trust is stored and counted, and no batch is refused for one.");
 
-    /// <summary>The form and nothing else: no point is refused for its accuracy, its speed, its age or its mark.</summary>
+    /// <summary>The form and nothing else: no batch is refused for the accuracy, the speed, the age or the mark of a point.</summary>
     private static void Check(LocationBatchBody body)
     {
         var validation = new Validation()
@@ -106,21 +102,13 @@ internal static class LocationEndpoints
         validation.ThrowIfAny();
     }
 
-    /// <summary>The database keeps no smaller part of a second, and the time is half of the key of a point.</summary>
-    private static DateTimeOffset InMicroseconds(DateTimeOffset time) =>
-        new(time.UtcTicks - (time.UtcTicks % TimeSpan.TicksPerMicrosecond), TimeSpan.Zero);
-
-    private static LocationPing PingOf(LocationPointBody point, Guid driver, DateTimeOffset sentAt, DateTimeOffset now) => new()
+    private static MeasuredPoint PointOf(LocationPointBody point) => new()
     {
-        DriverId = driver,
-        MeasuredAt = InMicroseconds(point.MeasuredAt),
+        MeasuredAt = point.MeasuredAt,
         Place = point.Place,
         AccuracyMetres = point.AccuracyMetres,
         SpeedMetresPerSecond = point.SpeedMetresPerSecond,
         DirectionDegrees = point.DirectionDegrees,
         IsMock = point.IsMock,
-        SentAt = sentAt,
-        ReceivedAt = now,
-        CountsAt = PhoneClock.MomentOf(point.MeasuredAt, sentAt, now),
     };
 }

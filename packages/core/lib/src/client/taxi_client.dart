@@ -336,7 +336,7 @@ final class TaxiClient {
     query: {'q': q, 'lat': ?lat, 'lng': ?lng},
   );
 
-  /// Takes the locations that the phone of the driver measured. A point with a time that is known already is not stored again, so the same batch may be sent twice.
+  /// Takes the locations that the phone of the driver measured. A point with a time that is known already is not stored again, so the same batch may be sent twice. A point that the server does not trust is stored and counted, and no batch is refused for one.
   Future<LocationsReceived> sendLocations(LocationBatchBody body) =>
       _sender.send(
         Operations.sendLocations,
@@ -1002,7 +1002,12 @@ final class LocationPointBody {
 }
 
 final class LocationsReceived {
-  const LocationsReceived({required this.newPoints, required this.knownPoints});
+  const LocationsReceived({
+    required this.newPoints,
+    required this.knownPoints,
+    required this.refusedPoints,
+    required this.clockAheadSeconds,
+  });
 
   factory LocationsReceived.fromJson(
     Object? json, [
@@ -1012,15 +1017,21 @@ final class LocationsReceived {
     return LocationsReceived(
       newPoints: object.required('newPoints', readInteger),
       knownPoints: object.required('knownPoints', readInteger),
+      refusedPoints: object.required('refusedPoints', readInteger),
+      clockAheadSeconds: object.nullable('clockAheadSeconds', readInteger),
     );
   }
 
   final int newPoints;
   final int knownPoints;
+  final int refusedPoints;
+  final int? clockAheadSeconds;
 
   Map<String, Object?> toJson() => {
     'newPoints': newPoints,
     'knownPoints': knownPoints,
+    'refusedPoints': refusedPoints,
+    'clockAheadSeconds': clockAheadSeconds,
   };
 }
 

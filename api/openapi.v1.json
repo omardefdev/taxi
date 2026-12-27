@@ -2182,7 +2182,7 @@
         "tags": [
           "driver"
         ],
-        "summary": "Takes the locations that the phone of the driver measured. A point with a time that is known already is not stored again, so the same batch may be sent twice.",
+        "summary": "Takes the locations that the phone of the driver measured. A point with a time that is known already is not stored again, so the same batch may be sent twice. A point that the server does not trust is stored and counted, and no batch is refused for one.",
         "operationId": "SendLocations",
         "parameters": [
           {
@@ -2823,7 +2823,9 @@
       "LocationsReceived": {
         "required": [
           "newPoints",
-          "knownPoints"
+          "knownPoints",
+          "refusedPoints",
+          "clockAheadSeconds"
         ],
         "type": "object",
         "properties": {
@@ -2834,6 +2836,15 @@
           "knownPoints": {
             "type": "integer",
             "format": "int32"
+          },
+          "refusedPoints": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "clockAheadSeconds": {
+            "type": "integer",
+            "format": "int64",
+            "nullable": true
           }
         }
       },

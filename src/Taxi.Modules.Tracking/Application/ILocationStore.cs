@@ -34,4 +34,4 @@ internal sealed record PingKey(Guid DriverId, DateTimeOffset MeasuredAt)
 }
 
 /// <summary>What the report needs of a point. It has no place.</summary>
-internal sealed record Arrival(DateTimeOffset MeasuredAt, DateTimeOffset ReceivedAt, bool IsMock);
+internal sealed record Arrival(DateTimeOffset MeasuredAt, DateTimeOffset ReceivedAt, bool IsMock, PointVerdict Verdict);

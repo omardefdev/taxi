@@ -26,7 +26,7 @@ public sealed class TrackingModule : IModule
         services.AddScoped<ILocationStore, LocationStore>();
         services.AddSingleton<LocationWriter>();
         services.AddHostedService(provider => provider.GetRequiredService<LocationWriter>());
-        services.AddScoped<LocationBatches>();
+        services.AddSingleton<ILocationIngest, LocationIngest>();
         services.AddScoped<ILocationReports, LocationReports>();
         services.AddScoped<IDriverPlaces, DriverPlaces>();
     }

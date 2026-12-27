@@ -17,7 +17,7 @@
 | P-4 | |
 | P-5 | Done |
 | P-6 | Done |
-| P-7 | |
+| P-7 | Done |
 | P-8 | |
 | P-9 | |
 | P-10 | |
@@ -136,3 +136,19 @@ The clock and the verdicts are three classes in the Domain of `Tracking` with no
 | The time of a point | Cut to the microseconds of the database, because it is half of the key |
 
 `LocationWriterTests` has a clock that the test moves, and servers that wait: 7 tests, passed three times under `ar-SA`. The full queue is a real one: another transaction holds the table while 50,000 points wait. No test shows how long 50,000 points take on a small host.
+
+## P-7 (AC-17-j, AC-17-i)
+
+| What | How |
+| --- | --- |
+| The entry | `ILocationIngest` in the Application of `Tracking`. The path of the driver app is its only caller. It takes no token: a phone that hung up would send the same points again as known ones, which move nothing, so what began goes to its end |
+| The answer | New are `refusedPoints` and `clockAheadSeconds`: whole seconds, negative when the phone is behind, and null up to 30 |
+| The report of the team | `location-report` has one more line, `verdicts`, with the number of each |
+
+`python tools/live_trial.py sending` passed in 54 s with the code of the driver app, which did not change. The largest and the smallest numbers that have their form are stored too, so no single batch can keep the points of others out.
+
+| Test of an earlier plan | Change |
+| --- | --- |
+| `LocationTests.Nothing_is_judged` | Gone, because PLAN-17 §3.6 judges. In its place stand the tests of the verdicts, and that no batch is refused for its points |
+| `LocationReportTests` | One more line of the report |
+| The played server of the Dart tests | Its answer has the two new parts |

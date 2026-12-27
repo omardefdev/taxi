@@ -57,6 +57,6 @@ internal sealed class LocationStore(TrackingDbContext context) : ILocationStore
         await context.LocationPings
             .Where(ping => ping.DriverId == driverId && ping.MeasuredAt >= from && ping.MeasuredAt < to)
             .OrderBy(ping => ping.MeasuredAt)
-            .Select(ping => new Arrival(ping.MeasuredAt, ping.ReceivedAt, ping.IsMock))
+            .Select(ping => new Arrival(ping.MeasuredAt, ping.ReceivedAt, ping.IsMock, ping.Verdict))
             .ToListAsync(cancellationToken);
 }

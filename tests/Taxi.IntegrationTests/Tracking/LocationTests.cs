@@ -7,7 +7,7 @@ using Taxi.Modules.Tracking.Api;
 
 namespace Taxi.IntegrationTests.Tracking;
 
-/// <summary>The path of the locations and its first receiver (AC-09-c and AC-09-d).</summary>
+/// <summary>The path of the locations (AC-09-c, AC-09-d, AC-17-i and AC-17-j).</summary>
 public sealed class LocationTests(IdentityServer server) : IClassFixture<IdentityServer>
 {
     private static CancellationToken Cancellation => TestContext.Current.CancellationToken;
@@ -93,18 +93,75 @@ public sealed class LocationTests(IdentityServer server) : IClassFixture<Identit
         Assert.Equal(200, await server.CountPointsAsync(driver));
     }
 
+    /// <summary>AC-17-i and AC-17-j: no batch is refused for what its points are, and each point keeps its verdict.</summary>
     [Fact]
-    public async Task Nothing_is_judged()
+    public async Task A_batch_with_a_point_of_each_verdict_is_taken_and_a_second_time_changes_nothing()
     {
         var driver = await EnterAsync();
-        var old = Points.Point(Now.AddYears(-1));
-        var future = Points.Point(Now.AddDays(1));
-        var vague = Points.Point(Now);
-        vague["accuracyMetres"] = 90_000;
-        vague["speedMetresPerSecond"] = 4_000.5;
-        vague["isMock"] = true;
+        // In a mixed order. The jump is judged from the first point, and the last one from there too.
+        var jump = Points.Point(Now.AddSeconds(-10));
+        jump["place"]!["lat"] = 33.545;
+        var batch = Points.BatchOf(Now,
+        [
+            Points.Point(Now.AddSeconds(31)),
+            jump,
+            Points.Point(Now.AddSeconds(-5), index: 1),
+            With(Points.Point(Now.AddSeconds(-15)), "isMock", true),
+            With(Points.Point(Now.AddSeconds(-12)), "accuracyMetres", 80),
+            Points.Point(Now.AddSeconds(-20)),
+        ]);
 
-        Assert.Equal("3 0", await driver.SendAndCountAsync(Points.BatchOf(Now, [old, future, vague])));
+        Assert.Equal("""{"newPoints":6,"knownPoints":0,"refusedPoints":4,"clockAheadSeconds":null}""", await AnswerOfAsync(driver, batch));
+        string[] verdicts = ["-20 Accepted", "-15 Mock", "-12 Accuracy", "-10 Speed", "-5 Accepted", "31 Clock"];
+        Assert.Equal(verdicts, await VerdictsAsync(driver));
+
+        // With other settings every point would get another verdict, and a point that is known keeps its first one.
+        await server.Host.SetAsync("cfg.security.mock_location_block", "off");
+        await server.Host.SetAsync("cfg.tracking.max_accuracy_m", "500");
+        Assert.Equal("""{"newPoints":0,"knownPoints":6,"refusedPoints":0,"clockAheadSeconds":null}""", await AnswerOfAsync(driver, batch));
+        Assert.Equal(verdicts, await VerdictsAsync(driver));
+        var other = await EnterAsync();
+        Assert.Equal("""{"newPoints":6,"knownPoints":0,"refusedPoints":2,"clockAheadSeconds":null}""", await AnswerOfAsync(other, batch));
+        Assert.Equal(["-20 Accepted", "-15 Accepted", "-12 Accepted", "-10 Speed", "-5 Accepted", "31 Clock"], await VerdictsAsync(other));
+        await server.Host.SetAsync("cfg.security.mock_location_block", "on");
+        await server.Host.SetAsync("cfg.tracking.max_accuracy_m", "50");
+    }
+
+    [Theory]
+    [InlineData(30, "null")]
+    [InlineData(31, "31")]
+    [InlineData(-30, "null")]
+    [InlineData(-31, "-31")]
+    [InlineData(-300, "-300")]
+    public async Task The_answer_says_how_far_the_clock_of_the_phone_is_away(int ahead, string seconds)
+    {
+        var driver = await EnterAsync();
+
+        Assert.Equal(
+            $$"""{"newPoints":1,"knownPoints":0,"refusedPoints":0,"clockAheadSeconds":{{seconds}}}""",
+            await AnswerOfAsync(driver, Points.BatchOf(Now.AddSeconds(ahead), [Points.Point(Now.AddSeconds(-1))])));
+    }
+
+    /// <summary>One batch that the table cannot take would come again and again, and take the points of others with it.</summary>
+    [Fact]
+    public async Task The_strangest_numbers_that_have_their_form_are_stored()
+    {
+        var driver = await EnterAsync();
+        var strange = Points.Point(Now);
+        strange["measuredAt"] = "9999-12-31T23:59:59.9999999Z";
+        strange["place"] = new JsonObject { ["lat"] = -90, ["lng"] = 180 };
+        strange["accuracyMetres"] = int.MaxValue;
+        strange["speedMetresPerSecond"] = double.MaxValue;
+        var old = Points.Point(Now);
+        old["measuredAt"] = "0001-01-01T00:00:00Z";
+        old["speedMetresPerSecond"] = double.Epsilon;
+        var batch = Points.BatchOf(Now, [strange, old, Points.Point(Now.AddYears(-1))]);
+
+        batch["sentAt"] = "0001-01-01T00:00:01Z";
+        Assert.Equal("3 0", await driver.SendAndCountAsync(batch));
+        batch["sentAt"] = "9999-12-31T23:59:59.9999999Z";
+        Assert.Equal("0 3", await driver.SendAndCountAsync(batch));
+        Assert.Equal(3, await server.CountPointsAsync(driver));
     }
 
     [Fact]
@@ -241,6 +298,21 @@ public sealed class LocationTests(IdentityServer server) : IClassFixture<Identit
     }
 
     private async Task<AppUser> EnterAsync() => await (await server.DriverAsync()).EnterAsync();
+
+    private static JsonObject With(JsonObject point, string name, JsonNode value)
+    {
+        point[name] = value;
+        return point;
+    }
+
+    private static async Task<string> AnswerOfAsync(AppUser driver, JsonObject batch) => (await driver.SendAsync(batch)).Text;
+
+    /// <summary>The seconds of each measurement from now on, with its verdict.</summary>
+    private async Task<List<string>> VerdictsAsync(AppUser driver) => await server.QueryAsync<string>(
+        $"""
+        SELECT concat_ws(' ', round(extract(epoch FROM measured_at - '{Points.Text(Now)}'))::text, verdict)
+        FROM tracking.location_pings WHERE driver_id = '{await server.AccountOfAsync(driver)}' ORDER BY measured_at
+        """);
 
     private static async Task<Answer> SendTextAsync(AppUser driver, string body)
     {
