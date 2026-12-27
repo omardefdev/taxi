@@ -336,3 +336,21 @@ The owner asked for the release of the compressed files, and looks at the map on
 
 - The images differ from those of the two rehearsals in nothing but the version: only reports changed between the commits.
 - **Not tried on this version:** the trials of the apps, of the maps, of the ports and in a browser, because they go through the public address. How long the first map takes there now is not measured.
+
+## The map of the panel on the owner's phone (2026-12-27, 18:32 to 18:41)
+
+The owner opened the panel of `1f0a1b1d6e50` in the browser of his phone, and says that the map appeared. An account of its own was made for it through the tool, with a role that only reads. He set it up and signed in through the pages.
+
+The log of our server, read through the tool, has his first map. The times count from the request for the page:
+
+| What | After |
+| --- | --- |
+| The page is made | 0.5 s |
+| The file of the worker, the last one that the page takes from our server | 4.2 s |
+| From the start of the library to that of its worker file | 2.5 s, and in the seventh run 9.4 s |
+
+- **The moment when the map stood there was not measured.** The style, the letters and the tiles come after the worker file and do not pass our server, and the owner gave no number.
+- **The two runs are no fair comparison:** the line of a phone against that of the owner's computer through his VPN. How much of the gain is the compression is not known.
+- 400 lines of the log, from 18:32 to 18:42, have no warning and no error.
+- **This is not AC-13A-u:** it was the panel in a browser, not the test apps, and nobody kept a picture. The three conditions of the gate stay as they are.
+- The account stays in the environment beside the two of the trials, and `reset` removes all three.
