@@ -55,6 +55,12 @@ internal interface ITripStore
     /// <summary>Whether a trip in any state names a vehicle, or a trip event does: a driver gave that trip back.</summary>
     Task<bool> NamesVehicleAsync(Guid vehicleId, CancellationToken cancellationToken);
 
+    /// <summary>
+    /// The trips that wait for their payment longer than their own minutes and have no note of it, the oldest
+    /// first, and only so many.
+    /// </summary>
+    Task<IReadOnlyList<Guid>> ListLatePaymentsAsync(DateTimeOffset now, int most, CancellationToken cancellationToken);
+
     /// <summary>The drivers who gave a trip back.</summary>
     Task<IReadOnlyList<Guid>> ListGaveBackAsync(Guid tripId, CancellationToken cancellationToken);
 }

@@ -94,6 +94,15 @@ internal sealed class TripStore(TripsDbContext context) : ITripStore
         await context.Trips.AnyAsync(trip => trip.VehicleId == vehicleId, cancellationToken)
         || await context.TripEvents.AnyAsync(written => written.VehicleId == vehicleId, cancellationToken);
 
+    public async Task<IReadOnlyList<Guid>> ListLatePaymentsAsync(DateTimeOffset now, int most, CancellationToken cancellationToken) =>
+        await context.Trips
+            .Where(trip => trip.State == TripState.AwaitingPayment && trip.PaymentAttentionAt == null
+                && trip.EndedAt!.Value.AddMinutes(trip.PaymentAttentionMinutes) <= now)
+            .OrderBy(trip => trip.EndedAt)
+            .Select(trip => trip.Id)
+            .Take(most)
+            .ToListAsync(cancellationToken);
+
     public async Task<IReadOnlyList<Guid>> ListGaveBackAsync(Guid tripId, CancellationToken cancellationToken) =>
         await context.TripEvents
             .Where(written => written.TripId == tripId && written.Step == TripStep.GiveBack)

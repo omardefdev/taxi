@@ -38,6 +38,10 @@ public sealed class TripsModule : IModule
         services.AddScoped<ITripDispatch, TripDispatch>();
         services.AddScoped<IOpenTrips, OpenTrips>();
         services.AddScoped<ICatalogUse, TripUse>();
+
+        services.AddScoped<LatePayments>();
+        services.AddOptions<LatePaymentOptions>();
+        services.AddHostedService<LatePaymentWatch>();
     }
 
     /// <inheritdoc />
