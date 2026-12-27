@@ -14,13 +14,13 @@
 | P-1 | Done |
 | P-2 | Done |
 | P-3 | Done |
-| P-4 | |
+| P-4 | Done |
 | P-5 | Done |
 | P-6 | Done |
 | P-7 | Done |
 | P-8 | Done |
-| P-9 | |
-| P-10 | |
+| P-9 | Done |
+| P-10 | Done |
 | P-11 | |
 | P-12 | |
 | P-13 | |
@@ -112,6 +112,27 @@ Tests of earlier plans that changed, each because a server in `Production` or `S
 
 `PostgresServer` and `live_trial.py` now read the image of a service by its name, because `compose.dev.yaml` has two. `python tools/deploy.py check` passes: every image has one digest in every file.
 
+## P-4 (AC-17-e)
+
+`python tools/deploy.py rehearse shared`, from nothing, in a new copy of the repository at `071f02b`: **passed in 747 s**. The played neighbour was asked 726 times and was never interrupted. A new copy has no build of the map, so the copy used the one of this computer by `TAXI_MAPS_OUT`; the first run stopped there and was repeated.
+
+What each container used beside its bound, near the end of the work of the rehearsal:
+
+| Container | Used | Bound | Bound before |
+| --- | --- | --- | --- |
+| routes | 439 MiB | 768 MiB | the same |
+| search | 281 MiB, and 340 MiB in PLAN-13 | 960 MiB | 1,024 MiB |
+| database | 200 MiB | 768 MiB | the same |
+| server | 182 MiB | 512 MiB | the same |
+| registry | 105 MiB, most of it a cache of files | 128 MiB | the same |
+| maps | 25 MiB, and 47 MiB in PLAN-13 | 256 MiB | the same |
+| proxy | 25 MiB | 128 MiB | the same |
+| store | 4 MiB | 64 MiB | new |
+
+The search alone gives memory, 64 MiB, and keeps more than twice what it ever used. It gives the 0.1 core too. The sums stay 3 cores with the command of the server, and 3.5 GB. P-17 measures again.
+
+Tests of earlier plans that changed, because an environment has one more container, one more secret and two more things that the fence knows: the counts in `test_deploy_host`, the sums in `test_fence`, the set of secrets and the mount points in `test_environment`, the picture in `test_deploy_shared`, and the counts of both rehearsals.
+
 ## P-5 (AC-17-h, and the rules of AC-17-i)
 
 The six settings of PLAN-17 §3.16 stand in their modules and in `06-settings.md` with their limits. `cfg.tracking.interval_idle_max_s` is never above `cfg.tracking.presence_ttl_s`.
@@ -164,3 +185,28 @@ The clock and the verdicts are three classes in the Domain of `Tracking` with no
 | The questions | `IDriverLocator` has the first two, `IDriverPresence` the third, and `IDriverPlaces` the fourth beside the one of D-351. The first two answer null when the server cannot know |
 
 `DriverPlacesTests` has a clock that the test moves: 13 tests, the ones about one driver on both ways. The 131 tests of the trips pass without a change.
+
+## P-9 (AC-17-o)
+
+| What | How |
+| --- | --- |
+| The tables | `dispatch.driver_states` has one row for a driver who was online once: the wish, its moment, the session that set it, an offline that waits, and what the rounds saw. `dispatch.wish_changes` has a row for each change, and the database refuses to change or delete one, as for a trip event |
+| Two migrations | `DriverStates`, and `WishChangesStay` with the trigger |
+| The turn of a driver | Every change of one driver takes a lock of the database under his name, so two devices, an event and a round never cross. A driver without a row could not be locked by one |
+| An offline that waits | It keeps its reason. The trip can end between the question and the save, so the path asks once more after the save. From the end of the trip on the answer says `Offline`, also in the moment before the event comes |
+| A session | The wish names the session that set it last. A second device that goes online takes it over without a new row |
+| `isPresent` | For a driver who is online the newest place has to be at least as new as his wish, as section 3.11 says it |
+| `sequence` | The answer has the row version, and the message has the same one |
+
+`DriverStateTests`: 18 tests with real trips and real events. Tests of earlier plans that changed, because the module has its first tables, paths and event: the schemas in `MigrationTests`, the paths in `DescriptionTests`, and the events in `RealtimeDescriptionTests`.
+
+## P-10 (AC-17-p)
+
+| What | How |
+| --- | --- |
+| Available | `DriverWork.IsAvailableAsync`: online, present and without a trip. An offline that waited for a trip counts from its end on |
+| The round | Every 5 seconds. One query for everybody who is online, one question for all their presences, and a turn of its own for the few whose presence began or ended. In that turn the presence is asked again, so rounds of two servers tell a silence once |
+| What a round remembers | Whether it saw the driver present since he went online, and when his presence ended. Both go with every change of the wish |
+| A first presence | `DriverStateChanged` goes out for it too, because it is a change of the presence. The event of the silence needs a presence that a round saw |
+
+`PresenceRoundTests`: 8 tests with a moved clock, one of them with a store whose keys were taken away between two rounds. The code of the round stands in the commit of P-9 and its tests in the one of P-10, because both share one class.
