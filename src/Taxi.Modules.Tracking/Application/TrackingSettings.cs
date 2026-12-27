@@ -2,7 +2,11 @@ using Taxi.Shared.Settings;
 
 namespace Taxi.Modules.Tracking.Application;
 
-/// <summary>How the driver app records, keeps and sends its location (F-06 section 9, F-07 section 9). Only that app receives them.</summary>
+/// <summary>
+/// How the driver app records, keeps and sends its location, and how the server judges, writes and uses it (F-06
+/// section 9, F-07 section 9, C-11 section 9). Only the driver app receives the settings of the first kind, and no
+/// app one of the second.
+/// </summary>
 internal static class TrackingSettings
 {
     /// <summary>The most points of one batch, whatever <see cref="BatchPoints"/> says at the moment.</summary>
@@ -24,8 +28,32 @@ internal static class TrackingSettings
     public static Setting<int> InTripSeconds { get; } =
         Setting.Number("cfg.tracking.interval_in_trip_s", 5, from: 2, to: 15, SettingReceivers.Driver);
 
-    public static IReadOnlyList<Setting> All { get; } =
-        [InTripSeconds, IdleShortestSeconds, IdleLongestSeconds, BatchPoints, QueueHours];
+    /// <summary>A driver is present for so long after the moment of his newest accepted point.</summary>
+    public static Setting<int> PresenceSeconds { get; } =
+        Setting.Number("cfg.tracking.presence_ttl_s", 60, from: 30, to: 300);
 
-    public static IReadOnlyList<SettingOrder> Orders { get; } = [SettingOrder.Of(IdleShortestSeconds, IdleLongestSeconds)];
+    /// <summary>A point with a worse accuracy is not accepted.</summary>
+    public static Setting<int> MostAccuracyMetres { get; } =
+        Setting.Number("cfg.tracking.max_accuracy_m", 50, from: 10, to: 500);
+
+    /// <summary>A point that needs more speed from the one before it is not accepted.</summary>
+    public static Setting<int> MostSpeedKmh { get; } =
+        Setting.Number("cfg.tracking.max_speed_kmh", 160, from: 60, to: 300);
+
+    /// <summary>The points that arrive within so long are written together.</summary>
+    public static Setting<int> WriteSeconds { get; } =
+        Setting.Number("cfg.tracking.write_batch_s", 1, from: 1, to: 5);
+
+    /// <summary>Whether a mock location is refused.</summary>
+    public static Setting<bool> BlocksMocks { get; } = Setting.Flag("cfg.security.mock_location_block", true);
+
+    public static IReadOnlyList<Setting> All { get; } =
+    [
+        InTripSeconds, IdleShortestSeconds, IdleLongestSeconds, BatchPoints, QueueHours,
+        PresenceSeconds, MostAccuracyMetres, MostSpeedKmh, WriteSeconds, BlocksMocks,
+    ];
+
+    /// <summary>The second order keeps a driver present who stands still: his phone sends often enough for it.</summary>
+    public static IReadOnlyList<SettingOrder> Orders { get; } =
+        [SettingOrder.Of(IdleShortestSeconds, IdleLongestSeconds), SettingOrder.Of(IdleLongestSeconds, PresenceSeconds)];
 }

@@ -3,8 +3,8 @@ using Taxi.Shared.Settings;
 namespace Taxi.Modules.Trips.Application;
 
 /// <summary>
-/// The settings of a request and the ones that a trip keeps from its request on (F-05 section 9, F-08 section 9,
-/// F-09 section 9). No app receives one: the answer of a trip says what an app needs.
+/// The settings of a request and the ones that a trip keeps from its request on (F-05 section 9, F-07 section 9,
+/// F-08 section 9, F-09 section 9). No app receives one: the answer of a trip says what an app needs.
 /// </summary>
 internal static class TripSettings
 {
@@ -23,6 +23,9 @@ internal static class TripSettings
     /// <summary>After so long without a confirmed payment staff should look at a trip. A trip keeps it.</summary>
     public static Setting<int> PaymentAttentionMinutes { get; } = Setting.Number("cfg.trip.attention_payment_min", 15, from: 1, to: 120);
 
+    /// <summary>After so long without a point of its driver staff should look at a trip. A trip keeps it.</summary>
+    public static Setting<int> SignalAttentionMinutes { get; } = Setting.Number("cfg.trip.attention_no_signal_min", 5, from: 1, to: 60);
+
     public static IReadOnlyList<Setting> All { get; } =
-        [MostOpen, MostInAnHour, ArrivalRadiusMetres, NoShowWaitMinutes, PaymentAttentionMinutes];
+        [MostOpen, MostInAnHour, ArrivalRadiusMetres, NoShowWaitMinutes, PaymentAttentionMinutes, SignalAttentionMinutes];
 }

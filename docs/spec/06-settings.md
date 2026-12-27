@@ -257,6 +257,10 @@ A flag hides a feature in the apps and refuses its requests. `[proposed]` Every 
 | 10 to 120, and not below `cfg.tracking.interval_idle_min_s` | `cfg.tracking.interval_idle_max_s` |
 | 10 to 500 | `cfg.tracking.batch_max_points` |
 | 1 to 72 | `cfg.tracking.queue_max_h` |
+| 30 to 300, and not below `cfg.tracking.interval_idle_max_s` | `cfg.tracking.presence_ttl_s` |
+| 10 to 500 | `cfg.tracking.max_accuracy_m` |
+| 60 to 300 | `cfg.tracking.max_speed_kmh` |
+| 1 to 5 | `cfg.tracking.write_batch_s` |
 | Three capital letters, the code of ISO 4217 | `cfg.fare.currency` |
 | 1 to 10000 | `cfg.fare.rounding_unit` |
 | 1 to 60 | `cfg.fare.estimate_ttl_min` |
@@ -268,5 +272,7 @@ A flag hides a feature in the apps and refuses its requests. `[proposed]` Every 
 | 30 to 1000 | `cfg.trip.arrival_radius_m` |
 | 1 to 60 | `cfg.trip.no_show_wait_min` |
 | 1 to 120 | `cfg.trip.attention_payment_min` |
+| 1 to 60 | `cfg.trip.attention_no_signal_min` |
 | 1 to 100 | `cfg.security.trip_requests_per_h` |
 | 1 to 72 | `cfg.security.idempotency_ttl_h` |
+| on or off | `cfg.security.mock_location_block` |

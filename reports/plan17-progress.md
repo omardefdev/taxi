@@ -15,7 +15,7 @@
 | P-2 | Done |
 | P-3 | Done |
 | P-4 | |
-| P-5 | |
+| P-5 | Done |
 | P-6 | |
 | P-7 | |
 | P-8 | |
@@ -111,3 +111,15 @@ Tests of earlier plans that changed, each because a server in `Production` or `S
 | `test_server` of the deployment | The image of the server runs beside a store |
 
 `PostgresServer` and `live_trial.py` now read the image of a service by its name, because `compose.dev.yaml` has two. `python tools/deploy.py check` passes: every image has one digest in every file.
+
+## P-5 (AC-17-h, and the rules of AC-17-i)
+
+The six settings of PLAN-17 §3.16 stand in their modules and in `06-settings.md` with their limits. `cfg.tracking.interval_idle_max_s` is never above `cfg.tracking.presence_ttl_s`.
+
+The clock and the verdicts are three classes in the Domain of `Tracking` with no database and no store: `PhoneClock`, `PointRules` and `NewestPoint`. Their 55 tests run without a server.
+
+| Edge | What holds |
+| --- | --- |
+| A time that the phone names in the year 1 or 9999 | The moment is counted in ticks, so nothing overflows |
+| The point before | The one that was measured last before the point, whether it is in the batch or was known before |
+| The answer about the clock | Whole seconds without their rest: 30.9 seconds are 30, and nobody hears of it |
