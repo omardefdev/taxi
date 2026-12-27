@@ -41,6 +41,16 @@ internal sealed class ConfirmCashBody
     public string? LowerAmountReason { get; init; }
 }
 
+/// <summary>Why a trip is cancelled. It is no record, because it may hold a text about a person.</summary>
+internal sealed class CancelTripBody
+{
+    /// <summary>One of the reasons of the caller: a rider has five, and a driver has four.</summary>
+    public required CancellationReason Reason { get; init; }
+
+    /// <summary>1 to 200 characters with "another reason". With another code it is not kept.</summary>
+    public string? Text { get; init; }
+}
+
 /// <summary>The paths of a trip, for its rider and for its driver (F-05, F-08, F-09).</summary>
 internal static class TripEndpoints
 {
@@ -106,6 +116,20 @@ internal static class TripEndpoints
             .Produces<TripAnswer>()
             .WithName("ConfirmCashPayment")
             .WithSummary("Confirms the cash that the driver received, and completes the trip.");
+        trips.MapPost("/{id:guid}/cancel", async (
+                Guid id, CancelTripBody body, IRequestContext request, TripCancellation cancellation, CancellationToken cancellationToken) =>
+            {
+                await cancellation.CancelAsync(request.Party(), id, body.Reason, body.Text, cancellationToken);
+                return TypedResults.NoContent();
+            })
+            .WithName("CancelTrip")
+            .WithSummary("A rider cancels a trip that has not started. A driver gives it back, and it looks for another driver.");
+        trips.MapPost("/{id:guid}/no-show", async (
+                Guid id, IRequestContext request, TripCancellation cancellation, CancellationToken cancellationToken) =>
+                TypedResults.Ok(request.Show(await cancellation.ReportNoShowAsync(request.Party(), id, cancellationToken))))
+            .ForDrivers()
+            .WithName("ReportNoShow")
+            .WithSummary("The rider does not come to the pickup point. The state stays, and staff call the rider.");
     }
 
     /// <summary>Who calls, as a party of a trip.</summary>

@@ -32,6 +32,7 @@ public sealed class TripsModule : IModule
         services.AddScoped<TripRequests>();
         services.AddScoped<TripReading>();
         services.AddScoped<TripRide>();
+        services.AddScoped<TripCancellation>();
         services.AddSingleton<ITripCodes, NoTripCodes>();
         services.AddScoped<ITripDispatch, TripDispatch>();
         services.AddScoped<IOpenTrips, OpenTrips>();
