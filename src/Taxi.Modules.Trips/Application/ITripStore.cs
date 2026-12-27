@@ -1,0 +1,36 @@
+using Taxi.Modules.Trips.Domain;
+
+namespace Taxi.Modules.Trips.Application;
+
+/// <summary>Keeps the trips and their events. What it adds and changes is stored by <see cref="TrySaveAsync"/>.</summary>
+internal interface ITripStore
+{
+    /// <summary>Runs a piece of work in the transaction that is open, or in a new one. An exception takes everything back.</summary>
+    Task<T> InTransactionAsync<T>(Func<Task<T>> work, CancellationToken cancellationToken);
+
+    /// <summary>A trip to look at, or null.</summary>
+    Task<Trip?> ReadAsync(Guid id, CancellationToken cancellationToken);
+
+    /// <summary>A trip to change, or null.</summary>
+    Task<Trip?> LoadAsync(Guid id, CancellationToken cancellationToken);
+
+    void Add(Trip trip);
+
+    void Add(TripEvent written);
+
+    /// <summary>
+    /// Saves on the condition that the state and the version of every changed trip are still the ones that were
+    /// read. False says that somebody else was faster. Then nothing is saved, and a trip is read anew.
+    /// </summary>
+    /// <remarks>
+    /// The two guards of the database end it with <c>trips.estimate_used</c>, and with
+    /// <see cref="AcceptRefusedException"/> for a driver who holds another trip.
+    /// </remarks>
+    Task<bool> TrySaveAsync(CancellationToken cancellationToken);
+
+    /// <summary>Whether a driver holds a trip.</summary>
+    Task<bool> HoldsTripAsync(Guid driverId, CancellationToken cancellationToken);
+
+    /// <summary>The drivers who gave a trip back.</summary>
+    Task<IReadOnlyList<Guid>> ListGaveBackAsync(Guid tripId, CancellationToken cancellationToken);
+}

@@ -1,0 +1,79 @@
+using Microsoft.Extensions.DependencyInjection;
+using Taxi.IntegrationTests.Support;
+using Taxi.Modules.Trips.Application;
+using Taxi.Modules.Trips.Domain;
+using Taxi.Shared.Catalog;
+using Taxi.Shared.Primitives;
+using Taxi.Shared.Trips;
+
+namespace Taxi.IntegrationTests.Trips;
+
+/// <summary>Trips for a test of the tables, made without the paths and without the catalog. The places are invented.</summary>
+internal static class TripRows
+{
+    public static readonly VehicleInfo Vehicle =
+        new(Guid.NewGuid(), "123456", new("كيا ريو", "Kia Rio"), 4, VehicleColour.White, "خط أصفر", Guid.NewGuid(), true);
+
+    private static CancellationToken Cancellation => TestContext.Current.CancellationToken;
+
+    public static Trip New(DateTimeOffset now, Guid? estimate = null) => Trip.Request(
+        Guid.NewGuid(),
+        new()
+        {
+            Id = estimate ?? Guid.NewGuid(),
+            Pickup = new(33.05, 36.05),
+            Dropoff = new(33.25, 36.05),
+            DistanceMetres = 10_000,
+            DurationSeconds = 960,
+            Line = "uxi|~@_ibE",
+            ServiceTypeId = Vehicle.ServiceTypeId,
+            Fare = new(380, "SYP"),
+            FareRuleId = Guid.NewGuid(),
+            FareRuleNumber = 3,
+            EndsAt = now.AddMinutes(10),
+        },
+        new(Vehicle.ServiceTypeId, new("عادي", "Standard"), 4, DispatchMode.Sequential, true),
+        new(ArrivalRadiusMetres: 150, NoShowWaitMinutes: 10, PaymentAttentionMinutes: 15),
+        now);
+
+    /// <summary>A trip that searches, with its first two rows.</summary>
+    public static async Task<Guid> SearchAsync(TaxiHost host, DateTimeOffset now, Guid? estimate = null)
+    {
+        await using var scope = host.Services.CreateAsyncScope();
+        var store = scope.ServiceProvider.GetRequiredService<ITripStore>();
+        var trip = New(now, estimate);
+        return await store.InTransactionAsync(
+            async () =>
+            {
+                store.Add(trip);
+                store.Add(trip.Creation());
+                Assert.True(await store.TrySaveAsync(Cancellation));
+                await scope.ServiceProvider.GetRequiredService<TripSteps>().TakeAsync(
+                    trip.Id, new StartSearchAct { Actor = TripActor.Rider(trip.RiderId), At = now }, Cancellation);
+                return trip.Id;
+            },
+            Cancellation);
+    }
+
+    /// <summary>One step in a scope of its own, as a request has one.</summary>
+    public static async Task<Trip> TakeAsync(TaxiHost host, Guid trip, TripAct act)
+    {
+        await using var scope = host.Services.CreateAsyncScope();
+        return await scope.ServiceProvider.GetRequiredService<TripSteps>().TakeAsync(trip, act, Cancellation);
+    }
+
+    public static async Task<Trip> ReadAsync(TaxiHost host, Guid trip)
+    {
+        await using var scope = host.Services.CreateAsyncScope();
+        return Assert.IsType<Trip>(await scope.ServiceProvider.GetRequiredService<ITripStore>().ReadAsync(trip, Cancellation));
+    }
+
+    public static AcceptAct Accept(Guid driver, DateTimeOffset now) => new()
+    {
+        Actor = TripActor.Driver(driver),
+        At = now,
+        Vehicle = Vehicle,
+        HoldsAnotherTrip = false,
+        GaveItBack = false,
+    };
+}

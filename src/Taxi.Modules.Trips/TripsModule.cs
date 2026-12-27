@@ -2,6 +2,8 @@ using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Taxi.Modules.Trips.Application;
+using Taxi.Modules.Trips.Infrastructure;
+using Taxi.Persistence;
 using Taxi.Shared;
 using Taxi.Shared.Realtime;
 using Taxi.Shared.Settings;
@@ -18,8 +20,13 @@ public sealed class TripsModule : IModule
     /// <inheritdoc />
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
+        services.AddModuleDbContext<TripsDbContext>(Name);
         services.AddSettings(TripSettings.All);
         services.AddRealtimeEvent<TripStatusChanged>();
+
+        services.AddScoped<ITripStore, TripStore>();
+        services.AddScoped<TripNews>();
+        services.AddScoped<TripSteps>();
     }
 
     /// <inheritdoc />
