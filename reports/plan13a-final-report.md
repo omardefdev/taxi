@@ -188,7 +188,8 @@ Sections 1, 9, 11 and 12 describe the first run, without a host. This part takes
 
 - **On the host now:** the folder `taxi-test`, seven containers, 1.0 GB of memory, 5.6 GB of disk, 57.2 GB free. `python tools/deploy.py take-off test <address>` removes it all.
 - **On the owner's computer:** `deploy/test.local.json` and the file with the password of the team. Both are needed to go on.
-- **Next:** the word of the owner for the pipeline, and the phone on the cable.
+- **The port of the clients leads elsewhere since the morning of 2026-12-27:** from the owner's computer 8443 ends at the SSH service of the host. Ours is healthy behind it. An administrator of the host has to look.
+- **Next:** that port, then the word of the owner for a release and for the pipeline, and the phone on the cable.
 - **A narrow margin:** the slowest of 15 routes took 2.39 s of the 3 s that a route may wait.
-- **A slow first map:** the panel showed it 15.5 s after its page, and 0.7 s once the browser had the files.
-- Rehearsals with D-330: 687 s with a neighbour, 839 s alone. The numbers and the causes are in the progress log.
+- **A slow first map:** the panel showed it 15.5 s after its page. The proxy compresses its files now (D-331), which is on `main` and not on the host.
+- Rehearsals with D-331: 811 s with a neighbour, 985 s alone. The numbers and the causes are in the progress log.

@@ -680,6 +680,8 @@ The program of the app and the sending end together. When the driver removes the
 
 A path of the server below `/api/v1`, `/hubs` or `/admin` is public by itself. Every other one is closed: add it to `@server` in `deploy/proxy/Caddyfile`, to the table in [02-conventions.md](../spec/02-conventions.md) section 18, and to `deploy/tests/test_proxy.py`. A service that is not the server gets a `handle` of its own, which names each of its paths. A path that nobody outside may see goes into `HIDDEN` of `tools/deploy_scan.py`.
 
+The proxy compresses what lies below `/admin/files/`, and nothing else of the server (D-331). Put a file there only when every client gets the same bytes. A page stays whole, because its compressed length can tell what it says to one person.
+
 ### A limit of the proxy
 
 Add a `zone` to `rate_limit` in `deploy/proxy/Caddyfile`, with its number and its window as `TAXI_LIMIT_<NAME>` and `TAXI_WINDOW_<NAME>`. Both go into `deploy/environments/` and into the container `proxy` of `deploy/compose.yaml`. The proxy answers 429 with `common.rate_limited` by itself. Add the row to section 18 of the conventions, and a test with a short window to `deploy/tests/test_proxy.py`. A limit per user or per phone number belongs into the server. The build changes one line of the module for the limits, and stops when a new version has another line there: `deploy/proxy/limits.sh` says why.

@@ -5,6 +5,7 @@ computer can ask from an address inside. Standard library only.
 """
 
 import base64
+import gzip
 import http.client
 import json
 import os
@@ -43,8 +44,12 @@ def content(question):
 
 
 def answer_of(answer, body):
+    """`sent` is how many bytes of the body came over the line, and `body` is what they say."""
+    sent = len(body)
+    if answer.getheader("Content-Encoding") == "gzip" and body:
+        body = gzip.decompress(body)
     return {"status": answer.status, "headers": [[name.lower(), value] for name, value in answer.getheaders()],
-            "body": body.decode("utf-8", "replace")}
+            "body": body.decode("utf-8", "replace"), "sent": sent}
 
 
 def ask(question):
