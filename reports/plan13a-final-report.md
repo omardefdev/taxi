@@ -175,7 +175,7 @@ Start 2026-12-26 11:56 Damascus time. This file: the same day, 17:40. The two la
 
 Sections 1, 9, 11 and 12 describe the first run, without a host. This part takes their place for AC-13A-q to AC-13A-w.
 
-**The environment stands on the host with D-327 to D-329, and all its trials passed.** The trial in a browser failed there once, because it looked at the map too early on a slow line: a fault of our trial, repaired and rehearsed (D-330). In the seventh run it passed. The progress log has the numbers. The pipeline and the phone are open.
+**The environment stands on the host with D-327 to D-329, and all its trials passed.** The trial in a browser failed there once, because it looked at the map too early on a slow line: a fault of our trial, repaired and rehearsed (D-330). In the seventh run it passed. The progress log has the numbers. The pipeline is open, and so is the phone on mobile data.
 
 | ID | Result | Evidence |
 | --- | --- | --- |
@@ -183,14 +183,15 @@ Sections 1, 9, 11 and 12 describe the first run, without a host. This part takes
 | AC-13A-r | Pass | Every step of the order, with an equal picture after each. The first `setup` failed when the connection of the owner's computer broke, and he asked for a second one |
 | AC-13A-s | Pass | One order at the real authority. The certificate ends on 2027-01-02, and the proxy renews it |
 | AC-13A-t | Pass | The apps and the sending on `9ec223edebab`; the maps, the ports and the browser on `818113819874`. Between them only the search changed |
-| AC-13A-u, AC-13A-v | **Not yet** | No phone on the cable. Both test apps with the public address are built, in `build/test_apps` |
+| AC-13A-u | Pass | Both apps on the owner's phone, over his Wi-Fi: signed in with a code, with the first view and a street in Arabic as pictures |
+| AC-13A-v | **Not yet** | Over his Wi-Fi 121 of 121 points arrived in ten minutes with the screen off. The mobile network is missing |
 | AC-13A-w | **Not yet** | The pipeline is not connected. The owner left it out of the seventh run |
 
 - **On the host now:** the folder `taxi-test`, seven containers, 1.0 GB of memory, 6.0 GB of disk, 57.4 GB free. `python tools/deploy.py take-off test <address>` removes it all.
 - **On the owner's computer:** `deploy/test.local.json` and the file with the password of the team. Both are needed to go on.
 - **`1f0a1b1d6e50` runs there since 2026-12-27, 14:28.** The trials of AC-13A-t ran on the versions before it.
 - **From the owner's computer 8443 ends at the SSH service of the host, but only through his VPN.** On a phone with mobile data the page opens. A trial from that computer needs the host left out of the VPN.
-- **Next:** the trials on this version, the word of the owner for the pipeline, and the phone on the cable.
+- **Next:** the phone on mobile data, and the word of the owner for the pipeline. A code was asked for by hand, perhaps for a real number: only a `reset` removes it.
 - **A narrow margin:** the slowest of 15 routes took 2.39 s of the 3 s that a route may wait.
 - **A slow first map:** the panel showed it 15.5 s after its page. The proxy compresses its files now (D-331). On the owner's phone the map appeared, with its last file from our server after 4.2 s. Another line, so no fair comparison.
 - Rehearsals with D-331: 811 s with a neighbour, 985 s alone. The numbers and the causes are in the progress log.

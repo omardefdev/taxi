@@ -354,3 +354,29 @@ The log of our server, read through the tool, has his first map. The times count
 - 400 lines of the log, from 18:32 to 18:42, have no warning and no error.
 - **This is not AC-13A-u:** it was the panel in a browser, not the test apps, and nobody kept a picture. The three conditions of the gate stay as they are.
 - The account stays in the environment beside the two of the trials, and `reset` removes all three.
+
+## The test apps on the owner's phone (2026-12-27, 19:27 to 19:57)
+
+The owner put his phone on a cable: a Xiaomi with Android 16. Both test apps carry the public address, and the server was `1f0a1b1d6e50`. He asked for the last run over his Wi-Fi.
+
+| Run | Rider app | Driver app |
+| --- | --- | --- |
+| First, asked for mobile data | Signed in with a code over mobile data. The map was there, and the part failed: a video in a small window moved over it | The trial stopped with an error: it read the code before the app had asked for one |
+| Second, asked for mobile data | Not installed: nobody answered the question of the phone in time | Passed, with two pictures. The phone went back to its Wi-Fi as this part began, so its map most likely came over the Wi-Fi |
+| Third, asked for mobile data | Signed in, and the page after it came too late for the trial. The phone was on its Wi-Fi again | Not run |
+| Fourth, with `--any-network`, over the Wi-Fi | Passed, with two pictures | The location for ten minutes, below |
+
+The four pictures show Aleppo in the first view of D-229 and a street, with joined Arabic names. The owner saw the map in both apps too.
+
+| The location over the Wi-Fi, with the screen off, 19:45:15 to 19:55:20 | |
+| --- | --- |
+| Points | 121 of 121, 100.0 percent. The limit is 95 |
+| Delay | 0.7 s for half, 1.3 s for 95 percent, 11.9 s at most |
+| Gaps longer than 7.5 s | None |
+| In the whole trial | The app recorded 139 points and sent 139, and the server has 139 |
+
+- **AC-13A-u passes. AC-13A-v does not yet:** it asks for the mobile network.
+- **The phone was charging on its cable.** Android saves less then, so a phone on its battery may send worse. That was not tried.
+- **Three faults of our trial are repaired.** It waits for the page of the code before it reads one. A missing code fails one part and not the tool. The trial of the maps asks for the network again at its end (D-332). Each has a test that failed without its repair.
+- The environment took all of it without a warning in 3,500 lines of our log. The neighbour was equal after every step. Both apps are off the phone.
+- **One code was asked for by hand** in the first run, at 19:28:52, for a number that the trial did not choose. Nobody signed in with it, and nobody read the number. It may be a real one, which the environment must not have. It stays there until a `reset`, and so do the places of the ten minutes, which are those of the owner's phone.

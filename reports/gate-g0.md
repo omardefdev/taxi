@@ -101,13 +101,13 @@ With these lines in the message, the same prompt runs for the host and the gate 
 
 State of 2026-12-27, for the version `818113819874` of `main`. This part declares nothing either.
 
-**There is a test environment now.** It stands on the host of the owner beside its neighbour, with a certificate of the real authority for its public address. Its trials passed, the one in a browser as the last. Two things of it are open: the pipeline and a phone. Since 2026-12-27, 14:28, the version is `1f0a1b1d6e50`, on which these trials did not run again.
+**There is a test environment now.** It stands on the host of the owner beside its neighbour, with a certificate of the real authority for its public address. Its trials passed, the one in a browser as the last. Two things of it are open: the pipeline, and a phone on its mobile network. Since 2026-12-27, 14:28, the version is `1f0a1b1d6e50`, on which these trials did not run again.
 
 | Condition | Word | Day | What there is since section 7 | What is missing |
 | --- | --- | --- | --- | --- |
-| Both apps sign in with a verification code | **Not proven** | 2026-12-26 | The code of both apps signed in through the public address, with codes from the door of the team | Both test apps on a phone |
-| A phone shows the map of the governorate in Arabic | **Not proven** | 2026-12-26 | The Arabic style and a tile of Damascus came through the public address. The trial of the maps passed there, with 76 searches and 15 routes, and the panel showed the map in Arabic in a browser of a computer. On 2026-12-27 the owner saw the map of the panel in the browser of his phone, without a picture that was kept | Both test apps on a phone, with pictures |
-| A location arrives from the background | **Not proven** | 2026-12-26 | The code of the driver app sent 48 of 48 points through the public address, and the server has each once | A phone for 10 minutes with the screen off, on its mobile network |
+| Both apps sign in with a verification code | **Not proven** | 2026-12-27 | Both test apps signed in on the owner's phone with codes from the door of the team: the rider app over mobile data and over Wi-Fi, the driver app over Wi-Fi alone | The driver app over the mobile network |
+| A phone shows the map of the governorate in Arabic | **Not proven** | 2026-12-26 | The Arabic style and a tile of Damascus came through the public address. The trial of the maps passed there, with 76 searches and 15 routes, and the panel showed the map in Arabic in a browser of a computer. On 2026-12-27 both test apps showed the first view of D-229 and a street in Arabic on the owner's phone, over Wi-Fi, as pictures that were looked at | The same over the mobile network, as D-230 says. That phone has Android 16, and D-230 asks for a cheap one with Android 8 to 10: the owner decides whether his stands for it |
+| A location arrives from the background | **Not proven** | 2026-12-27 | The driver test app on the owner's phone, hidden and with the screen off for 10 minutes in the mode of a trip: 121 of 121 points, 100 percent, over Wi-Fi and on a charging cable | The same over the mobile network |
 
 | Requirement | At the host of the owner |
 | --- | --- |

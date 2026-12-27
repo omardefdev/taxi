@@ -56,6 +56,20 @@ class PhoneTrials(unittest.TestCase):
             device_trial.wait_for_the_mobile_network(device)
         self.assertFalse([asked for asked in device.asked if "svc" in asked or "settings" in asked or "reverse" in asked])
 
+    def test_a_phone_that_went_back_to_the_wifi_fails_the_map(self):
+        for active, is_any, word in ((102, False, "passed"), (100, False, "FAILED, the phone left the mobile network"),
+                                     (100, True, "passed" + device_trial.OFF_THE_GATE)):
+            device, lines = Played("dev.taxi.rider.test", {"dumpsys connectivity": CONNECTIVITY.format(active)}), []
+            with mock.patch.object(map_trial, "Device", return_value=device), mock.patch.object(deploy_trial, "Environment"), \
+                    mock.patch.object(device_trial, "build_test_app"), mock.patch.object(device_trial, "wait_for_the_mobile_network"), \
+                    mock.patch.object(map_trial, "Trial"), mock.patch.object(device, "picture"), \
+                    mock.patch("builtins.print", lambda *words, **_: lines.append(" ".join(map(str, words)))):
+                try:
+                    map_trial.at_environment(mock.Mock(keep=False, any_network=is_any), ["rider"])
+                except SystemExit:
+                    pass
+            self.assertTrue(any(line.endswith(" " + word) for line in lines), lines)
+
     def test_a_report_comes_through_the_tool_for_the_number_of_the_run(self):
         server = mock.Mock()
         server.report.return_value = "Measured from a to b\npoints    118\nshare     98.3 percent\n"
@@ -64,6 +78,30 @@ class PhoneTrials(unittest.TestCase):
         report = trial._report(moment, moment, 5)
         self.assertEqual((report["points"], report["share"]), (118, 98.3))
         server.report.assert_called_once_with("0955000342", "2027-03-01T18:30:00Z", "2027-03-01T18:30:00Z", "5")
+
+    def test_a_code_is_read_when_the_server_has_answered_and_not_before(self):
+        texts = device_trial.TEXTS
+
+        def screen(title, button):
+            return [{"text": text, "content-desc": "", "resource-id": "", "class": kind, "bounds": "[0,0][10,10]"}
+                    for text, kind in ((title, "View"), ("", "android.widget.EditText"), (button, "Button"))]
+
+        # On a slow network the first screen stays for a while, and its title is the word on the button of the second.
+        number, code = screen(texts["signIn"], texts["sendCode"]), screen(texts["verificationCode"], texts["signIn"])
+        device, server = Played("dev.taxi.driver.test", {"wm size": "Physical size: 1080x2400"}), mock.Mock()
+        shown = [number] * 6 + [code] * 9
+        device.nodes = lambda: shown.pop(0)
+        server.code_for.side_effect = lambda phone: self.assertIs(shown[0], code) or "123456"
+        with mock.patch.object(device_trial.time, "sleep"):
+            device_trial.sign_in(device, server, "0955000342", texts)
+        self.assertEqual([asked.split()[-1] for asked in device.asked if "input text" in asked], ["0955000342", "123456"])
+
+    def test_no_code_ends_the_part_and_not_the_tool(self):
+        server = mock.Mock()
+        for answer in ({"return_value": None}, {"side_effect": LookupError("the server sent no code")}):
+            server.code_for = mock.Mock(**answer)
+            with self.assertRaisesRegex(device_trial.Failed, "the server sent no code"):
+                device_trial.code_for(server, "0955000342")
 
     def test_the_test_app_gets_the_public_address(self):
         with mock.patch.object(device_trial.subprocess, "run") as run, mock.patch.object(device_trial.shutil, "copyfile"), \
