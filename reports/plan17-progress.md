@@ -21,8 +21,8 @@
 | P-8 | Done |
 | P-9 | Done |
 | P-10 | Done |
-| P-11 | |
-| P-12 | |
+| P-11 | Done |
+| P-12 | Done |
 | P-13 | |
 | P-14 | |
 | P-15 | |
@@ -210,3 +210,29 @@ The clock and the verdicts are three classes in the Domain of `Tracking` with no
 | A first presence | `DriverStateChanged` goes out for it too, because it is a change of the presence. The event of the silence needs a presence that a round saw |
 
 `PresenceRoundTests`: 8 tests with a moved clock, one of them with a store whose keys were taken away between two rounds. The code of the round stands in the commit of P-9 and its tests in the one of P-10, because both share one class.
+
+**A whole run of the tests of the server** at `73439c4`, in a new copy and under both cultures: 1,803 tests for each, and one failed under `ar-SA`: `LocationWriterTests.The_points_of_a_second_are_one_write_and_each_answer_comes_after_it`. The test moved its clock 300 ms after three requests, and on a busy computer the first request of a server had not come to the writer by then, so its group waited for a clock that nobody moved. It waits for the points at the writer now. The writer itself was right.
+
+## P-11 (AC-17-q)
+
+| What | How |
+| --- | --- |
+| Who follows a driver | `ITripFollowers` of `Taxi.Shared/Trips`, asked right before the message goes out |
+| `DriverLocationUpdated` | The place, the direction and the moment. Its `sequence` is the moment in microseconds and no version of the trip: an app that compares two of them finds the newer place, and none is ever below a version |
+| The newest place | The store says at the write whether a point became the newest one. While it is away the table says it |
+| A failure | It costs the rider one message, writes one warning without a place, and the batch of the driver is answered all the same |
+| The answer of a trip | `driverPlace` with its moment, however old, for the rider in the three states. In every other case it is null |
+| The description of the channel | It knows the form of a place now, the same as in the description of the paths, so the apps have one type |
+
+`DriverOnTheMapTests` runs with the fast store and without one: 6 tests each. A test of an earlier plan that changed, because a rider hears one thing more: `TripNewsTests.The_parties_hear_each_new_state_in_its_order_and_nobody_else_hears_anything`. The events in `RealtimeDescriptionTests` have one more too.
+
+## P-12 (AC-17-r)
+
+| What | How |
+| --- | --- |
+| The minutes | `signal_attention_minutes` is the fourth value that a trip keeps. The migration `SilentDrivers` gives a trip from before 5 minutes, the default of the setting, and leaves no default on the column |
+| The round | Every 30 seconds. One query for the trips in the three states, one question for the presence of all their drivers, and a transaction for the few whose note comes or goes |
+| Two rounds at one moment | The version of the trip lets one of them win, as for a late payment |
+| Another driver | A trip that is given back loses its note, so the next driver begins without it |
+
+`LostSignalTests`: 9 tests with a moved clock.

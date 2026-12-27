@@ -133,16 +133,18 @@ public sealed class TripNewsTests(TripNewsTests.Server fixture) : IClassFixture<
         await EventHost.WaitUntilAsync(async () =>
             Assert.Single(await _host.QueryAsync<long>("SELECT count(*) FROM trips.outbox_events WHERE handled_at IS NULL")) == 0);
         // The server has sent everything then, and the last message can still be on its way to a client.
-        await EventHost.WaitUntilAsync(() => rider.Events.Count >= 11 && one.Events.Count >= 6 && two.Events.Count >= 2);
+        await EventHost.WaitUntilAsync(() => rider.Events.Count >= 12 && one.Events.Count >= 6 && two.Events.Count >= 2);
 
         Assert.Equal(["Searching 2", "Accepted 3", "Arrived 4", "InProgress 5", "AwaitingPayment 6", "Completed 7"], Heard(rider, whole));
         Assert.Equal(["Accepted 3", "Arrived 4", "InProgress 5", "AwaitingPayment 6", "Completed 7"], Heard(one, whole));
         Assert.Equal(["Searching 2", "Accepted 3", "Searching 4", "Accepted 5", "Cancelled 6"], Heard(rider, returned));
         Assert.Equal(["Accepted 3"], Heard(one, returned));
         Assert.Equal(["Accepted 5", "Cancelled 6"], Heard(two, returned));
-        Assert.Equal((11, 6, 2, 0), (rider.Events.Count, one.Events.Count, two.Events.Count, nobody.Events.Count));
+        // The place that the driver sent for his arrival reached the rider too.
+        Assert.Equal((12, 6, 2, 0), (rider.Events.Count, one.Events.Count, two.Events.Count, nobody.Events.Count));
         // The data are the state and nothing else.
-        Assert.All(rider.Events, heard => Assert.Equal(
+        Assert.Single(rider.Events, heard => !IsState(heard));
+        Assert.All(rider.Events.Where(IsState), heard => Assert.Equal(
             ("TripStatusChanged", 1, "state"),
             (heard.GetProperty("type").GetString(), heard.GetProperty("version").GetInt32(), Assert.Single(heard.GetProperty("data").EnumerateObject()).Name)));
         // The sequence is the one that the trip is read with.
@@ -179,8 +181,10 @@ public sealed class TripNewsTests(TripNewsTests.Server fixture) : IClassFixture<
     /// <summary>What a client heard of a trip, in the order in which it came.</summary>
     private static IEnumerable<string> Heard(ChannelClient client, Guid trip) =>
         from heard in client.Events
-        where heard.GetProperty("tripId").GetGuid() == trip
+        where IsState(heard) && heard.GetProperty("tripId").GetGuid() == trip
         select $"{heard.GetProperty("data").GetProperty("state").GetString()} {heard.GetProperty("sequence").GetInt64()}";
+
+    private static bool IsState(JsonElement heard) => heard.GetProperty("type").GetString() == "TripStatusChanged";
 
     /// <summary>The change with this version told the other modules one thing, with these members and no other one.</summary>
     private async Task AssertToldAsync(Guid trip, long sequence, string name, string body)

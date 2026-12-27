@@ -203,3 +203,15 @@ VALUES ('20261227192234_TripsAndTheirEventsStay', '10.0.16');
 
 COMMIT;
 
+START TRANSACTION;
+ALTER TABLE trips.trips ADD signal_attention_minutes integer NOT NULL DEFAULT 5;
+
+ALTER TABLE trips.trips ALTER COLUMN signal_attention_minutes DROP DEFAULT;
+
+ALTER TABLE trips.trips ADD signal_lost_at timestamp with time zone;
+
+INSERT INTO trips.__ef_migrations_history (migration_id, product_version)
+VALUES ('20261227232956_SilentDrivers', '10.0.16');
+
+COMMIT;
+

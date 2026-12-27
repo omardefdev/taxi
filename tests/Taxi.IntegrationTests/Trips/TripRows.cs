@@ -45,7 +45,7 @@ internal static class TripRows
             EndsAt = now.AddMinutes(10),
         },
         new(serviceType ?? Vehicle.ServiceTypeId, new("عادي", "Standard"), 4, DispatchMode.Sequential, true),
-        new(ArrivalRadiusMetres: 150, NoShowWaitMinutes: 10, PaymentAttentionMinutes: 15),
+        new(ArrivalRadiusMetres: 150, NoShowWaitMinutes: 10, PaymentAttentionMinutes: 15, SignalAttentionMinutes: 5),
         now);
 
     /// <summary>A trip that stays in <see cref="TripState.Requested"/>, which no request leaves behind.</summary>

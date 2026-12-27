@@ -38,4 +38,7 @@ public enum TripAttention
 
     /// <summary>The trip has ended, and nobody confirmed the cash (F-09 BR-5).</summary>
     PaymentNotConfirmed,
+
+    /// <summary>No place of the driver came for longer than the minutes of the trip (F-07).</summary>
+    SignalLost,
 }

@@ -78,7 +78,12 @@ internal static class TripStates
     public static IReadOnlyList<TripState> Held =>
         [TripState.Accepted, TripState.Arrived, TripState.InProgress, TripState.AwaitingPayment];
 
+    /// <summary>The rider sees where the driver is (F-07 BR-4), and a silent driver is noticed.</summary>
+    public static IReadOnlyList<TripState> Followed { get; } = [TripState.Accepted, TripState.Arrived, TripState.InProgress];
+
     public static bool IsOpen(this TripState state) => Open.Contains(state);
 
     public static bool IsHeld(this TripState state) => Held.Contains(state);
+
+    public static bool IsFollowed(this TripState state) => Followed.Contains(state);
 }

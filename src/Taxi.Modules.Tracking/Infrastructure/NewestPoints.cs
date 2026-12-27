@@ -93,9 +93,9 @@ internal sealed class NewestPoints(FastStore store, TimeProvider clock) : INewes
         var isOnTheMap = Math.Abs(point.Place.Lat) <= LastLatitude;
         var done = await store.AskAsync(keys => keys.ScriptEvaluateAsync(Put, Keys,
         [
-            Name(driverId), Text(MomentOf(point.CountsAt)), Text(MomentOf(point.MeasuredAt)), Write(point),
+            Name(driverId), Text(Moment.Of(point.CountsAt)), Text(Moment.Of(point.MeasuredAt)), Write(point),
             isOnTheMap ? Text(point.Place.Lng) : "", isOnTheMap ? Text(point.Place.Lat) : "",
-            Text(MomentOf(oldest)), Text((long)INewestPoints.Kept.TotalSeconds),
+            Text(Moment.Of(oldest)), Text((long)INewestPoints.Kept.TotalSeconds),
         ]));
         return done is null ? null : (int)done == 1;
     }
@@ -113,7 +113,7 @@ internal sealed class NewestPoints(FastStore store, TimeProvider clock) : INewes
     }
 
     public Task<IReadOnlyDictionary<Guid, NewestPoint>?> ListAsync(DateTimeOffset since) =>
-        RunAsync(Since, Text(MomentOf(since)));
+        RunAsync(Since, Text(Moment.Of(since)));
 
     public Task<IReadOnlyDictionary<Guid, NewestPoint>?> FindNearAsync(
         GeoPoint point, int withinMetres, int most, DateTimeOffset since) =>
@@ -123,7 +123,7 @@ internal sealed class NewestPoints(FastStore store, TimeProvider clock) : INewes
             Text(point.Lng),
             Text(Math.Clamp(point.Lat, -LastLatitude, LastLatitude)),
             Text((withinMetres * 1.001) + 1),
-            Text(MomentOf(since)),
+            Text(Moment.Of(since)),
             Text(most));
 
     private async Task<IReadOnlyDictionary<Guid, NewestPoint>?> RunAsync(string script, params RedisValue[] values)
@@ -146,16 +146,10 @@ internal sealed class NewestPoints(FastStore store, TimeProvider clock) : INewes
 
     private static string Name(Guid driver) => driver.ToString("N");
 
-    /// <summary>Microseconds since 1970. A score of the store has them without a loss for the next two hundred years.</summary>
-    private static long MomentOf(DateTimeOffset time) => (time - DateTimeOffset.UnixEpoch).Ticks / TimeSpan.TicksPerMicrosecond;
-
-    private static DateTimeOffset TimeOf(string moment) =>
-        DateTimeOffset.UnixEpoch.AddTicks(long.Parse(moment, CultureInfo.InvariantCulture) * TimeSpan.TicksPerMicrosecond);
-
     /// <summary>The numbers of a point with a space between them, and a line for one that it does not have.</summary>
     private static string Write(NewestPoint point) => string.Join(
         ' ',
-        Text(MomentOf(point.CountsAt)), Text(MomentOf(point.MeasuredAt)), Text(point.Place.Lat), Text(point.Place.Lng), Text(point.AccuracyMetres),
+        Text(Moment.Of(point.CountsAt)), Text(Moment.Of(point.MeasuredAt)), Text(point.Place.Lat), Text(point.Place.Lng), Text(point.AccuracyMetres),
         TextOrNone(point.SpeedMetresPerSecond), TextOrNone(point.DirectionDegrees));
 
     private static NewestPoint Read(string text)
@@ -163,14 +157,16 @@ internal sealed class NewestPoints(FastStore store, TimeProvider clock) : INewes
         var parts = text.Split(' ');
         return new()
         {
-            CountsAt = TimeOf(parts[0]),
-            MeasuredAt = TimeOf(parts[1]),
+            CountsAt = TimeIn(parts[0]),
+            MeasuredAt = TimeIn(parts[1]),
             Place = new(Number(parts[2]), Number(parts[3])),
             AccuracyMetres = int.Parse(parts[4], CultureInfo.InvariantCulture),
             SpeedMetresPerSecond = NumberOrNone(parts[5]),
             DirectionDegrees = NumberOrNone(parts[6]),
         };
     }
+
+    private static DateTimeOffset TimeIn(string moment) => Moment.At(long.Parse(moment, CultureInfo.InvariantCulture));
 
     private static string Text<T>(T number)
         where T : IFormattable => number.ToString(null, CultureInfo.InvariantCulture);

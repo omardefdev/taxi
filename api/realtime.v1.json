@@ -30,6 +30,17 @@
       }
     },
     {
+      "type": "DriverLocationUpdated",
+      "version": 1,
+      "module": "Tracking",
+      "hubs": [
+        "rider"
+      ],
+      "data": {
+        "$ref": "#/components/schemas/DriverLocationUpdated"
+      }
+    },
+    {
       "type": "DriverStateChanged",
       "version": 1,
       "module": "Dispatch",
@@ -66,6 +77,28 @@
           }
         }
       },
+      "DriverLocationUpdated": {
+        "required": [
+          "place",
+          "directionDegrees",
+          "at"
+        ],
+        "type": "object",
+        "properties": {
+          "place": {
+            "$ref": "#/components/schemas/GeoPoint"
+          },
+          "directionDegrees": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
       "DriverStateChanged": {
         "required": [
           "wish",
@@ -95,6 +128,28 @@
           "Online"
         ],
         "type": "string"
+      },
+      "GeoPoint": {
+        "required": [
+          "lat",
+          "lng"
+        ],
+        "type": "object",
+        "properties": {
+          "lat": {
+            "maximum": 90,
+            "minimum": -90,
+            "type": "number",
+            "format": "double"
+          },
+          "lng": {
+            "maximum": 180,
+            "minimum": -180,
+            "type": "number",
+            "format": "double"
+          }
+        },
+        "description": "A place in WGS84, in degrees with six decimals."
       },
       "RealtimeEnvelope": {
         "required": [

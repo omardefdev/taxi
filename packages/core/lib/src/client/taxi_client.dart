@@ -751,6 +751,29 @@ enum DistanceMethod {
       : value;
 }
 
+final class DriverPlaceAnswer {
+  const DriverPlaceAnswer({required this.place, required this.at});
+
+  factory DriverPlaceAnswer.fromJson(
+    Object? json, [
+    String place = 'DriverPlaceAnswer',
+  ]) {
+    final object = JsonObject(json, place);
+    return DriverPlaceAnswer(
+      place: object.required('place', GeoPoint.fromJson),
+      at: object.required('at', readTime),
+    );
+  }
+
+  final GeoPoint place;
+  final DateTime at;
+
+  Map<String, Object?> toJson() => {
+    'place': place.toJson(),
+    'at': at.toUtc().toIso8601String(),
+  };
+}
+
 final class DriverProfile {
   const DriverProfile({required this.name, required this.language});
 
@@ -1609,6 +1632,7 @@ final class TripAnswer {
     required this.estimatedFare,
     required this.paymentMethod,
     this.vehicle,
+    this.driverPlace,
     this.finalFare,
     this.collectedCash,
     this.cancellation,
@@ -1636,6 +1660,7 @@ final class TripAnswer {
       estimatedFare: object.required('estimatedFare', Money.fromJson),
       paymentMethod: object.required('paymentMethod', PaymentMethod.fromJson),
       vehicle: object.optional('vehicle', TripVehicleAnswer.fromJson),
+      driverPlace: object.optional('driverPlace', DriverPlaceAnswer.fromJson),
       finalFare: object.optional('finalFare', FinalFareAnswer.fromJson),
       collectedCash: object.optional(
         'collectedCash',
@@ -1661,6 +1686,7 @@ final class TripAnswer {
   final Money estimatedFare;
   final PaymentMethod paymentMethod;
   final TripVehicleAnswer? vehicle;
+  final DriverPlaceAnswer? driverPlace;
   final FinalFareAnswer? finalFare;
   final CollectedCashAnswer? collectedCash;
   final CancellationAnswer? cancellation;
@@ -1679,6 +1705,7 @@ final class TripAnswer {
     'estimatedFare': estimatedFare.toJson(),
     'paymentMethod': paymentMethod.toJson(),
     'vehicle': ?vehicle?.toJson(),
+    'driverPlace': ?driverPlace?.toJson(),
     'finalFare': ?finalFare?.toJson(),
     'collectedCash': ?collectedCash?.toJson(),
     'cancellation': ?cancellation?.toJson(),

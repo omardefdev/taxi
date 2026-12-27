@@ -45,6 +45,18 @@ internal sealed partial class LocationWriter(
     private int _waiting;
     private bool _hasEnded;
 
+    /// <summary>So many points wait for a write now.</summary>
+    internal int Waiting
+    {
+        get
+        {
+            lock (_lock)
+            {
+                return _waiting;
+            }
+        }
+    }
+
     /// <summary>
     /// Stores the points that are not known yet. It fails with <c>common.temporarily_unavailable</c> when their group
     /// could not be written, and then none of them is stored.

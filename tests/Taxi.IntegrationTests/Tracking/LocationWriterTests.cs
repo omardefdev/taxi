@@ -1,6 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Npgsql;
+using Taxi.IntegrationTests.Events;
 using Taxi.IntegrationTests.Identity;
 using Taxi.IntegrationTests.Support;
 using Taxi.Modules.Tracking.Application;
@@ -36,6 +37,8 @@ public sealed class LocationWriterTests(IdentityServer server) : IClassFixture<I
         }
 
         var answers = drivers.ConvertAll(driver => driver.SendAndCountAsync(Points.Batch(clock.GetUtcNow().AddMinutes(-1), 4)));
+        // The first request of a server can take long, and a group begins with its first point.
+        await EventHost.WaitUntilAsync(() => WriterOf(host).Waiting == 12);
         await Task.Delay(AWhile, Cancellation);
         Assert.DoesNotContain(answers, answer => answer.IsCompleted);
         Assert.Equal(0, await server.CountPointsAsync(drivers[0]));

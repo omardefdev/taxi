@@ -12,7 +12,8 @@ namespace Taxi.Modules.Trips.Application;
 /// </summary>
 internal sealed class TripSteps(ITripStore store, TripNews news)
 {
-    // Only a note changes a trip without its state, and a trip gets two of them at most.
+    // Only a note changes a trip without its state. A trip gets two of them once, and the one of a silent driver comes
+    // and goes with minutes in between.
     private const int MostTries = 5;
 
     /// <summary>

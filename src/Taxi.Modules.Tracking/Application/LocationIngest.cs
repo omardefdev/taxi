@@ -4,7 +4,8 @@ using Taxi.Shared.Settings;
 namespace Taxi.Modules.Tracking.Application;
 
 /// <summary>The way of a batch (F-07 section 5): the moment that counts, the checks, the write, and what the stored points move.</summary>
-internal sealed class LocationIngest(LocationWriter writer, INewestPoints newest, ISettings settings, TimeProvider clock) : ILocationIngest
+internal sealed class LocationIngest(LocationWriter writer, INewestPoints newest, RiderNews riders, ISettings settings, TimeProvider clock)
+    : ILocationIngest
 {
     public async Task<LocationsReceived> ReceiveAsync(Guid driverId, DateTimeOffset sentAt, IReadOnlyCollection<MeasuredPoint> points)
     {
@@ -33,7 +34,8 @@ internal sealed class LocationIngest(LocationWriter writer, INewestPoints newest
         if (added.Where(ping => ping.Verdict == PointVerdict.Accepted)
                 .OrderBy(ping => ping.CountsAt).ThenBy(ping => ping.MeasuredAt).LastOrDefault() is { } last)
         {
-            await newest.PutAsync(driverId, NewestPoint.Of(last));
+            var point = NewestPoint.Of(last);
+            await riders.TellAsync(driverId, point, await newest.PutAsync(driverId, point));
         }
     }
 

@@ -141,4 +141,7 @@ internal static class TripEndpoints
 
     private static TripAnswer Show(this IRequestContext request, Trip trip) =>
         TripAnswer.Of(trip, request.RequireCaller().Kind, request.Language);
+
+    private static TripAnswer Show(this IRequestContext request, SeenTrip seen) =>
+        TripAnswer.Of(seen.Trip, request.RequireCaller().Kind, request.Language, seen.Driver);
 }

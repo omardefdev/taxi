@@ -2,6 +2,7 @@ using Taxi.Modules.Trips.Domain;
 using Taxi.Shared.Catalog;
 using Taxi.Shared.Primitives;
 using Taxi.Shared.Requests;
+using Taxi.Shared.Tracking;
 using Taxi.Shared.Trips;
 
 namespace Taxi.Modules.Trips.Api;
@@ -40,6 +41,12 @@ internal sealed class TripAnswer
     /// <summary>For the rider only while a driver holds the trip.</summary>
     public TripVehicleAnswer? Vehicle { get; init; }
 
+    /// <summary>
+    /// For the rider only, while the driver comes or drives. It can be old, so an app shows the age of its moment. Null
+    /// when the driver never sent a place.
+    /// </summary>
+    public DriverPlaceAnswer? DriverPlace { get; init; }
+
     /// <summary>From the end of the ride on.</summary>
     public FinalFareAnswer? FinalFare { get; init; }
 
@@ -53,7 +60,11 @@ internal sealed class TripAnswer
     public NoShowAnswer? NoShow { get; init; }
 
     /// <summary>A trip for one of its two parties.</summary>
-    public static TripAnswer Of(Trip trip, AccountKind reader, Language language) => new()
+    /// <param name="trip">The trip.</param>
+    /// <param name="reader">The party.</param>
+    /// <param name="language">The language of the reader.</param>
+    /// <param name="driver">Where the driver is, when the reader may see it.</param>
+    public static TripAnswer Of(Trip trip, AccountKind reader, Language language, DriverPlace? driver = null) => new()
     {
         Id = trip.Id,
         Number = trip.Number,
@@ -76,6 +87,7 @@ internal sealed class TripAnswer
         EstimatedFare = trip.MoneyOf(trip.EstimatedFare),
         PaymentMethod = trip.PaymentMethod,
         Vehicle = reader == AccountKind.Driver || trip.State.IsHeld() ? VehicleOf(trip, language) : null,
+        DriverPlace = driver is null ? null : new() { Place = driver.Place, At = driver.At },
         FinalFare = FinalFareOf(trip),
         CollectedCash = trip is { ReceivedAmount: { } received, UncollectedAmount: { } uncollected }
             ? new(trip.MoneyOf(received), trip.MoneyOf(uncollected))
@@ -110,6 +122,15 @@ internal sealed class TripAnswer
             DistanceMethod = trip.DistanceMethod!.Value,
         }
         : null;
+}
+
+/// <summary>Where the driver of a trip is. <c>DriverLocationUpdated</c> of the realtime channel says the next place.</summary>
+internal sealed class DriverPlaceAnswer
+{
+    public required GeoPoint Place { get; init; }
+
+    /// <summary>The moment that counts for the place, by the clock of the server.</summary>
+    public required DateTimeOffset At { get; init; }
 }
 
 /// <summary>The open trips of the caller, the newest first. A driver has one at most.</summary>

@@ -2853,6 +2853,22 @@
         ],
         "type": "string"
       },
+      "DriverPlaceAnswer": {
+        "required": [
+          "place",
+          "at"
+        ],
+        "type": "object",
+        "properties": {
+          "place": {
+            "$ref": "#/components/schemas/GeoPoint"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
       "DriverProfile": {
         "required": [
           "name",
@@ -3530,6 +3546,14 @@
             "allOf": [
               {
                 "$ref": "#/components/schemas/TripVehicleAnswer"
+              }
+            ],
+            "nullable": true
+          },
+          "driverPlace": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DriverPlaceAnswer"
               }
             ],
             "nullable": true
