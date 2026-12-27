@@ -27,6 +27,7 @@
 | P-14 | Done. `tools/client.py` learned two things: the header that a caller gives, and a type that both descriptions have |
 | P-15 | Done. `db/payments.sql` had been written before its second migration had its content; `tools/db.py check` found it, and it is right now |
 | P-16 | Done. Decisions D-333 to D-368, questions Q-126 to Q-133. The checker says 24 of 24 (AC-16-y) |
+| P-17 | The pipeline passes on this computer. See below |
 
 ## P-0 (AC-16-a)
 
@@ -61,3 +62,37 @@ No fact of PLAN-16 §2 was wrong. The database ran from the image that `compose.
 | 12. Work that runs by itself | A round with `RunAsync` and a service around it, as in the removal of the estimates. Three rounds at one moment over 50 trips noted 31, 16 and 3 of them: the condition of the change lets each trip be noted once |
 
 The database, its container and the scratch folders of this step are gone.
+
+## Broken on purpose (standing rule 11)
+
+In a scratch copy outside the repository, one rule at a time was switched off, and the tests of its part ran. At least one test noticed each of them, and without a broken rule they pass. The check of the code (P-4) and the search of the log (P-15) were seen to fail in the same way: with the values of the parameters in the log, the test named 16 parts of places and texts.
+
+| Part | Switched off or wrong |
+| --- | --- |
+| Machine | The party of a trip. A state too many for `Start`. The state before the code. The state of the loser of a race. The index of the trip events as a lost race |
+| Arrival | The radius. The refusal without a place. The metres rounded down. A mock location that counts. The age from the arrival alone. The metres in the answer |
+| Ride and cash | One metre and one second too many. An amount above the fare. A lower amount without a reason. The amount in the payment. A code that is always right |
+| Cancellation | The reason of another actor. The text of "another reason". The driver who stays after `GiveBack`. The wait before a report. The second report |
+| Request | The limit of open trips. The limit of an hour. The used estimate. The service area. The order of the checks. The lock of the rider |
+| Dispatch | The driver who gave the trip back, in the answer and in the acceptance. The driver who holds another trip. The index behind it |
+| Repeated request | The missing key. Another body. Another path. The lock of the key. The removal |
+| Reading and the others | A stranger who reads. Trips that ended in the list. The open trip of a driver. The service type and the vehicle that a trip names. The state before in the event. The message to the driver. The entry of the audit log. The permission of staff. The second note of a late payment |
+| Database | The trigger of the trips and of their events, and the one of the payments |
+
+## P-17
+
+| Stage | Time | Result |
+| --- | --- | --- |
+| `spec` | 0 s | 24 of 24 |
+| `server` | 271 s | 1,670 tests in each culture. Before the plan they were 1,451 |
+| `apps` | 84 s | Passed |
+| `deploy` | 209 s | Passed |
+
+In the first run the four stages ran side by side, and `server` failed for two reasons. `TripLeakTests` wrote a place with the digits of the machine and failed under `ar-SA`; it is corrected. And one database of the tests did not answer within 15 seconds, while the images of the stage `deploy` were built. The stage passed when it ran alone, as `python tools/ci.py all` runs it.
+
+**The ports (AC-16-x).** The stage `server` alone, with its two cultures:
+
+| When | Closed connections at its end | Free of 16,384 |
+| --- | --- | --- |
+| Before the plan (P-2) | 3,372 | 13,012 |
+| Now | 3,469 | 12,915 |

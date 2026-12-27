@@ -79,7 +79,7 @@ public sealed class TripLeakTests(IdentityServer server) : IClassFixture<Identit
 
         // The search sees what is there: the tables have what the others must not have.
         Assert.All(entries, entry => Assert.Contains(StaffText, entry, StringComparison.Ordinal));
-        Assert.Contains($"POINT({Pickup.Lng} {Pickup.Lat})", await host.QueryAsync<string>("SELECT ST_AsText(pickup) FROM trips.trips"));
+        Assert.Contains(FormattableString.Invariant($"POINT({Pickup.Lng} {Pickup.Lat})"), await host.QueryAsync<string>("SELECT ST_AsText(pickup) FROM trips.trips"));
         var kept = await host.QueryAsync<string>("SELECT concat_ws(' ', reason_text, lower_amount_reason) FROM trips.trip_events");
         Assert.All((string[])[RiderText, DriverText, StaffText], text => Assert.Contains(kept, row => row.Contains(text, StringComparison.Ordinal)));
 
