@@ -46,6 +46,15 @@ internal interface ITripStore
     /// <summary>Whether a driver holds a trip.</summary>
     Task<bool> HoldsTripAsync(Guid driverId, CancellationToken cancellationToken);
 
+    /// <summary>Whether a rider has a trip in an open state.</summary>
+    Task<bool> HasOpenTripAsync(Guid riderId, CancellationToken cancellationToken);
+
+    /// <summary>Whether a trip in any state names a service type.</summary>
+    Task<bool> NamesServiceTypeAsync(Guid serviceTypeId, CancellationToken cancellationToken);
+
+    /// <summary>Whether a trip in any state names a vehicle, or a trip event does: a driver gave that trip back.</summary>
+    Task<bool> NamesVehicleAsync(Guid vehicleId, CancellationToken cancellationToken);
+
     /// <summary>The drivers who gave a trip back.</summary>
     Task<IReadOnlyList<Guid>> ListGaveBackAsync(Guid tripId, CancellationToken cancellationToken);
 }

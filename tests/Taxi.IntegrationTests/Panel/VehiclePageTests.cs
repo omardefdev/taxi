@@ -1,5 +1,6 @@
 using Taxi.IntegrationTests.Catalog;
 using Taxi.IntegrationTests.Staff;
+using Taxi.IntegrationTests.Trips;
 using Taxi.Shared.Catalog;
 using Taxi.Shared.Staff;
 
@@ -78,6 +79,29 @@ public sealed class VehiclePageTests(PanelServer server) : IClassFixture<PanelSe
             Assert.Equal((409, "السجل مستخدم لا يمكن حذف سجل يستخدمه النظام. عدد المركبات التي تمنع ذلك: 2"), (page.Status, page.Refusal));
             // A vehicle type has no flag, so there is nothing to offer.
             Assert.DoesNotContain("/active", page.Html, StringComparison.Ordinal);
+        }
+    }
+
+    [Fact]
+    public async Task A_vehicle_and_a_service_type_of_a_trip_are_not_deleted_and_the_page_says_why()
+    {
+        var service = await server.Staff.AddAsync(CatalogCalls.TypeForm());
+        var vehicle = await server.Staff.AddAsync(
+            CatalogCalls.VehicleForm(await server.Staff.AddAsync(CatalogCalls.SeatsForm()), await server.Staff.AddAsync(CatalogCalls.TypeForm())));
+        var (now, driver) = (server.Staff.Clock.GetUtcNow(), Guid.NewGuid());
+        var trip = await TripRows.SearchAsync(server.Staff.Host, now, serviceType: service);
+        await TripRows.TakeAsync(server.Staff.Host, trip, TripRows.Accept(driver, now, TripRows.Vehicle with { Id = vehicle }));
+        var (_, browser) = await server.SignInAsync("OperationsSupervisor");
+        using (browser)
+        {
+            // F-15/AC-3.
+            foreach (var address in (string[])[$"/admin/service-types/{service}/delete", $"{Vehicles}/{vehicle}/delete"])
+            {
+                await browser.OpenAsync(address);
+                var page = await browser.SendAsync(address);
+                Assert.Equal(
+                    (address, 409, "السجل مستخدم لا يمكن حذف سجل يستخدمه النظام. تستخدمه رحلة."), (address, page.Status, page.Refusal));
+            }
         }
     }
 

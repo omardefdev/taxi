@@ -45,7 +45,11 @@ internal sealed class EstimateHost : IAsyncDisposable
     public static async Task<EstimateHost> StartAsync(
         IdentityServer server, Action<TaxiHost>? prepare = null, Action<IWebHostBuilder>? configure = null)
     {
-        foreach (var table in (string[])["catalog.estimated_routes", "catalog.estimate_requests", "catalog.fare_rule_versions", "catalog.zones", "catalog.service_types", "admin.settings"])
+        foreach (var table in (string[])
+            [
+                "catalog.estimated_routes", "catalog.estimate_requests", "catalog.fare_rule_versions", "catalog.zones", "catalog.vehicles", "catalog.vehicle_types",
+                "catalog.service_types", "admin.settings",
+            ])
         {
             await server.QueryAsync<int>($"DELETE FROM {table} RETURNING 1");
         }

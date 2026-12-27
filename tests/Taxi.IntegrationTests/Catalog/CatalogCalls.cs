@@ -100,12 +100,15 @@ internal static class CatalogCalls
     /// The code of the refusal, or its fields with their codes, and with the number or the sentence that says what
     /// stands in the way. Empty when the call worked.
     /// </summary>
-    public static async Task<string> RefusalAsync<TService>(this StaffServer server, Func<TService, Task> call)
-        where TService : notnull
+    public static Task<string> RefusalAsync<TService>(this StaffServer server, Func<TService, Task> call)
+        where TService : notnull => RefusalAsync(() => server.CallAsync(call));
+
+    /// <inheritdoc cref="RefusalAsync{TService}(StaffServer, Func{TService, Task})"/>
+    public static async Task<string> RefusalAsync(Func<Task> call)
     {
         try
         {
-            await server.CallAsync(call);
+            await call();
             return "";
         }
         catch (AppException refusal)

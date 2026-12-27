@@ -85,6 +85,15 @@ internal sealed class TripStore(TripsDbContext context) : ITripStore
     public Task<bool> HoldsTripAsync(Guid driverId, CancellationToken cancellationToken) =>
         HeldTripsOf(driverId).AnyAsync(cancellationToken);
 
+    public Task<bool> HasOpenTripAsync(Guid riderId, CancellationToken cancellationToken) => OpenTripsOf(riderId).AnyAsync(cancellationToken);
+
+    public Task<bool> NamesServiceTypeAsync(Guid serviceTypeId, CancellationToken cancellationToken) =>
+        context.Trips.AnyAsync(trip => trip.ServiceTypeId == serviceTypeId, cancellationToken);
+
+    public async Task<bool> NamesVehicleAsync(Guid vehicleId, CancellationToken cancellationToken) =>
+        await context.Trips.AnyAsync(trip => trip.VehicleId == vehicleId, cancellationToken)
+        || await context.TripEvents.AnyAsync(written => written.VehicleId == vehicleId, cancellationToken);
+
     public async Task<IReadOnlyList<Guid>> ListGaveBackAsync(Guid tripId, CancellationToken cancellationToken) =>
         await context.TripEvents
             .Where(written => written.TripId == tripId && written.Step == TripStep.GiveBack)

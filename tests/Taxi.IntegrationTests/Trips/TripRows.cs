@@ -27,7 +27,7 @@ internal static class TripRows
 
     private static CancellationToken Cancellation => TestContext.Current.CancellationToken;
 
-    public static Trip New(DateTimeOffset now, Guid? estimate = null) => Trip.Request(
+    public static Trip New(DateTimeOffset now, Guid? estimate = null, Guid? serviceType = null) => Trip.Request(
         Guid.NewGuid(),
         new()
         {
@@ -37,22 +37,32 @@ internal static class TripRows
             DistanceMetres = 10_000,
             DurationSeconds = 960,
             Line = "uxi|~@_ibE",
-            ServiceTypeId = Vehicle.ServiceTypeId,
+            ServiceTypeId = serviceType ?? Vehicle.ServiceTypeId,
             Fare = new(380, "SYP"),
             FareRuleId = Guid.NewGuid(),
             FareRuleNumber = 3,
             EndsAt = now.AddMinutes(10),
         },
-        new(Vehicle.ServiceTypeId, new("عادي", "Standard"), 4, DispatchMode.Sequential, true),
+        new(serviceType ?? Vehicle.ServiceTypeId, new("عادي", "Standard"), 4, DispatchMode.Sequential, true),
         new(ArrivalRadiusMetres: 150, NoShowWaitMinutes: 10, PaymentAttentionMinutes: 15),
         now);
 
-    /// <summary>A trip that searches, with its first two rows.</summary>
-    public static async Task<Guid> SearchAsync(TaxiHost host, DateTimeOffset now, Guid? estimate = null)
+    /// <summary>A trip that stays in <see cref="TripState.Requested"/>, which no request leaves behind.</summary>
+    public static async Task AddAsync(TaxiHost host, Trip trip)
     {
         await using var scope = host.Services.CreateAsyncScope();
         var store = scope.ServiceProvider.GetRequiredService<ITripStore>();
-        var trip = New(now, estimate);
+        store.Add(trip);
+        store.Add(trip.Creation());
+        Assert.True(await store.TrySaveAsync(Cancellation));
+    }
+
+    /// <summary>A trip that searches, with its first two rows.</summary>
+    public static async Task<Guid> SearchAsync(TaxiHost host, DateTimeOffset now, Guid? estimate = null, Guid? serviceType = null)
+    {
+        await using var scope = host.Services.CreateAsyncScope();
+        var store = scope.ServiceProvider.GetRequiredService<ITripStore>();
+        var trip = New(now, estimate, serviceType);
         return await store.InTransactionAsync(
             async () =>
             {
@@ -79,11 +89,11 @@ internal static class TripRows
         return Assert.IsType<Trip>(await scope.ServiceProvider.GetRequiredService<ITripStore>().ReadAsync(trip, Cancellation));
     }
 
-    public static AcceptAct Accept(Guid driver, DateTimeOffset now) => new()
+    public static AcceptAct Accept(Guid driver, DateTimeOffset now, VehicleInfo? vehicle = null) => new()
     {
         Actor = TripActor.Driver(driver),
         At = now,
-        Vehicle = Vehicle,
+        Vehicle = vehicle ?? Vehicle,
         HoldsAnotherTrip = false,
         GaveItBack = false,
     };

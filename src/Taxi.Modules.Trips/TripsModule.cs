@@ -6,6 +6,7 @@ using Taxi.Modules.Trips.Application;
 using Taxi.Modules.Trips.Infrastructure;
 using Taxi.Persistence;
 using Taxi.Shared;
+using Taxi.Shared.Catalog;
 using Taxi.Shared.Realtime;
 using Taxi.Shared.Settings;
 using Taxi.Shared.Trips;
@@ -30,6 +31,9 @@ public sealed class TripsModule : IModule
         services.AddScoped<TripSteps>();
         services.AddScoped<TripRequests>();
         services.AddScoped<TripReading>();
+        services.AddScoped<ITripDispatch, TripDispatch>();
+        services.AddScoped<IOpenTrips, OpenTrips>();
+        services.AddScoped<ICatalogUse, TripUse>();
     }
 
     /// <inheritdoc />

@@ -1,13 +1,16 @@
 using System.Net;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.DependencyInjection;
 using Taxi.IntegrationTests.Catalog;
 using Taxi.IntegrationTests.Identity;
 using Taxi.IntegrationTests.Support;
+using Taxi.IntegrationTests.Tracking;
 using Taxi.Modules.Admin.Application;
 using Taxi.Modules.Trips.Domain;
 using Taxi.Shared.Catalog;
+using Taxi.Shared.Primitives;
 using Taxi.Shared.Staff;
 using Taxi.Shared.Trips;
 
@@ -71,6 +74,48 @@ internal sealed class TripHost : IAsyncDisposable
         return answer.Json.GetProperty("id").GetGuid();
     }
 
+    /// <summary>A driver takes a trip as the dispatch of PLAN-18 will let him.</summary>
+    public Task<AcceptOutcome> AcceptAsync(Guid trip, Guid driver, Guid vehicle) =>
+        Catalog.CallAsync<ITripDispatch, AcceptOutcome>(dispatch => dispatch.AcceptAsync(trip, driver, vehicle, Cancellation));
+
+    public Task GiveBackAsync(Guid trip, Guid driver) => TripRows.TakeAsync(Host, trip, new GiveBackAct
+    {
+        Actor = TripActor.Driver(driver),
+        At = Clock.GetUtcNow(),
+        Reason = CancellationReason.DriverVehicleProblem,
+    });
+
+    /// <summary>The app of a driver sends one point.</summary>
+    /// <param name="driver">The driver.</param>
+    /// <param name="place">The place.</param>
+    /// <param name="age">How long the phone kept the point.</param>
+    /// <param name="isMock">Whether the phone calls it a mock location.</param>
+    public async Task SendPlaceAsync(AppUser driver, GeoPoint place, TimeSpan age = default, bool isMock = false)
+    {
+        var now = Clock.GetUtcNow();
+        var point = Points.Point(now - age);
+        point["place"] = new JsonObject { ["lat"] = place.Lat, ["lng"] = place.Lng };
+        point["isMock"] = isMock;
+        Assert.Equal("1 0", await driver.SendAndCountAsync(Points.BatchOf(now, [point])));
+    }
+
+    /// <summary>A place so many metres north of the pickup point.</summary>
+    public static GeoPoint FromPickup(double metres) =>
+        new(EstimateHost.Pickup.Lat + (metres / 111_195.08), EstimateHost.Pickup.Lng);
+
+    /// <summary>A step of a party by its path.</summary>
+    public static Task<Answer> StepAsync(AppUser user, Guid trip, string step, object? body = null) =>
+        user.PostAsync($"{Address}/{trip}/{step}", body ?? new { });
+
+    /// <summary>A vehicle of the service type.
+    public async Task<Guid> AddVehicleAsync(string? arabic = null, string? english = null, string? mark = null)
+    {
+        var type = await Catalog.CallAsync<IVehicleTypes, Guid>(types => types.AddAsync(
+            Actor.System, CatalogCalls.SeatsForm(arabic: arabic, english: english), Cancellation));
+        return await Catalog.CallAsync<IVehicles, Guid>(vehicles => vehicles.AddAsync(
+            Actor.System, CatalogCalls.VehicleForm(type, Type, mark: mark), Cancellation));
+    }
+
     /// <summary>
     /// Leads a trip to a state by the one function, without the paths. An end state before the ride is a
     /// cancellation by staff.
@@ -83,6 +128,7 @@ internal sealed class TripHost : IAsyncDisposable
             var at = Clock.GetUtcNow();
             await TripRows.TakeAsync(Host, trip, (target, now.State) switch
             {
+                (_, TripState.Requested) => new StartSearchAct { Actor = TripActor.Rider(now.RiderId), At = at },
                 (TripState.Cancelled, _) => new CancelAct { Actor = TripActor.Staff(Guid.NewGuid()), At = at, Reason = CancellationReason.AdminSafety },
                 (TripState.NoDriverFound, _) => new EndSearchAct { Actor = TripActor.System, At = at },
                 (_, TripState.Searching) => TripRows.Accept(driver, at),
@@ -134,6 +180,10 @@ internal sealed class TripHost : IAsyncDisposable
             await call(service);
             return true;
         });
+
+    /// <summary>What a service refuses, as <see cref="CatalogCalls"/> writes it. Empty when the call worked.</summary>
+    public Task<string> RefusalAsync<TService>(Func<TService, Task> call)
+        where TService : notnull => CatalogCalls.RefusalAsync(() => CallAsync(call));
 
     public Task<List<T>> QueryAsync<T>(string sql) => _server.QueryAsync<T>(sql);
 
