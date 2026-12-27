@@ -5,7 +5,7 @@
 Usage, from any folder, after `python tools/maps.py start`, with one emulator or one phone on a cable:
 
   python tools/map_trial.py [--device <serial>] [rider] [driver]
-  python tools/map_trial.py --environment <name> [--device <serial>] [--keep] [rider] [driver]
+  python tools/map_trial.py --environment <name> [--device <serial>] [--keep] [--any-network] [rider] [driver]
 
 An emulator without a window draws the names only with the graphics card: start it with `-gpu host`.
 
@@ -24,7 +24,8 @@ screen. It takes nine minutes for both, and does this:
 
 With --environment it takes the test apps to an environment (docs/dev/README.md section 11), for a phone on
 the mobile network (gate G0): a person of the trial signs in, and the first view and a street are pictures.
-The phone reaches the public address by itself, and nothing goes through the cable.
+The phone reaches the public address by itself, and nothing goes through the cable. With --any-network it takes
+the network that is there, and such a run proves nothing for the gate.
 
 A phone keeps nothing of the trial. The tool prints no code, no token and no place.
 
@@ -213,17 +214,12 @@ class Trial:
         device.show()
         if self._app == "rider":
             device.tap_on(self._text("goOn"), seconds=90)
-        device.look_for(self._text("sendCode"), seconds=90)
-        device.type(phone)
-        device.tap_on(self._text("sendCode"))
-        device.look_for(self._text("signIn"))
-        device.type(device_trial.code_for(self._server, phone))
-        device.tap_on(self._text("signIn"))
+        device_trial.sign_in(device, self._server, phone, TEXTS[self._language])
         if self._app == "rider":
-            device.look_for(self._text("nameText"))
+            device.look_for(self._text("nameText"), seconds=90)
             device.type("Trial")
             device.tap_on(self._text("goOn"))
-        device.look_for(self._text("map"))
+        device.look_for(self._text("map"), seconds=90)
 
     def _open(self):
         """Opens the map, and returns the seconds until the picture stands still."""
@@ -418,9 +414,10 @@ def at_environment(arguments, apps):
         device.adb("uninstall", device.app, must=False)
         try:
             device.adb("install", "-r", str(apk))
-            device_trial.wait_for_the_mobile_network(device)
+            device_trial.wait_for_the_mobile_network(device, arguments.any_network)
             Trial(app, device, server, None, []).run_at_environment(phone)
-            results[app] = "passed"
+            device_trial.still_on_the_mobile_network(device, arguments.any_network)
+            results[app] = "passed" + (device_trial.OFF_THE_GATE if arguments.any_network else "")
         except (Failed, SystemExit) as failure:
             device.picture("failed-" + app)
             results[app] = "FAILED, {}".format(failure)
@@ -430,7 +427,7 @@ def at_environment(arguments, apps):
             device.shell("rm -f /sdcard/device_trial.xml")
         print("  {:<8} {}".format(app, results[app]), flush=True)
     print("  Look at the pictures in build/map_trial.")
-    if any(result != "passed" for result in results.values()):
+    if any(not result.startswith("passed") for result in results.values()):
         sys.exit(1)
 
 
@@ -439,6 +436,7 @@ def main():
     parser.add_argument("--device")
     parser.add_argument("--environment")
     parser.add_argument("--keep", action="store_true")
+    parser.add_argument("--any-network", action="store_true")
     parser.add_argument("apps", nargs="*", choices=[*APPS, []])
     arguments = parser.parse_args()
     apps = [app for app in APPS if app in (arguments.apps or APPS)]

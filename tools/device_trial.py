@@ -4,7 +4,7 @@
 Usage, from any folder, with one emulator or one phone on a cable:
 
   python tools/device_trial.py [--device <serial>] [--quick] [part ...]
-  python tools/device_trial.py --environment <name> [--device <serial>] [--quick] [--keep]
+  python tools/device_trial.py --environment <name> [--device <serial>] [--quick] [--keep] [--any-network]
 
 Without a part it goes through all of them, for about half an hour:
 
@@ -25,6 +25,8 @@ With --environment it does `asks` and `trip` with the driver test app at an envi
 section 11), for a phone in the hand of a person. Nothing goes through the cable but the questions of this
 tool: the phone reaches the public address by itself, and it has to be on the mobile network (gate G0). The
 driver, the code and `location-report` come through tools/deploy.py. --keep leaves the test app on the phone.
+With --any-network it takes the network that is there, for example a Wi-Fi, and such a run proves nothing for the
+gate.
 
 It feeds an emulator with made-up places, one per second. A phone on a cable measures by itself, so
 drive or walk with it for `path`. The tool installs and removes the debug build of the driver app, and
@@ -66,6 +68,7 @@ PLACES = re.compile(r"33\.5\d{3}|33\.6\d{3}|36\.2765")
 # The buttons of the questions of Android have the same names on every phone.
 PRECISE, WHILE_USED = "permission_location_accuracy_radio_fine", "permission_allow_foreground_only_button"
 ALLOW = "permission_allow_button"
+OFF_THE_GATE = ", on any network, so it proves nothing for the gate G0"
 
 
 class Failed(Exception):
@@ -285,14 +288,9 @@ class Trial:
         device.shell("wm dismiss-keyguard")
         device.show()
         self._since = device.now()
-        device.look_for(TEXTS["sendCode"], seconds=90)
-        device.type(self._phone)
-        device.tap_on(TEXTS["sendCode"])
-        device.look_for(TEXTS["signIn"])
-        device.type(code_for(self._server, self._phone))
-        device.tap_on(TEXTS["signIn"])
+        sign_in(device, self._server, self._phone, TEXTS)
 
-        device.look_for(TEXTS["locationSendingText"])
+        device.look_for(TEXTS["locationSendingText"], seconds=90)
         device.picture("1-words")
         device.tap(self._switch())
         device.look_for(WHILE_USED)
@@ -425,10 +423,25 @@ def _in_words(moment):
 
 def code_for(server, phone):
     """The newest code of a phone number, from the page of the codes."""
-    code = server.code_for(phone)
+    try:
+        code = server.code_for(phone)
+    except LookupError as problem:  # An environment says why.
+        raise Failed(str(problem))
     if code is None:
         raise Failed("the server sent no code")
     return code
+
+
+def sign_in(device, server, phone, texts):
+    """From the screen of the number through that of the code. The word on the button of the second one is the title
+    of the first one, so only `verificationCode` says that the server has answered. On a mobile network that takes
+    a while."""
+    device.look_for(texts["sendCode"], seconds=90)
+    device.type(phone)
+    device.tap_on(texts["sendCode"])
+    device.look_for(texts["verificationCode"], seconds=90)
+    device.type(code_for(server, phone))
+    device.tap_on(texts["signIn"])
 
 
 def build(name, *values, app="driver", folder=FOLDER):
@@ -454,12 +467,21 @@ def build_test_app(app, address, folder=FOLDER):
     return apk
 
 
-def wait_for_the_mobile_network(device):
+def wait_for_the_mobile_network(device, is_any=False):
     """The gate asks for the mobile network, and the tool changes no setting of a phone. So the person does it."""
+    if is_any:
+        print("  the phone uses {}{}".format(device.network_in_use(), OFF_THE_GATE), flush=True)
+        return
     if device.network_in_use() != "CELLULAR":
         print("  Switch the Wi-Fi of the phone off, please. It has to use the mobile network.", flush=True)
         live_trial.wait_until(lambda: device.network_in_use() == "CELLULAR", "the mobile network", seconds=600)
     print("  the phone is on the mobile network", flush=True)
+
+
+def still_on_the_mobile_network(device, is_any=False):
+    """Not only at the beginning: a phone goes back to a Wi-Fi that it knows, and the trial would not notice."""
+    if not is_any and device.network_in_use() != "CELLULAR":
+        raise Failed("the phone left the mobile network")
 
 
 def at_environment(arguments):
@@ -476,19 +498,18 @@ def at_environment(arguments):
     trial, result = Trial(device, server, arguments.quick, phone), "passed"
     try:
         trial.install(apk)
-        wait_for_the_mobile_network(device)
+        wait_for_the_mobile_network(device, arguments.any_network)
         trial.asks()
         trial.trip()
-        # Not only at the beginning.
-        if device.network_in_use() != "CELLULAR":
-            raise Failed("the phone left the mobile network")
+        still_on_the_mobile_network(device, arguments.any_network)
     except Failed as failure:
         result = "FAILED, {}".format(failure)
     finally:
         if not arguments.keep:
             device.adb("uninstall", device.app, must=False)
         device.shell("rm -f /sdcard/device_trial.xml")
-    print("device_trial.py at {}: {}{}".format(server.url, result, ", with --quick, so no number of it counts" if arguments.quick else ""))
+    print("device_trial.py at {}: {}{}{}".format(server.url, result, ", with --quick, so no number of it counts" if arguments.quick else "",
+                                                 OFF_THE_GATE if arguments.any_network else ""))
     if result != "passed":
         sys.exit(1)
 
@@ -499,6 +520,7 @@ def main():
     parser.add_argument("--quick", action="store_true")
     parser.add_argument("--environment")
     parser.add_argument("--keep", action="store_true")
+    parser.add_argument("--any-network", action="store_true")
     parser.add_argument("parts", nargs="*", choices=[*PARTS, "asks", []])
     arguments = parser.parse_args()
     parts = [part for part in PARTS if part in (arguments.parts or PARTS)]

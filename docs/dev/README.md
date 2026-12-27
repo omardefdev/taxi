@@ -1194,7 +1194,9 @@ The gate has three conditions, all at the test environment and with a real phone
 2. `python tools/map_trial.py --environment test`: both test apps, a sign-in with a code from the door of the team, and the map in Arabic. Look at the pictures in `build/map_trial`.
 3. `python tools/device_trial.py --environment test`: the driver test app sends its location for ten minutes, hidden and with the screen off. `location-report` must show 95 percent or more.
 
-`--keep` leaves the test apps on the phone. Without it the trials remove them.
+`--keep` leaves the test apps on the phone. Without it the trials remove them. `--any-network` takes the network that is there, for example a Wi-Fi: it shows whether the apps work, and the result says that it proves nothing for the gate (D-332).
+
+Stay beside the phone. A phone of Xiaomi asks before each installation, and after some seconds without an answer it refuses. It needs "USB debugging (Security settings)" as well. Close a video in a small window first: the picture would never stand still. Clear the notifications, because one picture shows them.
 
 ### Remove everything
 
