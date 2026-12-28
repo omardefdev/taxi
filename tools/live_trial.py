@@ -3,18 +3,22 @@
 
 Usage, from any folder:
 
-  python tools/live_trial.py           the trials `apps` and `sending`, one after the other
+  python tools/live_trial.py           the trials `apps`, `sending` and `notifications`, one after the other
   python tools/live_trial.py apps      signs in a new rider and a driver through packages/core, tries a
                                        wrong code and an unknown driver (AC-07-p), and tries the
                                        realtime channel while the server stops and starts (AC-08-o)
   python tools/live_trial.py sending   sends the location of a driver through packages/driver_location,
                                        with a played phone and a real queue, while the server stops
                                        and starts and the driver changes the phone (AC-09-r)
+  python tools/live_trial.py notifications
+                                       a driver sends one place and falls silent. His list has one
+                                       notification, and the page of the team shows its push, without
+                                       his name (AC-19-t). It takes a minute and a half
   python tools/live_trial.py maps      a rider asks for places, addresses and routes: both lists of
                                        cases, 1,000 requests for the time of each path, and what the
                                        app gets while a map service is stopped (AC-11-t). It needs the
                                        running map services: `python tools/maps.py start`
-  python tools/live_trial.py --environment <name> [apps] [sending] [maps]
+  python tools/live_trial.py --environment <name> [apps] [sending] [notifications] [maps]
                                        the same against an environment (docs/dev/README.md section 11):
                                        through its proxy, with the codes from the page behind the door of
                                        the team, and with a driver whom tools/deploy.py makes. Nothing
@@ -31,6 +35,7 @@ Needs Docker, .NET and Flutter. Standard library only, Python 3.8 or later, Wind
 
 import base64
 import contextlib
+import html
 import http.server
 import json
 import os
@@ -57,9 +62,12 @@ LOG = ROOT / "build" / "live_trial" / "server.log"
 DRIVER_PHONE = "0955000303"
 DRIVER_NAME = "سامر حداد"
 PORT_OF_SERVE = 5135
+# Without a name of one. The trial of the maps needs services that stand only where a build is.
+USUAL = ["apps", "sending", "notifications"]
 # The folder of each trial, and its file there.
 TRIALS = {"apps": ("packages/core", "tool/live_trial.dart"),
           "sending": ("packages/driver_location", "tool/live_trial.dart"),
+          "notifications": ("packages/core", "tool/live_trial_notifications.dart"),
           "maps": ("packages/core", "tool/live_trial_maps.dart")}
 
 
@@ -168,9 +176,13 @@ class Server:
     def search_log(texts):
         search_log(texts)
 
-    def code_for(self, phone):
+    def page(self):
+        """The page of the team."""
         with urllib.request.urlopen(self.url + "/dev/sms", timeout=10) as answer:
-            return code_on(answer.read().decode("utf-8"), phone)
+            return answer.read().decode("utf-8")
+
+    def code_for(self, phone):
+        return code_on(self.page(), phone)
 
     def start(self):
         self._process = subprocess.Popen(self._command, **self._options)
@@ -201,6 +213,12 @@ def code_on(page, phone):
         if phone.lstrip("+0")[-9:] in row and code:
             return code.group()
     return None
+
+
+def pushes_on(page):
+    """The rows of the pushes on the page of the team, the newest first, as a person reads them."""
+    return [" | ".join(html.unescape(cell) for cell in re.findall(r"<td[^>]*>(.*?)</td>", row, flags=re.S))
+            for row in re.findall(r'<tr class="push">(.*?)</tr>', page, flags=re.S)]
 
 
 class Maps:
@@ -269,6 +287,7 @@ def control(server, maps=None):
                     "stop": lambda: server.stop(),
                     "search": lambda: server.search_log(words[1:]),
                     "code": lambda: server.code_for(words[1]),
+                    "pushes": lambda: json.dumps(pushes_on(server.page())),
                     "location-report": lambda: server.report(*words[1:]),
                     "map-cases": lambda: maps.cases(),
                     "map-results": lambda: maps.results(words[1]),
@@ -401,13 +420,13 @@ def main(arguments):
     if len(arguments) >= 2 and arguments[0] == "--environment" and set(arguments[2:]) <= set(TRIALS):
         import deploy_host
         try:
-            try_environment(arguments[1], arguments[2:] or ["apps", "sending"])
+            try_environment(arguments[1], arguments[2:] or USUAL)
         except (deploy_host.HostError, subprocess.CalledProcessError) as problem:
             sys.exit("live_trial.py: {}".format(problem))
     elif arguments == ["serve"]:
         serve()
     elif not arguments or (len(arguments) == 1 and arguments[0] in TRIALS):
-        try_code(arguments or ["apps", "sending"])
+        try_code(arguments or USUAL)
     else:
         sys.exit(__doc__)
 

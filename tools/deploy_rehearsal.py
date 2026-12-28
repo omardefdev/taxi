@@ -346,7 +346,7 @@ class Rehearsal:
 
     def trials(self):
         with ThreadPoolExecutor(2) as together:
-            code = together.submit(self.run, "tools/live_trial.py", "--environment", "box", "apps", "sending", "maps")
+            code = together.submit(self.run, "tools/live_trial.py", "--environment", "box", "apps", "sending", "notifications", "maps")
             try:
                 shown = self.run("tools/browser_trial.py", "--environment", "box")
                 self.say("in a browser: " + re.search(r"requests: .*", shown).group())
@@ -355,8 +355,8 @@ class Rehearsal:
                     raise
                 self.say("NOT PROVEN: no browser is on this computer")
             text = code.result()
-        need(text.count("All tests passed!") == 3, "not every trial passed")
-        self.say("with the code of the apps: the sign-ins, the channel, the locations, and both lists of the maps")
+        need(text.count("All tests passed!") == 4, "not every trial passed")
+        self.say("with the code of the apps: the sign-ins, the channel, the locations, a notification, and both lists of the maps")
         for line in re.findall(r"^  (?:whole name|first letters|\d+ of \d+ trips).*", text, flags=re.M):
             self.say(line.strip())
 

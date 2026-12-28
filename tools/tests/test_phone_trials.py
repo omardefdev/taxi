@@ -133,6 +133,19 @@ class AnEnvironment(unittest.TestCase):
             with self.assertRaises(LookupError):
                 self.environment(wrong).code_for("0955000345")
 
+    def test_the_pushes_come_from_the_same_page_and_are_no_code(self):
+        """AC-19-t. A push names no phone number, so whoever looks for the code of a number passes over it."""
+        page = ('<table><tr><td>10:00:01</td><td>+963955000345</td><td>ntf.otp_code</td><td dir="auto">123456 رمز</td></tr></table>'
+                '<table><tr><th>Time (UTC)</th><th>Beside the text</th></tr><tr class="push"><td>10:00:09</td><td>Driver</td><td>ntf.trip_accepted_driver</td><td dir="auto">خبر &lt;b&gt; &amp; 654321</td>'
+                '<td>notification 7, channel messages</td></tr>\n<tr class="push"><td>10:00:03</td><td>Rider</td><td>k</td><td dir="auto">news</td><td>x</td></tr></table>')
+        it = self.environment((200, {}, page))
+        self.assertEqual(deploy_trial.live_trial.pushes_on(it.page()), [
+            "10:00:09 | Driver | ntf.trip_accepted_driver | خبر <b> & 654321 | notification 7, channel messages", "10:00:03 | Rider | k | news | x"])
+        self.assertEqual(it.code_for("0955000345"), "123456")
+        self.assertEqual(deploy_trial.live_trial.pushes_on("<table></table>"), [])
+        with self.assertRaises(LookupError):
+            self.environment((401, {}, "401")).page()
+
     def test_a_list_of_places_travels_with_its_command(self):
         it = self.environment(None)
         it.run("add-places", "places.csv")

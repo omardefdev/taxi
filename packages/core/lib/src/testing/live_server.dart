@@ -65,6 +65,11 @@ abstract final class LiveServer {
     throw StateError('The page of the messages has no code');
   }
 
+  /// The pushes of the test provider, the newest first: one row of the page of the team for each, with
+  /// its time, its kind, its text and what stands beside the text.
+  static Future<List<String>> pushes() async =>
+      (jsonDecode(await ask(['pushes'])) as List).cast<String>();
+
   static Future<(int, String)> _answer(
     Future<HttpClientRequest> Function(HttpClient client) ask,
   ) async {
