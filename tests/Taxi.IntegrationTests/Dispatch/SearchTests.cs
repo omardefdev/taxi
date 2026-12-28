@@ -225,7 +225,9 @@ public sealed class SearchTests(DispatchServer fixture) : IClassFixture<Dispatch
         var expected = (List<string>)[.. Enumerable.Range(1, 5).Select(rank => $"{rank} {rank * 10}")];
         for (var turn = 0; turn < Count; turn++)
         {
-            var trip = await _host.SearchAsync();
+            // The events of the trips alone: nobody here hears what the dispatch tells of its offers.
+            var trip = await _host.RequestAsync();
+            await _host.DeliverAsync(ModuleNamesOfTrips);
 
             await Task.WhenAll(_host.RoundAsync(), _host.RoundAsync(other));
 

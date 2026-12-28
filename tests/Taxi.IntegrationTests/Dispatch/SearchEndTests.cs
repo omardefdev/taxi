@@ -3,6 +3,7 @@ using Taxi.IntegrationTests.Identity;
 using Taxi.IntegrationTests.Support;
 using Taxi.IntegrationTests.Trips;
 using Taxi.Modules.Dispatch.Domain;
+using Taxi.Shared;
 using Taxi.Shared.Dispatch;
 using Taxi.Shared.Trips;
 
@@ -121,7 +122,8 @@ public sealed class SearchEndTests(DispatchServer fixture, ITestOutputHelper out
         var won = 0;
         for (var turn = 0; turn < Count; turn++)
         {
-            var trip = await _host.SearchAsync(since: 179);
+            var trip = await _host.RequestAsync(since: 179);
+            await _host.DeliverAsync(ModuleNames.Trips);
             await _host.RoundAsync();
             var offer = Assert.Single(await _host.OffersAsync(trip));
             // The acceptance came in time. The round ends the time in the moment in which it asks the trip, sometimes a little earlier.
@@ -136,7 +138,7 @@ public sealed class SearchEndTests(DispatchServer fixture, ITestOutputHelper out
             var answer = await driver.User.PostOnceAsync($"/driver/offers/{offer.Id}/accept", Guid.NewGuid(), new { });
             await round!;
             await AssertOneStoryAsync();
-            await _host.DeliverAsync();
+            await _host.DeliverAsync(ModuleNames.Trips);
             await AssertOneStoryAsync();
 
             // He is free again for the next turn.

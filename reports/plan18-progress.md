@@ -77,6 +77,7 @@ Facts of PLAN-18 §2 that were wrong: none. Two were less than the whole: the st
 | `Tracking/DriverPlacesTests.cs` | Without the store the stored points say who is near, which changes a decision of PLAN-17 (D-391). `Without_the_store_nobody_says_who_is_near` is `Without_the_store_nobody_lists_the_drivers_of_the_last_minutes` now |
 | `Store/StoreAwayTests.cs` | The same: a driver is found while the store is away, and right after its return |
 | `Realtime/RealtimeDescriptionTests.cs`, `OpenApi/DescriptionTests.cs`, `packages/core/test/client/taxi_client_test.dart` | Their lists of the messages, the paths and the methods got the new ones |
+| `Realtime/ChannelClient.cs` | A helper: it gives the sign of life of the apps. See P-21 |
 | `Support/TaxiHost.cs`, `Trips/TripRows.cs`, `Trips/TripHost.cs` | Helpers, no tests: a server of the tests starts no round of searches, and a trip can be made that searches since a given moment |
 
 ## P-16 The races (AC-18-m)
@@ -131,9 +132,12 @@ No rule of the server was wrong in these. The tests did not say so before.
 | --- | --- |
 | 1, beside the rehearsal | One test of 1,980 failed under `ar-SA`: 50 drivers signed in at once, and a connection to the database of the tests did not open in 15 s, while the rehearsal built its box. It passed three times alone |
 | 2 | One test of 1,980 failed under `en-US`: `The_same_acceptance_makes_one_change_and_gets_one_answer`. **A fault of the server** |
+| 3 | One test of 1,982 failed under `ar-SA`, and again when it was looked for: `Each_offer_and_each_end_without_his_answer…` waited for a message to a driver who had heard nothing for 25 s. **A fault of the played client of the tests** |
 
-**The fault.** An app sends one acceptance several times at one moment, and no lock keeps them apart because the store is away. The second request reads a trip that still searches, then the first one wins, and then the second one reads that its driver holds a trip. It took this for another trip and answered 409 to the winner. The trip, the offer and the search were right all the time.
+**The fault of the server.** An app sends one acceptance several times at one moment, and no lock keeps them apart because the store is away. The second request reads a trip that still searches, then the first one wins, and then the second one reads that its driver holds a trip. It took this for another trip and answered 409 to the winner. The trip, the offer and the search were right all the time.
 
 - Seen again on purpose: with 6 requests at a time it came in each of three runs of 1,000 trips.
 - Now every refusal of the trip asks first whether this driver won with this offer. After that 3 runs of 1,000 trips passed.
 - Two new tests: `Whoever_holds_the_trip_already_has_won_it_whatever_the_trip_refuses` fails without the change each time, and `An_acceptance_that_comes_five_times_at_one_moment_gets_one_answer` lets them meet 100 times.
+
+**The fault of the played client.** `ChannelClient` gave a sign of life every 15 seconds, which is what its library does by itself, and after 15 seconds of silence the server takes a connection for dead. So a connection without messages closed by chance after some 25 seconds. The apps send their sign every 5 seconds. The played client does now as well. A silent one that was tried alone closed after 33 seconds before.

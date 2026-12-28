@@ -7,6 +7,7 @@ using Taxi.IntegrationTests.Events;
 using Taxi.IntegrationTests.Identity;
 using Taxi.IntegrationTests.Panel;
 using Taxi.IntegrationTests.Support;
+using Taxi.Modules.Messaging.Application.Realtime;
 using Taxi.Shared.Realtime;
 
 namespace Taxi.IntegrationTests.Realtime;
@@ -33,6 +34,10 @@ internal sealed class ChannelClient : IAsyncDisposable
                 };
             })
             .Build();
+        // As the apps and the panel do. By itself this client gives a sign of life every 15 seconds, and after just
+        // that time the server takes a silent connection for dead.
+        Connection.KeepAliveInterval = RealtimeTimes.SignOfLife;
+        Connection.ServerTimeout = RealtimeTimes.DeadAfter;
         Connection.On<JsonElement>(RealtimeRoutes.ClientMethod, envelope =>
         {
             _all.Enqueue(envelope.Clone());
