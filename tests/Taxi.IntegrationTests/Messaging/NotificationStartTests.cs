@@ -64,6 +64,23 @@ public sealed class NotificationStartTests(DispatchServer fixture) : IClassFixtu
         await _host.AssertNothingWaitsAsync();
     }
 
+    /// <summary>With a longer name a text could need a third SMS.</summary>
+    [Theory]
+    [InlineData(70, true)]
+    [InlineData(71, false)]
+    public async Task A_name_with_more_than_seventy_signs_is_left_out(int signs, bool isThere)
+    {
+        var driver = await _host.DriverAsync();
+        var name = new string('س', signs);
+        await _host.Trips.QueryAsync<int>($"UPDATE identity.drivers SET name = '{name}' WHERE id = '{driver.Account}'");
+
+        await _host.AcceptedTripAsync(_rider, driver);
+
+        Assert.Equal(
+            $"قبِل السائق{(isThere ? " " + name : "")} رحلتك، ويصل خلال 4 دقائق.",
+            Assert.Single(await NoticeHost.TextsAsync(_rider)));
+    }
+
     [Fact]
     public async Task A_rider_who_cancels_tells_the_driver_and_not_himself()
     {

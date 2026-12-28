@@ -78,6 +78,19 @@ public sealed class NotificationSmsTests(DispatchServer fixture) : IClassFixture
         await AssertAsync(PushState.Impossible, hasSms: true);
     }
 
+    [Fact]
+    public async Task The_sms_has_the_language_of_the_account()
+    {
+        await AllowAsync(Arrived);
+        var rider = await _host.RiderAsync("en");
+        var trip = await _host.AcceptedTripAsync(rider, _driver);
+        await _host.MoveAsync(trip, TripState.Arrived, _driver);
+
+        await _host.RoundAfterAsync(5);
+
+        Assert.Equal("Your driver is at the pickup point.", Assert.Single(_sms.Got).Text);
+    }
+
     [Theory]
     [InlineData(nameof(PushResult.Busy), nameof(PushState.Failed))]
     [InlineData(nameof(PushResult.Refused), nameof(PushState.Failed))]
@@ -174,6 +187,24 @@ public sealed class NotificationSmsTests(DispatchServer fixture) : IClassFixture
         await _host.RoundAfterAsync(5);
 
         Assert.Equal(isAllowedLater ? 1 : 0, _sms.Got.Count);
+    }
+
+    [Fact]
+    public async Task A_kind_that_staff_add_after_the_first_try_of_its_push_stays_with_the_push()
+    {
+        await NoticeHost.BringTokenAsync(_rider, "phone-a");
+        var trip = await _host.AcceptedTripAsync(_rider, _driver);
+        // The push before this one was taken.
+        await _host.RoundAfterAsync(5);
+        _host.Pushes.Answer = _ => new(PushResult.Busy);
+        await _host.MoveAsync(trip, TripState.Arrived, _driver);
+        await _host.RoundAfterAsync(5);
+
+        await AllowAsync(Arrived);
+        await _host.RoundAfterAsync(60);
+
+        Assert.Equal(2, _host.Pushes.Got.Count(got => got.Push.Kind == Arrived));
+        Assert.Empty(_sms.Got);
     }
 
     [Fact]

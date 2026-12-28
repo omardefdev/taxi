@@ -169,6 +169,24 @@ public sealed class NotificationPushTests(DispatchServer fixture) : IClassFixtur
         Assert.Equal([$"trip-{trip}"], Pushes.Got.Select(got => got.Push.Name).Distinct());
     }
 
+    /// <summary>The apps hear of it with its row, and not with the step of the trip.</summary>
+    [Fact]
+    public async Task The_wait_begins_when_the_apps_hear_of_it_also_when_its_event_comes_late()
+    {
+        await NoticeHost.BringTokenAsync(_rider, "phone-a");
+        var trip = await _host.AcceptedTripAsync(_rider, _driver);
+        await _host.RoundAfterAsync(5);
+        _host.PassSecond();
+        await _host.Trips.MoveAsync(trip, TripState.Arrived, _driver.Account);
+        _host.Clock.Advance(TimeSpan.FromSeconds(4));
+        await _host.DeliverAsync();
+
+        await _host.RoundAfterAsync(4.9);
+        Assert.Single(Pushes.Got);
+        await _host.RoundAfterAsync(0.1);
+        Assert.Equal(2, Pushes.Got.Count);
+    }
+
     [Fact]
     public async Task A_changed_delay_counts_for_the_next_notification()
     {
@@ -217,6 +235,13 @@ public sealed class NotificationPushTests(DispatchServer fixture) : IClassFixtur
         await _host.RoundAfterAsync(3600);
         Assert.Equal(pauses.Count + 1, Pushes.Got.Count);
     }
+
+    [Theory]
+    [InlineData("00000000-0000-0000-0000-000000000000", 10)]
+    [InlineData("00000000-0000-0000-0000-000000000033", 10.5)]
+    [InlineData("00000000-0000-0000-0000-0000000000ff", 12.5)]
+    public void Two_notifications_of_one_moment_do_not_come_back_together(string id, double seconds) =>
+        Assert.Equal(seconds, NotificationSteps.PauseAfter(new() { Id = Guid.Parse(id) }).TotalSeconds);
 
     [Fact]
     public async Task A_service_that_names_a_pause_gets_it()

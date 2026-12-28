@@ -1,6 +1,8 @@
 using System.Net;
 using Microsoft.Extensions.DependencyInjection;
 using Taxi.IntegrationTests.Support;
+using Taxi.Modules.Identity.Application;
+using Taxi.Shared.Errors;
 using Taxi.Shared.Identity;
 using Taxi.Shared.Requests;
 
@@ -155,6 +157,24 @@ public sealed class PushTokenTests(IdentityServer server) : IClassFixture<Identi
             $"SELECT end_reason FROM identity.sessions WHERE account_id = '{account}' AND ended_at IS NOT NULL"));
         // Not only out of the answer: the row is gone.
         Assert.Equal([0L], await server.QueryAsync<long>($"SELECT count(*) FROM identity.push_tokens WHERE value = 'until-{reason}'"));
+    }
+
+    /// <summary>The request came through the door while the session was open, and the end of the session was faster.</summary>
+    [Fact]
+    public async Task A_push_token_that_comes_with_the_end_of_its_session_is_refused()
+    {
+        var rider = await server.Rider().EnterAsync();
+        var account = await server.AccountOfAsync(rider);
+        var session = Assert.Single(await server.QueryAsync<string>(
+            $"UPDATE identity.sessions SET ended_at = '{server.Clock.GetUtcNow():O}', end_reason = 'SignedOut' WHERE account_id = '{account}' RETURNING id || ' ' || device_id")).Split(' ');
+        var caller = new Caller(account, AccountKind.Rider, Guid.Parse(session[0]), Guid.Parse(session[1]));
+
+        await using var scope = server.Host.Services.CreateAsyncScope();
+        var refusal = await Assert.ThrowsAsync<AppException>(() => scope.ServiceProvider.GetRequiredService<PushTokens>()
+            .StoreAsync(caller, PushServiceName.Fcm, "too-late", Cancellation));
+
+        Assert.Equal("identity.session_expired", refusal.Error.Code);
+        Assert.Equal([0L], await server.QueryAsync<long>("SELECT count(*) FROM identity.push_tokens WHERE value = 'too-late'"));
     }
 
     [Fact]

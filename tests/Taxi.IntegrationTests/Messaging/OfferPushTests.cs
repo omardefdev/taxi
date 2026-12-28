@@ -147,6 +147,21 @@ public sealed class OfferPushTests(DispatchServer fixture, ITestOutputHelper out
         Assert.Equal(8, (Assert.Single(_host.Pushes.Got).Push.EndsAt - _host.Now).TotalSeconds);
     }
 
+    /// <summary>The deadline runs since the offer was sent, so a late event leaves less to wait for.</summary>
+    [Fact]
+    public async Task The_wait_of_an_offer_counts_from_its_sending_also_when_its_event_comes_late()
+    {
+        await _host.Search.SearchAsync();
+        await _host.Search.RoundAsync();
+        _host.Clock.Advance(TimeSpan.FromSeconds(3));
+        await _host.DeliverAsync();
+
+        await _host.RoundAfterAsync(1.9);
+        Assert.Empty(_host.Pushes.Got);
+        await _host.RoundAfterAsync(0.1);
+        Assert.Single(_host.Pushes.Got);
+    }
+
     // The note that a card was read
 
     [Fact]
@@ -162,6 +177,9 @@ public sealed class OfferPushTests(DispatchServer fixture, ITestOutputHelper out
         Assert.Equal([$"{before.Id} True"], await _host.Trips.QueryAsync<string>(
             $"SELECT offer_id || ' ' || CASE WHEN received_at = '{at:O}' THEN 'True' ELSE 'False' END FROM dispatch.offer_receipts WHERE offer_id = '{before.Id}'"));
         Assert.Equal(before.RowVersion, Assert.Single(await _host.Search.OffersAsync(trip)).RowVersion);
+        // A later reading is no failure, so it leaves no warning behind.
+        await _host.Search.CallAsync<ISearchStore>(
+            store => store.NoteReceiptAsync(new() { OfferId = before.Id, ReceivedAt = _host.Now }, Cancellation));
     }
 
     [Fact]
