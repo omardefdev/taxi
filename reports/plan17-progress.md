@@ -356,6 +356,8 @@ The first run found a fault in one new test, under `en-US`: `ChannelOverStoreTes
 
 **The ports** at the end of the stage `server` with both cultures: 3,250 closed connections, **13,134 of 16,384 ports free**. Before the plan it was 13,403.
 
+**A fault of the server that a second run showed.** `StoreAwayTests` found once a warning in the log of a server: a message of the channel had failed and came a second time. The package calls its connection to the store open a moment before it is, so whoever uses the channel in that moment gets a `NullReferenceException`. A server builds its channel before it knows its store, so this moment comes after each start. A small program that did the same under load met it 24 times in 6,000 first uses. The first use is alone now, and the others wait for it (`HubOverStore`). `Whoever_comes_while_the_channel_opens_waits_until_it_is_open` makes the moment half a second long, and fails without the correction.
+
 **What the request holds:** 209 files. The largest new file of a person is this plan itself with 437 lines. The largest one of a tool is the picture of a migration of `Trips` with 551 lines.
 
 ## Every new rule, seen to fail
@@ -375,7 +377,7 @@ In a copy outside the repository the rules below were broken, and the copy was p
 | The end of a presence is told in each round | `PresenceRoundTests` |
 | The silence of a driver counts from before he took the trip. A silent driver is told in each round | `LostSignalTests` |
 | The first event comes before the groups | `ChannelJoinTests` |
-| The connections stay open without the store. A new one is taken without it. The package asks the store at its end. A stored message counts as failed | `ChannelOverStoreTests` |
+| The connections stay open without the store. A new one is taken without it. The package asks the store at its end. A stored message counts as failed. The first use of the channel is not alone | `ChannelOverStoreTests` |
 | The readiness does not ask the store. A server waits for each question to a store that hangs | `FastStoreTests` |
 | A server of an environment starts without the name of a store | `SecretFileTests` |
 | A full store drops something in silence | `FastStoreTests` |

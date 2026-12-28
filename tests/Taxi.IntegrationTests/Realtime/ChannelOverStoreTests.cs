@@ -1,5 +1,8 @@
+using System.Reflection;
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.SignalR.StackExchangeRedis;
 using Microsoft.Extensions.DependencyInjection;
+using StackExchange.Redis;
 using Taxi.IntegrationTests.Events;
 using Taxi.IntegrationTests.Support;
 using Taxi.Modules.Messaging.Infrastructure;
@@ -49,6 +52,33 @@ public sealed class ChannelOverStoreTests(ChannelServers servers, TestStore stor
             opened.GetProperty("data").GetRawText(), opened.GetProperty("sequence").GetInt64()));
         Assert.Equal((3, 3), (here.All.Count, there.All.Count));
         Assert.NotEqual(opened.GetProperty("eventId").GetGuid(), there.All[0].GetProperty("eventId").GetGuid());
+    }
+
+    [Fact]
+    public async Task Whoever_comes_while_the_channel_opens_waits_until_it_is_open()
+    {
+        var opens = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        await using var host = servers.Apps.Start(builder =>
+        {
+            store.Container.AddTo(builder, store.Prefix);
+            builder.UseSetting(ChannelOverStore.Setting, "true");
+            builder.ConfigureServices(services => services.PostConfigure<RedisOptions>(options =>
+            {
+                var open = options.ConnectionFactory!;
+                options.ConnectionFactory = async log => SlowConnection.Of(await open(log), opens);
+            }));
+        });
+        await StoreSettings.UntilItIsThereAsync(host);
+        var user = await servers.UserOfAsync(RealtimeRoutes.Rider);
+
+        var first = SendAsync();
+        await opens.Task.WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
+        var others = Enumerable.Range(0, 5).Select(_ => SendAsync());
+
+        Assert.All(await Task.WhenAll([first, .. others]), Assert.Null);
+
+        Task<Exception?> SendAsync() => Task.Run(async () => await Record.ExceptionAsync(
+            () => RealtimeServer.SendNowAsync(host, user.Receiver, new ProbeNews("early"))));
     }
 
     [Fact]
@@ -181,11 +211,38 @@ public sealed class ChannelOverStoreTests(ChannelServers servers, TestStore stor
         let level = entry.GetProperty("level").GetString()
         let message = entry.GetProperty("message").GetString()!
         where level is "Warning" or "Error" or "Critical" || message.StartsWith("The fast store", StringComparison.Ordinal)
-        select $"{level} {message.Split(" (")[0]}";
+        // The error comes first, because the text of a failed test is cut off.
+        let error = entry.TryGetProperty("exception", out var thrown) ? thrown.GetString()!.Split('\n')[0] + " " : ""
+        select $"{level} {error}{message.Split(" (")[0]}";
 
     private async Task<long> StoredAsync(string hub, string note, string condition)
     {
         var sql = $"SELECT count(*) FROM messaging.outbox_events WHERE body::text LIKE '%{note}%' AND {condition}";
         return Assert.Single(await (hub == RealtimeRoutes.Admin ? servers.Staff.QueryAsync<long>(sql) : servers.Apps.QueryAsync<long>(sql)));
+    }
+
+    /// <summary>The connection of a server that needs half a second for its part with the messages, and says when that begins.</summary>
+    public class SlowConnection : DispatchProxy
+    {
+        private IConnectionMultiplexer _real = null!;
+        private TaskCompletionSource _begins = null!;
+
+        internal static IConnectionMultiplexer Of(IConnectionMultiplexer real, TaskCompletionSource begins)
+        {
+            var slow = Create<IConnectionMultiplexer, SlowConnection>();
+            (((SlowConnection)slow)._real, ((SlowConnection)slow)._begins) = (real, begins);
+            return slow;
+        }
+
+        protected override object? Invoke(MethodInfo? targetMethod, object?[]? args)
+        {
+            if (targetMethod!.Name == nameof(IConnectionMultiplexer.GetSubscriber))
+            {
+                _begins.TrySetResult();
+                Thread.Sleep(500);
+            }
+
+            return targetMethod.Invoke(_real, args);
+        }
     }
 }

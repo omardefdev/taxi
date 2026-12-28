@@ -32,15 +32,20 @@ internal static class ChannelOverStore
 /// is away and once that it is back. A connection that cannot join while the store fails closes, and that is no error.
 /// At its end it asks the store for nothing: one that gives no answer would hold up the stop of the server, and the
 /// base closes the one connection anyway.
+/// The package opens its way at the first use, and calls it open a moment before it is. So the first use is alone, and
+/// the others wait for it.
 /// </summary>
 internal sealed class HubOverStore<THub>(
     FastStore store, IOptions<RedisOptions> options, IHubProtocolResolver protocols, IOptions<HubOptions> ofAll, IOptions<HubOptions<THub>> ofThis)
     : RedisHubLifetimeManager<THub>(NullLogger<RedisHubLifetimeManager<THub>>.Instance, options, protocols, ofAll, ofThis), IDisposable
     where THub : Hub
 {
+    private readonly SemaphoreSlim _first = new(1);
+    private volatile bool _isOpen;
+
     public override async Task OnConnectedAsync(HubConnectionContext connection)
     {
-        if (!await store.TryAsync(() => base.OnConnectedAsync(connection)))
+        if (!await store.TryAsync(() => UseAsync(() => base.OnConnectedAsync(connection))))
         {
             connection.Abort();
         }
@@ -52,10 +57,35 @@ internal sealed class HubOverStore<THub>(
 
     // The hub asks after its groups whether anything was lost, and closes the connection then.
     public override Task AddToGroupAsync(string connectionId, string groupName, CancellationToken cancellationToken = default) =>
-        store.TryAsync(() => base.AddToGroupAsync(connectionId, groupName, cancellationToken));
+        store.TryAsync(() => UseAsync(() => base.AddToGroupAsync(connectionId, groupName, cancellationToken)));
 
-    void IDisposable.Dispose()
+    // The carrier asks the base already.
+    public override Task SendGroupAsync(string groupName, string methodName, object?[] args, CancellationToken cancellationToken = default) =>
+        UseAsync(() => base.SendGroupAsync(groupName, methodName, args, cancellationToken));
+
+    void IDisposable.Dispose() => _first.Dispose();
+
+    private async Task UseAsync(Func<Task> use)
     {
+        if (!_isOpen)
+        {
+            await _first.WaitAsync();
+            try
+            {
+                if (!_isOpen)
+                {
+                    await use();
+                    _isOpen = true;
+                    return;
+                }
+            }
+            finally
+            {
+                _first.Release();
+            }
+        }
+
+        await use();
     }
 }
 

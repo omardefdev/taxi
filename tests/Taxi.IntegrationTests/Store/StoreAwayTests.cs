@@ -229,5 +229,7 @@ public sealed class StoreAwayTests(DispatchServer fixture) : IClassFixture<Dispa
         let message = entry.GetProperty("message").GetString()!
         where (level is "Warning" or "Error" or "Critical" && !message.StartsWith("A request body size limit", StringComparison.Ordinal))
             || message.StartsWith("The fast store", StringComparison.Ordinal)
-        select $"{level} {message.Split(" (")[0]}";
+        // The error comes first, because the text of a failed test is cut off.
+        let error = entry.TryGetProperty("exception", out var thrown) ? thrown.GetString()!.Split('\n')[0] + " " : ""
+        select $"{level} {error}{message.Split(" (")[0]}";
 }
