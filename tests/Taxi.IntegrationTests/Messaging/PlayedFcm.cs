@@ -32,6 +32,7 @@ internal sealed class PlayedFcm : IAsyncDisposable
 
     private readonly ConcurrentQueue<TokenQuestion> _tokens = new();
     private readonly ConcurrentQueue<ArrivedPush> _pushes = new();
+    private readonly ConcurrentQueue<(string Path, IReadOnlyList<string> Headers)> _asked = new();
     private readonly SemaphoreSlim _arrived = new(0);
     private readonly RSA _key = RSA.Create(2048);
     private readonly WebApplication _app;
@@ -54,6 +55,9 @@ internal sealed class PlayedFcm : IAsyncDisposable
     public IReadOnlyList<TokenQuestion> Tokens => [.. _tokens];
 
     public IReadOnlyList<ArrivedPush> Pushes => [.. _pushes];
+
+    /// <summary>Every question, also one that nobody documented, with the names of its headers.</summary>
+    public IReadOnlyList<(string Path, IReadOnlyList<string> Headers)> Asked => [.. _asked];
 
     /// <summary>The seconds that an access token lives.</summary>
     public int Life { get; set; } = 3599;
@@ -138,12 +142,16 @@ internal sealed class PlayedFcm : IAsyncDisposable
         _key.Dispose();
     }
 
-    private Task AnswerAsync(HttpContext context) => (context.Request.Method, context.Request.Path.Value, context.Request.QueryString.HasValue) switch
+    private Task AnswerAsync(HttpContext context)
     {
-        ("POST", "/token", false) => GiveTokenAsync(context),
-        ("POST", $"/v1/projects/{Project}/messages:send", false) => TakePushAsync(context),
-        _ => PlayedMapService.Status(HttpStatusCode.NotFound)(context),
-    };
+        _asked.Enqueue((context.Request.Path, [.. context.Request.Headers.Keys.Order(StringComparer.Ordinal)]));
+        return (context.Request.Method, context.Request.Path.Value, context.Request.QueryString.HasValue) switch
+        {
+            ("POST", "/token", false) => GiveTokenAsync(context),
+            ("POST", $"/v1/projects/{Project}/messages:send", false) => TakePushAsync(context),
+            _ => PlayedMapService.Status(HttpStatusCode.NotFound)(context),
+        };
+    }
 
     private async Task GiveTokenAsync(HttpContext context)
     {

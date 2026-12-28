@@ -1,3 +1,5 @@
+using System.Collections.Concurrent;
+using System.Diagnostics;
 using System.Net;
 using System.Security.Cryptography;
 using System.Text.Json;
@@ -184,8 +186,8 @@ public sealed class FcmTests(PostgresServer server) : IAsyncLifetime
         var answer = await PushAsync();
 
         Assert.Equal((result, pause), (answer.Result.ToString(), answer.Pause is { } named ? (int?)Math.Round(named.TotalSeconds) : null));
-        Assert.Single(_fcm.Pushes);
-        Assert.Single(_fcm.Tokens);
+        // An address that an answer names gets no question.
+        Assert.Equal(["/token", $"/v1/projects/{PlayedFcm.Project}/messages:send"], _fcm.Asked.Select(asked => asked.Path));
         Assert.Equal(
             result == nameof(PushResult.Refused) ? 1 : 0,
             Lines("The push service refuses the").Count(line => line.StartsWith("Error", StringComparison.Ordinal)));
@@ -204,6 +206,29 @@ public sealed class FcmTests(PostgresServer server) : IAsyncLifetime
         Assert.Equal(PushResult.Busy, (await PushAsync()).Result);
 
         AssertLogged("Warning", $"The push service failed, status {status}. Failures in a row: 1");
+    }
+
+    /// <summary>The proxy of the test lets every question go its own way, so it changes nothing for the tests beside this one.</summary>
+    [Fact]
+    public async Task A_question_asks_no_proxy_of_the_computer_and_says_nothing_of_the_work_of_the_server()
+    {
+        var proxy = new ListeningProxy();
+        var before = HttpClient.DefaultProxy;
+        HttpClient.DefaultProxy = proxy;
+        try
+        {
+            using var work = new Activity("a round of the notifications").Start();
+            Assert.Equal(PushResult.Taken, (await PushAsync()).Result);
+        }
+        finally
+        {
+            HttpClient.DefaultProxy = before;
+        }
+
+        Assert.DoesNotContain(new Uri(_fcm.Address).Port, proxy.Ports);
+        Assert.Equal(
+            ["Content-Length, Content-Type, Host", "Authorization, Content-Length, Content-Type, Host"],
+            _fcm.Asked.Select(asked => string.Join(", ", asked.Headers)));
     }
 
     // A service that is down
@@ -366,4 +391,22 @@ public sealed class FcmTests(PostgresServer server) : IAsyncLifetime
 
     private static IEnumerable<string> LinesOf(CapturedLog log) => log.Entries.Select(entry =>
         $"{entry.GetProperty("level").GetString()} {entry.GetProperty("message").GetString()}");
+
+    /// <summary>Keeps the ports for which somebody asked it, and sends nobody through a proxy.</summary>
+    private sealed class ListeningProxy : IWebProxy
+    {
+        private readonly ConcurrentBag<int> _ports = [];
+
+        public IEnumerable<int> Ports => _ports;
+
+        public ICredentials? Credentials { get; set; }
+
+        public Uri? GetProxy(Uri destination) => null;
+
+        public bool IsBypassed(Uri host)
+        {
+            _ports.Add(host.Port);
+            return true;
+        }
+    }
 }
