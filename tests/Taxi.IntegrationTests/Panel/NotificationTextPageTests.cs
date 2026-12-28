@@ -1,5 +1,6 @@
 using Taxi.IntegrationTests.Catalog;
 using Taxi.IntegrationTests.Staff;
+using Taxi.IntegrationTests.Support;
 using Taxi.Modules.Messaging.Domain;
 using Taxi.Shared.Errors;
 using Taxi.Shared.Messaging;
@@ -248,6 +249,31 @@ public sealed class NotificationTextPageTests(PanelServer server) : IClassFixtur
             Assert.Equal(303, (await browser.SaveAsync(("arabic", "أُلغيت."))).Status);
             Assert.Equal("معدّل", Assert.Single((await browser.OpenAsync(List)).Rows, one => one[4] == "It is over.")[5]);
         }
+    }
+
+    /// <summary>AC-19-u at the page: what staff type stands in their audit entry, and in no line of the log at its finest level.</summary>
+    [Fact]
+    public async Task What_staff_type_is_in_no_line_of_the_log()
+    {
+        const string Address = $"{List}/ntf.trip_started_rider";
+        var log = new CapturedLog();
+        await using var host = server.Staff.Start(log.AddTo);
+        using var browser = await server.BrowserOfAsync(await server.Staff.JoinAsync("SystemAdmin"), host);
+
+        await browser.OpenAsync(Address);
+        Assert.Equal(400, (await browser.SaveAsync(("arabic", "زبرجد {nobody}"), ("english", "Malachite ["))).Status);
+        Assert.Equal(303, (await browser.SaveAsync(("arabic", "ملكيت."), ("english", "Peridot."))).Status);
+        await browser.OpenAsync($"{Address}/default");
+        Assert.Equal(200, (await browser.SendAsync($"{Address}/default")).Status);
+
+        foreach (var line in (string[])["POST admin/messages/texts/{kind} 400", "POST admin/messages/texts/{kind} 303", "INSERT INTO messaging.notification_texts"])
+        {
+            Assert.True(log.Lines.Any(entry => entry.Contains(line, StringComparison.Ordinal)), line);
+        }
+
+        Assert.All((string[])["زبرجد", "Malachite", "ملكيت", "Peridot"], part => Assert.False(
+            log.Lines.Any(line => line.Contains(part, StringComparison.OrdinalIgnoreCase)), part));
+        Assert.Contains("ملكيت", (await AuditAsync("ntf.trip_started_rider"))[0], StringComparison.Ordinal);
     }
 
     private Task<List<string>> AuditAsync(string kind) => server.Staff.QueryAsync<string>(
