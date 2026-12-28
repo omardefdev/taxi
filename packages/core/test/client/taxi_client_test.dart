@@ -17,6 +17,7 @@ void main() {
     final sent = <String, String>{};
     final client = TaxiClient(_Notes(sent));
     final calls = <Future<Object?> Function()>[
+      () => client.acceptOffer(id: 'o', idempotencyKey: 'k'),
       () => client.arriveAtPickup(id: 't'),
       () => client.cancelTrip(
         const CancelTripBody(reason: CancellationReason.riderChangedMind),
@@ -48,6 +49,7 @@ void main() {
         toLng: 36,
       ),
       client.getAppConfig,
+      client.getCurrentOffer,
       client.getDriverProfile,
       client.getDriverState,
       client.getRiderProfile,
@@ -59,6 +61,7 @@ void main() {
         const RefreshTokensBody(refreshToken: 'r', deviceId: 'd'),
       ),
       () => client.registerRider(const RegisterRiderBody(name: 'x')),
+      () => client.rejectOffer(id: 'o'),
       () => client.reportNoShow(id: 't'),
       () => client.requestCode(const RequestCodeBody(phone: 'x')),
       () => client.requestTrip(
