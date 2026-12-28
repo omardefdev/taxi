@@ -31,7 +31,7 @@
 | P-18 | Done. No place and no name where it does not belong, the second half of AC-18-t. One test |
 | P-19 | Done. The stage `deploy` and both rehearsals. AC-18-v |
 | P-20 | Done. Guide, specification, 29 decisions D-412 to D-440, seven questions Q-140 to Q-146. The checker: 24 of 24. AC-18-x |
-| P-21 | In progress |
+| P-21 | Done. The checks of the request are green |
 
 ## P-0 (AC-18-a)
 
@@ -133,10 +133,13 @@ No rule of the server was wrong in these. The tests did not say so before.
 | 1, beside the rehearsal | One test of 1,980 failed under `ar-SA`: 50 drivers signed in at once, and a connection to the database of the tests did not open in 15 s, while the rehearsal built its box. It passed three times alone |
 | 2 | One test of 1,980 failed under `en-US`: `The_same_acceptance_makes_one_change_and_gets_one_answer`. **A fault of the server** |
 | 3 | One test of 1,982 failed under `ar-SA`, and again when it was looked for: `Each_offer_and_each_end_without_his_answer…` waited for a message to a driver who had heard nothing for 25 s. **A fault of the played client of the tests** |
-| 4 | `ar-SA` passed. One test of 1,982 failed under `en-US`: `StopTests.On_the_signal…` of PLAN-13, whose open request outlived the 20 seconds that a stop has, because a connection of the test hung |
+| 4 | `ar-SA` passed. One test of 1,982 failed under `en-US`: `StopTests.On_the_signal…` of PLAN-13, whose open request was cut off after the 20 seconds that a stop has. **Neither the server nor this plan**, see below |
 | 5 | **Passed.** `spec` 1 s, `server` 615 s with 1,982 tests for each culture, `apps` 111 s, `deploy` 161 s |
+| The stage `server` alone, to count the ports | The test of run 4 failed again, under `ar-SA` |
+| The same stage once more | Nothing to count: the lid of the computer was closed from 19:32 to 22:24, in the middle of it |
+| The same stage, with the cable | **Passed** in 435 s, 1,982 tests for each culture. **13,982 of 16,384 ports were free** at its end, and 13,253 before the plan. AC-18-w asks for 5,000 |
 
-**Why the runs were slow.** The computer was unplugged at 18:14:59, and runs from then on take about half as long again: the version from before this plan needed 3:45 for its integration tests, and at the start of the plan 2:43. It lost a test of its own that time, `VehiclePageTests.A_vehicle_type_is_added_changed_and_deleted`, which expects that another test of its class has left a record. Nothing was changed for this.
+**Why the runs were slow.** The integration tests took 2:43 before the plan and 3:28 with it. From 18:14:59 on the computer ran on its battery, and then they took 4:10, and those of the version from before the plan 3:45. With the cable again, at 22:26, they took 3:25 and 3:23. That run of the old version lost a test of its own that time, `VehiclePageTests.A_vehicle_type_is_added_changed_and_deleted`, which expects that another test of its class has left a record. Nothing was changed for this.
 
 **The fault of the server.** An app sends one acceptance several times at one moment, and no lock keeps them apart because the store is away. The second request reads a trip that still searches, then the first one wins, and then the second one reads that its driver holds a trip. It took this for another trip and answered 409 to the winner. The trip, the offer and the search were right all the time.
 
@@ -145,3 +148,15 @@ No rule of the server was wrong in these. The tests did not say so before.
 - Two new tests: `Whoever_holds_the_trip_already_has_won_it_whatever_the_trip_refuses` fails without the change each time, and `An_acceptance_that_comes_five_times_at_one_moment_gets_one_answer` lets them meet 100 times.
 
 **The fault of the played client.** `ChannelClient` gave a sign of life every 15 seconds, which is what its library does by itself, and after 15 seconds of silence the server takes a connection for dead. So a connection without messages closed by chance after some 25 seconds. The apps send their sign every 5 seconds. The played client does now as well. A silent one that was tried alone closed after 33 seconds before.
+
+**The test of the stop, `StopTests.On_the_signal…` of PLAN-13.** It asks a stopping server again and again until nobody listens, and expects that an open request still runs then. Sometimes one question got its end only after many seconds, and the 20 seconds of the stop were over.
+
+| Looked at, in copies outside the repository | Found |
+| --- | --- |
+| 32 servers stopped, 7 times with the version from before the plan and 7 times with this one | Slow stops in 2 of 7 runs of the old version and in 4 of 7 of this one, up to 15 s. So the fault is older than this plan |
+| When the server closes its port | 32 ms after the signal, also in a slow stop |
+| The same with a forced collection of the garbage after one second, 10 runs | No slow stop, and each late answer came at 1.1 s |
+
+So a connection that arrives in the moment in which the port closes is dropped by the library on Windows without a word, and it ends only when the garbage collector finds it. The server does what it should. The first note of this log named a hanging connection as the reason before anybody had looked, and a first comparison of one run each blamed this plan. Both were wrong.
+
+The test stays as it is, because this plan changes no rule of it. What would repair it: a time limit of 5 seconds on the second client of the test, so that a question without an answer is asked again. The owner decides.
