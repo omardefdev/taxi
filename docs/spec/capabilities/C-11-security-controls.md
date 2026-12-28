@@ -33,7 +33,7 @@
 - The access token has ended: the app renews it with the refresh token, without a word to the user.
 - An old refresh token is used again: the session of the device ends, and the user signs in again.
 - A user asks for a record of somebody else: `common.not_found`.
-- A false location arrives: it is dropped, and staff see a mark on the driver.
+- A false location arrives: it is stored with its verdict and used for nothing, and staff see a mark on the driver.
 - The limit is reached: `common.rate_limited` with the time to wait.
 
 ## 5. Business rules
@@ -49,6 +49,7 @@
 - **BR-9** (C-11.3) [proposed] — After 3 mock locations in 10 minutes, the driver is taken offline and staff see the reason. An open trip continues.
 - **BR-10** (C-11.3) — Phone, code and password fields have no automatic completion and no keyboard memory. Passwords and codes are hidden while they are typed, and no button shows them.
 - **BR-11** (C-11.3) — The apps ask only for location, phone and storage. They never ask for contacts, camera or microphone. The notification permission depends on `Q-20`.
+- **BR-12** (C-11.3) [proposed] — The checks run in one order, and the first that fails gives the verdict: `Clock`, `Mock`, `Accuracy`, `Speed`. The numbers of the clock and of the speed are in F-07.
 
 ## 6. Data
 
@@ -58,6 +59,7 @@
 
 - All paths of [02-conventions.md](../02-conventions.md), above all `/auth`, `POST /trips` and `POST /driver/locations`
 - `/admin/sign-in`
+- PLAN-17 built the checks of C-11.3: BR-8 and BR-12, AC-8, and the first half of AC-7. The verdict of every point is in the table, and the command `location-report` counts them. PLAN-31 or PLAN-33 shows staff the mark, PLAN-41 builds BR-9 and the limit for batches of BR-6
 
 ## 8. Permissions
 

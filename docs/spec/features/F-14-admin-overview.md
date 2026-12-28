@@ -48,12 +48,14 @@ The home page of the panel shows the figures of the day, the trips that need att
 ## 6. Data
 
 - `Trip`: state, times. `Payment`: amount. `Rider` and `Driver`: status.
-- The last location of each driver comes from Redis.
+- The last location of each driver comes from the fast store: `IDriverLocator.ListAsync` gives every driver whose newest location is not older than a given time, with the place, its moment and whether the driver is present. Without the store it says that it cannot know, and the page says so too. PLAN-17 built it.
 
 ## 7. Interfaces
 
 - `/admin` (home page)
 - AdminHub `DriversSnapshot`, `TripNeedsAttention`, `StaffAlertCreated`
+
+- The event `trips.trip.attention_needed.v1` tells a no-show report, a late payment and a driver without a signal. PLAN-31 makes the list of BR-7 of it, and PLAN-32 the answer of staff.
 
 ## 8. Permissions
 

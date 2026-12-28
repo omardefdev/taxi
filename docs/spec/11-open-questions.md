@@ -1,6 +1,6 @@
 # Open questions
 
-Every point that BUILD-PLAN leaves open and that somebody has to decide. Q-65 to Q-67 come from the reading of the regulation in PLAN-02, and Q-68 and Q-69 from the writing of its licensing file. Q-70 and Q-71 come from the first build of the apps in PLAN-03, Q-72 from the events of PLAN-04, Q-73 to Q-75 from the sign-in of PLAN-05, Q-76 to Q-81 from the staff accounts of PLAN-06, Q-82 to Q-84 from the apps of PLAN-07, Q-85 and Q-86 from the realtime channel of PLAN-08, Q-87 to Q-89 from the location of the driver in PLAN-09, Q-90 to Q-93 from the maps of PLAN-10, Q-94 to Q-97 from the routes and the search of PLAN-11, Q-98 to Q-100 from the map in the apps and in the panel of PLAN-12, Q-101 to Q-107 from the environments of PLAN-13, Q-108 to Q-113 from the records and the zones of PLAN-14, Q-114 to Q-120 from the fares of PLAN-15, Q-121 to Q-125 from the shared host of PLAN-13A, and Q-126 to Q-133 from the trip of PLAN-16. Each one has a proposed default, and the specs are written with it. If the answer differs, the setting or the spec changes before the named plan starts.
+Every point that BUILD-PLAN leaves open and that somebody has to decide. Q-65 to Q-67 come from the reading of the regulation in PLAN-02, and Q-68 and Q-69 from the writing of its licensing file. Q-70 and Q-71 come from the first build of the apps in PLAN-03, Q-72 from the events of PLAN-04, Q-73 to Q-75 from the sign-in of PLAN-05, Q-76 to Q-81 from the staff accounts of PLAN-06, Q-82 to Q-84 from the apps of PLAN-07, Q-85 and Q-86 from the realtime channel of PLAN-08, Q-87 to Q-89 from the location of the driver in PLAN-09, Q-90 to Q-93 from the maps of PLAN-10, Q-94 to Q-97 from the routes and the search of PLAN-11, Q-98 to Q-100 from the map in the apps and in the panel of PLAN-12, Q-101 to Q-107 from the environments of PLAN-13, Q-108 to Q-113 from the records and the zones of PLAN-14, Q-114 to Q-120 from the fares of PLAN-15, Q-121 to Q-125 from the shared host of PLAN-13A, Q-126 to Q-133 from the trip of PLAN-16, and Q-134 to Q-139 from the locations of PLAN-17. Each one has a proposed default, and the specs are written with it. If the answer differs, the setting or the spec changes before the named plan starts.
 
 - **Owner:** `Company` decides about business, `Team` about technology, `Authority` about the licensing rules.
 - **Needed before:** the plan that cannot be finished without the answer.
@@ -8,18 +8,18 @@ Every point that BUILD-PLAN leaves open and that somebody has to decide. Q-65 to
 
 ## 1. Overview
 
-133 questions: 42 for the company, 79 for the team, 12 for the authority. Eight are closed: Q-26, Q-40, Q-73, Q-74, Q-83, Q-86, Q-98 and Q-99.
+139 questions: 42 for the company, 85 for the team, 12 for the authority. Eight are closed: Q-26, Q-40, Q-73, Q-74, Q-83, Q-86, Q-98 and Q-99.
 
 | Owner | Questions |
 | --- | --- |
 | Company | Q-02, Q-03, Q-04, Q-05, Q-06, Q-07, Q-08, Q-09, Q-11, Q-12, Q-14, Q-16, Q-22, Q-23, Q-24, Q-27, Q-29, Q-30, Q-31, Q-32, Q-33, Q-36, Q-37, Q-41, Q-42, Q-43, Q-44, Q-45, Q-46, Q-47, Q-48, Q-49, Q-50, Q-52, Q-53, Q-54, Q-55, Q-56, Q-57, Q-61, Q-62, Q-64 |
-| Team | Q-01, Q-10, Q-13, Q-15, Q-25, Q-26, Q-28, Q-34, Q-35, Q-38, Q-39, Q-40, Q-51, Q-58, Q-59, Q-60, Q-63, Q-68, Q-70, Q-71, Q-72, Q-73, Q-74, Q-75, Q-76, Q-77, Q-78, Q-79, Q-80, Q-81, Q-83, Q-84, Q-85, Q-86, Q-87, Q-88, Q-89, Q-90, Q-91, Q-92, Q-93, Q-94, Q-95, Q-96, Q-97, Q-98, Q-99, Q-100, Q-101, Q-102, Q-103, Q-104, Q-105, Q-106, Q-107, Q-109, Q-110, Q-111, Q-112, Q-113, Q-114, Q-116, Q-117, Q-118, Q-119, Q-120, Q-121, Q-122, Q-123, Q-124, Q-125, Q-126, Q-127, Q-128, Q-129, Q-130, Q-131, Q-132, Q-133 |
+| Team | Q-01, Q-10, Q-13, Q-15, Q-25, Q-26, Q-28, Q-34, Q-35, Q-38, Q-39, Q-40, Q-51, Q-58, Q-59, Q-60, Q-63, Q-68, Q-70, Q-71, Q-72, Q-73, Q-74, Q-75, Q-76, Q-77, Q-78, Q-79, Q-80, Q-81, Q-83, Q-84, Q-85, Q-86, Q-87, Q-88, Q-89, Q-90, Q-91, Q-92, Q-93, Q-94, Q-95, Q-96, Q-97, Q-98, Q-99, Q-100, Q-101, Q-102, Q-103, Q-104, Q-105, Q-106, Q-107, Q-109, Q-110, Q-111, Q-112, Q-113, Q-114, Q-116, Q-117, Q-118, Q-119, Q-120, Q-121, Q-122, Q-123, Q-124, Q-125, Q-126, Q-127, Q-128, Q-129, Q-130, Q-131, Q-132, Q-133, Q-134, Q-135, Q-136, Q-137, Q-138, Q-139 |
 | Authority | Q-17, Q-18, Q-19, Q-20, Q-21, Q-65, Q-66, Q-67, Q-69, Q-82, Q-108, Q-115 |
 
 | Needed for | Questions |
 | --- | --- |
 | Foundation (PLAN-01 to PLAN-13) | Q-01, Q-14, Q-15, Q-26, Q-34, Q-35, Q-39, Q-40, Q-43, Q-45, Q-73, Q-74, Q-83, Q-86, Q-93, Q-98, Q-99 |
-| Release 1 (PLAN-14 to PLAN-45) | Q-02, Q-03, Q-04, Q-05, Q-06, Q-08, Q-09, Q-10, Q-12, Q-16, Q-17, Q-18, Q-19, Q-20, Q-21, Q-22, Q-23, Q-25, Q-27, Q-28, Q-29, Q-30, Q-31, Q-32, Q-33, Q-36, Q-37, Q-38, Q-41, Q-42, Q-44, Q-59, Q-62, Q-63, Q-64, Q-65, Q-66, Q-67, Q-68, Q-69, Q-70, Q-71, Q-72, Q-75, Q-76, Q-77, Q-78, Q-79, Q-80, Q-81, Q-82, Q-84, Q-85, Q-87, Q-88, Q-89, Q-90, Q-91, Q-92, Q-94, Q-95, Q-96, Q-97, Q-100, Q-101, Q-102, Q-103, Q-104, Q-105, Q-106, Q-107, Q-108, Q-109, Q-110, Q-111, Q-112, Q-113, Q-114, Q-115, Q-116, Q-117, Q-118, Q-119, Q-120, Q-121, Q-122, Q-123, Q-124, Q-125, Q-126, Q-127, Q-128, Q-129, Q-130, Q-131, Q-132, Q-133 |
+| Release 1 (PLAN-14 to PLAN-45) | Q-02, Q-03, Q-04, Q-05, Q-06, Q-08, Q-09, Q-10, Q-12, Q-16, Q-17, Q-18, Q-19, Q-20, Q-21, Q-22, Q-23, Q-25, Q-27, Q-28, Q-29, Q-30, Q-31, Q-32, Q-33, Q-36, Q-37, Q-38, Q-41, Q-42, Q-44, Q-59, Q-62, Q-63, Q-64, Q-65, Q-66, Q-67, Q-68, Q-69, Q-70, Q-71, Q-72, Q-75, Q-76, Q-77, Q-78, Q-79, Q-80, Q-81, Q-82, Q-84, Q-85, Q-87, Q-88, Q-89, Q-90, Q-91, Q-92, Q-94, Q-95, Q-96, Q-97, Q-100, Q-101, Q-102, Q-103, Q-104, Q-105, Q-106, Q-107, Q-108, Q-109, Q-110, Q-111, Q-112, Q-113, Q-114, Q-115, Q-116, Q-117, Q-118, Q-119, Q-120, Q-121, Q-122, Q-123, Q-124, Q-125, Q-126, Q-127, Q-128, Q-129, Q-130, Q-131, Q-132, Q-133, Q-134, Q-135, Q-136, Q-137, Q-138, Q-139 |
 | Release 2 (PLAN-46 to PLAN-59) | Q-07, Q-24, Q-46, Q-47, Q-48, Q-49 |
 | Release 3 (PLAN-60 to PLAN-74) | Q-11, Q-13, Q-50, Q-51, Q-52, Q-53, Q-54, Q-55, Q-56, Q-57, Q-58, Q-60, Q-61 |
 
@@ -299,6 +299,8 @@ Every point that BUILD-PLAN leaves open and that somebody has to decide. Q-65 to
 **Why it matters:** Devices would be a second source of locations with its own connection.
 
 **Proposed default:** The phone is enough. Locations enter behind `ILocationIngest`, so a device can be added later.
+
+**Built on the default:** PLAN-17. `ILocationIngest` is the one entry for locations, and the path of the driver app is its only caller. A device in a vehicle would be a second caller, with a sign-in of its own. The checks, the storing and the presence would stay.
 
 **Owner:** Authority
 
@@ -878,6 +880,8 @@ Every point that BUILD-PLAN leaves open and that somebody has to decide. Q-65 to
 
 **Proposed default:** The values in [06-settings.md](06-settings.md). The field trial (PLAN-44) corrects them.
 
+**Built on the default:** PLAN-17. The speed is a setting from 60 to 300 km/h. The accuracy of both points is taken off their distance, a time below one second counts as one second, and a point before that is older than 20 seconds does not count. These numbers are in the code, and the verdicts in the table tell the field trial how often each check failed.
+
 **Owner:** Team
 
 **Needed before:** PLAN-17
@@ -919,6 +923,8 @@ Every point that BUILD-PLAN leaves open and that somebody has to decide. Q-65 to
 **Why it matters:** Without a stop, a driver without a permit can carry riders.
 
 **Proposed default:** A reminder 30 days before, repeated every 7 days. After the expiry the driver cannot go online.
+
+**Built beside it:** PLAN-17. `POST /driver/online` asks for no permit and no vehicle, because nothing knows them before PLAN-33. Every change of the wish is a row with its reason, so PLAN-33 can show them.
 
 **Owner:** Company
 
@@ -1242,6 +1248,8 @@ Every point that BUILD-PLAN leaves open and that somebody has to decide. Q-65 to
 
 **Proposed default:** Redis comes with PLAN-17 for the positions and the locks of the offers, and carries the channel from the same plan on, so that a second server needs no change. The modules do not notice: they name a receiver and an event. PLAN-17 tests that a connection joins its groups before an app has read the state, because that takes a round trip then.
 
+**Built on the default:** PLAN-17. The channel goes over the fast store in every environment, and an environment can say no with one setting. A connection hears `ChannelOpened` when it has joined its groups, and an app reads the state only then. While the store does not answer, the channel closes and the apps read through REST.
+
 **Owner:** Team
 
 **Needed before:** PLAN-17
@@ -1297,6 +1305,8 @@ Every point that BUILD-PLAN leaves open and that somebody has to decide. Q-65 to
 **Why it matters:** The time of a point comes from the phone. A clock that is wrong by an hour makes a new location look old, or puts it into the future, and the presence, the map and the distance of a trip all read this time. Drivers change the clock by hand, and a phone without a network does not correct it.
 
 **Proposed default:** A batch carries the time at which the phone sent it. PLAN-17 compares that with the time of its arrival, moves the points of the batch by the difference when it is above 30 seconds, and keeps both times. The app tells the driver to correct the clock when the difference is above 5 minutes.
+
+**Built on the default, with one difference:** PLAN-17. The table keeps the three times. The moment that counts is the later of two readings, the measured time as it stands and the one that is moved by the difference, and never later than the arrival. So a time is never moved back, and it is moved forward also below 30 seconds: the server cannot see which clock stamped a point, and moving a right time back would make a driver silent who is there. The answer of a batch has the difference above 30 seconds. PLAN-27 tells the driver from 5 minutes on.
 
 **Owner:** Team
 
@@ -1848,6 +1858,8 @@ Every point that BUILD-PLAN leaves open and that somebody has to decide. Q-65 to
 
 **Proposed default:** 60 seconds, from the measurement on the phone to the moment of the press. A mock location never counts.
 
+**Built on the default, with one difference:** PLAN-16 and PLAN-17. The 60 seconds count from the moment that counts, which allows for a wrong clock of the phone. A mock location counts for the arrival exactly while `cfg.security.mock_location_block` is off, as it then counts everywhere.
+
 **Owner:** Team
 
 **Needed before:** PLAN-29
@@ -1921,5 +1933,89 @@ Every point that BUILD-PLAN leaves open and that somebody has to decide. Q-65 to
 **Owner:** Team
 
 **Needed before:** PLAN-24
+
+**Status:** Open
+
+### Q-134 — The clock that stamps a point
+
+**Question:** Which clock stamps a point on the phones of the drivers, and shall the driver app tell the age of a point by a clock that never jumps?
+
+**Why it matters:** A phone gives a point the time of the satellites or its own, and nothing says which. The server therefore counts the later of two readings. A point can count as newer than it is, by the time that the phone kept it, and a driver without a network looks present that much longer. No test of PLAN-17 had a phone.
+
+**Proposed default:** The rule of PLAN-17: the later reading, and never later than the arrival. PLAN-27 looks at the phones of the drivers, and when their clocks differ it sends the age of each point beside its time.
+
+**Owner:** Team
+
+**Needed before:** PLAN-27
+
+**Status:** Open
+
+### Q-135 — The vehicle of a driver before PLAN-33
+
+**Question:** With which vehicle does a driver work until PLAN-33 joins the two?
+
+**Why it matters:** A trip that is accepted names its vehicle, and the rider sees it. Since PLAN-17 a driver can be available, and nothing knows with which vehicle.
+
+**Proposed default:** PLAN-18 asks for the vehicle of a driver through an interface, and a command of the team sets it until PLAN-33.
+
+**Owner:** Team
+
+**Needed before:** PLAN-18
+
+**Status:** Open
+
+### Q-136 — The program of the fast store
+
+**Question:** Does Valkey stay the program of the fast store?
+
+**Why it matters:** BUILD-PLAN writes Redis. Its versions under the BSD licence get no repairs any more, and the newer ones come under licences that ask more of whoever runs them. Valkey is the free continuation and speaks the same protocol. Another program would be another image and another look at the licences.
+
+**Proposed default:** Yes. The image is pinned by its digest, and a release with a repair is taken like one of the database.
+
+**Owner:** Team
+
+**Needed before:** PLAN-42
+
+**Status:** Open
+
+### Q-137 — The length of the presence
+
+**Question:** Is a presence of 60 seconds long enough for a vehicle that stands and sends every 30?
+
+**Why it matters:** Two locations that are lost on the way, or that are not exact enough between high houses, end the presence. The driver then gets no offers until the next one, and a notification says that he is silent.
+
+**Proposed default:** The settings as they are. The field trial of PLAN-44 counts the presences that ended while the driver was there.
+
+**Owner:** Team
+
+**Needed before:** PLAN-44
+
+**Status:** Open
+
+### Q-138 — A driver who is online and absent for long
+
+**Question:** Does the system set a driver offline who is online and absent for a long time?
+
+**Why it matters:** A driver who forgets to go offline stays online for days. He gets no offers, because he is not present, and yet every list has him as online.
+
+**Proposed default:** No. A report counts the present time alone, and the driver goes offline by himself or with the end of his session.
+
+**Owner:** Team
+
+**Needed before:** PLAN-36
+
+**Status:** Open
+
+### Q-139 — How long a point is kept that does not count
+
+**Question:** Is a location that failed a check kept as long as one that counts?
+
+**Why it matters:** Such a point is no part of a distance, and it still says where a person was. Staff need it to see a false location, and the field trial needs it to judge the checks.
+
+**Proposed default:** Yes, as long as an accepted one, and it goes with the same deletion.
+
+**Owner:** Team
+
+**Needed before:** PLAN-40
 
 **Status:** Open

@@ -7,7 +7,7 @@ These rules hold for every interface of the system. What BUILD-PLAN decides is m
 - `[decided]` The two apps talk to the server through REST with JSON, described by OpenAPI. The Dart client is generated from that description.
 - `[proposed]` Every path starts with `/api/v1`. BUILD-PLAN writes `POST /driver/locations`; the full path is `POST /api/v1/driver/locations`. The specs write paths without the prefix.
 - `[proposed]` Operational paths stand outside `/api/v1`, because they serve the operation and no app. The first one is `GET /health`: 200 with `{"status":"ok","version":"<version>"}` while the server runs. The version is the commit of the build, or `none`. The proxy of an environment hides these paths from the world.
-- `[proposed]` `GET /health/ready` answers 200 with the same body when the database can be reached, and 503 with the status `unavailable` otherwise. The description of the interface, `/openapi/v1.json`, is served only in development.
+- `[proposed]` `GET /health/ready` answers 200 with the same body when the database and the fast store can be reached, and 503 with the status `unavailable` otherwise. A server that names no fast store asks the database alone. The description of the interface, `/openapi/v1.json`, is served only in development.
 - `[proposed]` `GET /dev/sms` shows the messages that the test provider kept instead of sending them, so that a developer can read a verification code. The page also exists in the test environment, where the proxy asks for the password of the team before it (D-232). Elsewhere the path is unknown.
 - `[proposed]` Path groups:
 
@@ -43,6 +43,18 @@ These rules hold for every interface of the system. What BUILD-PLAN decides is m
 | `POST /trips/{id}/no-show` | Its driver | Reports that the rider did not come |
 
 - `[proposed]` Every step that keeps its caller as a party answers 200 with the trip as it is after the step. A member that has nothing to say yet is null. The answer never has the text of a reason.
+- `[proposed]` In `Accepted`, `Arrived` and `InProgress` the answer of a trip has `driverPlace` for its rider: the newest location of the driver that counts, as `place`, and its moment, `at`, however old it is. In every other case it is null.
+- `[proposed]` The paths of a driver:
+
+| Path | What it does |
+| --- | --- |
+| `POST /driver/online` | The driver wants offers from now on. It also takes back an offline that waits. No body |
+| `POST /driver/offline` | The driver wants no offers. Who holds a trip goes offline when the trip leaves him. No body |
+| `GET /driver/state` | Reads the state |
+| `POST /driver/locations` | Takes a batch of points with `sentAt` and `points` |
+
+- `[proposed]` The first three answer the same: `wish` with `Online` or `Offline`, `offlineAfterTrip`, `isPresent`, `holdsTrip` and `sequence`. A second call changes nothing and answers the same.
+- `[proposed]` The answer of a batch has `newPoints`, `knownPoints`, `refusedPoints` and `clockAheadSeconds`. `refusedPoints` counts the new points that do not count. `clockAheadSeconds` says by how many whole seconds the phone sent the batch ahead of the server, and a negative number says that the phone is behind. It is null up to 30 seconds. A batch is never refused for what its points are, and 200 says that every point is stored.
 - `[decided]` The admin panel consists of server-rendered MVC pages. They have no public REST interface. The specs name them by area, for example `/admin/trips`.
 
 ## 2. Realtime
@@ -53,6 +65,8 @@ These rules hold for every interface of the system. What BUILD-PLAN decides is m
 - `[proposed]` The hubs of the apps take the access token from the header `Authorization`, and never from the address. A refused caller gets the answer of a path under `/api/v1`. The AdminHub takes the session of the panel, and refuses a connection that another site starts.
 - `[proposed]` A connection lives as long as its session, also after the access token has ended. It closes at most 30 seconds after the end of the session. A session has at most 3 connections in an app and 10 in the panel, and one more closes the oldest.
 - `[proposed]` Each side sends a sign of life every 5 seconds, and takes the connection for dead after 15 seconds of silence.
+- `[proposed]` The first event of every connection is `ChannelOpened`. It says that the connection has joined and misses nothing from now on. An app calls its channel connected when it has that event, and only then it reads the state through REST. An event that came before it is handled after it.
+- `[proposed]` In an environment the channel goes over the fast store, so a message reaches the connections of every server. While the store does not answer, a server closes its connections, and a new one gets 503 with `common.temporarily_unavailable`. A message that is sent at once is lost then. A message of a change waits and goes out later.
 - `[decided]` REST polling is the fallback: `GET /trips/{id}` and `GET /driver/offers/current`. The app polls every `cfg.app.poll_interval_s` while the hub is disconnected.
 - `[decided]` Driver locations go to the server through REST and never through a hub.
 - `[proposed]` An event name is a past-tense or state noun phrase in `PascalCase`: `OfferCreated`, `TripStatusChanged`, `DriverLocationUpdated`.
@@ -74,6 +88,7 @@ These rules hold for every interface of the system. What BUILD-PLAN decides is m
 
 | Hub | Events of release 1 | Added later |
 | --- | --- | --- |
+| All three | `ChannelOpened` | |
 | DriverHub | `OfferCreated`, `OfferWithdrawn`, `TripStatusChanged`, `DriverStateChanged`, `NotificationCreated` | `ChatMessageReceived`, `TripStopsChanged` |
 | RiderHub | `TripStatusChanged`, `DriverLocationUpdated`, `NotificationCreated` | `ChatMessageReceived`, `PaymentStatusChanged`, `SosStatusChanged` |
 | AdminHub | `DriversSnapshot`, `ComplaintCreated`, `TripNeedsAttention`, `StaffAlertCreated` | `SosAlertCreated` |
@@ -81,6 +96,12 @@ These rules hold for every interface of the system. What BUILD-PLAN decides is m
 `ChannelTested` goes to every hub. It proves the way, and a client does nothing with it.
 
 `TripStatusChanged` holds the new state of a trip in `data.state` and nothing else. The envelope has the trip, and its `sequence` is the one that `GET /trips/{id}` answers. It goes to the parties that the trip has after the step: always to the rider, and to the driver when the trip has one. A driver who gave a trip back hears nothing of it any more. A report of a no-show changes no state and sends nothing.
+
+`DriverLocationUpdated` goes at once to the rider of a trip in `Accepted`, `Arrived` or `InProgress`, and to nobody else. It holds `place`, `directionDegrees`, which may be null, and `at`, the moment that counts. Its `sequence` is that moment in microseconds and not a version of the trip, so an app compares it only with another `DriverLocationUpdated`.
+
+`DriverStateChanged` goes to a driver with every change of the wish and of the presence. It holds what `GET /driver/state` answers, and its `sequence` is the one of that answer.
+
+`ChannelOpened` holds nothing, and its `sequence` is 0.
 
 ## 3. Domain events and the outbox
 
@@ -100,8 +121,9 @@ These rules hold for every interface of the system. What BUILD-PLAN decides is m
 | `trips.trip.completed.v1` | The rider, the driver, the method, the due amount, the received amount, what is uncollected, and who confirmed |
 | `trips.trip.cancelled.v1` | The rider, the driver when one held the trip, who cancelled, the code of the reason, the state before |
 | `trips.trip.returned_to_search.v1` | The rider, the driver who gave it back, the code of the reason |
-| `trips.trip.attention_needed.v1` | The reason: `RiderNoShow` or `PaymentNotConfirmed` |
+| `trips.trip.attention_needed.v1` | The reason: `RiderNoShow`, `PaymentNotConfirmed` or `SignalLost` |
 
+- `[proposed]` The module Dispatch tells one event, `dispatch.driver.presence_ended.v1`: a driver who is online was seen present and is silent now. It holds the driver and nothing else, and one silence is told once. A driver of whom nothing was seen since he went online is not told.
 - `[proposed]` No event of a trip holds a place, a line, the text of a reason, a name, a phone number or a trip code.
 - `[decided]` A module never reads the tables of another module. It uses the interfaces and events in `Taxi.Shared`.
 
@@ -270,6 +292,7 @@ The checker reads these three forms. Areas, modules, resources, names and events
 - `[proposed]` The text of a search and the places of a request for a route are in no log: not of the server, not of the route service, not of the search service, and not of the reverse proxy. The text of a search is stored nowhere.
 - `[proposed]` An estimate holds two places of a person and the way between them. None of them is in a log, in the text of an error, in an event or in the audit log. The server deletes an estimate 60 minutes after its end.
 - `[proposed]` A trip holds two places of a person and the way between them, and its first answer is kept with them for the hours of `cfg.security.idempotency_ttl_h`. No place, no line and no trip code is in a log, in the text of an error, in an event or in the audit log. The text of a reason stands in the trip event, and for an act of staff in the entry of the audit log too. It stands nowhere else.
+- `[proposed]` A location of a driver is where a person is. It stands in the table of the locations, in the fast store, in the answer of a trip for its rider, and in `DriverLocationUpdated`, which is stored nowhere. It is in no log, in no text of an error, in no event of section 3 and in no entry of the audit log. The fast store writes no command into its log and nothing to a disk.
 - `[proposed]` The reverse proxy writes no line for a request (section 18). So no log joins the address of a client with what the client asked.
 - `[proposed]` Every request has a `traceId` that connects the error, the log lines and the audit record.
 
@@ -378,4 +401,6 @@ A rider gets a route with the fares of it from one path. Its two places stand in
 - `[proposed]` The proxy writes no line for a request. Its log has its start, its certificates, and whether a service behind it answers.
 - `[proposed]` The server takes the address of the client, the scheme and the host from the proxy of its environment alone, and from one hop. It answers under the public name of its environment and under no other one. `Development` believes nobody.
 - `[proposed]` The version of the server is the start of the hash of its commit. `/health` has it, inside the environment only.
-- `[proposed]` The route service, the search service, the database and the registry of the images have no way in from outside, and none of the services has a way out. The proxy has one, for its certificate.
+- `[proposed]` The fast store holds the newest places of the drivers and carries the messages of the channel. It holds nothing that cannot be built again from the database, and has no volume. Its password is made on the host by `setup`. The server reads it from a file, and the store gets its hash alone. Each environment has names of its own in it.
+- `[proposed]` A server in the test environment or in production does not start without the address of a fast store. It starts and works while the store is away, and says 503 at `/health/ready` until it is back.
+- `[proposed]` The route service, the search service, the database, the fast store and the registry of the images have no way in from outside, and none of the services has a way out. The proxy has one, for its certificate.
