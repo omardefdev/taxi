@@ -119,8 +119,11 @@ class Stage:
         return self.full(name)
 
     def once(self, image, *command, options=()):
-        """Runs a container to its end. Returns its exit code and everything that it said."""
-        done = subprocess.run(["docker", "run", "--rm", "--label", "taxi-stage=" + self.name, *map(str, options), image, *command],
+        """Runs a container to its end. Returns its exit code and everything that it said.
+
+        Without `--quiet` Docker tells here of an image that it has to bring first, and that is not a word of the container.
+        """
+        done = subprocess.run(["docker", "run", "--rm", "--quiet", "--label", "taxi-stage=" + self.name, *map(str, options), image, *command],
                               stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
         return done.returncode, done.stdout.decode("utf-8", "replace")
 

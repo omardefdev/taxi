@@ -366,6 +366,8 @@ The first run found a fault in one new test, under `en-US`: `ChannelOverStoreTes
 
 The report is `reports/plan17-final-report.md`. The containers, the boxes, the images of versions, three volumes that the trials of this plan had left, and the scratch copies are gone. The checks of the last commit, the merge and the run on `main` come after this file, and are in the answer to the owner.
 
+**The run on `main`, [52206527039](https://github.com/omardefdev/taxi/actions/runs/52206527039).** The first try started no job, because of the billing of the account. In the second one every job was green, with `apk`, but for `deploy`: `test_map` compares what a container said, and Docker had written there that it brings the image of PostGIS. Before, another test had always brought it first. `Stage.once` runs with `--quiet` now, and the test compares as before. Seen with an image that was not there: without `--quiet` the words of Docker stand in the answer, and with it only those of the container.
+
 ## Every new rule, seen to fail
 
 In a copy outside the repository the rules below were broken, and the copy was put back after each round. Each of them made at least one test fail.
