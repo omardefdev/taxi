@@ -1,5 +1,5 @@
 """The proxy, the server, the database and the fast store together, as deploy/compose.yaml starts them, without the maps
-(AC-13-j, AC-13-l, AC-17-e). The next step brings the same file to a host.
+(AC-13-j, AC-13-l, AC-17-e, AC-19-s). The next step brings the same file to a host.
 """
 
 import base64
@@ -12,7 +12,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from stage import PYTHON, ROOT, ROOT_FILE, Stage, deploy_images, docker, image_of, sign_in, wait_until
+import outside
+from stage import PYTHON, RIDER, ROOT, ROOT_FILE, Stage, deploy_images, docker, image_of, pinned, sign_in, wait_until
 
 from environment import users_of_store
 
@@ -24,6 +25,16 @@ def free_port():
     with socket.socket() as one:
         one.bind(("127.0.0.1", 0))
         return one.getsockname()[1]
+
+
+class Rooted:
+    """The client of the tests, which trusts the authority of this proxy."""
+
+    def __init__(self, client):
+        self._client = client
+
+    def ask(self, *args, **more):
+        return self._client.ask(*args, root=ROOT_FILE, **more)
 
 
 class Environment(unittest.TestCase):
@@ -48,8 +59,10 @@ class Environment(unittest.TestCase):
         for name, value in {**cls.secrets, "team/hash": hashed, "store/users.acl": users}.items():
             (cls.folder / "secrets" / name).parent.mkdir(parents=True, exist_ok=True)
             (cls.folder / "secrets" / name).write_bytes(value.encode())
-        for name in ("secrets/certificate", "files"):
-            (cls.folder / name).mkdir()
+        (cls.folder / "files").mkdir()
+        cls.push_key = outside.make(cls.stage, pinned("deploy/compose.yaml", "postgis"), cls.folder / "played")
+        (cls.folder / "secrets/certificate").mkdir()
+        (cls.folder / "secrets/certificate/authority.pem").write_bytes((cls.folder / "played/ca.pem").read_bytes())
         for path in (cls.folder, *cls.folder.rglob("*")):
             path.chmod(0o755 if path.is_dir() else 0o644)
         inner = "10.{}.{}.".format(random.randrange(64, 255), random.randrange(255))
@@ -60,6 +73,8 @@ class Environment(unittest.TestCase):
             "TAXI_PUBLIC_ADDRESS": SITE, "TAXI_PUBLIC_KIND": "name", "TAXI_PUBLIC_AUTHORITY": NAME, "TAXI_SERVER_NAME": NAME,
             "TAXI_PLAIN": "forward", "TAXI_CERTIFICATE": "own", "TAXI_LISTEN": "127.0.0.1",
             "TAXI_HTTP_PORT": cls.ports["80/tcp"], "TAXI_HTTPS_PORT": cls.ports["443/tcp"],
+            "TAXI_PUSH_SIGN_IN": outside.SIGN_IN, "TAXI_PUSH_SERVICE": outside.SERVICE,
+            "TAXI_AUTHORITY_ROOTS": "/run/secrets/certificate/authority.pem",
             "TAXI_INNER_NETWORK": inner + "0/24", "TAXI_INNER_RANGE": inner + "128/25", "TAXI_INNER_PROXY": inner + "2"}
         (cls.folder / "host.env").write_text("".join("{}={}\n".format(*pair) for pair in settings.items()), encoding="utf-8")
         cls.addClassCleanup(cls.down)
@@ -74,6 +89,7 @@ class Environment(unittest.TestCase):
         cls.world = cls.stage.client("world", options=("--network", outer, "--add-host", "{}:{}".format(NAME, cls.address("proxy", outer))))
         cls.stage.python("elsewhere", "/tests/played.py", "elsewhere", "8080", options=("--network", outer))
         cls.elsewhere = cls.stage.address("elsewhere", outer)
+        outside.start(cls.stage, outer, cls.folder / "played")
         root = docker("exec", cls.container("proxy"), "cat", "/data/caddy/pki/authorities/local/root.crt") + "\n"
         docker("exec", "--interactive", cls.stage.full("world"), "sh", "-c", "cat > " + ROOT_FILE, text=root.encode())
         wait_until(lambda: cls.world.ask("GET", SITE + "/admin/sign-in", root=ROOT_FILE).status == 200, "the environment")
@@ -106,24 +122,53 @@ class Environment(unittest.TestCase):
                 for one in json.loads(docker("inspect", *cls.compose("ps", "--quiet").split()))}
 
     def test_a_rider_signs_in_with_the_code_of_the_page_of_the_team(self):
-        class Rooted:
-            """The client of the test, which trusts the authority of this proxy."""
-            @staticmethod
-            def ask(*args, **more):
-                return self.world.ask(*args, root=ROOT_FILE, **more)
-
-        self.assertEqual(Rooted.ask("GET", SITE + "/dev/sms").status, 401)
+        rooted = Rooted(self.world)
+        self.assertEqual(rooted.ask("GET", SITE + "/dev/sms").status, 401)
         door = [["Authorization", "Basic " + base64.b64encode(("team:" + self.password).encode()).decode()]]
-        token = sign_in(Rooted, SITE, "+963944123456", door=door)
+        token = sign_in(rooted, SITE, "+963944123456", door=door)
         headers = [["X-App", "rider"], ["X-App-Version", "1.0.0"], ["X-App-Platform", "android"], ["Authorization", "Bearer " + token]]
-        profile = Rooted.ask("GET", SITE + "/api/v1/rider/profile", headers)
+        profile = rooted.ask("GET", SITE + "/api/v1/rider/profile", headers)
         self.assertEqual((profile.status, profile.json["name"]), (200, "ليلى حداد"))
         # Without the maps the server still answers, with the places of its own table.
-        self.assertEqual(Rooted.ask("GET", SITE + "/api/v1/maps/search?q=%D8%AD%D9%84%D8%A8", headers).json, {"items": [], "complete": False})
-        config = Rooted.ask("GET", SITE + "/api/v1/public/app-config", headers[:3])
+        self.assertEqual(rooted.ask("GET", SITE + "/api/v1/maps/search?q=%D8%AD%D9%84%D8%A8", headers).json, {"items": [], "complete": False})
+        config = rooted.ask("GET", SITE + "/api/v1/public/app-config", headers[:3])
         self.assertEqual(config.json["map"]["address"], SITE + "/tiles")
         socket_of = self.world.tell("websocket", url=SITE + "/hubs/rider", root=ROOT_FILE, headers=headers)
         self.assertEqual(socket_of["status"], 101)
+
+    def test_a_push_leaves_through_the_proxy_and_the_key_stays_inside(self):
+        """The whole way of AC-19-s. The server started without a key, and gets one as `push-key` brings it to a host."""
+        self.assertIn("The test provider keeps the pushes", docker("logs", self.container("server")))
+        door = [["Authorization", "Basic " + base64.b64encode(("team:" + self.password).encode()).decode()]]
+        token = sign_in(Rooted(self.world), SITE, "+963944123458", door=door)
+        headers = [*RIDER, ["Authorization", "Bearer " + token], ["Content-Type", "application/json"]]
+        brought = Rooted(self.world).ask("PUT", SITE + "/api/v1/devices/current/push-token", headers,
+                                         body=json.dumps({"service": "Fcm", "token": "planted-phone"}))
+        self.assertIn(brought.status, (200, 204), brought)
+        key = self.folder / "secrets/server/Push__ServiceAccount"
+        key.write_text(self.push_key, encoding="utf-8")
+        key.chmod(0o644)
+        self.compose("restart", "server")
+        wait_until(lambda: "The pushes go out through FCM" in docker("logs", self.container("server")), "the server with its key")
+        number = docker("exec", self.container("database"), "psql", "--username=postgres", "--dbname=taxi", "--tuples-only", "--no-align", "--quiet",
+                        "--command", outside.waiting("planted-phone"))
+
+        def heard():
+            return self.world.ask("GET", "http://{}:8080/".format(outside.SERVICE)).json
+
+        wait_until(lambda: len(heard()) >= 2, "the push at the played service", 60)
+        asked, push = heard()
+        self.assertEqual((asked["path"], push["path"]), ("/token", outside.PUSH))
+        self.assertEqual(dict(push["headers"])["authorization"], "Bearer " + outside.TOKEN)
+        # What the server says of itself: nothing beside what the two questions need.
+        for question in (asked, push):
+            self.assertLessEqual({name for name, _ in question["headers"]}, {"host", "content-type", "content-length", "authorization", "accept-encoding", "user-agent"})
+        self.assertIn("planted-phone", push["body"])
+        self.assertIn(number, push["body"])
+        self.assertIn(outside.TEXT, json.dumps(json.loads(push["body"]), ensure_ascii=False))
+        logs = "".join(docker("logs", self.container(service)) for service in ("proxy", "server"))
+        for word in ("planted-phone", outside.TOKEN, outside.PROJECT, "played-key", "messages:send", outside.TEXT, self.push_key.split("\\n")[1]):
+            self.assertNotIn(word, logs)
 
     def test_the_library_of_the_map_comes_compressed(self):
         folder = ROOT / "src/Taxi.Modules.Admin/Api/Panel/MapLibre"

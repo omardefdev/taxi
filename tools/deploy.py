@@ -16,6 +16,8 @@ A host. <name> is the environment, for example test. deploy/<name>.local.json de
                                  brings the images of others. A second run changes nothing
   others <name>                  brings the pinned images of others again, and checks each digest
   certificate <name> <chain> <key>   brings the two files of a certificate
+  push-key <name> <file | none>  brings the key with which the server hands pushes over to the phones, and starts the
+                                 server again. With none it takes the key away
   ask-authority <name> <trials | real>   where the certificate comes from, for an address and on a shared host: first
                                  the directory for trials, and when that worked the real one
   picture <name> [--accept]      on a shared host, what of the neighbour differs from the picture that the last step
@@ -129,6 +131,12 @@ def certificate(name, chain, key):
     Host(name).tool("certificate", given=json.dumps(files).encode())
 
 
+def push_key(name, file):
+    """The key goes through the input, so it is in no list of programs and in no line of a shell."""
+    key = None if file == "none" else deploy_host.push_key(file)
+    Host(name).tool("push-key", given=json.dumps({"key": key}).encode())
+
+
 def take_off(name, public_name):
     Host(name).tool("take-off", public_name)
 
@@ -167,6 +175,8 @@ def state(name):
     if known["running"]:
         print("  The release of {} ended in the middle. Run: python tools/deploy.py back {}".format(known["running"]["version"], name))
     print("  map:     {}{}".format(told["map"] or "none", " (on the host: {})".format(", ".join(told["maps"])) if told["maps"] else ""))
+    print("  push:    {}".format({True: "a key is there", False: "no key, so no push leaves the host"}.get(
+        told.get("pushKey"), "unknown. The programs of the host are older, and the next setup brings the new ones")))
     for one in sorted(told["services"], key=lambda one: one["service"]):
         print("  {:9} {} {}".format(one["service"], one["state"], one["status"]))
     for line in about_certificate(told["certificate"], name):
@@ -289,6 +299,7 @@ COMMANDS = {
     "version": (show_version, 0, 0), "build": (build, 0, 0), "answers": (deploy_proxy.write, 0, 0), "check": (check, 0, 0),
     "look": (look, 1, 1), "picture": (picture, 1, 2), "ask-authority": (lambda name, directory: Host(name).tool("ask-directory", directory), 2, 2),
     "setup": (setup, 1, 1), "others": (lambda name: Host(name).bring_others(), 1, 1), "certificate": (certificate, 3, 3),
+    "push-key": (push_key, 2, 2),
     "take-off": (take_off, 2, 2), "bring": (bring, 1, 1), "connect-pipeline": (connect_pipeline, 1, 1), "release": (release, 1, 2), "back": (back, 1, 2),
     "state": (state, 1, 1),
     "record": (record, 1, 1), "log": (log, 2, 3), "clean": (lambda name: Host(name).tool("clean"), 1, 1),

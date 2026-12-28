@@ -5,6 +5,7 @@ Everything carries one label, so the end of a test removes exactly what it start
 
 import json
 import os
+import random
 import re
 import subprocess
 import sys
@@ -106,6 +107,7 @@ class Stage:
     def __init__(self, name):
         self.name = "taxi-stage-{}-{}".format(name, uuid.uuid4().hex[:6])
         self._clients = []
+        self._inner = {}
 
     def full(self, name):
         return "{}-{}".format(self.name, name)
@@ -113,6 +115,20 @@ class Stage:
     def network(self, name, *options):
         docker("network", "create", "--label", "taxi-stage=" + self.name, *options, self.full(name))
         return self.full(name)
+
+    def inner(self, name="inner"):
+        """The network inside, as deploy/compose.yaml has it: no way out, and a place of its own for each proxy."""
+        for _ in range(9):
+            net = "10.{}.{}.".format(random.randrange(64, 255), random.randrange(255))
+            try:
+                made = self.network(name, "--internal", "--subnet", net + "0/24", "--ip-range", net + "128/25")
+            except AssertionError as failure:
+                if "overlap" not in str(failure):
+                    raise
+                continue
+            self._inner[made] = [net + str(last) for last in range(20, 2, -1)]
+            return made
+        raise AssertionError("no free addresses for a network of the stage")
 
     def run(self, name, image, *command, options=()):
         docker("run", "--detach", "--name", self.full(name), "--label", "taxi-stage=" + self.name, *options, image, *command)
@@ -142,11 +158,13 @@ class Stage:
         values = {**settings_of("test"), "TAXI_PUBLIC_NAME": public_name, "TAXI_PUBLIC_ADDRESS": "https://" + public_name,
                   "TAXI_PUBLIC_KIND": "address" if is_address else "name", "TAXI_PLAIN": "forward", "TAXI_CERTIFICATE": "own", **dict(changed)}
         authority = values["TAXI_PUBLIC_ADDRESS"].partition("://")[2]
-        values = {"TAXI_PUBLIC_AUTHORITY": authority, "TAXI_SERVER_NAME": deploy_host.INSIDE if is_address else authority, **values}
+        # Names that lead nowhere, where a test plays no push service.
+        values = {"TAXI_PUSH_SIGN_IN": "sign-in.invalid", "TAXI_PUSH_SERVICE": "push.invalid", "TAXI_PUBLIC_AUTHORITY": authority,
+                  "TAXI_SERVER_NAME": deploy_host.INSIDE if is_address else authority, **values, "TAXI_INNER_PROXY": self._inner[inner].pop()}
         docker("create", "--name", self.full(name), "--label", "taxi-stage=" + self.name, "--network", outer,
                *(("--ip", public_name) if is_address else ("--network-alias", public_name)), *RIGHTS, "--volume", "/data", *options,
                *(word for setting in values.items() for word in ("--env", "{}={}".format(*setting))), image_of("proxy"))
-        docker("network", "connect", inner, self.full(name))
+        docker("network", "connect", "--ip", values["TAXI_INNER_PROXY"], inner, self.full(name))
         docker("start", self.full(name))
 
     def trust(self, name, *clients):

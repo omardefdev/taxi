@@ -53,6 +53,11 @@ services:
       TAXI_WINDOW_STAFF: ${TAXI_WINDOW_STAFF:?}
       TAXI_LIMIT_TEAM: ${TAXI_LIMIT_TEAM:?}
       TAXI_WINDOW_TEAM: ${TAXI_WINDOW_TEAM:?}
+      # The way out for the pushes (PLAN-19 section 3.11). The two names outside stand here and nowhere else in deploy/.
+      # A test and a rehearsal put others in their place, so neither of them asks Google.
+      TAXI_INNER_PROXY: ${TAXI_INNER_PROXY:?}
+      TAXI_PUSH_SIGN_IN: ${TAXI_PUSH_SIGN_IN:-oauth2.googleapis.com}
+      TAXI_PUSH_SERVICE: ${TAXI_PUSH_SERVICE:-fcm.googleapis.com}
     ports:
       # Over IPv4. Docker hands a connection over IPv6 to such a network with an address of its own, and
       # then all clients would be one.
@@ -93,6 +98,10 @@ services:
       Store__Prefix: ${TAXI_PROJECT:?}
       # The messages of the realtime channel go over the store, so a second server of the environment has them too.
       Realtime__OverStore: "true"
+      # The server has no way to the internet. The proxy takes these two questions for it. The key, when there is one, is a
+      # secret in a file: Push__ServiceAccount.
+      Push__SignInAddress: http://${TAXI_INNER_PROXY:?}:8090
+      Push__ServiceAddress: http://${TAXI_INNER_PROXY:?}:8090
     volumes:
       - ${TAXI_FOLDER:?}/secrets/server:/run/secrets/taxi:ro
     tmpfs:

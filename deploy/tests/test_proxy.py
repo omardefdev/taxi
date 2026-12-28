@@ -51,7 +51,7 @@ class Proxy(unittest.TestCase):
         cls.image = image_of("proxy")
         cls.settings = settings_of("test")
         cls.outer = cls.stage.network("outer")
-        cls.inner = cls.stage.network("inner", "--internal")
+        cls.inner = cls.stage.inner()
         for name, port in (("server", "8080"), ("maps", "3200")):
             cls.stage.python(name, "/tests/played.py", name, port, options=("--network", cls.inner, "--network-alias", name))
 

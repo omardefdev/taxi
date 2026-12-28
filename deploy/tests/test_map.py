@@ -68,7 +68,7 @@ class Map(unittest.TestCase):
         maps.write_styles(folder / "styles", BUILD, SITE + "/tiles")
         for path in (folder, *folder.rglob("*")):
             path.chmod(0o755 if path.is_dir() else 0o644)
-        outer, inner = cls.stage.network("outer"), cls.stage.network("inner", "--internal")
+        outer, inner = cls.stage.network("outer"), cls.stage.inner()
         # What the two compose files let it write into its log.
         cls.log_rules, = {rule for file in ("deploy/compose.yaml", "maps/compose.yaml")
                           for rule in re.findall(r"^      (RUST_LOG): (\S+)$", (ROOT / file).read_text(encoding="utf-8"), flags=re.M)}
