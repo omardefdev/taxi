@@ -25,8 +25,8 @@
 | P-12 | Done |
 | P-13 | Done |
 | P-14 | Done |
-| P-15 | |
-| P-16 | |
+| P-15 | Done |
+| P-16 | Done |
 | P-17 | |
 | P-18 | |
 | P-19 | |
@@ -274,3 +274,30 @@ Three faults came out, and were repaired:
 | A connection that joined or left while the store gave no answer was an error in the log | A failure of the store closes the connection and counts as "the store is away". It writes nothing of its own |
 
 `FastStoreTests.A_store_that_is_full_refuses_a_write_and_counts_as_away_until_it_has_room` failed once in a run: what a connection of the store needs counts as memory too, so a little room can come back. It fills the store again until the server sees it full.
+
+## P-15 (AC-17-v)
+
+`python tools/api.py write` and `python tools/client.py write` change nothing any more. Against `main`:
+
+| Description | What is new |
+| --- | --- |
+| `api/openapi.v1.json` | `GoOnline`, `GoOffline`, `GetDriverState`. `refusedPoints` and `clockAheadSeconds` in the answer of a batch, `driverPlace` in the answer of a trip. One more sentence in the summary of `SendLocations`. Nothing else |
+| `api/realtime.v1.json` | `ChannelOpened`, `DriverLocationUpdated`, `DriverStateChanged`, and the form of a place |
+
+Two tools learned something, each with its test: the description of the channel knows the form of a place (P-11), and the writer of the client knows an event that holds nothing (P-13).
+
+The stage `apps` of `tools/ci.py`, in the copy at the commit of P-14: passed in 99 s.
+
+## P-16 (AC-17-l, AC-17-u, AC-17-w)
+
+**300 drivers**, one server whose writer waits, ten rounds of a moved clock, and one driver in ten sends its batch twice (`ManyDriversTests`):
+
+| Requests | New points | Known points | Rows | Writes |
+| --- | --- | --- | --- | --- |
+| 3,300 | 3,000 | 300 | 3,000 | 10 |
+
+The ten rounds took 3.2 s on this computer, with the requests of all drivers at one moment. That is no measurement of N-01.
+
+**The places** (`PlaceLeakTests`): a driver sends points that are accepted, refused by each check and refused as a whole. A rider follows the driver, the driver arrives, a write fails, both rounds run and the store stops. The coordinates, also as the bytes that the database shows, are in no line of the log of the server at its finest level, in no answer of an error, not in the log of the store, and in no table but `tracking.location_pings`.
+
+**What did not change:** no page, no file of an app under `apps/`, not the list of the permissions and not the roles. `python tools/db.py check` passes. Four migrations are new, in `Tracking`, `Dispatch` (two) and `Trips`. They add tables, columns and one rule against a change of a kept row. The one thing that goes is an index of the points, in whose place a better one stands.
