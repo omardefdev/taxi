@@ -147,6 +147,12 @@ public sealed class NotificationTextPageTests(PanelServer server) : IClassFixtur
 
             // There is nothing to go back to any more.
             Assert.Equal((200, "نص إشعار"), ((await browser.OpenAsync($"{List}/{Kind}/default")).Status, browser.Page.Title));
+
+            // Whoever types the default himself has the default, and no text of his own beside it.
+            Assert.Equal(303, (await browser.SaveAsync(("arabic", Written))).Status);
+            await browser.OpenAsync($"{List}/{Kind}");
+            Assert.Equal(303, (await browser.SaveAsync(("arabic", "انتهت الرحلة. الأجرة النهائية {amount}."))).Status);
+            Assert.Equal("أصلي", Assert.Single((await browser.OpenAsync(List)).Rows, row => row[0] == "انتهت الرحلة")[5]);
         }
     }
 

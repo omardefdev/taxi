@@ -42,12 +42,11 @@ public sealed record CursorRequest(int Limit, Guid? After)
 
     private static Guid? Decode(string? cursor)
     {
-        // 16 bytes are 22 signs. The last one has four bits that say nothing, so only the form of Encode counts.
+        // 16 bytes are 22 signs. The last one has four bits that say nothing, and TryDecodeFromChars refuses other ones than zero.
         Span<byte> bytes = stackalloc byte[16];
         return cursor is { Length: 22 } && Base64Url.IsValid(cursor)
             && Base64Url.TryDecodeFromChars(cursor, bytes, out var count) && count == 16
-            && new Guid(bytes, bigEndian: true) is var last && Encode(last) == cursor
-                ? last
+                ? new Guid(bytes, bigEndian: true)
                 : null;
     }
 }
