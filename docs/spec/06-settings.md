@@ -27,6 +27,8 @@ Every configurable value of the system. The server holds them, the panel changes
 
 `[proposed]` `cfg.dispatch.mode` is a field of the service type, and staff change it in its form. Its default is what the form of a new type offers. The store of the settings has no row for it.
 
+`[proposed]` The other seven settings of the dispatch are one group. A search reads them at its start and keeps them, so a change counts for the searches that begin after it. The time of an offer is never above the time of a search, and the store refuses a change that would break this. Whatever the values say, the radius never grows beyond 50 km.
+
 ## Location and tracking
 
 | Key | Default | Unit | Scope | Changed by | Release | Source | Used by |

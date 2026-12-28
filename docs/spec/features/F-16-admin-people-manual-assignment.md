@@ -52,10 +52,10 @@
 - **BR-4** (F-16.2) — A driver can be found by name, phone number or plate. The page shows the status, the vehicle, the permit, the average rating and the activity log.
 - **BR-5** (F-16.1) [proposed] — Lists show masked phone numbers (`RL-7`).
 - **BR-6** (F-16.3) — In the mode `Manual`, no automatic offer is sent. The staff member chooses the driver from the live map and sends the offer directly.
-- **BR-7** (F-16.3) [proposed] — In the other two modes a staff member can also assign a trip while it is in the search. Open offers of the trip are withdrawn first.
+- **BR-7** (F-16.3) [proposed] — In the other two modes a staff member can also assign a trip while it is in the search. Open offers of the trip are withdrawn first. While the offer of the staff member is open, the search asks nobody else.
 - **BR-8** (F-16.3) — The driver answers a manual offer like any other: `cfg.dispatch.offer_timeout_s`, accept or reject.
 - **BR-9** (F-16.3) [proposed] — A trip in the mode `Manual` waits for `cfg.dispatch.manual_search_timeout_s` in total.
-- **BR-10** (F-16.3) [proposed] — The staff member may choose a driver of another service type only if the vehicle's capacity is not smaller. The fare does not change.
+- **BR-10** (F-16.3) [proposed] — The staff member may choose a driver of another service type only if the vehicle's capacity is not smaller. The fare does not change. The driver has to be available and to have no offer of another trip, and the vehicle has to be switched on. A driver who rejected the trip may be chosen, and one who gave it back may not. A refusal says which condition failed, and withdraws nothing.
 - **BR-11** (F-16.3) — The assignment is written to the audit log with the staff member, the trip and the driver.
 - **BR-12** (F-16.3) — The trip list can be filtered by state, period, service type, driver and rider. The trip page shows the timeline of its events, its route, its offers, its fare and its payment.
 - **BR-13** (F-16.3) — Staff can cancel a trip in `Searching`, `Accepted` or `Arrived` with a reason (T-09). Rider and driver are told with `ntf.trip_cancelled_rider` and `ntf.trip_cancelled_driver`.
@@ -69,6 +69,7 @@
 
 - `/admin/riders`, `/admin/drivers`, `/admin/trips`, `/admin/trips/{id}/assignment`
 - DriverHub `OfferCreated`
+- PLAN-18 built the part of the server in F-16.3: `IStaffDispatch` offers a trip to a chosen driver, with BR-6 to BR-11 and AC-7 to AC-10. PLAN-32 brings its page, the list of the drivers and the offers of a trip, and PLAN-33 the file of a driver with his vehicle
 
 ## 8. Permissions
 
@@ -101,4 +102,4 @@
 
 ## 12. Open questions
 
-- `Q-27` decides which service types use the manual mode.
+- `Q-27` decides which service types use the manual mode. `Q-145` asks whether staff may give a trip to a driver who rejected it.

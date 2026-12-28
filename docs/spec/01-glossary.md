@@ -95,7 +95,10 @@ The identifier is the name to use in code. The Arabic term is the one to use on 
 | Identifier | English | Arabic | Definition |
 | --- | --- | --- | --- |
 | `Dispatch` | Dispatch | الإسناد | Finding a driver for a trip |
-| `TripOffer` | Trip offer | عرض الرحلة | A trip shown to a driver with a deadline to answer |
+| `Search` | Search | البحث | One run of the dispatch for a trip, from its start to an acceptance, a cancellation or the end of its time |
+| `Slot` | Slot of a search | خانة العرض | Room for one open offer of a search: one in the mode `Sequential`, several in the mode `Broadcast` |
+| `TripOffer` | Trip offer | عرض الرحلة | A trip shown to a driver with a deadline to answer. It is `Open`, and then `Accepted`, `Rejected`, `Expired` or `Withdrawn` |
+| `Withdrawn` | Withdrawn | مسحوب | An open offer that the system ended before its driver answered |
 | `OfferTimeout` | Offer deadline | مهلة العرض | The time a driver has to answer an offer |
 | `Candidate` | Candidate | المرشح | A driver who may receive the offer |
 | `ArrivalTime` | Arrival time | زمن الوصول | Estimated driving time from the driver to the pickup point |

@@ -1,6 +1,6 @@
 # Open questions
 
-Every point that BUILD-PLAN leaves open and that somebody has to decide. Q-65 to Q-67 come from the reading of the regulation in PLAN-02, and Q-68 and Q-69 from the writing of its licensing file. Q-70 and Q-71 come from the first build of the apps in PLAN-03, Q-72 from the events of PLAN-04, Q-73 to Q-75 from the sign-in of PLAN-05, Q-76 to Q-81 from the staff accounts of PLAN-06, Q-82 to Q-84 from the apps of PLAN-07, Q-85 and Q-86 from the realtime channel of PLAN-08, Q-87 to Q-89 from the location of the driver in PLAN-09, Q-90 to Q-93 from the maps of PLAN-10, Q-94 to Q-97 from the routes and the search of PLAN-11, Q-98 to Q-100 from the map in the apps and in the panel of PLAN-12, Q-101 to Q-107 from the environments of PLAN-13, Q-108 to Q-113 from the records and the zones of PLAN-14, Q-114 to Q-120 from the fares of PLAN-15, Q-121 to Q-125 from the shared host of PLAN-13A, Q-126 to Q-133 from the trip of PLAN-16, and Q-134 to Q-139 from the locations of PLAN-17. Each one has a proposed default, and the specs are written with it. If the answer differs, the setting or the spec changes before the named plan starts.
+Every point that BUILD-PLAN leaves open and that somebody has to decide. Q-65 to Q-67 come from the reading of the regulation in PLAN-02, and Q-68 and Q-69 from the writing of its licensing file. Q-70 and Q-71 come from the first build of the apps in PLAN-03, Q-72 from the events of PLAN-04, Q-73 to Q-75 from the sign-in of PLAN-05, Q-76 to Q-81 from the staff accounts of PLAN-06, Q-82 to Q-84 from the apps of PLAN-07, Q-85 and Q-86 from the realtime channel of PLAN-08, Q-87 to Q-89 from the location of the driver in PLAN-09, Q-90 to Q-93 from the maps of PLAN-10, Q-94 to Q-97 from the routes and the search of PLAN-11, Q-98 to Q-100 from the map in the apps and in the panel of PLAN-12, Q-101 to Q-107 from the environments of PLAN-13, Q-108 to Q-113 from the records and the zones of PLAN-14, Q-114 to Q-120 from the fares of PLAN-15, Q-121 to Q-125 from the shared host of PLAN-13A, Q-126 to Q-133 from the trip of PLAN-16, Q-134 to Q-139 from the locations of PLAN-17, and Q-140 to Q-146 from the dispatch of PLAN-18. Each one has a proposed default, and the specs are written with it. If the answer differs, the setting or the spec changes before the named plan starts.
 
 - **Owner:** `Company` decides about business, `Team` about technology, `Authority` about the licensing rules.
 - **Needed before:** the plan that cannot be finished without the answer.
@@ -8,18 +8,18 @@ Every point that BUILD-PLAN leaves open and that somebody has to decide. Q-65 to
 
 ## 1. Overview
 
-139 questions: 42 for the company, 85 for the team, 12 for the authority. Eight are closed: Q-26, Q-40, Q-73, Q-74, Q-83, Q-86, Q-98 and Q-99.
+146 questions: 42 for the company, 92 for the team, 12 for the authority. Eight are closed: Q-26, Q-40, Q-73, Q-74, Q-83, Q-86, Q-98 and Q-99.
 
 | Owner | Questions |
 | --- | --- |
 | Company | Q-02, Q-03, Q-04, Q-05, Q-06, Q-07, Q-08, Q-09, Q-11, Q-12, Q-14, Q-16, Q-22, Q-23, Q-24, Q-27, Q-29, Q-30, Q-31, Q-32, Q-33, Q-36, Q-37, Q-41, Q-42, Q-43, Q-44, Q-45, Q-46, Q-47, Q-48, Q-49, Q-50, Q-52, Q-53, Q-54, Q-55, Q-56, Q-57, Q-61, Q-62, Q-64 |
-| Team | Q-01, Q-10, Q-13, Q-15, Q-25, Q-26, Q-28, Q-34, Q-35, Q-38, Q-39, Q-40, Q-51, Q-58, Q-59, Q-60, Q-63, Q-68, Q-70, Q-71, Q-72, Q-73, Q-74, Q-75, Q-76, Q-77, Q-78, Q-79, Q-80, Q-81, Q-83, Q-84, Q-85, Q-86, Q-87, Q-88, Q-89, Q-90, Q-91, Q-92, Q-93, Q-94, Q-95, Q-96, Q-97, Q-98, Q-99, Q-100, Q-101, Q-102, Q-103, Q-104, Q-105, Q-106, Q-107, Q-109, Q-110, Q-111, Q-112, Q-113, Q-114, Q-116, Q-117, Q-118, Q-119, Q-120, Q-121, Q-122, Q-123, Q-124, Q-125, Q-126, Q-127, Q-128, Q-129, Q-130, Q-131, Q-132, Q-133, Q-134, Q-135, Q-136, Q-137, Q-138, Q-139 |
+| Team | Q-01, Q-10, Q-13, Q-15, Q-25, Q-26, Q-28, Q-34, Q-35, Q-38, Q-39, Q-40, Q-51, Q-58, Q-59, Q-60, Q-63, Q-68, Q-70, Q-71, Q-72, Q-73, Q-74, Q-75, Q-76, Q-77, Q-78, Q-79, Q-80, Q-81, Q-83, Q-84, Q-85, Q-86, Q-87, Q-88, Q-89, Q-90, Q-91, Q-92, Q-93, Q-94, Q-95, Q-96, Q-97, Q-98, Q-99, Q-100, Q-101, Q-102, Q-103, Q-104, Q-105, Q-106, Q-107, Q-109, Q-110, Q-111, Q-112, Q-113, Q-114, Q-116, Q-117, Q-118, Q-119, Q-120, Q-121, Q-122, Q-123, Q-124, Q-125, Q-126, Q-127, Q-128, Q-129, Q-130, Q-131, Q-132, Q-133, Q-134, Q-135, Q-136, Q-137, Q-138, Q-139, Q-140, Q-141, Q-142, Q-143, Q-144, Q-145, Q-146 |
 | Authority | Q-17, Q-18, Q-19, Q-20, Q-21, Q-65, Q-66, Q-67, Q-69, Q-82, Q-108, Q-115 |
 
 | Needed for | Questions |
 | --- | --- |
 | Foundation (PLAN-01 to PLAN-13) | Q-01, Q-14, Q-15, Q-26, Q-34, Q-35, Q-39, Q-40, Q-43, Q-45, Q-73, Q-74, Q-83, Q-86, Q-93, Q-98, Q-99 |
-| Release 1 (PLAN-14 to PLAN-45) | Q-02, Q-03, Q-04, Q-05, Q-06, Q-08, Q-09, Q-10, Q-12, Q-16, Q-17, Q-18, Q-19, Q-20, Q-21, Q-22, Q-23, Q-25, Q-27, Q-28, Q-29, Q-30, Q-31, Q-32, Q-33, Q-36, Q-37, Q-38, Q-41, Q-42, Q-44, Q-59, Q-62, Q-63, Q-64, Q-65, Q-66, Q-67, Q-68, Q-69, Q-70, Q-71, Q-72, Q-75, Q-76, Q-77, Q-78, Q-79, Q-80, Q-81, Q-82, Q-84, Q-85, Q-87, Q-88, Q-89, Q-90, Q-91, Q-92, Q-94, Q-95, Q-96, Q-97, Q-100, Q-101, Q-102, Q-103, Q-104, Q-105, Q-106, Q-107, Q-108, Q-109, Q-110, Q-111, Q-112, Q-113, Q-114, Q-115, Q-116, Q-117, Q-118, Q-119, Q-120, Q-121, Q-122, Q-123, Q-124, Q-125, Q-126, Q-127, Q-128, Q-129, Q-130, Q-131, Q-132, Q-133, Q-134, Q-135, Q-136, Q-137, Q-138, Q-139 |
+| Release 1 (PLAN-14 to PLAN-45) | Q-02, Q-03, Q-04, Q-05, Q-06, Q-08, Q-09, Q-10, Q-12, Q-16, Q-17, Q-18, Q-19, Q-20, Q-21, Q-22, Q-23, Q-25, Q-27, Q-28, Q-29, Q-30, Q-31, Q-32, Q-33, Q-36, Q-37, Q-38, Q-41, Q-42, Q-44, Q-59, Q-62, Q-63, Q-64, Q-65, Q-66, Q-67, Q-68, Q-69, Q-70, Q-71, Q-72, Q-75, Q-76, Q-77, Q-78, Q-79, Q-80, Q-81, Q-82, Q-84, Q-85, Q-87, Q-88, Q-89, Q-90, Q-91, Q-92, Q-94, Q-95, Q-96, Q-97, Q-100, Q-101, Q-102, Q-103, Q-104, Q-105, Q-106, Q-107, Q-108, Q-109, Q-110, Q-111, Q-112, Q-113, Q-114, Q-115, Q-116, Q-117, Q-118, Q-119, Q-120, Q-121, Q-122, Q-123, Q-124, Q-125, Q-126, Q-127, Q-128, Q-129, Q-130, Q-131, Q-132, Q-133, Q-134, Q-135, Q-136, Q-137, Q-138, Q-139, Q-140, Q-141, Q-142, Q-143, Q-144, Q-145, Q-146 |
 | Release 2 (PLAN-46 to PLAN-59) | Q-07, Q-24, Q-46, Q-47, Q-48, Q-49 |
 | Release 3 (PLAN-60 to PLAN-74) | Q-11, Q-13, Q-50, Q-51, Q-52, Q-53, Q-54, Q-55, Q-56, Q-57, Q-58, Q-60, Q-61 |
 
@@ -428,6 +428,8 @@ Every point that BUILD-PLAN leaves open and that somebody has to decide. Q-65 to
 
 **Proposed default:** `Broadcast` for every service type. The company can change it at any time.
 
+**What PLAN-18 built on it:** All three modes work, and each search takes the one that its trip keeps. The default of a new service type is still `Broadcast`. Another answer changes the service types in the panel, and no code.
+
 **Owner:** Company
 
 **Needed before:** PLAN-18
@@ -441,6 +443,8 @@ Every point that BUILD-PLAN leaves open and that somebody has to decide. Q-65 to
 **Why it matters:** BUILD-PLAN says that the radius widens twice. This can also be read as one widening to the double.
 
 **Proposed default:** Two widenings, each to the double: 2, 4 and 8 km.
+
+**What PLAN-18 built on it:** The default: 2, 4 and 8 km. `cfg.dispatch.radius_widenings` and `cfg.dispatch.radius_factor` are settings, so another answer changes values, and no code. The radius never grows beyond 50 km.
 
 **Owner:** Team
 
@@ -1816,6 +1820,8 @@ Every point that BUILD-PLAN leaves open and that somebody has to decide. Q-65 to
 
 **Proposed default:** A person accepts it: `python tools/deploy.py picture test --accept`. The pipeline never does it by itself.
 
+**What PLAN-18 built on it:** A run of an agent accepts a release of the neighbour only with the word of the owner in the message that started it, and only by the conditions of PLAN-18 section 3.16 (D-439). The pipeline accepts none.
+
 **Owner:** Team
 
 **Needed before:** PLAN-42
@@ -1873,6 +1879,8 @@ Every point that BUILD-PLAN leaves open and that somebody has to decide. Q-65 to
 **Why it matters:** The dispatch chooses the driver with the vehicle, and staff can switch a vehicle off a second later. Two places that check the same rule can differ.
 
 **Proposed default:** No. The dispatch checks it, and the trip asks only whether the vehicle exists.
+
+**What PLAN-18 built on it:** The default. The dispatch asks for the vehicle when it chooses the driver and again at the acceptance: this driver has it, it is switched on, and it fits. A vehicle that is switched off in the last moment between that question and the trip still gets the trip.
 
 **Owner:** Team
 
@@ -1958,6 +1966,8 @@ Every point that BUILD-PLAN leaves open and that somebody has to decide. Q-65 to
 
 **Proposed default:** PLAN-18 asks for the vehicle of a driver through an interface, and a command of the team sets it until PLAN-33.
 
+**What PLAN-18 built on it:** The default: `IDriverVehicles`, and the command `set-vehicle`. A driver without a vehicle goes online and gets no offer. Nothing keeps two drivers from one vehicle yet.
+
 **Owner:** Team
 
 **Needed before:** PLAN-18
@@ -2013,6 +2023,104 @@ Every point that BUILD-PLAN leaves open and that somebody has to decide. Q-65 to
 **Why it matters:** Such a point is no part of a distance, and it still says where a person was. Staff need it to see a false location, and the field trial needs it to judge the checks.
 
 **Proposed default:** Yes, as long as an accepted one, and it goes with the same deletion.
+
+**Owner:** Team
+
+**Needed before:** PLAN-40
+
+**Status:** Open
+
+### Q-140 — A free slot of a broadcast
+
+**Question:** When one of five open offers ends, does the next driver get one at once, or only when all offers of the group have ended?
+
+**Why it matters:** At once is faster for the rider. With groups the five nearest drivers decide first, and nobody farther away gets the trip while one of them still thinks.
+
+**Proposed default:** At once.
+
+**Owner:** Team
+
+**Needed before:** PLAN-44
+
+**Status:** Open
+
+### Q-141 — The radius while an offer is open
+
+**Question:** Does the radius grow while a driver still has an open offer of the trip?
+
+**Why it matters:** A search with one driver nearby waits for this driver up to 15 seconds before it asks anybody farther away. A radius that grows earlier saves that time, and a far driver can then win against a near one who was about to accept.
+
+**Proposed default:** No. It grows when no offer is open and nobody is left inside it.
+
+**Owner:** Team
+
+**Needed before:** PLAN-44
+
+**Status:** Open
+
+### Q-142 — The destination on the card of an offer
+
+**Question:** Does the card show the destination to a driver who has not accepted yet?
+
+**Why it matters:** A driver who sees it can reject short or unwelcome rides. A driver who does not see it accepts without knowing where the ride leads, and may give the trip back. The place of a rider is also seen by drivers who never drive this ride.
+
+**Proposed default:** Yes, as BR-7 of F-05 says, and only while the offer is open.
+
+**Owner:** Team
+
+**Needed before:** PLAN-28
+
+**Status:** Open
+
+### Q-143 — The card without an arrival time
+
+**Question:** What does the card say in place of the arrival time while the route service is away?
+
+**Why it matters:** The server knows only the straight line then. A driver could take these metres for the way on the road.
+
+**Proposed default:** The metres as the crow flies, with words that say so.
+
+**Owner:** Team
+
+**Needed before:** PLAN-28
+
+**Status:** Open
+
+### Q-144 — A driver who lets every offer end
+
+**Question:** Does the system set a driver offline who lets offers end again and again?
+
+**Why it matters:** Each offer that nobody answers costs the rider up to 15 seconds. The phone may lie in the vehicle while its driver is away.
+
+**Proposed default:** No. A report counts the offers that ended, and staff speak to the driver.
+
+**Owner:** Team
+
+**Needed before:** PLAN-36
+
+**Status:** Open
+
+### Q-145 — A trip for a driver who rejected it
+
+**Question:** May staff give a trip to a driver who rejected it, or who let its offer end?
+
+**Why it matters:** The search never asks this driver again. A staff member may have called the driver in the meantime.
+
+**Proposed default:** Yes. Only a driver who gave the trip back never gets it again.
+
+**Owner:** Team
+
+**Needed before:** PLAN-32
+
+**Status:** Open
+
+### Q-146 — How long an offer is kept
+
+**Question:** How long does the server keep the offers of a trip?
+
+**Why it matters:** They say which driver was asked, when, how far away, and what the answer was. Staff need them to explain why a driver got a trip. They hold no place and no name.
+
+**Proposed default:** As long as the trip that they belong to.
 
 **Owner:** Team
 
