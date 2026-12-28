@@ -68,8 +68,9 @@
 ## 7. Interfaces
 
 - `/admin/riders`, `/admin/drivers`, `/admin/trips`, `/admin/trips/{id}/assignment`
-- DriverHub `OfferCreated`
+- DriverHub `OfferCreated`. AdminHub `TripNeedsAttention`
 - PLAN-18 built the part of the server in F-16.3: `IStaffDispatch` offers a trip to a chosen driver, with BR-6 to BR-11 and AC-7 to AC-10. PLAN-32 brings its page, the list of the drivers and the offers of a trip, and PLAN-33 the file of a driver with his vehicle
+- PLAN-19 built the notifications of BR-13 and AC-11 at the server, each with the reason in the words of its reader, and the alert for a trip that waits for staff
 
 ## 8. Permissions
 

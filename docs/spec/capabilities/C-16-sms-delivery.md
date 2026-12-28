@@ -23,7 +23,7 @@ The verification code and the trip code depend on SMS. The system sends them thr
 ## 3. Main flow
 
 1. A module asks for a message of a certain kind with a phone number and values.
-2. The server builds the text in the language of the recipient and gives it to the primary provider.
+2. The server builds the text in the language of the recipient, from the text of the kind that staff can change, and gives it to the primary provider.
 3. The provider accepts it and later reports the delivery.
 4. The delivery page shows numbers and failures.
 
@@ -38,12 +38,12 @@ The verification code and the trip code depend on SMS. The system sends them thr
 ## 5. Business rules
 
 - **BR-1** — Every module sends SMS only through `ISmsSender`. A change of the provider changes nothing else.
-- **BR-2** — By default only the events in `cfg.messaging.sms_events` use SMS, because every message has a cost.
+- **BR-2** — By default only the events in `cfg.messaging.sms_events` use SMS, because every message has a cost. The verification code is always among them. A code goes out at once. Any other kind goes by SMS once, and only when no push could be handed over at its first try.
 - **BR-3** — The providers are set with `cfg.messaging.sms_primary` and `cfg.messaging.sms_fallback`.
 - **BR-4** [proposed] — One message is tried at most twice. A second try with the same verification code does not count against the limit of the user.
 - **BR-5** [proposed] — The delivery page shows the masked number, the kind, the provider, the state and the times. It never shows the text or a code.
 - **BR-6** [proposed] — The test provider cannot be the primary provider in production.
-- **BR-7** [proposed] — A text of a code fits into one Arabic SMS of 70 characters where possible, and never needs more than two.
+- **BR-7** [proposed] — A text of a code fits into one Arabic SMS of 70 characters where possible, and no text needs more than two with its longest values. The page of the texts refuses a longer one.
 - **BR-8** — Keys of the providers are kept outside the source code and are never shown again.
 - **BR-9** [proposed] — The share of failures is failed ÷ all finished messages of the last 60 minutes. It counts from 20 messages on, and one alert is sent per hour.
 
@@ -55,7 +55,8 @@ The verification code and the trip code depend on SMS. The system sends them thr
 
 - The internal interface `ISmsSender`
 - `POST /webhooks/sms/{provider}` for delivery reports
-- `/admin/messages`
+- `/admin/messages` for the delivery, `/admin/messages/texts` for the texts
+- PLAN-19 built the texts with their page, the setting of BR-2, the third step of a notification, and BR-1 and BR-7. AC-7 stands at the server for the verification code, and the trip code comes with PLAN-20. The provider is the test provider. PLAN-37 brings the real ones with the delivery page: BR-3 to BR-6, BR-8 and BR-9, with AC-1 to AC-6 and AC-8
 
 ## 8. Permissions
 

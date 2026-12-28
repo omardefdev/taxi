@@ -196,6 +196,20 @@ The identifier is the name to use in code. The Arabic term is the one to use on 
 | `AuditLog` | Audit log | سجل التدقيق | The record of every administrative action |
 | `AccountDeletion` | Account deletion | حذف الحساب | Closing an account and anonymising its name and phone |
 
+## Notification terms
+
+| Identifier | English | Arabic | Definition |
+| --- | --- | --- | --- |
+| `Notification` | Notification | الإشعار | A short text about one event, for one person |
+| — | Notification list | قائمة الإشعارات | The notifications of one person, which the server keeps for the days of its setting |
+| `NotificationText` | Notification text | نص الإشعار | The two texts of a kind, with their values and the parts that can be left out |
+| `Received` | Received | وصل إلى التطبيق | An app of the person has read the notification from the server |
+| — | Unread | غير مقروء | The person has not seen the notification in the list yet |
+| `Push` | Push | إشعار الهاتف | A notification that a push service brings to a phone, also while the app is closed |
+| `PushToken` | Push token | رمز الإشعار | The value by which a push service finds one app on one phone |
+| `PushService` | Push service | خدمة إشعارات الهاتف | Who brings a push to a phone. FCM is the only one of the first release |
+| — | Alert | التنبيه | What an open page of the panel hears at once about something that needs staff |
+
 ## Environments
 
 | Identifier | English | Arabic | Definition |

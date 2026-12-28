@@ -233,8 +233,8 @@ A driver who gave a trip back is no party of it any more. A driver who held a tr
 | `Complete` | `POST /trips/{id}/cash-payment`, `IStaffTrips` | The trip keeps the received amount and what is uncollected. The module Payments stores the payment from the event | PLAN-20 issues the invoice and asks for the rating |
 | `Cancel` | `POST /trips/{id}/cancel`, `IStaffTrips` | The trip keeps who cancelled and the code of the reason. Its driver is free at once | PLAN-32 builds the page of staff |
 | `GiveBack` | `POST /trips/{id}/cancel` by the driver | The driver, the vehicle and the note of a report leave the trip. The time of the search begins again, with a new search that never asks this driver | Built |
-| `ReportNoShow` | `POST /trips/{id}/no-show` | The report is noted once, and the event `trips.trip.attention_needed.v1` goes out | PLAN-19 alerts staff |
+| `ReportNoShow` | `POST /trips/{id}/no-show` | The report is noted once, and the event `trips.trip.attention_needed.v1` goes out. PLAN-19 alerts staff with it | Built |
 
-The notifications that sections 2 and 3 name come with PLAN-19, from the events. A payment that nobody confirms is noted once by a round that reads the database every minute, and tells the same event `trips.trip.attention_needed.v1` with the reason `PaymentNotConfirmed`.
+PLAN-19 built the notifications that sections 2 and 3 name, from the events. No step waits for one, and a notification that lacks a value goes out without it. The trip code with its SMS comes with PLAN-20. A payment that nobody confirms is noted once by a round that reads the database every minute, and tells the same event `trips.trip.attention_needed.v1` with the reason `PaymentNotConfirmed`.
 
 A driver who sends no location that counts for longer than `cfg.trip.attention_no_signal_min` while the trip is in `Accepted`, `Arrived` or `InProgress` is noted by another round, twice a minute, and the event has the reason `SignalLost`. The time counts from his newest such location, or from the moment at which he took the trip when that is later. One silence is told once. The note goes when a location comes again, so a second silence is told again.

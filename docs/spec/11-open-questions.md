@@ -1,6 +1,6 @@
 # Open questions
 
-Every point that BUILD-PLAN leaves open and that somebody has to decide. Q-65 to Q-67 come from the reading of the regulation in PLAN-02, and Q-68 and Q-69 from the writing of its licensing file. Q-70 and Q-71 come from the first build of the apps in PLAN-03, Q-72 from the events of PLAN-04, Q-73 to Q-75 from the sign-in of PLAN-05, Q-76 to Q-81 from the staff accounts of PLAN-06, Q-82 to Q-84 from the apps of PLAN-07, Q-85 and Q-86 from the realtime channel of PLAN-08, Q-87 to Q-89 from the location of the driver in PLAN-09, Q-90 to Q-93 from the maps of PLAN-10, Q-94 to Q-97 from the routes and the search of PLAN-11, Q-98 to Q-100 from the map in the apps and in the panel of PLAN-12, Q-101 to Q-107 from the environments of PLAN-13, Q-108 to Q-113 from the records and the zones of PLAN-14, Q-114 to Q-120 from the fares of PLAN-15, Q-121 to Q-125 from the shared host of PLAN-13A, Q-126 to Q-133 from the trip of PLAN-16, Q-134 to Q-139 from the locations of PLAN-17, and Q-140 to Q-146 from the dispatch of PLAN-18. Each one has a proposed default, and the specs are written with it. If the answer differs, the setting or the spec changes before the named plan starts.
+Every point that BUILD-PLAN leaves open and that somebody has to decide. Q-65 to Q-67 come from the reading of the regulation in PLAN-02, and Q-68 and Q-69 from the writing of its licensing file. Q-70 and Q-71 come from the first build of the apps in PLAN-03, Q-72 from the events of PLAN-04, Q-73 to Q-75 from the sign-in of PLAN-05, Q-76 to Q-81 from the staff accounts of PLAN-06, Q-82 to Q-84 from the apps of PLAN-07, Q-85 and Q-86 from the realtime channel of PLAN-08, Q-87 to Q-89 from the location of the driver in PLAN-09, Q-90 to Q-93 from the maps of PLAN-10, Q-94 to Q-97 from the routes and the search of PLAN-11, Q-98 to Q-100 from the map in the apps and in the panel of PLAN-12, Q-101 to Q-107 from the environments of PLAN-13, Q-108 to Q-113 from the records and the zones of PLAN-14, Q-114 to Q-120 from the fares of PLAN-15, Q-121 to Q-125 from the shared host of PLAN-13A, Q-126 to Q-133 from the trip of PLAN-16, Q-134 to Q-139 from the locations of PLAN-17, Q-140 to Q-146 from the dispatch of PLAN-18, and Q-147 to Q-154 from the notifications of PLAN-19. Each one has a proposed default, and the specs are written with it. If the answer differs, the setting or the spec changes before the named plan starts.
 
 - **Owner:** `Company` decides about business, `Team` about technology, `Authority` about the licensing rules.
 - **Needed before:** the plan that cannot be finished without the answer.
@@ -8,18 +8,18 @@ Every point that BUILD-PLAN leaves open and that somebody has to decide. Q-65 to
 
 ## 1. Overview
 
-146 questions: 42 for the company, 92 for the team, 12 for the authority. Eight are closed: Q-26, Q-40, Q-73, Q-74, Q-83, Q-86, Q-98 and Q-99.
+154 questions: 42 for the company, 99 for the team, 13 for the authority. Eight are closed: Q-26, Q-40, Q-73, Q-74, Q-83, Q-86, Q-98 and Q-99.
 
 | Owner | Questions |
 | --- | --- |
 | Company | Q-02, Q-03, Q-04, Q-05, Q-06, Q-07, Q-08, Q-09, Q-11, Q-12, Q-14, Q-16, Q-22, Q-23, Q-24, Q-27, Q-29, Q-30, Q-31, Q-32, Q-33, Q-36, Q-37, Q-41, Q-42, Q-43, Q-44, Q-45, Q-46, Q-47, Q-48, Q-49, Q-50, Q-52, Q-53, Q-54, Q-55, Q-56, Q-57, Q-61, Q-62, Q-64 |
-| Team | Q-01, Q-10, Q-13, Q-15, Q-25, Q-26, Q-28, Q-34, Q-35, Q-38, Q-39, Q-40, Q-51, Q-58, Q-59, Q-60, Q-63, Q-68, Q-70, Q-71, Q-72, Q-73, Q-74, Q-75, Q-76, Q-77, Q-78, Q-79, Q-80, Q-81, Q-83, Q-84, Q-85, Q-86, Q-87, Q-88, Q-89, Q-90, Q-91, Q-92, Q-93, Q-94, Q-95, Q-96, Q-97, Q-98, Q-99, Q-100, Q-101, Q-102, Q-103, Q-104, Q-105, Q-106, Q-107, Q-109, Q-110, Q-111, Q-112, Q-113, Q-114, Q-116, Q-117, Q-118, Q-119, Q-120, Q-121, Q-122, Q-123, Q-124, Q-125, Q-126, Q-127, Q-128, Q-129, Q-130, Q-131, Q-132, Q-133, Q-134, Q-135, Q-136, Q-137, Q-138, Q-139, Q-140, Q-141, Q-142, Q-143, Q-144, Q-145, Q-146 |
-| Authority | Q-17, Q-18, Q-19, Q-20, Q-21, Q-65, Q-66, Q-67, Q-69, Q-82, Q-108, Q-115 |
+| Team | Q-01, Q-10, Q-13, Q-15, Q-25, Q-26, Q-28, Q-34, Q-35, Q-38, Q-39, Q-40, Q-51, Q-58, Q-59, Q-60, Q-63, Q-68, Q-70, Q-71, Q-72, Q-73, Q-74, Q-75, Q-76, Q-77, Q-78, Q-79, Q-80, Q-81, Q-83, Q-84, Q-85, Q-86, Q-87, Q-88, Q-89, Q-90, Q-91, Q-92, Q-93, Q-94, Q-95, Q-96, Q-97, Q-98, Q-99, Q-100, Q-101, Q-102, Q-103, Q-104, Q-105, Q-106, Q-107, Q-109, Q-110, Q-111, Q-112, Q-113, Q-114, Q-116, Q-117, Q-118, Q-119, Q-120, Q-121, Q-122, Q-123, Q-124, Q-125, Q-126, Q-127, Q-128, Q-129, Q-130, Q-131, Q-132, Q-133, Q-134, Q-135, Q-136, Q-137, Q-138, Q-139, Q-140, Q-141, Q-142, Q-143, Q-144, Q-145, Q-146, Q-147, Q-148, Q-149, Q-150, Q-151, Q-152, Q-153 |
+| Authority | Q-17, Q-18, Q-19, Q-20, Q-21, Q-65, Q-66, Q-67, Q-69, Q-82, Q-108, Q-115, Q-154 |
 
 | Needed for | Questions |
 | --- | --- |
 | Foundation (PLAN-01 to PLAN-13) | Q-01, Q-14, Q-15, Q-26, Q-34, Q-35, Q-39, Q-40, Q-43, Q-45, Q-73, Q-74, Q-83, Q-86, Q-93, Q-98, Q-99 |
-| Release 1 (PLAN-14 to PLAN-45) | Q-02, Q-03, Q-04, Q-05, Q-06, Q-08, Q-09, Q-10, Q-12, Q-16, Q-17, Q-18, Q-19, Q-20, Q-21, Q-22, Q-23, Q-25, Q-27, Q-28, Q-29, Q-30, Q-31, Q-32, Q-33, Q-36, Q-37, Q-38, Q-41, Q-42, Q-44, Q-59, Q-62, Q-63, Q-64, Q-65, Q-66, Q-67, Q-68, Q-69, Q-70, Q-71, Q-72, Q-75, Q-76, Q-77, Q-78, Q-79, Q-80, Q-81, Q-82, Q-84, Q-85, Q-87, Q-88, Q-89, Q-90, Q-91, Q-92, Q-94, Q-95, Q-96, Q-97, Q-100, Q-101, Q-102, Q-103, Q-104, Q-105, Q-106, Q-107, Q-108, Q-109, Q-110, Q-111, Q-112, Q-113, Q-114, Q-115, Q-116, Q-117, Q-118, Q-119, Q-120, Q-121, Q-122, Q-123, Q-124, Q-125, Q-126, Q-127, Q-128, Q-129, Q-130, Q-131, Q-132, Q-133, Q-134, Q-135, Q-136, Q-137, Q-138, Q-139, Q-140, Q-141, Q-142, Q-143, Q-144, Q-145, Q-146 |
+| Release 1 (PLAN-14 to PLAN-45) | Q-02, Q-03, Q-04, Q-05, Q-06, Q-08, Q-09, Q-10, Q-12, Q-16, Q-17, Q-18, Q-19, Q-20, Q-21, Q-22, Q-23, Q-25, Q-27, Q-28, Q-29, Q-30, Q-31, Q-32, Q-33, Q-36, Q-37, Q-38, Q-41, Q-42, Q-44, Q-59, Q-62, Q-63, Q-64, Q-65, Q-66, Q-67, Q-68, Q-69, Q-70, Q-71, Q-72, Q-75, Q-76, Q-77, Q-78, Q-79, Q-80, Q-81, Q-82, Q-84, Q-85, Q-87, Q-88, Q-89, Q-90, Q-91, Q-92, Q-94, Q-95, Q-96, Q-97, Q-100, Q-101, Q-102, Q-103, Q-104, Q-105, Q-106, Q-107, Q-108, Q-109, Q-110, Q-111, Q-112, Q-113, Q-114, Q-115, Q-116, Q-117, Q-118, Q-119, Q-120, Q-121, Q-122, Q-123, Q-124, Q-125, Q-126, Q-127, Q-128, Q-129, Q-130, Q-131, Q-132, Q-133, Q-134, Q-135, Q-136, Q-137, Q-138, Q-139, Q-140, Q-141, Q-142, Q-143, Q-144, Q-145, Q-146, Q-147, Q-148, Q-149, Q-150, Q-151, Q-152, Q-153, Q-154 |
 | Release 2 (PLAN-46 to PLAN-59) | Q-07, Q-24, Q-46, Q-47, Q-48, Q-49 |
 | Release 3 (PLAN-60 to PLAN-74) | Q-11, Q-13, Q-50, Q-51, Q-52, Q-53, Q-54, Q-55, Q-56, Q-57, Q-58, Q-60, Q-61 |
 
@@ -329,6 +329,8 @@ Every point that BUILD-PLAN leaves open and that somebody has to decide. Q-65 to
 **Why it matters:** The rule names location, phone and storage. Without push, a rider with a closed app sees changes only in the app or by SMS.
 
 **Proposed default:** It is allowed. `cfg.feature.push` can switch push off, and no trip depends on it.
+
+**Built on the default:** PLAN-19. The server hands a push over only while `cfg.feature.push` is on. Without the permission, without a push token or with the flag off, the list and the realtime channel have every notification, and no trip waits for one. No app asks for the permission before PLAN-26.
 
 **Owner:** Authority
 
@@ -1070,6 +1072,8 @@ Every point that BUILD-PLAN leaves open and that somebody has to decide. Q-65 to
 
 **Proposed default:** The monitoring of PLAN-42 raises an alarm for the log line of the level `Error`. A developer finds the cause and releases the event with a command that is written into the audit log. A parked event is dropped after 30 days, like a row of the inbox.
 
+**Built on the default:** PLAN-19. A handler of a notification does not fail because of something that it does not know, so an event is not parked for a missing name or a push service that is away. An event that is parked all the same means a notification that never comes, and nobody is told. The body of such an event has no text of a notification.
+
 **Owner:** Team
 
 **Needed before:** PLAN-42
@@ -1294,7 +1298,7 @@ Every point that BUILD-PLAN leaves open and that somebody has to decide. Q-65 to
 
 **Why it matters:** The program of the app ends, and the service and the sending with it. The trial of PLAN-09 showed that nothing is sent until the driver opens the app again, and that the sending then begins by itself. A driver who clears the list by habit would disappear from the dispatch without knowing it, also in the middle of a trip. A service with a program of its own would live on, and would need a session, a channel and a sign-in of its own.
 
-**Proposed default:** The one program stays. The app says before the first shift that it must stay open. The server sees the missing location after `cfg.tracking.presence_ttl_s`, gives no offer to this driver, and tells the driver by a notification of FCM once PLAN-19 brings it.
+**Proposed default:** The one program stays. The app says before the first shift that it must stay open. The server sees the missing location after `cfg.tracking.presence_ttl_s`, gives no offer to this driver, and tells the driver by a push. PLAN-19 built it at the server, and PLAN-26 and PLAN-28 bring it to the phone.
 
 **Owner:** Team
 
@@ -1822,6 +1826,8 @@ Every point that BUILD-PLAN leaves open and that somebody has to decide. Q-65 to
 
 **What PLAN-18 built on it:** A run of an agent accepts a release of the neighbour only with the word of the owner in the message that started it, and only by the conditions of PLAN-18 section 3.16 (D-439). The pipeline accepts none.
 
+**What PLAN-19 changed:** The word of the owner is needed as before. The new condition is PLAN-19 section 3.17 (D-480): a new container of the neighbour may have ended, because a job runs once, while at least as many run as before and no more have ended than before.
+
 **Owner:** Team
 
 **Needed before:** PLAN-42
@@ -2125,5 +2131,117 @@ Every point that BUILD-PLAN leaves open and that somebody has to decide. Q-65 to
 **Owner:** Team
 
 **Needed before:** PLAN-40
+
+**Status:** Open
+
+### Q-147 — The project at Google
+
+**Question:** Who makes the project at Google that the pushes need, and does the company get one of its own before production?
+
+**Why it matters:** Without a project no push reaches a phone. Its key can send to every phone with our app, and whoever owns the project can take it away.
+
+**Proposed default:** One project of the team for both apps in the test environment, and one of the company before production. The owner makes it and hands over the path of its key, and `push-key` brings the key to the host.
+
+**Owner:** Team
+
+**Needed before:** PLAN-26
+
+**Status:** Open
+
+### Q-148 — Phones without the services of Google
+
+**Question:** What do people get whose phone has no services of Google?
+
+**Why it matters:** A push of FCM reaches no such phone. Some phones that are sold in Syria have none. How many riders and drivers have one is not known.
+
+**Proposed default:** No push. The list, the realtime channel and an SMS for the kinds of `cfg.messaging.sms_events` reach them. The name of the push service stands beside each push token, so another service can join later.
+
+**Owner:** Team
+
+**Needed before:** PLAN-44
+
+**Status:** Open
+
+### Q-149 — The name of the driver in a push
+
+**Question:** May the name of the driver stand in a push?
+
+**Why it matters:** A rider would know from a locked phone who comes. The push passes through a service outside Syria, and everybody who sees the phone reads it.
+
+**Proposed default:** No. The text of the list has the name, and the push leaves it out.
+
+**Owner:** Team
+
+**Needed before:** PLAN-26
+
+**Status:** Open
+
+### Q-150 — The push for an offer
+
+**Question:** Does the push for an offer go out at once, and not only when no app has read the card after `cfg.messaging.push_delay_s`?
+
+**Why it matters:** An offer has 15 seconds. With a delay of 5 seconds a driver whose app is asleep has at most 10 of them. A push at once would ring beside the card on every phone that is awake.
+
+**Proposed default:** After the delay, as every other one.
+
+**Owner:** Team
+
+**Needed before:** PLAN-28
+
+**Status:** Open
+
+### Q-151 — A notification on a second phone
+
+**Question:** Does a notification that one phone has received still go as a push to the other phones of the person?
+
+**Why it matters:** A rider can be signed in on several phones. One that lies at home and stays open would keep the push from the phone in the hand.
+
+**Proposed default:** No. Whoever has read it on one phone needs no push.
+
+**Owner:** Team
+
+**Needed before:** PLAN-26
+
+**Status:** Open
+
+### Q-152 — The kinds that go by SMS
+
+**Question:** Which kinds go by SMS beside the codes, when no push could be handed over?
+
+**Why it matters:** Every SMS has a cost. Without one a person whose phone gets no push sees a change only in the open app.
+
+**Proposed default:** None. The administrator can add one with `cfg.messaging.sms_events`, for example `ntf.driver_arrived_rider`.
+
+**Owner:** Team
+
+**Needed before:** PLAN-37
+
+**Status:** Open
+
+### Q-153 — An alert that nobody has seen
+
+**Question:** Is an alert for staff kept until a staff member has seen it?
+
+**Why it matters:** `TripNeedsAttention` reaches only the pages that are open. At night nobody may look, and a trip in the mode `Manual` waits for a person.
+
+**Proposed default:** No, until the notification center of release 3 (F-33). The overview of PLAN-31 lists the trips that need somebody, whenever it is opened.
+
+**Owner:** Team
+
+**Needed before:** PLAN-31
+
+**Status:** Open
+
+### Q-154 — A push through a service outside Syria
+
+**Question:** Does a push through a service outside Syria need the consent of the person?
+
+**Why it matters:** The service learns the identifier of the app on this phone, the time, and a sentence about a trip without a name. The rule about sharing the data of a subscriber asks for the consent (R-12), and the one about hosting speaks of the servers alone (R-01).
+
+**Proposed default:** The push holds nothing that says who the person is, the privacy policy names the service, and `cfg.feature.push` can switch the pushes off.
+
+**Owner:** Authority
+
+**Needed before:** PLAN-39
 
 **Status:** Open

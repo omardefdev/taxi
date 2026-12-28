@@ -66,7 +66,7 @@
 - `POST /trips/{id}/arrive`, `POST /trips/{id}/start`, `POST /trips/{id}/end`, `POST /trips/{id}/cancel`, `POST /trips/{id}/no-show`
 - `GET /maps/route`
 - DriverHub `TripStatusChanged`
-- PLAN-16 built the five paths and the event. This completes AC-7 and AC-8, and the part of the server in AC-4, AC-5 and AC-6. PLAN-18 built the search that passes this driver by. The notifications of AC-4 and AC-6 come with PLAN-19. PLAN-29 builds the screens. Every code of a trip is wrong until PLAN-20, so no trip starts before that plan.
+- PLAN-16 built the five paths and the event. This completes AC-7 and AC-8, and the part of the server in AC-4, AC-5 and AC-6. PLAN-18 built the search that passes this driver by. PLAN-19 built the notifications of AC-4 and AC-6 at the server, and the push of AC-10 without its sound. PLAN-28 brings the sound, and PLAN-29 builds the screens. Every code of a trip is wrong until PLAN-20, so no trip starts before that plan.
 
 ## 8. Permissions
 

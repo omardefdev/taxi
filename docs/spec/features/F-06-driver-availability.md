@@ -71,7 +71,7 @@
 
 - For the dispatch: one question says whether a driver is available, and `IDriverLocator` which present drivers are near a point
 - The event `dispatch.driver.presence_ended.v1` for the notification
-- PLAN-17 built the presence, the wish and these questions: BR-5, BR-6, BR-9, BR-12 to BR-14, and AC-8. Nobody asks for a vehicle, a permit or a suspension before PLAN-33, so BR-8 and AC-7 wait for it. A block of the account ends the session, and with it the wish. PLAN-18 built the offers with BR-1 to BR-4, AC-1 to AC-3, and AC-6 at the search. A driver without a vehicle goes online and gets no offer until then. PLAN-19 brings the notifications of AC-4 and AC-6, PLAN-27 AC-5 and AC-9 on the phone, PLAN-28 the card, PLAN-31 the live map of AC-5, and PLAN-36 the number of the offers of BR-3
+- PLAN-17 built the presence, the wish and these questions: BR-5, BR-6, BR-9, BR-12 to BR-14, and AC-8. Nobody asks for a vehicle, a permit or a suspension before PLAN-33, so BR-8 and AC-7 wait for it. A block of the account ends the session, and with it the wish. PLAN-18 built the offers with BR-1 to BR-4, AC-1 to AC-3, and AC-6 at the search. A driver without a vehicle goes online and gets no offer until then. PLAN-19 built the notification of AC-6, and for AC-4 the push of an offer that no app has read, with the time that is left. PLAN-27 brings AC-5 and AC-9 on the phone, PLAN-28 the card and what a hidden app shows for AC-4, PLAN-31 the live map of AC-5, and PLAN-36 the number of the offers of BR-3
 
 ## 8. Permissions
 

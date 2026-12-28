@@ -14,7 +14,8 @@ One row per event and recipient. The texts are drafts: staff with `perm.messagin
 - A number comes with its noun, in the form that the language asks for. So no noun stands beside `{minutes}` or `{days}`: the value itself is «دقيقة واحدة», «دقيقتين», «5 دقائق» or «11 دقيقة», and "1 minute" or "5 minutes".
 - `{reason}` is told in the words of the person who reads it, and "another reason" is left out.
 - `[proposed]` A push never contains a name, a trip code, a verification code, a phone number or an address. The part with a name is left out there, as if the name were missing.
-- An alert to staff goes to the members who hold the permission named in the row.
+- An alert to staff goes to the members who hold the permission named in the row, when they have a page of the panel open. Nobody keeps it before release 3 (F-33).
+- `ntf.trip_needs_attention_staff` has the first four of its reasons since PLAN-19. The fare difference and the missing location points come with PLAN-21.
 - Staff change the text of a row on the page Notification texts (`S-A-24`) once a plan has built the row. The texts below are the defaults, and a test compares them with the code. PLAN-19 built the rows `ntf.otp_code`, `ntf.trip_accepted_rider` to `ntf.offer_new_driver`, `ntf.driver_offline_driver` and `ntf.trip_needs_attention_staff`.
 
 ## Release 1

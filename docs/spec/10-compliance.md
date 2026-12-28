@@ -21,6 +21,8 @@ R-01 to R-20 come from the compliance table of BUILD-PLAN, in its order. R-21 to
 
 **Company action:** Choose the hosting provider (`Q-23`). `Q-17` asks whether anything may be hosted abroad.
 
+**Built so far:** PLAN-19 built the way of a push. The server has no way to the internet of its own. The proxy passes two questions on, to two fixed names of the push service outside Syria, and refuses every other one. A push holds no name, no phone number, no place and no code. No key is there yet, so nothing leaves an environment, and `cfg.feature.push` can switch the pushes off.
+
 **Status:** to be confirmed with the authority
 
 ## R-02 — Approval before an app update
@@ -198,6 +200,8 @@ R-01 to R-20 come from the compliance table of BUILD-PLAN, in its order. R-21 to
 **Evidence expected:** The dependency lists of the apps without analytics, and the privacy policy that names SMS, push and payment providers.
 
 **Company action:** Name these providers in the privacy policy.
+
+**Built so far:** PLAN-19 built what a push service gets: the identifier of the installation of the app, a text without a name, and the identifiers of the trip or the offer. It gets no phone number, no name and no place. Whether this needs the consent of the person is `Q-154`. The policy that names the providers waits for PLAN-39.
 
 **Status:** to be confirmed with the authority
 

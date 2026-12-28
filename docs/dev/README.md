@@ -29,6 +29,7 @@ Run them in the root folder.
 | Our images and the containers of an environment together. Docker must run | `python tools/ci.py deploy` |
 | A debug APK of each app | `python tools/ci.py apk`, then `apps/<app>/build/app/outputs/flutter-apk/app-debug.apk` |
 | The environments: a host, a release and the way back, the maps, the team, the rehearsal | `python tools/deploy.py`, which prints its commands. See section 11 |
+| Bring the key of the push service to a host, or take it away with `none` in place of the file | `python tools/deploy.py push-key <name> <file>`. See section 11 |
 | Everything that a host gets, and that a shared host gets, in a box on this computer, in half an hour | `python tools/deploy.py rehearse` |
 | Try the apps or the panel against an environment | `python tools/live_trial.py --environment <name>`, and the same with `browser_trial.py`, `device_trial.py` and `map_trial.py` |
 | Start the local database and the local fast store | `docker compose -f compose.dev.yaml up -d --wait` |
@@ -56,7 +57,7 @@ Run them in the root folder.
 | Write or check the class of the texts of the apps | `python tools/texts.py write`, `check` |
 | Check the rules APP-1 to APP-5 | `python tools/app_rules.py` |
 | A picture of every screen, in both languages | `python tools/pictures.py`, with larger texts `python tools/pictures.py 130`. Then look into `build/pictures` |
-| Try the code of the apps against a real server: the sign-in, the realtime channel and the sending of the location, while the server stops and starts | `python tools/live_trial.py`, or one half with `apps` or `sending`. Docker must run |
+| Try the code of the apps against a real server: the sign-in, the realtime channel and the sending of the location while the server stops and starts, and the way of a notification to its list and its push | `python tools/live_trial.py`, or one part with `apps`, `sending` or `notifications`. The last one takes a minute, because a driver has to fall silent. Docker must run |
 | Build the maps, look at them, exchange them | `python tools/maps.py`, which prints its commands. See section 10 |
 | Run a list of addresses or of trips against the running map services | `python tools/maps.py cases [<file>]` |
 | Try places, addresses and routes through a real server, beside the running map services | `python tools/live_trial.py maps` |
@@ -77,7 +78,7 @@ Run them in the root folder.
 | `src/Taxi.Shared` | What modules may know of each other: contracts, events, errors, settings, primitives, `IModule` and the names of the modules |
 | `src/Taxi.Persistence` | What the `Infrastructure` of every module uses to store data: conventions, migrations, outbox, inbox and dispatcher. `Store/` has the one connection to the fast store |
 | `src/Taxi.Modules.<Name>` | One module. There are nine |
-| `src/Taxi.Modules.Admin/Api/` | The pages of the panel. `Panel/` has the layout, the texts and what all pages share, and each other folder has the pages for the work of one module. `Catalog/` has the service types, the vehicles, the zones, the fare rules and the places |
+| `src/Taxi.Modules.Admin/Api/` | The pages of the panel. `Panel/` has the layout, the texts and what all pages share, and each other folder has the pages for the work of one module. `Catalog/` has the service types, the vehicles, the zones, the fare rules and the places, and `Messaging/` the texts of the notifications |
 | `src/Taxi.Shared/Catalog` | What another module may ask the module `Catalog`: about a service type, a vehicle, a zone and the service area, about a fare by a version, and about the estimate of a rider. It also has how a module says that it uses a record |
 | `src/Taxi.Modules.Catalog` | Beside the maps and the places: the records of the catalog. Their rules are in `Domain/`, their services with the one lock in `Application/Records/`, their tables in `Infrastructure/Records/` |
 | `src/Taxi.Modules.Catalog/Domain/FareCalculation.cs` | The one calculation of a fare. The versions of the fare rules are in `Application/Fares/` and `Infrastructure/Fares/`, the estimates of the riders in the folders `Estimates/` beside them |
@@ -87,8 +88,12 @@ Run them in the root folder.
 | `src/Taxi.Modules.Dispatch` | Finds the driver of a trip. `Application/SearchRound.cs` leads the searches, `Candidates.cs` chooses who is asked, `Offers.cs` sends and ends the offers, `OfferAnswers.cs` has the acceptance, `StaffDispatch.cs` the offer of staff, and `SearchesOfTrips.cs` hears of the trips. `DriverWork.cs` says who is available, and `PresenceRound.cs` who went silent. `Domain/` has the numbers of a search, the states of an offer and the order of the candidates |
 | `src/Taxi.Shared/Dispatch` | The wish of a driver, the messages for his app, the three events of the dispatch, and `IStaffDispatch` for a page of staff |
 | `src/Taxi.Modules.Trips` | The trip. The one function that moves it is in `Domain/Trip.cs`, and who may take which step stands in `TripRules.cs` beside it. `Application/TripSteps.cs` is its only caller. The paths are in `Api/` |
+| `src/Taxi.Modules.Messaging` | What people hear: the channel, the SMS, the notifications and their pushes. `Domain/NotificationKinds.cs` has every kind with its texts, `Domain/KindText.cs` reads a text. In `Application/Notifications/` are the handlers of the events, the lists, the round with its steps and the texts of staff. `Infrastructure/Fcm/` is the client of FCM |
+| `src/Taxi.Shared/Messaging` | `ISmsSender`, the two messages about notifications and alerts, and the texts for the page of staff |
+| `src/Taxi.Modules.Identity/Application/PushTokens.cs` | The push token of a device. What another module may ask of an account is in `AccountContacts.cs` beside it |
 | `src/Taxi.Modules.Payments` | One payment for each trip that was completed. The module makes it from the event |
 | `src/Taxi.Shared/Requests`, `src/Taxi.Host/Requests`, `src/Taxi.Persistence/Requests` | A request that is sent twice: the interface, the check before the endpoint, and the kept answers with their removal |
+| `src/Taxi.Shared/Api/CursorList.cs` | The part of a list that an app asks for, and its cursor |
 | `src/Taxi.Shared/Primitives/DamascusTime.cs` | The one place that turns a moment into a day and a time in Damascus, and back |
 | `src/Taxi.Modules.Admin/Api/Panel/MapLibre` | The files of MapLibre GL JS as its project publishes them, with their licence, and `files.json` with the version and the hashes |
 | `tests/Taxi.UnitTests` | Logic without a host |
@@ -96,6 +101,7 @@ Run them in the root folder.
 | `tests/Taxi.ArchitectureTests` | The rules of section 5 |
 | `tests/Taxi.IntegrationTests/Trips` | The tests of a trip. `TripHost` starts a server with a played route service and plays the dispatch. `TripRows` makes trips without a request |
 | `tests/Taxi.IntegrationTests/Dispatch` | The tests of the dispatch. `SearchHost` starts a server that looks for drivers, and `SearchRows` makes searches and offers without the module `Trips` |
+| `tests/Taxi.IntegrationTests/Messaging` | The tests of the notifications. `NoticeHost` starts a server whose round and whose events run only when the test asks for them, with a played push service and questions that a test lets fail. `PlayedFcm` plays the two servers of Google |
 | `tests/Common` | Tests that every test project runs, such as the culture of the run, and the way to a file of the repository |
 | `apps/rider`, `apps/driver` | The two apps, Android only for now |
 | `packages/core` | `taxi_core`: the client of the interface, the realtime channel, the session, the settings, the errors, the log of the phone. No screen |
@@ -432,7 +438,8 @@ The tests compare the codes with the table, and refuse a code without Arabic or 
 2. Declare it once with `Setting.Number`, `Setting.Flag` or another form, and pass it to `services.AddSettings(…)` in the entry type of the module that uses it.
 3. Name the app that receives it. Without a name no app does, which is right for a secret or an internal limit. Where one setting may never be above another one, pass their `SettingOrder` too.
 4. Read it with `ISettings.GetAsync(…)` each time something begins. Do not keep the value.
-5. A feature flag stands in `src/Taxi.Shared/Settings/FeatureFlags.cs`. The endpoints of the feature get `.RequireFeature(…)`, and the server refuses them while the flag is off.
+5. `Setting.Names` is a list of names with a comma between two of them. It gets the names that may stand there and those that must, as `cfg.messaging.sms_events` does.
+6. A feature flag stands in `src/Taxi.Shared/Settings/FeatureFlags.cs`. The endpoints of the feature get `.RequireFeature(…)`, and the server refuses them while the flag is off.
 
 ### A path for riders or for drivers
 
@@ -494,6 +501,8 @@ Test it with `PanelServer` and `Browser` in `tests/Taxi.IntegrationTests/Panel/`
 7. **The view of the list** writes its table between the parts `_ListTop` and `_ListEnd`, with `Model.Frame`. A name stands in `<bdi>`, and the flag comes from the part `_State`. The form has no view of its own.
 8. Add the address to `HomeLinks`. The home page shows it to who may open it, and reads that from the marks of the page.
 9. Add the kind to the list in `RecordPageTests`. The tests of who may open and change what, and of an empty list, then run for it. Its own rules, a stale save and a refused deletion need tests of their own, as in `VehiclePageTests`.
+
+**A form without a list of records** derives from `FormPages`, which `RecordPages` stands on: the form with what was typed, the refusals and the stale save. `NotificationTextPages` in `Api/Messaging/` is the example. A long text has the kind of field `PanelFieldKind.Paragraph`, and `PanelForm.Tables` puts tables below the fields, for example with examples.
 
 The page of a list has at most `cfg.admin.page_size` rows. The database filters and counts, with `ListPages.ReadAsync`. A page never reads all rows to show some.
 
@@ -749,10 +758,67 @@ The panel has one, `Api/Panel/map.mjs`. A second one follows the same rules:
 
 An entry is never changed or deleted, and the database refuses it. A wrong one is corrected with another entry.
 
+### A kind of notification
+
+A kind is a row of [07-notifications.md](../spec/07-notifications.md). One event makes one notification of a kind for one person. `ntf.driver_arrived_rider` is the shortest example.
+
+1. Write the row of the table: the key, the event, the reader, the ways and both texts.
+2. Add the kind to `NotificationKinds` in `src/Taxi.Modules.Messaging/Domain/`, at the same place in the order, and to its list `All`. `NotificationTextTests` compares every kind with its row. The page of the texts, the setting of the SMS and the list know the kind from here.
+3. Handle its event in a class like `TripNotifications` in `Application/Notifications/`, with one call of `NotificationStart.BeginAsync`, and register the handler with `AddInboxEventHandler` in `MessagingModule`. The module that tells the event does nothing for it and knows nothing of it.
+4. **A handler never fails because of what it does not know.** It holds back every later event of its trip, for every module. Ask another module through `Questions`, which gives an answer, none, or a failure after 3 seconds. A value that is missing is left out of the text. Never ask a push service or a provider of SMS there.
+5. Tell nobody what he did himself. A reason is told with `CancellationReasons.ToldTo`, in the words of its reader.
+6. Test who is told and who is not, the text in both languages, and the same event twice. `NoticeHost` starts a server for this, and `Faults` in the same file lets each question fail. `NotificationLeakTests` runs every kind that has a row, so the new one belongs there too.
+
+An alert for staff is `TripNeedsAttention` with a reason of its own in `TripAlertReason` and its words in `AlertWords`. It has no row and nobody keeps it.
+
+### The text of a notification
+
+- A value stands in braces: `{minutes}`. A part in square brackets is left out when a value inside it is missing: `Your driver[ {driverName}] accepted your trip.` Nothing else is a sign of its own.
+- Each value of a kind says in `NotificationKinds` whether it can be missing, whether it names a person, how it looks as an example, and what its longest form is. One that can be missing stands inside brackets or not at all.
+- `TextForms` writes the values, the same under every culture. A number brings its noun, because Arabic has four forms of it. So no noun stands beside `{minutes}`.
+- `KindText.Read` is the one check of a text: one line, at most 200 characters, only values that the kind has, and two SMS at most with the longest values. The page asks it before it stores a text, and a notification before it uses one.
+- Staff change a text at `/admin/messages/texts`. A text that a new version no longer takes is passed over: the default counts, the page says so, and the log has a warning.
+
+### A list with a cursor
+
+An app reads a long list in parts. `NotificationEndpoints` and `NotificationStore.ListAsync` are the example, and `CursorList.cs` in `src/Taxi.Shared/Api/` has the parts.
+
+1. Read `limit` and `cursor` with `CursorRequest.Read`. It refuses wrong ones with `common.validation_failed`.
+2. Order the list by its identifier, which has to be a UUID v7 from `Guid.CreateVersion7`, the newest first. Take the items below `After`, and one more than `Limit`.
+3. `PageOf` cuts the answer and makes `nextCursor`. The database needs an index over the owner and the identifier.
+4. Ask for the owner in the same query, and answer `common.not_found` for the record of somebody else.
+
+### A push, and what may stand in it
+
+A push goes out when no app has received the notification within `cfg.messaging.push_delay_s`. `NotificationRound` does what is due, and `NotificationSteps` advances one notification. Each wait is a moment in the database, and what became of a push stands in its row:
+
+| State | Meaning |
+| --- | --- |
+| `Waiting` | Nobody has received it, and no push went out |
+| `Received` | An app was faster |
+| `Taken` | A push service took it for at least one phone |
+| `Impossible` | Push is off, there is no push service, or no phone of the person has a push token |
+| `Failed` | No service took it before its end, one hour after the event or the deadline of the offer |
+
+- **A push holds no name, no phone number, no place and no code.** It passes through a service outside Syria, and a locked phone shows it. Mark a value that names a person with `NamesPerson`, and the push goes without it.
+- Beside the text it has the identifiers of the notification and of its trip or offer, the kind, and the channel of Android: `offers` for an offer and `messages` for everything else. The two apps make these channels in PLAN-26 and PLAN-28.
+- A newer push with the same name takes the place of the older one on the phone. The name is the trip, the offer or the kind.
+- When no push could be handed over at the first try and the kind stands in `cfg.messaging.sms_events`, one SMS goes out. It is noted before it is sent, so there is never a second one.
+- `IPushService` hides the service. `FcmPushService` turns each documented answer of FCM into one of four results. `PlayedFcm` in the tests plays Google and checks the signature. **No test, no trial and no rehearsal asks Google.**
+
+### The push token, and what an app reads
+
+- An app brings its push token with `PUT /devices/current/push-token` after a sign-in and at each start, and takes it back with `DELETE`. With FCM it is the Firebase Installation ID, and not the older registration token.
+- It belongs to the device of the session, and to one device alone. It goes with the session: `Sessions.EndAsync` takes it away in the same transaction. Whoever adds a way to end a session goes through that function.
+- **An app reads its list when it hears `NotificationCreated`,** and after each reconnection. What it has read counts as received and gets no push. The card of an offer counts as received when the app has read it with `GET /driver/offers/current`.
+- `unreadCount` stands in every answer. `POST /rider/notifications/read` takes the newest item that the screen showed, so one that came meanwhile stays unread.
+- An app shows the text of a kind that it does not know.
+
 ### An SMS
 
-1. Add the row to [07-notifications.md](../spec/07-notifications.md), the kind to `SmsKinds` in `src/Taxi.Shared/Messaging/`, and both texts to `SmsTexts` in the module Messaging. A test compares them.
-2. Send it with `ISmsSender`. When the text holds a secret, send it inside the request and never through an event, because an event is stored.
+1. Only a code goes out by SMS at once. It is a kind too: add the row, its key to `SmsKinds` in `src/Taxi.Shared/Messaging/`, and the kind to `NotificationKinds` with the way `Sms`, as above. `cfg.messaging.sms_events` has to name it.
+2. Send it with `ISmsSender` and its values. The text comes from the same place as the one of a notification, so staff can change it. A code goes out inside the request that makes it and never through an event, because an event is stored. It gets no row and stands in no list.
+3. Every other kind goes by SMS by itself, as the third step of its notification.
 
 ### An endpoint
 
@@ -777,13 +843,14 @@ A test that depends on time moves `TestClock`. `IdentityServer` in `tests/Taxi.I
 
 ### A call to another service
 
-The map services are the first ones that the server calls. `MapService` in `src/Taxi.Modules.Catalog/Infrastructure/Maps/` is the example.
+The server calls the map services and the push service. `MapService` in `src/Taxi.Modules.Catalog/Infrastructure/Maps/` is the example for a service inside the environment, and `FcmPushService` in `src/Taxi.Modules.Messaging/Infrastructure/Fcm/` for one outside.
 
 1. The address is a value of the configuration. A server that lacks it does not start, and says which value is missing. `Development` has the address of the compose file.
-2. Every call has a limit of time, and no second try. After 5 failures in a row the service gets a pause of 10 seconds. Both run on `TimeProvider`, so a test moves `TestClock` with `MovesPauses`.
+2. Every call has a limit of time, and no second try. After 5 failures in a row the service gets a pause of 10 seconds, with `ServicePause` of `Taxi.Shared`. Both run on `TimeProvider`, so a test moves `TestClock` with `MovesPauses`.
 3. Switch off the log of the HTTP client, as `MapServices.AddTo` does. A failure writes one warning with the service and the kind of the failure. Nothing of the request is in the log or in an exception.
 4. A failure is an answer, and the caller decides. `/health/ready` does not ask the service.
-5. Test it with a played service on a free port, with recorded answers, with every kind of failure, and with planted values that must not be in the log. Never with the real one.
+5. A service outside gets no trace number and no other address than the one of the configuration. The server of an environment has no way out: the proxy takes the question. See "The push service" in section 11.
+6. Test it with a played service on a free port, with recorded answers, with every kind of failure, and with planted values that must not be in the log. Never with the real one.
 
 ### Places of the company
 
@@ -905,7 +972,7 @@ Add a `zone` to `rate_limit` in `deploy/proxy/Caddyfile`, with its number and it
 
 - **A setting** that every host of an environment shares goes into `deploy/environments/<name>.env`, and into the container that needs it in `deploy/compose.yaml`. The next release brings it. What only one host knows is a key of its description, in `DEFAULTS` and `settings` of `tools/deploy_host.py`.
 - **A secret** is never a setting. The host makes it: add it to `make_secrets` in `deploy/host/host.py`. The server reads a file of `secrets/server` with the name of its setting, `Identity__SigningKeys__Current` for example. No value of such a file is in a variable, in a message or in a log. Then run `python tools/deploy.py setup <name>`, which makes only the missing ones.
-- **A secret that comes from outside**, such as the key of a provider, needs a command that reads it from a file, like `certificate`. Never give it as an argument: other programs of the computer see those.
+- **A secret that comes from outside**, such as the key of a provider, needs a command that reads it from a file, like `certificate` and `push-key`. Never give it as an argument: other programs of the computer see those.
 
 ### What a project for iOS needs
 
@@ -1041,6 +1108,15 @@ How to read a failure: open the failed job and go to the last line that begins w
 | `An offer is never deleted` or `The result of an offer stays` | The database refuses it. Only the way of `Offers` changes an offer, and a test that needs an old one makes it with `SearchRows` |
 | `AcceptanceRaceTests` counts two winners, or none | The condition on the row version of the trip is gone, or the acceptance asks the lock who won. The lock decides nothing |
 | A search of a test sends no offer | No driver is ready. He needs a vehicle of the service type, a place not older than a minute, and the test must run `RoundAsync`. `SearchHost.DriverAsync` and `AdvanceAsync` do this |
+| `NotificationLeakTests` names a part | A name, a number, a push token, a part of the key or the text of a notification is where it must not be: in the log, in an event, in a message, in the audit log or in another column. Two lists of kinds that differ say that a kind of `NotificationKinds` never ran there. Add it to the run |
+| `The_kinds_are_rows_of_the_specification_…` | `NotificationKinds` and `07-notifications.md` say different things. Change both |
+| `A notification goes on without …, because the question failed (…)` in the log | Another module or the database did not answer in 3 seconds. The notification went out without this part |
+| `The push service failed, status …. Failures in a row: …` in the log | No answer, an answer of the kind 5xx, or one that nobody can read. The push is tried again until its end. From the fifth on the service has a pause of 10 seconds. In an environment look at the way out of the proxy |
+| `The push service refuses the Key of a push …` | The key was withdrawn, or may not send for this project. Bring another one with `push-key` |
+| `The push service refuses the Message of a push …` | A mistake of the program: a field of the message is wrong. No push token was forgotten for it |
+| `No push goes out, because Push:ServiceAccount is not set` or `… is no key of a service account` at the start | The first one is no fault. The second one says that the file is damaged. Bring it again |
+| `The text of staff for … does not count any more` | A new version changed the values of the kind. Open `/admin/messages/texts` and write the text again |
+| `deploy.py: The file is no key of a service account` or `The key of the service account has no right …` | The file is not the one that Google gives, or a member of it is damaged. Nothing was sent |
 | `The two sides did not meet.` from `TripRaceTests` | One of the two callers waited for no lock within the time. The lock of the rider or the condition on the row version is gone, or the computer is very slow |
 | `A trip event is never changed or deleted`, `A trip is never deleted` or the same of a payment | The database refuses it. Correct a wrong record with another one |
 | `trips.code_wrong` for every code, on a running server | No trip has a code before PLAN-20 |
@@ -1230,7 +1306,8 @@ What the server uses for its fast store:
 | Fast store | The container `store`: the newest places of the drivers and the messages of the channel, in its memory alone |
 | Release | An exchange of the version that runs, in seven steps. It goes back by itself when one of them fails |
 | Record | The file of the host with every release, way back, reset and exchange of the map |
-| Door of the team | The page `/dev/sms` with the codes, behind a password |
+| Door of the team | The page `/dev/sms` with the codes and the pushes of the test provider, behind a password |
+| Way out | The address of the proxy on the network inside, where it takes two questions of the server to the push service |
 | Box | A container of this computer that plays a host, for the rehearsal |
 | Shared host | A host on which ours stands beside a neighbour: what runs there and is not ours. See "A shared host" |
 
@@ -1347,9 +1424,24 @@ python tools/deploy.py release test
 
 An environment works without a map. The apps then say that the map cannot be shown.
 
+### The push service
+
+A push reaches a phone through FCM, a service of Google. **No project at Google exists yet, so no environment has a key and no push leaves one.** `Q-147` asks who makes the project. Without a key the test environment keeps the pushes in its test provider, and production sends none. The lists, the realtime channel and the SMS do not depend on it.
+
+1. The owner makes the project and the key of a service account that may send with FCM, and reads and accepts the terms himself. Google gives the key once, as a file of JSON.
+2. `python tools/deploy.py push-key test <file>` checks the form of the file on this computer and brings the five members that the server reads. No message has a part of the file or its name. The host keeps them as a secret and starts the server again, for some seconds.
+3. `python tools/deploy.py state test` says `push: a key is there`.
+4. Delete the file on this computer, or keep it where secrets are kept. It never stands in the repository.
+5. `python tools/deploy.py push-key test none` takes the key away. Take it away at Google too when somebody else may have seen it.
+
+- A host knows this command only after a `setup` with a version from PLAN-19 on.
+- `cfg.feature.push` switches the pushes off without a release. One that waits does not go out then.
+
+**The way out.** The server has no way to the internet. It asks the proxy at `http://<address inside>:8090`, and the proxy passes on `POST /token` and `POST /v1/projects/<project>/messages:send`, each to one fixed name outside. Everything else gets 404. Nobody outside reaches this address, and the proxy writes no line about a question. The names stand in `deploy/compose.yaml` as `TAXI_PUSH_SIGN_IN` and `TAXI_PUSH_SERVICE`. `deploy/tests/test_way_out.py` plays them with `outside.py`, and so does the rehearsal of a shared host. A next service outside, such as the provider of SMS, gets a part of its own there.
+
 ### The team
 
-- **A code of a sign-in:** open `https://<public name>/dev/sms` with the user name `team` and the password. No SMS is sent. `Production` has no such page: neither its proxy nor its server knows the path.
+- **A code of a sign-in:** open `https://<public name>/dev/sms` with the user name `team` and the password. No SMS is sent. Below the messages the page shows the last 50 pushes while no key of a push service is there: the time, the app, the kind, the text, and the trip or the offer. It names no phone. `Production` has no such page: neither its proxy nor its server knows the path.
 - **The commands of the server** run through the tool. Each has the form of section 2:
 
 ```
@@ -1367,7 +1459,7 @@ python tools/deploy.py server test add-places <file>
 
 ### What must not be in a log
 
-No coordinate, no text of a search, no number and no address of a client is in a log of an environment. So the proxy writes no line for a request at all. It writes its start, its certificates, and whether a service behind it answers. `RUST_LOG` in `deploy/compose.yaml` does the same for the map service, which would name the tile of a request that fails. To find a fault, take the `traceId` of the answer and look for it in the log of the server.
+No coordinate, no text of a search or of a notification, no push token, no number and no address of a client is in a log of an environment. So the proxy writes no line for a request at all. It writes its start, its certificates, and whether a service behind it answers. `RUST_LOG` in `deploy/compose.yaml` does the same for the map service, which would name the tile of a request that fails. To find a fault, take the `traceId` of the answer and look for it in the log of the server.
 
 ### A shared host
 
@@ -1428,19 +1520,20 @@ Without the port 80 or without the terms, write `"certificate": "files"` and lea
 | --- | --- |
 | `setup`, `images`, `release` | A host from nothing, twice. A wrong image is refused. The first release |
 | `maps`, `team` | A build of the map, the door, the commands, the reset |
-| `trials` | The code of both apps, the sending of the location, the search, and the panel in a browser |
+| `trials` | The code of both apps, the sending of the location, a notification with its push, the search, and the panel in a browser |
 | `limit`, `logs` | The limits, and that no log has one of the planted values |
 | `drills` | A version with a migration, one that does not start, the ways back with their times, two releases at once, one that is killed, a new start of the engine, and the key of the pipeline |
 | `exchange` | Another build of the map under requests, and the way back |
 | `containers`, `secrets`, `scan`, `off` | The rights and the ports, no secret in an output, the scan from beside the box, and the removal |
 
-On the shared host a played neighbour is there first: a small shop with a proxy on port 443, a database, and things that nobody uses. Two played authorities stand beside the box. After every part the neighbour is compared with what it was, byte for byte, something asks it for a sale every second, and a watcher notes who starts a program inside its containers.
+On the shared host a played neighbour is there first: a small shop with a proxy on port 443, a database, and things that nobody uses. Two played authorities and a played push service stand beside the box. After every part the neighbour is compared with what it was, byte for byte, something asks it for a sale every second, and a watcher notes who starts a program inside its containers.
 
 | Part of `rehearse shared` | What it proves |
 | --- | --- |
 | `look`, `setup`, `release` | A port that is taken and a small disk are refused, and nothing changes then. The first release |
 | `authority` | A certificate for the address, first from the directory for trials and then from the real one. An order that fails goes back |
 | `maps`, `outside`, `trials` | The map, the panel, the door and both apps through an address with a port |
+| `push` | A made-up key reaches the host. The server signs in at a played service and hands a push over through the proxy, and no log has a part of it. Then the key goes |
 | `limits`, `plain`, `keys` | A container that wants everything ends alone. The plain port says nothing. A broken change of the keys is put back |
 | `guard`, `fence`, `pipeline` | Six changes of the neighbour stop the next step, and one takes a release back. 13 releases that reach beyond ours are refused |
 | `scan`, `back`, `reset`, `off` | Our ports alone, the way back, an emptied database, and a host that is as before |
