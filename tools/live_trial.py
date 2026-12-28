@@ -336,8 +336,8 @@ def server_on(port):
     finally:
         if server is not None:
             server.stop()
-        subprocess.run([program("docker"), "rm", "--force", name, store_name], stdout=subprocess.DEVNULL,
-                       stderr=subprocess.DEVNULL)
+        subprocess.run([program("docker"), "rm", "--force", "--volumes", name, store_name],
+                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         folder.cleanup()
 
 

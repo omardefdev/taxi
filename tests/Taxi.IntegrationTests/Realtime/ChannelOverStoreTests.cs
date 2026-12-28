@@ -135,7 +135,9 @@ public sealed class ChannelOverStoreTests(ChannelServers servers, TestStore stor
         await further.WaitForAsync(waits);
         Assert.Equal([waits], again.Notes);
         Assert.Equal([waits], further.Notes);
-        Assert.Equal(1, await StoredAsync(hub, waits, "attempts = 0 AND handled_at IS NOT NULL"));
+        // A client can have the message before its sender has written that it went out.
+        await EventHost.WaitUntilAsync(async () => await StoredAsync(hub, waits, "handled_at IS NOT NULL") == 1);
+        Assert.Equal(1, await StoredAsync(hub, waits, "attempts = 0"));
         foreach (var written in (CapturedLog[])[log, ofOther])
         {
             Assert.Equal(["Warning The fast store is away", "Information The fast store is back"], Said(written));
