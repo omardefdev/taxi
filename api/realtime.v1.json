@@ -65,6 +65,28 @@
       }
     },
     {
+      "type": "OfferCreated",
+      "version": 1,
+      "module": "Dispatch",
+      "hubs": [
+        "driver"
+      ],
+      "data": {
+        "$ref": "#/components/schemas/OfferCreated"
+      }
+    },
+    {
+      "type": "OfferWithdrawn",
+      "version": 1,
+      "module": "Dispatch",
+      "hubs": [
+        "driver"
+      ],
+      "data": {
+        "$ref": "#/components/schemas/OfferWithdrawn"
+      }
+    },
+    {
       "type": "TripStatusChanged",
       "version": 1,
       "module": "Trips",
@@ -168,6 +190,49 @@
           }
         },
         "description": "A place in WGS84, in degrees with six decimals."
+      },
+      "OfferCreated": {
+        "required": [
+          "offerId",
+          "deadline"
+        ],
+        "type": "object",
+        "properties": {
+          "offerId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "deadline": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "OfferResult": {
+        "enum": [
+          "Open",
+          "Accepted",
+          "Rejected",
+          "Expired",
+          "Withdrawn"
+        ],
+        "type": "string"
+      },
+      "OfferWithdrawn": {
+        "required": [
+          "offerId",
+          "result"
+        ],
+        "type": "object",
+        "properties": {
+          "offerId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "result": {
+            "$ref": "#/components/schemas/OfferResult"
+          }
+        }
       },
       "RealtimeEnvelope": {
         "required": [
