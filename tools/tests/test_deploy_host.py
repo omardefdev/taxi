@@ -3,6 +3,7 @@ import http.client
 import io
 import json
 import os
+import re
 import sys
 import tempfile
 import time
@@ -21,6 +22,7 @@ import release  # noqa: E402
 import room  # noqa: E402
 from deploy_images import images  # noqa: E402
 
+ROOT = Path(__file__).resolve().parents[2]
 A, B, C = ("sha256:" + letter * 64 for letter in "abc")
 FACTS = {"system": "Linux", "machine": "x86_64", "python": [3, 11, 2], "engine": "29.1.0", "engineProblem": None, "compose": "2.40.1",
          "cores": 2, "load": [0.1, 0.2, 0.3], "memory": 3.9e9, "available": 3.1e9, "disk": 38e9, "engineDisk": 38e9, "time": 1000.0,
@@ -280,6 +282,15 @@ class TheTeam(WithAFolder):
     def test_only_its_commands_pass(self):
         for words in ([], ["migrate"], ["add-staf"], ["sh"], ["--help"], ["add-driver", 5]):
             with mock.patch.object(sys, "stdin", io.StringIO(json.dumps({"words": words}))), self.assertRaises(here.Trouble):
+                on_host.server()
+
+    def test_every_command_of_the_team_is_one_of_the_server_and_passes(self):
+        commands = dict(re.findall(r'public const string (\w+) = "([a-z-]+)";', (ROOT / "src/Taxi.Host/HostCommands.cs").read_text(encoding="utf-8")))
+        # The two that a release runs by itself, and that nobody of the team needs.
+        self.assertEqual(set(commands.values()) - {commands["Migrate"], commands["Ready"]}, set(on_host.OF_THE_TEAM))
+        for word in on_host.OF_THE_TEAM:
+            with mock.patch.object(sys, "stdin", io.StringIO(json.dumps({"words": [word]}))), \
+                    mock.patch.object(on_host, "Environment", side_effect=LookupError(word)), self.assertRaises(LookupError):
                 on_host.server()
 
     def test_the_reset_names_the_environment_and_refuses_production(self):

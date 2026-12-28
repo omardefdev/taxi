@@ -24,6 +24,9 @@ internal sealed class Driver : IRowVersioned
 
     public DriverState State { get; private set; }
 
+    /// <summary>The vehicle that the driver works with, or null. A record of the module Catalog.</summary>
+    public Guid? VehicleId { get; private set; }
+
     public DateTimeOffset CreatedAt { get; init; }
 
     public long RowVersion { get; private set; }
@@ -39,4 +42,6 @@ internal sealed class Driver : IRowVersioned
     };
 
     public void Speak(Language language) => Language = language;
+
+    public void Drive(Guid? vehicle) => VehicleId = vehicle;
 }

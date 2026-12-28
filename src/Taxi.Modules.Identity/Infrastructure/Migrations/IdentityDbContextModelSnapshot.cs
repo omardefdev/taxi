@@ -126,12 +126,20 @@ namespace Taxi.Modules.Identity.Infrastructure.Migrations
                         .HasColumnType("text")
                         .HasColumnName("state");
 
+                    b.Property<Guid?>("VehicleId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("vehicle_id");
+
                     b.HasKey("Id")
                         .HasName("pk_drivers");
 
                     b.HasIndex("Phone")
                         .IsUnique()
                         .HasDatabaseName("ix_drivers_phone");
+
+                    b.HasIndex("VehicleId")
+                        .HasDatabaseName("ix_drivers_vehicle_id")
+                        .HasFilter("vehicle_id IS NOT NULL");
 
                     b.ToTable("drivers", "identity");
                 });

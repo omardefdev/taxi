@@ -339,3 +339,13 @@ VALUES ('20261222231846_InitialRoles', '10.0.16');
 
 COMMIT;
 
+START TRANSACTION;
+ALTER TABLE identity.drivers ADD vehicle_id uuid;
+
+CREATE INDEX ix_drivers_vehicle_id ON identity.drivers (vehicle_id) WHERE vehicle_id IS NOT NULL;
+
+INSERT INTO identity.__ef_migrations_history (migration_id, product_version)
+VALUES ('20261228134840_VehicleOfADriver', '10.0.16');
+
+COMMIT;
+

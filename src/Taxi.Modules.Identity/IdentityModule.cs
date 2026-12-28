@@ -12,6 +12,7 @@ using Taxi.Modules.Identity.Domain;
 using Taxi.Modules.Identity.Infrastructure;
 using Taxi.Persistence;
 using Taxi.Shared;
+using Taxi.Shared.Catalog;
 using Taxi.Shared.Identity;
 using Taxi.Shared.Requests;
 using Taxi.Shared.Settings;
@@ -51,6 +52,8 @@ public sealed class IdentityModule : IModule
         services.AddScoped<Riders>();
         services.AddScoped<Drivers>();
         services.AddScoped<IDriverAccounts>(provider => provider.GetRequiredService<Drivers>());
+        services.AddScoped<IDriverVehicles, DriverVehicles>();
+        services.AddScoped<ICatalogUse, DriverVehicleUse>();
         services.AddScoped<IAccountSearch, AccountSearch>();
         services.AddScoped<ICallerCheck, CallerCheck>();
         services.AddScoped<ILiveSessions, LiveSessions>();

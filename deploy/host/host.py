@@ -34,7 +34,7 @@ FOLDER = Path(__file__).resolve().parent.parent
 # What the key of the pipeline may ask, with the number of the arguments.
 OF_THE_PIPELINE = {"missing": 0, "bring": 0, "release": 1, "record": 0}
 # The commands of the server that a person of the team runs (PLAN-13 section 3.11).
-OF_THE_TEAM = ("add-driver", "add-staff", "send-test-event", "location-report", "add-places", "list-places", "remove-place")
+OF_THE_TEAM = ("add-driver", "set-vehicle", "add-staff", "send-test-event", "location-report", "add-places", "list-places", "remove-place")
 
 
 # --- The setup

@@ -63,8 +63,17 @@ internal interface IAccountStore
 
     Task<Driver> LockDriverAsync(Guid id, CancellationToken cancellationToken);
 
+    /// <summary>Null when nobody has the identifier.</summary>
+    Task<Driver?> TryLockDriverAsync(Guid id, CancellationToken cancellationToken);
+
     /// <summary>For reading only.</summary>
     Task<Driver> GetDriverAsync(Guid id, CancellationToken cancellationToken);
+
+    /// <summary>The vehicle of each of these drivers. Who has none is not in the answer.</summary>
+    Task<IReadOnlyDictionary<Guid, Guid>> FindVehiclesAsync(IReadOnlyCollection<Guid> drivers, CancellationToken cancellationToken);
+
+    /// <summary>Whether a driver has a vehicle.</summary>
+    Task<bool> HasDriverOfAsync(Guid vehicleId, CancellationToken cancellationToken);
 
     /// <summary>The identifier of the account that has a number, or null.</summary>
     Task<Guid?> FindAsync(AccountKind kind, PhoneNumber phone, CancellationToken cancellationToken);

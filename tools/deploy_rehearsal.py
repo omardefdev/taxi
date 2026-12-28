@@ -315,6 +315,8 @@ class Rehearsal:
         need(self.trial.ask(door)[0] == 401, "the page of the codes is open")
         need(self.trial.ask(door, {"Authorization": "Basic dGVhbTp3cm9uZw=="})[0] == 401, "a wrong password opens the page of the codes")
         self.tool("server", "box", "add-driver", driver, "سامر حداد")
+        # A box has no vehicle, so the answer proves the way of the command to the database.
+        self.tool("server", "box", "set-vehicle", driver, "000000", refused="No active vehicle has this plate")
         self.add_place("Before-the-reset")
         link = self.tool("server", "box", "add-staff", "Sara." + secrets.token_hex(4), "SystemAdmin", "Sara Haddad", is_secret=True)
         found = re.findall(r"^https://\S+/admin/setup/\S+$", link, flags=re.M)

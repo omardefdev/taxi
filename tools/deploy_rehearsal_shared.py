@@ -502,6 +502,7 @@ class SharedRehearsal(Rehearsal):
         """What a person left there goes: the rows, and the number that asked for a code and that the server has in memory."""
         driver, place = "0955000{}".format(800 + os.urandom(1)[0] % 100), "Before-the-reset"
         self.tool("server", self.name, "add-driver", driver, "سامر حداد")
+        self.tool("server", self.name, "set-vehicle", driver, "000000", refused="No active vehicle has this plate")
         self.add_place(place)
         app = {"X-App": "driver", "X-App-Version": "1.0.0", "X-App-Platform": "android", "Accept-Language": "ar", "Content-Type": "application/json"}
         need(self.trial.ask("/api/v1/auth/otp/request", app, json.dumps({"phone": driver}).encode("utf-8"))[0] == 200, "the driver got no code")
