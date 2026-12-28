@@ -81,6 +81,8 @@ public class TaxiHost(string connection, Action<IWebHostBuilder>? configure = nu
         // And for the drivers who fall silent, in a trip and without one.
         builder.ConfigureServices(services => services.Configure<LostSignalOptions>(lost => lost.Interval = Timeout.InfiniteTimeSpan));
         builder.ConfigureServices(services => services.Configure<PresenceWatchOptions>(watch => watch.Interval = Timeout.InfiniteTimeSpan));
+        // And for the searches, which a commit would call as well.
+        builder.ConfigureServices(services => services.Configure<SearchWatchOptions>(watch => watch.IsOn = false));
         // A batch of locations waits for no other one. LocationWriterTests switches the wait on.
         builder.ConfigureServices(services => services.Configure<LocationWriterOptions>(writer => writer.Waits = false));
         // The practice of the search would be among the calls that a test counts. SearchPracticeTests switches it on.

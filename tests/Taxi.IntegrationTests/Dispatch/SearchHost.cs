@@ -15,6 +15,7 @@ using Taxi.Modules.Dispatch.Application;
 using Taxi.Modules.Dispatch.Domain;
 using Taxi.Modules.Dispatch.Infrastructure;
 using Taxi.Modules.Tracking.Application;
+using Taxi.Modules.Trips.Application;
 using Taxi.Persistence;
 using Taxi.Persistence.Events;
 using Taxi.Shared;
@@ -39,6 +40,47 @@ internal sealed class Worker(AppUser user, Guid account, Guid? vehicle, GeoPoint
     public GeoPoint Place { get; set; } = place;
 }
 
+/// <summary>What a test does in the middle of a call of the dispatch to the module Trips, which goes on after it.</summary>
+internal sealed class TripHooks
+{
+    /// <summary>Before the dispatch learns whether a trip searches.</summary>
+    public Func<Guid, Task>? BeforeFind { get; set; }
+
+    /// <summary>After the checks of an acceptance, and before the trip decides.</summary>
+    public Func<Guid, Task>? BeforeAccept { get; set; }
+
+    /// <summary>After the trip has its driver, and before the dispatch notes it.</summary>
+    public Func<Guid, Task>? AfterAccept { get; set; }
+
+    /// <summary>After the trip ended without a driver, and before the dispatch notes it.</summary>
+    public Func<Guid, Task>? AfterEnd { get; set; }
+}
+
+/// <summary>The real answers of the module Trips, with the hooks of a test between them.</summary>
+internal sealed class HookedTrips(TripDispatch trips, TripHooks hooks) : ITripDispatch
+{
+    public async Task<TripSearch?> FindSearchAsync(Guid tripId, CancellationToken cancellationToken)
+    {
+        await (hooks.BeforeFind?.Invoke(tripId) ?? Task.CompletedTask);
+        return await trips.FindSearchAsync(tripId, cancellationToken);
+    }
+
+    public async Task<AcceptOutcome> AcceptAsync(Guid tripId, Guid driverId, Guid vehicleId, CancellationToken cancellationToken)
+    {
+        await (hooks.BeforeAccept?.Invoke(tripId) ?? Task.CompletedTask);
+        var outcome = await trips.AcceptAsync(tripId, driverId, vehicleId, cancellationToken);
+        await (hooks.AfterAccept?.Invoke(tripId) ?? Task.CompletedTask);
+        return outcome;
+    }
+
+    public async Task<EndSearchOutcome> EndSearchAsync(Guid tripId, CancellationToken cancellationToken)
+    {
+        var outcome = await trips.EndSearchAsync(tripId, cancellationToken);
+        await (hooks.AfterEnd?.Invoke(tripId) ?? Task.CompletedTask);
+        return outcome;
+    }
+}
+
 /// <summary>
 /// A server that looks for drivers. The test moves the clock, hands over the events and runs the rounds, so nothing
 /// happens between two of its lines. The played route service answers the way that the test gave to each driver.
@@ -47,9 +89,13 @@ internal sealed class SearchHost : IAsyncDisposable
 {
     private readonly ConcurrentDictionary<string, (int Seconds, int Metres)?> _ways;
     private readonly List<Worker> _present = [];
+    private readonly DispatchServer _fixture;
+    private readonly Action<IWebHostBuilder>? _configure;
 
-    private SearchHost(TripHost trips, ConcurrentDictionary<string, (int Seconds, int Metres)?> ways, Guid vehicle) =>
-        (Trips, _ways, Vehicle) = (trips, ways, vehicle);
+    private SearchHost(
+        DispatchServer fixture, TripHost trips, TripHooks hooks, ConcurrentDictionary<string, (int Seconds, int Metres)?> ways, Guid vehicle,
+        Action<IWebHostBuilder>? configure) =>
+        (_fixture, Trips, Hooks, _ways, Vehicle, _configure) = (fixture, trips, hooks, ways, vehicle, configure);
 
     public TripHost Trips { get; }
 
@@ -64,6 +110,13 @@ internal sealed class SearchHost : IAsyncDisposable
 
     /// <summary>The mode of the trips that <see cref="SearchAsync"/> makes.</summary>
     public DispatchMode Mode { get; set; } = DispatchMode.Broadcast;
+
+    public TripHooks Hooks { get; }
+
+    /// <summary>
+    /// What happens once while a round asks the route service: after it chose who may get an offer, and before it sends one.
+    /// </summary>
+    public Func<Task>? WhileAsking { get; set; }
 
     /// <summary>The questions for travel times that the route service got.</summary>
     public IReadOnlyList<string> Questions =>
@@ -89,20 +142,46 @@ internal sealed class SearchHost : IAsyncDisposable
             await fixture.Apps.QueryAsync<int>(sql);
         }
 
+        var hooks = new TripHooks();
         var trips = await TripHost.StartAsync(fixture.Apps, builder =>
         {
-            builder.ConfigureServices(services => services.Configure(EventHost.NoDelivery));
+            Prepare(builder, hooks);
             configure?.Invoke(builder);
         });
         var ways = new ConcurrentDictionary<string, (int Seconds, int Metres)?>();
+        var host = new SearchHost(fixture, trips, hooks, ways, await trips.AddVehicleAsync(), configure) { Mode = mode };
         var routes = trips.Catalog.Maps.Routes;
         var others = routes.Reply;
-        routes.Reply = context => context.Features.GetRequiredFeature<IHttpRequestFeature>().RawTarget is var target
-            && target.StartsWith("/table/v1/driving/", StringComparison.Ordinal)
-                ? PlayedMapService.Body(HttpStatusCode.OK, TimesFor(target, ways))(context)
-                : others(context);
-        return new(trips, ways, await trips.AddVehicleAsync()) { Mode = mode };
+        routes.Reply = async context =>
+        {
+            var target = context.Features.GetRequiredFeature<IHttpRequestFeature>().RawTarget;
+            if (!target.StartsWith("/table/v1/driving/", StringComparison.Ordinal))
+            {
+                await others(context);
+                return;
+            }
+
+            if (host.WhileAsking is { } act)
+            {
+                host.WhileAsking = null;
+                await act();
+            }
+
+            await PlayedMapService.Body(HttpStatusCode.OK, TimesFor(target, ways))(context);
+        };
+        return host;
     }
+
+    /// <summary>Another server on the same database, with the same clock and the same maps.</summary>
+    public TaxiHost StartAnother(Action<IWebHostBuilder>? configure = null) => _fixture.Apps.Start(builder =>
+    {
+        builder.ConfigureServices(services =>
+            services.Remove(services.Single(service => service.ImplementationInstance == _fixture.Apps.Trips)));
+        Trips.Catalog.Maps.AddTo(builder);
+        Prepare(builder, Hooks);
+        _configure?.Invoke(builder);
+        configure?.Invoke(builder);
+    });
 
     /// <summary>A driver at a place so many metres north of the pickup point, who is ready for an offer.</summary>
     /// <param name="metres">As the crow flies.</param>
@@ -195,12 +274,15 @@ internal sealed class SearchHost : IAsyncDisposable
         Trips.Catalog.CallAsync<ITripDispatch, TripSearch?>(trips => trips.FindSearchAsync(trip, Cancellation));
 
     /// <summary>Hands over every event that waits, until none is left.</summary>
-    public async Task DeliverAsync(params string[] modules)
+    public Task DeliverAsync(params string[] modules) => DeliverInAsync(Host, modules);
+
+    /// <summary>Hands them over in this server, which gets the signals of their handlers.</summary>
+    public static async Task DeliverInAsync(TaxiHost host, params string[] modules)
     {
-        var contexts = Host.Services.GetServices<ModuleContext>()
+        var contexts = host.Services.GetServices<ModuleContext>()
             .Where(context => (modules.Length == 0 ? [ModuleNames.Trips, ModuleNames.Identity, ModuleNames.Dispatch] : modules).Contains(context.Module))
             .ToList();
-        var delivery = Host.Services.GetRequiredService<EventDelivery>();
+        var delivery = host.Services.GetRequiredService<EventDelivery>();
         var found = true;
         while (found)
         {
@@ -213,6 +295,27 @@ internal sealed class SearchHost : IAsyncDisposable
                 }
             }
         }
+    }
+
+    /// <summary>One round, as a server runs it every second.</summary>
+    public Task RoundAsync(TaxiHost? host = null) => CallAsync<SearchRound>(round => round.RunAsync(Cancellation), host);
+
+    /// <summary>Goes on second by second, with a round and the events of each second.</summary>
+    public async Task GoOnAsync(int seconds)
+    {
+        for (var second = 0; second < seconds; second++)
+        {
+            await AdvanceAsync(1);
+            await RoundAsync();
+            await DeliverAsync();
+        }
+    }
+
+    public async Task CallAsync<TService>(Func<TService, Task> call, TaxiHost? host = null)
+        where TService : notnull
+    {
+        await using var scope = (host ?? Host).Services.CreateAsyncScope();
+        await call(scope.ServiceProvider.GetRequiredService<TService>());
     }
 
     /// <summary>One search with its newest state. A trip may have had more than one.</summary>
@@ -236,6 +339,13 @@ internal sealed class SearchHost : IAsyncDisposable
         [.. (await OffersAsync(trip)).Where(offer => offer.IsOpen).Select(offer => offer.DriverId)];
 
     public ValueTask DisposeAsync() => Trips.DisposeAsync();
+
+    private static void Prepare(IWebHostBuilder builder, TripHooks hooks) => builder.ConfigureServices(services =>
+    {
+        services.Configure(EventHost.NoDelivery);
+        services.AddScoped<TripDispatch>();
+        services.AddScoped<ITripDispatch>(provider => new HookedTrips(provider.GetRequiredService<TripDispatch>(), hooks));
+    });
 
     /// <summary>The answer of the route service: the last place of the question is the arrival.</summary>
     private static string TimesFor(string target, ConcurrentDictionary<string, (int Seconds, int Metres)?> ways)

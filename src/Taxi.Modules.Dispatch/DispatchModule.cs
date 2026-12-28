@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Routing;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Taxi.Modules.Dispatch.Api;
@@ -7,6 +8,7 @@ using Taxi.Modules.Dispatch.Infrastructure;
 using Taxi.Persistence;
 using Taxi.Persistence.Events;
 using Taxi.Shared;
+using Taxi.Shared.Catalog;
 using Taxi.Shared.Dispatch;
 using Taxi.Shared.Identity;
 using Taxi.Shared.Realtime;
@@ -25,6 +27,10 @@ public sealed class DispatchModule : IModule
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
         services.AddModuleDbContext<DispatchDbContext>(Name);
+        services.AddSingleton<SearchSignal>();
+        services.AddSingleton<SearchSignalInterceptor>();
+        services.ConfigureDbContext<DispatchDbContext>((provider, options) =>
+            options.AddInterceptors(provider.GetRequiredService<SearchSignalInterceptor>()));
         services.AddSettings(DispatchSettings.All);
         services.AddSettingOrders(DispatchSettings.Orders);
         services.AddRealtimeEvent<DriverStateChanged>();
@@ -35,16 +41,34 @@ public sealed class DispatchModule : IModule
         services.AddScoped<ISearchStore, SearchStore>();
         services.AddScoped<DriverWork>();
         services.AddScoped<Candidates>();
+        services.AddScoped<Offers>();
+        services.AddScoped<OfferAnswers>();
+        services.AddScoped<IStaffDispatch, StaffDispatch>();
+        services.AddScoped<ICatalogUse, OfferUse>();
+        services.AddSingleton<ITripTurns, TripTurns>();
         services.AddInboxEventHandler<DispatchDbContext, TripCompleted, TripsThatEnded>();
         services.AddInboxEventHandler<DispatchDbContext, TripCancelled, TripsThatEnded>();
         services.AddInboxEventHandler<DispatchDbContext, TripReturnedToSearch, TripsThatEnded>();
         services.AddInboxEventHandler<DispatchDbContext, SessionEnded, SessionsThatEnded>();
+        services.AddInboxEventHandler<DispatchDbContext, TripSearchStarted, SearchesThatBegin>();
+        services.AddInboxEventHandler<DispatchDbContext, TripReturnedToSearch, SearchesThatBegin>();
+        services.AddInboxEventHandler<DispatchDbContext, TripAccepted, SearchesThatEnd>();
+        services.AddInboxEventHandler<DispatchDbContext, TripNoDriverFound, SearchesThatEnd>();
+        services.AddInboxEventHandler<DispatchDbContext, TripCancelled, SearchesThatEnd>();
 
         services.AddScoped<PresenceRound>();
         services.AddOptions<PresenceWatchOptions>();
         services.AddHostedService<PresenceWatch>();
+        services.AddScoped<SearchSteps>();
+        services.AddScoped<SearchRound>();
+        services.AddOptions<SearchWatchOptions>();
+        services.AddHostedService<SearchWatch>();
     }
 
     /// <inheritdoc />
-    public void MapEndpoints(IEndpointRouteBuilder endpoints) => endpoints.MapDriverState();
+    public void MapEndpoints(IEndpointRouteBuilder endpoints)
+    {
+        endpoints.MapDriverState();
+        endpoints.MapOffers();
+    }
 }

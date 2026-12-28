@@ -13,17 +13,28 @@ namespace Taxi.Modules.Dispatch.Application;
 /// <param name="Sequence">It grows with every change, and it is 0 for a driver who was never online.</param>
 internal sealed record DriverStateNow(DriverStateChanged News, long Sequence);
 
+/// <summary>Why a driver gets no offer now.</summary>
+internal enum DriverObstacle
+{
+    Offline,
+    Silent,
+    InTrip,
+}
+
 /// <summary>
 /// The wish of a driver to get offers (PLAN-17 section 3.10). Every change goes to the driver, with the row that
 /// keeps it.
 /// </summary>
 internal sealed class DriverWork(
-    IDriverStates store, IOpenTrips trips, IDriverPresence presence, IRealtimeSender channel, IEventPublisher events, TimeProvider clock)
+    IDriverStates store,
+    IOpenTrips trips,
+    IDriverPresence presence,
+    Offers offers,
+    IRealtimeSender channel,
+    IEventPublisher events,
+    TimeProvider clock)
 {
-    /// <summary>
-    /// Those of these drivers who may get an offer now (F-06 BR-5): each is online, is present, and holds no trip. Every
-    /// module is asked once.
-    /// </summary>
+    /// <summary>Those of these drivers who may get an offer now, by the rule of <see cref="ObstacleOf"/>. Every module is asked once.</summary>
     public async Task<IReadOnlySet<Guid>> FindAvailableAsync(IReadOnlyCollection<Guid> drivers, CancellationToken cancellationToken)
     {
         var online = await store.ListOnlineAsync(drivers, cancellationToken);
@@ -36,10 +47,13 @@ internal sealed class DriverWork(
         var held = await trips.FindHeldTripsAsync(asked, cancellationToken);
         var seen = await presence.FindAsync(asked, cancellationToken);
         return online
-            .Where(state => Show(state, new(held.ContainsKey(state.DriverId), seen.GetValueOrDefault(state.DriverId))).News
-                is { Wish: DriverWish.Online, IsPresent: true, HoldsTrip: false })
+            .Where(state => ObstacleOf(Show(state, new(held.ContainsKey(state.DriverId), seen.GetValueOrDefault(state.DriverId)))) is null)
             .Select(state => state.DriverId).ToHashSet();
     }
+
+    /// <summary>What keeps one driver from an offer now, or null.</summary>
+    public async Task<DriverObstacle?> FindObstacleAsync(Guid driverId, CancellationToken cancellationToken) =>
+        ObstacleOf(await ReadAsync(driverId, cancellationToken));
 
     public async Task<DriverStateNow> ReadAsync(Guid driverId, CancellationToken cancellationToken) =>
         Show(await store.ReadAsync(driverId, cancellationToken) ?? new() { DriverId = driverId }, await AskAsync(driverId, cancellationToken));
@@ -121,6 +135,12 @@ internal sealed class DriverWork(
                 var before = (state.Wish, state.OfflineAfterTrip);
                 if (change(state, facts) is { } written)
                 {
+                    if (state.Wish == DriverWish.Offline)
+                    {
+                        // Nobody sends him another one: whoever sends an offer waits for this turn first.
+                        await offers.WithdrawOfAsync(driverId, cancellationToken);
+                    }
+
                     store.Add(written);
                     if (known is null)
                     {
@@ -155,6 +175,15 @@ internal sealed class DriverWork(
             new(waits && !facts.HoldsTrip ? DriverWish.Offline : state.Wish, waits && facts.HoldsTrip, state.IsPresent(facts.Presence), facts.HoldsTrip),
             state.RowVersion);
     }
+
+    /// <summary>The one place of the rule who may get an offer (F-06 BR-5): he is online, is present, and holds no trip.</summary>
+    private static DriverObstacle? ObstacleOf(DriverStateNow now) => now.News switch
+    {
+        { HoldsTrip: true } => DriverObstacle.InTrip,
+        { Wish: DriverWish.Offline } => DriverObstacle.Offline,
+        { IsPresent: false } => DriverObstacle.Silent,
+        _ => null,
+    };
 
     private async Task<Facts> AskAsync(Guid driverId, CancellationToken cancellationToken) => new(
         await HoldsTripAsync(driverId, cancellationToken),
