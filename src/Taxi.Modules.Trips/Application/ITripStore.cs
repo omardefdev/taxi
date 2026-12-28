@@ -54,6 +54,9 @@ internal interface ITripStore
     /// <summary>Whether a driver holds a trip.</summary>
     Task<bool> HoldsTripAsync(Guid driverId, CancellationToken cancellationToken);
 
+    /// <summary>The trip that each of these drivers holds. Who holds none is not in the answer.</summary>
+    Task<IReadOnlyDictionary<Guid, Guid>> FindHeldTripsAsync(IReadOnlyCollection<Guid> drivers, CancellationToken cancellationToken);
+
     /// <summary>Whether a rider has a trip in an open state.</summary>
     Task<bool> HasOpenTripAsync(Guid riderId, CancellationToken cancellationToken);
 

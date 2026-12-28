@@ -85,6 +85,12 @@ internal sealed class TripStore(TripsDbContext context) : ITripStore
     public Task<bool> HoldsTripAsync(Guid driverId, CancellationToken cancellationToken) =>
         HeldTripsOf(driverId).AnyAsync(cancellationToken);
 
+    public async Task<IReadOnlyDictionary<Guid, Guid>> FindHeldTripsAsync(
+        IReadOnlyCollection<Guid> drivers, CancellationToken cancellationToken) =>
+        await HeldTrips.Where(trip => drivers.Contains(trip.DriverId!.Value))
+            .Select(trip => new { Driver = trip.DriverId!.Value, trip.Id })
+            .ToDictionaryAsync(held => held.Driver, held => held.Id, cancellationToken);
+
     public Task<bool> HasOpenTripAsync(Guid riderId, CancellationToken cancellationToken) => OpenTripsOf(riderId).AnyAsync(cancellationToken);
 
     public Task<bool> NamesServiceTypeAsync(Guid serviceTypeId, CancellationToken cancellationToken) =>
@@ -125,8 +131,10 @@ internal sealed class TripStore(TripsDbContext context) : ITripStore
     private IQueryable<Trip> OpenTripsOf(Guid riderId) =>
         context.Trips.Where(trip => trip.RiderId == riderId && EF.Constant(TripStates.Open).Contains(trip.State));
 
-    private IQueryable<Trip> HeldTripsOf(Guid driverId) =>
-        context.Trips.Where(trip => trip.DriverId == driverId && EF.Constant(TripStates.Held).Contains(trip.State));
+    /// <summary>A driver holds one trip at a time, and the index of that rule answers.</summary>
+    private IQueryable<Trip> HeldTrips => context.Trips.Where(trip => EF.Constant(TripStates.Held).Contains(trip.State));
+
+    private IQueryable<Trip> HeldTripsOf(Guid driverId) => HeldTrips.Where(trip => trip.DriverId == driverId);
 
     /// <summary>
     /// Whether somebody else changed the trip first. The save of a step writes the trip event before or after the

@@ -83,6 +83,13 @@ internal sealed class VehicleService(IVehicleStore store, RecordChanges changes)
     public async Task<VehicleInfo?> FindAsync(Guid id, CancellationToken cancellationToken) =>
         await store.ReadAsync(id, cancellationToken) is { } vehicle ? InfoOf(vehicle) : null;
 
+    public async Task<IReadOnlyDictionary<Guid, VehicleInfo>> FindAsync(IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken) =>
+        ids.Count == 0 ? new Dictionary<Guid, VehicleInfo>()
+            : (await store.ListAsync(ids, cancellationToken)).ToDictionary(vehicle => vehicle.Id, InfoOf);
+
+    public async Task<VehicleInfo?> FindByPlateAsync(string plate, CancellationToken cancellationToken) =>
+        RecordText.PlatePartOf(plate) is { } form && await store.FindByPlateAsync(form, cancellationToken) is { } vehicle ? InfoOf(vehicle) : null;
+
     public async Task<IReadOnlyList<VehicleInfo>> ListByPlateAsync(string text, int most, CancellationToken cancellationToken) =>
         RecordText.PlatePartOf(text) is { } form
             ? [.. (await store.ListByPlateAsync(form, most, cancellationToken)).Select(InfoOf)]

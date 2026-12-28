@@ -252,6 +252,13 @@ A flag hides a feature in the apps and refuses its requests. `[proposed]` Every 
 | 3 to 10 | `cfg.auth.staff_lockout_attempts` |
 | 5 to 1440 | `cfg.auth.staff_lockout_min` |
 | 5 to 120 | `cfg.auth.staff_idle_min` |
+| 1 to 20 | `cfg.dispatch.initial_radius_km` |
+| 5 to 60 | `cfg.dispatch.offer_timeout_s` |
+| 1 to 20 | `cfg.dispatch.broadcast_size` |
+| 30 to 900, and not below `cfg.dispatch.offer_timeout_s` | `cfg.dispatch.search_timeout_s` |
+| 0 to 5 | `cfg.dispatch.radius_widenings` |
+| 1 to 4 | `cfg.dispatch.radius_factor` |
+| 60 to 3600 | `cfg.dispatch.manual_search_timeout_s` |
 | 2 to 15 | `cfg.tracking.interval_in_trip_s` |
 | 5 to 60 | `cfg.tracking.interval_idle_min_s` |
 | 10 to 120, and not below `cfg.tracking.interval_idle_min_s` | `cfg.tracking.interval_idle_max_s` |

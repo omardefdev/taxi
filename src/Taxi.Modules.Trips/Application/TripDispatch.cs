@@ -13,8 +13,16 @@ internal sealed class TripDispatch(ITripStore store, TripSteps steps, IVehicles 
             ? new()
             {
                 TripId = trip.Id,
+                Version = trip.RowVersion,
                 Pickup = trip.Pickup,
+                Dropoff = trip.Dropoff,
+                PlannedMetres = trip.PlannedMetres,
+                PlannedSeconds = trip.PlannedSeconds,
+                EstimatedFare = trip.MoneyOf(trip.EstimatedFare),
+                PaymentMethod = trip.PaymentMethod,
                 ServiceTypeId = trip.ServiceTypeId,
+                ServiceType = new(trip.ServiceTypeArabic, trip.ServiceTypeEnglish),
+                Capacity = trip.Capacity,
                 Mode = trip.DispatchMode,
                 Since = trip.SearchingAt!.Value,
                 DriversWhoGaveItBack = await store.ListGaveBackAsync(tripId, cancellationToken),

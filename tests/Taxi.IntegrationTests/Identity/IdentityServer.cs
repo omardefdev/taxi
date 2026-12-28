@@ -131,12 +131,16 @@ public sealed class IdentityServer(PostgresServer postgres) : IAsyncLifetime
 
 internal sealed class OpenTrips : IOpenTrips
 {
-    private readonly System.Collections.Concurrent.ConcurrentDictionary<Guid, bool> _accounts = new();
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<Guid, Guid> _accounts = new();
 
-    public void Open(Guid accountId) => _accounts[accountId] = true;
+    public void Open(Guid accountId) => _accounts[accountId] = Guid.NewGuid();
 
     public void Close(Guid accountId) => _accounts.TryRemove(accountId, out _);
 
     public Task<bool> HasOpenTripAsync(AccountKind kind, Guid accountId, CancellationToken cancellationToken) =>
         Task.FromResult(_accounts.ContainsKey(accountId));
+
+    public Task<IReadOnlyDictionary<Guid, Guid>> FindHeldTripsAsync(IReadOnlyCollection<Guid> drivers, CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyDictionary<Guid, Guid>>(
+            _accounts.Where(account => drivers.Contains(account.Key)).ToDictionary(account => account.Key, account => account.Value));
 }

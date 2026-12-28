@@ -10,6 +10,7 @@ using Taxi.Shared;
 using Taxi.Shared.Dispatch;
 using Taxi.Shared.Identity;
 using Taxi.Shared.Realtime;
+using Taxi.Shared.Settings;
 using Taxi.Shared.Trips;
 
 namespace Taxi.Modules.Dispatch;
@@ -24,9 +25,14 @@ public sealed class DispatchModule : IModule
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
         services.AddModuleDbContext<DispatchDbContext>(Name);
+        services.AddSettings(DispatchSettings.All);
+        services.AddSettingOrders(DispatchSettings.Orders);
         services.AddRealtimeEvent<DriverStateChanged>();
+        services.AddRealtimeEvent<OfferCreated>();
+        services.AddRealtimeEvent<OfferWithdrawn>();
 
         services.AddScoped<IDriverStates, DriverStateStore>();
+        services.AddScoped<ISearchStore, SearchStore>();
         services.AddScoped<DriverWork>();
         services.AddInboxEventHandler<DispatchDbContext, TripCompleted, TripsThatEnded>();
         services.AddInboxEventHandler<DispatchDbContext, TripCancelled, TripsThatEnded>();

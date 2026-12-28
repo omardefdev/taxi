@@ -187,7 +187,8 @@ These rules hold for every interface of the system. What BUILD-PLAN decides is m
 | 409 | `trips.not_at_pickup` | The driver is too far from the pickup point. `distanceMetres` says how far, when a fresh place of the driver is known |
 | 409 | `trips.no_show_too_early` | The wait at the pickup point is not over. `Retry-After` says how long |
 | 409 | `dispatch.offer_no_longer_open` | Another driver won, or the offer ended |
-| 409 | `dispatch.driver_not_available` | The chosen driver is offline or has a trip |
+| 409 | `dispatch.driver_not_available` | The driver whom staff chose cannot get an offer of this trip now |
+| 409 | `dispatch.trip_not_searching` | Staff offer a trip that has a driver, or whose search has ended |
 | 409 | `catalog.estimate_expired` | The estimate is too old for a request |
 | 409 | `catalog.service_type_unavailable` | The service type is switched off or has no price here |
 | 409 | `catalog.preference_unavailable` | The ride preference is switched off or not offered here |

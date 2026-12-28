@@ -20,11 +20,9 @@ public sealed class SettingTests(TestDatabase database) : IClassFixture<TestData
     private const string Refresh = "cfg.app.config_refresh_min";
     private const string Phone = "cfg.app.support_phone";
     private const string Minimum = "cfg.app.min_version_rider";
+    private const string OfferTime = "cfg.dispatch.offer_timeout_s";
     private const string Latest = "cfg.app.latest_version_rider";
     private const string Android = "platform:android";
-
-    /// <summary>The offer deadline of C-12/AC-8, with the limits of that criterion.</summary>
-    private static readonly Setting<int> TestDeadline = Setting.Number("cfg.dispatch.offer_timeout_s", 15, from: 5, to: 60);
 
     private TaxiHost _host = null!;
 
@@ -101,7 +99,7 @@ public sealed class SettingTests(TestDatabase database) : IClassFixture<TestData
     public async Task The_refusal_shows_the_limits()
     {
         var failure = await Assert.ThrowsAsync<AppException>(
-            () => ChangeAsync(new(TestDeadline.Key, "global", "0", RowVersion: 0)));
+            () => ChangeAsync(new(OfferTime, "global", "0", RowVersion: 0)));
 
         Assert.Contains("5 to 60", failure.Fields!["value"][0].Message.English, StringComparison.Ordinal);
     }
@@ -333,11 +331,7 @@ public sealed class SettingTests(TestDatabase database) : IClassFixture<TestData
     private TaxiHost Start(Action<IServiceCollection>? configure = null) => new(database.Connection, builder =>
     {
         ProbeModule.AddTo(builder, Map);
-        builder.ConfigureServices(services =>
-        {
-            services.AddSettings(TestDeadline);
-            configure?.Invoke(services);
-        });
+        builder.ConfigureServices(services => configure?.Invoke(services));
     });
 
     private async Task ChangeAsync(SettingChange change)

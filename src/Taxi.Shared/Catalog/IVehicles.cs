@@ -37,6 +37,15 @@ public interface IVehicles
     /// <summary>One vehicle, also one that is switched off, or null.</summary>
     Task<VehicleInfo?> FindAsync(Guid id, CancellationToken cancellationToken);
 
+    /// <summary>These vehicles in one question, also the ones that are switched off. One that is gone is not in the answer.</summary>
+    Task<IReadOnlyDictionary<Guid, VehicleInfo>> FindAsync(IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// The active vehicle with exactly this plate, or null. Spaces and signs between the parts of a plate do not count,
+    /// and both forms of the digits are taken. Two active vehicles never have one plate.
+    /// </summary>
+    Task<VehicleInfo?> FindByPlateAsync(string plate, CancellationToken cancellationToken);
+
     /// <summary>
     /// The active vehicles whose plate begins with a text, by their plate. Spaces and signs between the
     /// parts of a plate do not count, and both forms of the digits are taken.

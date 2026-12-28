@@ -13,7 +13,8 @@
 | P-0 | Done |
 | P-1 | Done |
 | P-2 | Done |
-| P-3 | In progress |
+| P-3 | Done. The seven settings with their limits, the three codes, two events, two messages, the interfaces, the tables `dispatch.searches`, `dispatch.trip_offers` and `dispatch.kept_answers` in two migrations. 36 new tests |
+| P-4 | In progress |
 
 ## P-0 (AC-18-a)
 

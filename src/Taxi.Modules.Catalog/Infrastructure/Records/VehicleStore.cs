@@ -32,6 +32,12 @@ internal sealed class VehicleStore(CatalogDbContext context) : RecordStore<Vehic
     public Task<Vehicle?> ReadAsync(Guid id, CancellationToken cancellationToken) =>
         WithTypes(Rows).SingleOrDefaultAsync(vehicle => vehicle.Id == id, cancellationToken);
 
+    public async Task<IReadOnlyList<Vehicle>> ListAsync(IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken) =>
+        await WithTypes(Rows).Where(vehicle => ids.Contains(vehicle.Id)).ToListAsync(cancellationToken);
+
+    public Task<Vehicle?> FindByPlateAsync(string form, CancellationToken cancellationToken) =>
+        WithTypes(Rows).SingleOrDefaultAsync(vehicle => vehicle.IsActive && vehicle.PlateForm == form, cancellationToken);
+
     public async Task<IReadOnlyList<Vehicle>> ListByPlateAsync(string form, int most, CancellationToken cancellationToken) =>
         await WithTypes(Rows)
             .Where(vehicle => vehicle.IsActive && vehicle.PlateForm.StartsWith(form))

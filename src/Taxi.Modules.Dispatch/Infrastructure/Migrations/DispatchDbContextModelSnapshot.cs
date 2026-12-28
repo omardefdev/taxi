@@ -71,6 +71,186 @@ namespace Taxi.Modules.Dispatch.Infrastructure.Migrations
                     b.ToTable("driver_states", "dispatch");
                 });
 
+            modelBuilder.Entity("Taxi.Modules.Dispatch.Domain.Search", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<int>("BroadcastSize")
+                        .HasColumnType("integer")
+                        .HasColumnName("broadcast_size");
+
+                    b.Property<DateTimeOffset>("DueAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("due_at");
+
+                    b.Property<string>("Outcome")
+                        .HasColumnType("text")
+                        .HasColumnName("outcome");
+
+                    b.Property<DateTimeOffset?>("EndedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("ended_at");
+
+                    b.Property<int>("InitialRadiusKm")
+                        .HasColumnType("integer")
+                        .HasColumnName("initial_radius_km");
+
+                    b.Property<int>("ManualSearchSeconds")
+                        .HasColumnType("integer")
+                        .HasColumnName("manual_search_seconds");
+
+                    b.Property<string>("Mode")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("mode");
+
+                    b.Property<int>("OfferSeconds")
+                        .HasColumnType("integer")
+                        .HasColumnName("offer_seconds");
+
+                    b.Property<int>("RadiusFactor")
+                        .HasColumnType("integer")
+                        .HasColumnName("radius_factor");
+
+                    b.Property<int>("RadiusWidenings")
+                        .HasColumnType("integer")
+                        .HasColumnName("radius_widenings");
+
+                    b.Property<long>("RowVersion")
+                        .IsConcurrencyToken()
+                        .HasColumnType("bigint")
+                        .HasColumnName("row_version");
+
+                    b.Property<int>("SearchSeconds")
+                        .HasColumnType("integer")
+                        .HasColumnName("search_seconds");
+
+                    b.Property<DateTimeOffset>("StartedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("started_at");
+
+                    b.Property<Guid>("TripId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("trip_id");
+
+                    b.Property<long>("TripVersion")
+                        .HasColumnType("bigint")
+                        .HasColumnName("trip_version");
+
+                    b.Property<int>("Widenings")
+                        .HasColumnType("integer")
+                        .HasColumnName("widenings");
+
+                    b.HasKey("Id")
+                        .HasName("pk_searches");
+
+                    b.HasIndex("DueAt")
+                        .HasDatabaseName("ix_searches_due_at")
+                        .HasFilter("ended_at IS NULL");
+
+                    b.HasIndex("TripId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_searches_trip_id_running")
+                        .HasFilter("ended_at IS NULL");
+
+                    b.HasIndex("TripId", "TripVersion")
+                        .IsUnique()
+                        .HasDatabaseName("ix_searches_trip_id_trip_version");
+
+                    b.ToTable("searches", "dispatch");
+                });
+
+            modelBuilder.Entity("Taxi.Modules.Dispatch.Domain.TripOffer", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<int?>("ArrivalSeconds")
+                        .HasColumnType("integer")
+                        .HasColumnName("arrival_seconds");
+
+                    b.Property<DateTimeOffset>("Deadline")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("deadline");
+
+                    b.Property<Guid>("DriverId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("driver_id");
+
+                    b.Property<DateTimeOffset?>("EndedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("ended_at");
+
+                    b.Property<string>("Ordering")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("ordering");
+
+                    b.Property<int>("PickupMetres")
+                        .HasColumnType("integer")
+                        .HasColumnName("pickup_metres");
+
+                    b.Property<int>("RadiusMetres")
+                        .HasColumnType("integer")
+                        .HasColumnName("radius_metres");
+
+                    b.Property<int?>("Rank")
+                        .HasColumnType("integer")
+                        .HasColumnName("rank");
+
+                    b.Property<string>("Result")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("result");
+
+                    b.Property<long>("RowVersion")
+                        .IsConcurrencyToken()
+                        .HasColumnType("bigint")
+                        .HasColumnName("row_version");
+
+                    b.Property<Guid>("SearchId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("search_id");
+
+                    b.Property<DateTimeOffset>("SentAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("sent_at");
+
+                    b.Property<Guid?>("StaffId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("staff_id");
+
+                    b.Property<Guid>("TripId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("trip_id");
+
+                    b.Property<Guid>("VehicleId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("vehicle_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_trip_offers");
+
+                    b.HasIndex("DriverId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_trip_offers_driver_id_open")
+                        .HasFilter("result = 'Open'");
+
+                    b.HasIndex("SearchId")
+                        .HasDatabaseName("ix_trip_offers_search_id");
+
+                    b.HasIndex("VehicleId")
+                        .HasDatabaseName("ix_trip_offers_vehicle_id");
+
+                    b.HasIndex("TripId", "DriverId")
+                        .HasDatabaseName("ix_trip_offers_trip_id_driver_id");
+
+                    b.ToTable("trip_offers", "dispatch");
+                });
+
             modelBuilder.Entity("Taxi.Modules.Dispatch.Domain.WishChange", b =>
                 {
                     b.Property<Guid>("Id")
@@ -202,6 +382,57 @@ namespace Taxi.Modules.Dispatch.Infrastructure.Migrations
                         .HasFilter("handled_at IS NULL AND parked_at IS NULL");
 
                     b.ToTable("outbox_events", "dispatch");
+                });
+
+            modelBuilder.Entity("Taxi.Persistence.Requests.StoredAnswer", b =>
+                {
+                    b.Property<Guid>("AccountId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("account_id");
+
+                    b.Property<string>("Path")
+                        .HasColumnType("text")
+                        .HasColumnName("path");
+
+                    b.Property<Guid>("Key")
+                        .HasColumnType("uuid")
+                        .HasColumnName("key");
+
+                    b.Property<string>("Body")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("body");
+
+                    b.Property<byte[]>("BodyHash")
+                        .IsRequired()
+                        .HasColumnType("bytea")
+                        .HasColumnName("body_hash");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("integer")
+                        .HasColumnName("status");
+
+                    b.HasKey("AccountId", "Path", "Key")
+                        .HasName("pk_kept_answers");
+
+                    b.HasIndex("CreatedAt")
+                        .HasDatabaseName("ix_kept_answers_created_at");
+
+                    b.ToTable("kept_answers", "dispatch");
+                });
+
+            modelBuilder.Entity("Taxi.Modules.Dispatch.Domain.TripOffer", b =>
+                {
+                    b.HasOne("Taxi.Modules.Dispatch.Domain.Search", null)
+                        .WithMany()
+                        .HasForeignKey("SearchId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_trip_offers_searches_search_id");
                 });
 #pragma warning restore 612, 618
         }
