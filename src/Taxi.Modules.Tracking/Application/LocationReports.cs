@@ -1,3 +1,4 @@
+using Taxi.Modules.Tracking.Domain;
 using Taxi.Shared.Errors;
 using Taxi.Shared.Settings;
 using Taxi.Shared.Tracking;
@@ -21,6 +22,8 @@ internal sealed class LocationReports(ILocationStore store, ISettings settings) 
             arrivals.Count,
             (int)((to - from) / step),
             arrivals.Count(arrival => arrival.IsMock),
+            [.. Enum.GetValues<PointVerdict>().Select(verdict =>
+                new LocationVerdict(verdict.ToString(), arrivals.Count(arrival => arrival.Verdict == verdict)))],
             [.. GapsOf([from, .. arrivals.Select(arrival => arrival.MeasuredAt), to], step * 1.5)],
             DelayOf(arrivals));
     }

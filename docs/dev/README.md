@@ -8,7 +8,7 @@ How to build, test and change the system. The rules come from [PLAN-03](../plans
 | --- | --- | --- |
 | .NET SDK | 10.0, at least 10.0.405. SDK 11 may be installed beside it and is not used | [global.json](../../global.json) |
 | Flutter, with its Dart | Exactly the version in the file. `flutter pub get` refuses another one | `environment` in the root [pubspec.yaml](../../pubspec.yaml), and nowhere else |
-| Docker, running | Any version with Compose | The images, with their digests: [compose.dev.yaml](../../compose.dev.yaml) for the database, [maps/compose.yaml](../../maps/compose.yaml) for the maps, [deploy/](../../deploy/compose.yaml) for an environment |
+| Docker, running | Any version with Compose | The images, with their digests: [compose.dev.yaml](../../compose.dev.yaml) for the database and the fast store, [maps/compose.yaml](../../maps/compose.yaml) for the maps, [deploy/](../../deploy/compose.yaml) for an environment |
 | `ssh`, only for a host | The one of the system | |
 | Python | 3.8 or later, standard library only | [tools/ci.py](../../tools/ci.py) |
 | Java, only for an APK | 21 or later, because the map library asks for it. The one of Android Studio is enough | [ci.yml](../../.github/workflows/ci.yml) |
@@ -31,13 +31,13 @@ Run them in the root folder.
 | The environments: a host, a release and the way back, the maps, the team, the rehearsal | `python tools/deploy.py`, which prints its commands. See section 11 |
 | Everything that a host gets, and that a shared host gets, in a box on this computer, in half an hour | `python tools/deploy.py rehearse` |
 | Try the apps or the panel against an environment | `python tools/live_trial.py --environment <name>`, and the same with `browser_trial.py`, `device_trial.py` and `map_trial.py` |
-| Start the local database | `docker compose -f compose.dev.yaml up -d --wait` |
+| Start the local database and the local fast store | `docker compose -f compose.dev.yaml up -d --wait` |
 | Start the server | `dotnet run --project src/Taxi.Host`, then open `http://localhost:5135/health/ready` |
 | Apply the migrations and end | `dotnet run --project src/Taxi.Host -- migrate` |
 | Create the account of a driver. Refused in `Production` | `dotnet run --project src/Taxi.Host -- add-driver 0944123456 "Samer Haddad"` |
 | Create the account of a staff member, and print the setup link once | `dotnet run --project src/Taxi.Host -- add-staff sara SystemAdmin "Sara Haddad"` |
 | Send the event of a test to a rider or a driver whose app is open. Refused in `Production` | `dotnet run --no-build --project src/Taxi.Host -- send-test-event driver 0944123456 "a note"`, beside the running server |
-| See which points of a driver arrived in a span of time: number, share of the expected ones, gaps, delay. No coordinate. Refused in `Production` | `dotnet run --no-build --project src/Taxi.Host -- location-report 0944123456 last 10`, or two times in place of `last 10`: `2026-12-23T18:00:00Z 2026-12-23T18:10:00Z`. A last number is the expected interval in seconds |
+| See which points of a driver arrived in a span of time: number, share of the expected ones, gaps, delay, and how many counted or failed which check. No coordinate. Refused in `Production` | `dotnet run --no-build --project src/Taxi.Host -- location-report 0944123456 last 10`, or two times in place of `last 10`: `2026-12-23T18:00:00Z 2026-12-23T18:10:00Z`. A last number is the expected interval in seconds |
 | A new migration of a module | `python tools/db.py add <Module> <Name>` |
 | Write or check `db/<schema>.sql` | `python tools/db.py script`, `check` |
 | Write or check `api/openapi.v1.json` and `api/realtime.v1.json` | `python tools/api.py write`, `check` |
@@ -74,21 +74,24 @@ Run them in the root folder.
 | `Taxi.slnx` | The solution: every project of `src/` and `tests/` |
 | `src/Taxi.Host` | The web application. It lists the modules, starts them, and does once what holds for every request: context, caller, errors, logs, the check of the panel, the description of the interface, health |
 | `src/Taxi.Shared` | What modules may know of each other: contracts, events, errors, settings, primitives, `IModule` and the names of the modules |
-| `src/Taxi.Persistence` | What the `Infrastructure` of every module uses to store data: conventions, migrations, outbox, inbox and dispatcher |
+| `src/Taxi.Persistence` | What the `Infrastructure` of every module uses to store data: conventions, migrations, outbox, inbox and dispatcher. `Store/` has the one connection to the fast store |
 | `src/Taxi.Modules.<Name>` | One module. There are nine |
 | `src/Taxi.Modules.Admin/Api/` | The pages of the panel. `Panel/` has the layout, the texts and what all pages share, and each other folder has the pages for the work of one module. `Catalog/` has the service types, the vehicles, the zones, the fare rules and the places |
 | `src/Taxi.Shared/Catalog` | What another module may ask the module `Catalog`: about a service type, a vehicle, a zone and the service area, about a fare by a version, and about the estimate of a rider. It also has how a module says that it uses a record |
 | `src/Taxi.Modules.Catalog` | Beside the maps and the places: the records of the catalog. Their rules are in `Domain/`, their services with the one lock in `Application/Records/`, their tables in `Infrastructure/Records/` |
 | `src/Taxi.Modules.Catalog/Domain/FareCalculation.cs` | The one calculation of a fare. The versions of the fare rules are in `Application/Fares/` and `Infrastructure/Fares/`, the estimates of the riders in the folders `Estimates/` beside them |
 | `src/Taxi.Shared/Trips` | What another module may ask of a trip, what it hears of one, the states, and the reasons with their texts |
-| `src/Taxi.Shared/Tracking` | The question for the newest place of a driver |
+| `src/Taxi.Shared/Tracking` | What another module may ask about the places and the presence of drivers, and the message with a place for the rider |
+| `src/Taxi.Modules.Tracking` | The locations of the drivers. The clock of a phone and the verdicts are in `Domain/`, the writer in groups and the questions in `Application/`, the keys of the fast store in `Infrastructure/NewestPoints.cs` |
+| `src/Taxi.Modules.Dispatch` | The wish of a driver: online or offline. `Application/DriverWork.cs` says who is available, and `PresenceRound.cs` who went silent |
+| `src/Taxi.Shared/Dispatch` | The wish, the message about the state of a driver, and the event of a silence |
 | `src/Taxi.Modules.Trips` | The trip. The one function that moves it is in `Domain/Trip.cs`, and who may take which step stands in `TripRules.cs` beside it. `Application/TripSteps.cs` is its only caller. The paths are in `Api/` |
 | `src/Taxi.Modules.Payments` | One payment for each trip that was completed. The module makes it from the event |
 | `src/Taxi.Shared/Requests`, `src/Taxi.Host/Requests`, `src/Taxi.Persistence/Requests` | A request that is sent twice: the interface, the check before the endpoint, and the kept answers with their removal |
 | `src/Taxi.Shared/Primitives/DamascusTime.cs` | The one place that turns a moment into a day and a time in Damascus, and back |
 | `src/Taxi.Modules.Admin/Api/Panel/MapLibre` | The files of MapLibre GL JS as its project publishes them, with their licence, and `files.json` with the version and the hashes |
 | `tests/Taxi.UnitTests` | Logic without a host |
-| `tests/Taxi.IntegrationTests` | Tests that start the host in memory, with a real database in a container |
+| `tests/Taxi.IntegrationTests` | Tests that start the host in memory, with a real database in a container, and with a real fast store when a test asks for one |
 | `tests/Taxi.ArchitectureTests` | The rules of section 5 |
 | `tests/Taxi.IntegrationTests/Trips` | The tests of a trip. `TripHost` starts a server with a played route service and plays the dispatch. `TripRows` makes trips without a request |
 | `tests/Common` | Tests that every test project runs, such as the culture of the run, and the way to a file of the repository |
@@ -102,7 +105,8 @@ Run them in the root folder.
 | `db/` | `bootstrap.sql` prepares an empty database. `<schema>.sql` is what the migrations of a module do, for the review |
 | `api/openapi.v1.json` | The description of `/api/v1`, as the server gives it |
 | `api/realtime.v1.json` | The description of the hubs and of their events, as the server gives it |
-| `compose.dev.yaml` | The database of a developer |
+| `compose.dev.yaml` | The database and the fast store of a developer |
+| `store/` | How the fast store runs, for a developer, the tests and an environment: `valkey.conf`. `users.dev.acl` has the hash of the password of local development |
 | `deploy/` | The environments. `server/` and `proxy/` build our two images. `compose.yaml` has the containers, `environments/` the tracked settings of each environment, `registry/` the registry of a host, `host/` what runs on a host, `box/` the host of the rehearsal, `tests/` the tests of the stage `deploy`. `deploy/<name>.local.json` describes a host, and git ignores it |
 | `tools/ci.py`, `tools/spec_check.py` | The pipeline, and the checker of the documents |
 | `tools/db.py`, `tools/api.py` | The files of `db/` and `api/` |
@@ -157,7 +161,7 @@ Where a new type goes, with the trip as the example:
 
 ## 5. Architecture rules
 
-They are tests, so a change that breaks a module border fails the job `server`. The name of a test begins with its rule: `ARCH_4_…`. ARCH-1 to ARCH-10 and ARCH-13 are in `tests/Taxi.ArchitectureTests`. ARCH-11 and ARCH-12 are in `tests/Taxi.IntegrationTests/Panel/PanelRuleTests.cs`, because they ask the running server for its pages.
+They are tests, so a change that breaks a module border fails the job `server`. The name of a test begins with its rule: `ARCH_4_…`. ARCH-1 to ARCH-10, ARCH-13 and ARCH-14 are in `tests/Taxi.ArchitectureTests`. ARCH-11 and ARCH-12 are in `tests/Taxi.IntegrationTests/Panel/PanelRuleTests.cs`, because they ask the running server for its pages.
 
 | Rule | Says | How it is tested |
 | --- | --- | --- |
@@ -174,6 +178,7 @@ They are tests, so a change that breaks a module border fails the job `server`. 
 | ARCH-11 | Every page and every action of the panel names a permission that exists, or is in one of the two lists of `PanelRules` | The endpoints of the server |
 | ARCH-12 | Every page and every action of the panel names its HTTP method, and nothing switches the check of the token off for a `POST` | The same, and a request without the token to every action |
 | ARCH-13 | Only `Messaging` and the host use a type of SignalR. Every other module sends through `IRealtimeSender` | The types that the built assembly names, also inside the methods |
+| ARCH-14 | Only `Taxi.Persistence`, the host, the `Infrastructure` of a module and `Messaging` use a type of the client of the fast store | The same, with the attributes and the types of a catch clause |
 
 - The tests find the module projects on the disk. A new one is checked without a change of the tests.
 - `tests/Taxi.ArchitectureTests/Sample` breaks the rules about types on purpose. `TypeRulesTests` expects each violation there, so the rules cannot go silent.
@@ -197,19 +202,21 @@ A rule changes only through a decision in the [register](../DECISIONS.md).
 
 ## 6. The first start, and the database
 
-1. `docker compose -f compose.dev.yaml up -d --wait` starts PostgreSQL with PostGIS on `127.0.0.1:5442`. The first time it runs `db/bootstrap.sql`.
+1. `docker compose -f compose.dev.yaml up -d --wait` starts PostgreSQL with PostGIS on `127.0.0.1:5442` and the fast store on `127.0.0.1:5443`. The first time the database runs `db/bootstrap.sql`.
 2. `dotnet run --project src/Taxi.Host` applies the migrations and starts the server.
 3. `http://localhost:5135/health/ready` answers 200, and `http://localhost:5135/openapi/v1.json` shows the interface.
 
 To begin again with an empty database: `docker compose -f compose.dev.yaml down --volumes`.
+
+**The fast store** is Valkey, which speaks the protocol of Redis. It holds the newest place of each driver, and the messages of the realtime channel pass through it. Everything in it is in its memory alone, so it begins empty after each start, and the server builds it again. A server works without it: it answers from the tables, says 503 at `/health/ready`, and has no realtime channel until the store is back. To look into the store of your computer: `docker compose -f compose.dev.yaml exec store valkey-cli`, then `AUTH server local-dev`. The keys begin with `taxi-dev:`.
 
 - One database, one schema per module, one context per module. The schema is the name of the module in lower case.
 - The base gives every table its form: names in `snake_case`, `timestamptz` in UTC, `numeric(18,2)` with a currency for `Money`, `geography(Point,4326)` for `GeoPoint`. Do not repeat it in a module.
 - An entity that people edit implements `IRowVersioned`. A stale save becomes `common.version_conflict` by itself.
 - The server and the migrations run as the role `taxi_app`, which is not a superuser. Only `db/bootstrap.sql` needs an administrator. It reads the password of the role from the environment variable `TAXI_DB_APP_PASSWORD`.
 - Only in the environment `Development` the server migrates by itself. Elsewhere `Taxi.Host migrate` runs before the new version starts.
-- The server needs settings from outside, and does not start without them: `ConnectionStrings:Taxi`, and outside `Development` the signing key and the key of the panel, both below, `Public:Address` and `Public:Proxy`, and the four settings `Maps:…` of section 10.
-- **Credentials in the repository** are those of the local database, in `compose.dev.yaml` and `src/Taxi.Host/appsettings.Development.json`. They open nothing else. No other password enters the repository.
+- The server needs settings from outside, and does not start without them: `ConnectionStrings:Taxi`. Outside `Development` also `ConnectionStrings:Store` with `Store:Prefix`, which is the first part of every key and of every channel, the signing key and the key of the panel, both below, `Public:Address` and `Public:Proxy`, and the four settings `Maps:…` of section 10.
+- **Credentials in the repository** are those of the local database and of the local fast store, in `compose.dev.yaml`, `store/users.dev.acl` and `src/Taxi.Host/appsettings.Development.json`. They open nothing else. No other password enters the repository.
 
 ### The first sign-in of an app
 
@@ -385,6 +392,30 @@ The channel only makes a change arrive sooner. Whatever an event says can also b
 
 `RealtimeServer` and `ChannelClient` in `tests/Taxi.IntegrationTests/Realtime/` open connections of riders, drivers and staff. A page of the panel connects to `/admin/hub` with its cookie and receives by its permissions.
 
+### The first event of a connection
+
+`ChannelOpened` is the first event of every connection, on each of the three hubs. The server sends it when the connection has joined its groups. Before it a message can be missed, and after it none is.
+
+- **An app** has nothing to do: `RealtimeChannel` says that it is connected when this event is there, and everything that reads after a reconnection waits for that. `PlayedPhone.channel` sends it by itself. With `joinsAtOnce = false` a test holds it back until `join()`.
+- **A page of the panel** that opens its hub waits for this event and then reads its state. None does so before PLAN-31.
+- **A test of the server** gets it from `ChannelClient`, which waits for it. `Events` leaves it out, and `All` has it.
+
+In an environment the channel goes over the fast store, `Realtime:OverStore`. While the store is away the server closes every connection, and a new one gets 503. A message of `SendNowAsync` is lost then, and one of `SendWithChange` waits. You write nothing for it.
+
+### The fast store, from a module
+
+Take it for a value that is asked often and that a table can say too. It is never the only place of anything.
+
+1. A class in the `Infrastructure` of your module takes `FastStore` and asks with `AskAsync(keys => …)`. The rest of the module sees an interface of its `Application`. ARCH-14 watches this border. `NewestPoints` in the module `Tracking` is the example.
+2. Begin each key with the name of the module: `tracking:places`. The server puts the prefix of the environment before it. Touch no key of another module.
+3. **No answer is null, and it is no error.** The store is away, full or slow. Decide what the module does then: ask the table, or say that it cannot know. Never answer with an empty list. Do not try again and write no line, because the base does both.
+4. Write into the store only after the transaction that stored the value has ended.
+5. What must hold together goes into one script of the store. Give each key an end, `EXPIRE`.
+6. Write numbers and moments with `CultureInfo.InvariantCulture`, and read them so.
+7. Place no secret there, and no name of a person.
+
+In a test, take `TestStore` as a fixture and call `store.AddTo(builder)`. A server of the tests has no store without it. `await StoreSettings.UntilItIsThereAsync(host)` waits for the first look. A test that stops a store starts one of its own with `StoreContainer.StartAsync()`: it has `StopAsync`, `StartAgainAsync`, `HangAsync` and `GoOnAsync`. Test both ways, with the store and without it.
+
 ### An error code
 
 1. Add the row to the table in [02-conventions.md](../spec/02-conventions.md) section 5.
@@ -552,15 +583,52 @@ return await steps.TakeAsync(tripId, new ArriveAct { Actor = driver, At = clock.
 
 - **Is this account in a trip?** `IOpenTrips` for a rider or a driver.
 - **What happened?** The ten records in `Taxi.Shared/Trips/TripEvents.cs`, with a handler as in "An event and its handler". `CompletedTrips` in the module `Payments` is the example: it makes one payment, and an event that comes twice makes no second one. The events of one trip arrive in their order.
+- **Why does a trip need a person?** `trips.trip.attention_needed.v1` has the reason: `RiderNoShow`, `PaymentNotConfirmed`, or `SignalLost` for a driver who is silent. A silence is told again after a location came in between, so the same reason can come twice for a trip.
 - An event holds identifiers, amounts and codes. It holds no place, no text of a person, no name and no trip code, and it never will. When a handler needs more, add a method to an interface in `Taxi.Shared/Trips`.
 - **The apps** hear `TripStatusChanged` with the new state, and read the rest with `GET /trips/{id}`.
 - `CancellationReasons` has the code, the texts and the actor of each reason.
 
-### The newest place of a driver
+### The way of a point
 
-`IDriverPlaces.FindNewestAsync(driverId)` of `Taxi.Shared/Tracking` gives the place, or null when none is at most 60 seconds old. A mock location never counts. Decide what null means: `Arrive` refuses. Write the place into no log, no event and no answer, and say at most how far away it is.
+A batch of the driver app goes through `LocationIngest` in the module `Tracking`, in this order:
 
-In a test, `TripHost.SendPlaceAsync` sends a place as the app of a driver does, with an age and as a mock when you want one.
+1. The form of the batch. Only this and a failed write refuse a batch.
+2. The moment that counts, `PhoneClock.MomentOf`. **Take `counts_at` for every question about time**, and the measured time only for the order of the points of one driver.
+3. The verdict, `PointRules`. Only a point with `Accepted` moves the place, keeps the presence, reaches the rider or belongs to a distance. Ask for it in every new query over `tracking.location_pings`.
+4. The write. `LocationWriter` collects the batches of all drivers for `cfg.tracking.write_batch_s` seconds and writes them in one statement. The request waits for it.
+5. The newest place in the fast store, and then the rider of the trip, `RiderNews`. Neither can fail the batch.
+
+- A new source of locations calls `ILocationIngest` and no table.
+- A new check is a new value of `PointVerdict` and a line in `PointRules`. Its limit is a setting, and `06-settings.md` has it.
+- In a test, `Points.Batch(…)` makes batches and `SendAndCountAsync` gives the numbers of the answer. A server of the tests writes each batch at once. A test of the groups sets `LocationWriterOptions.Waits` and moves its clock.
+- With the store the speed is judged between two batches too. Let a played driver need ten seconds for a hundred metres.
+
+### Where a driver is, and whether he is present
+
+Four interfaces of `Taxi.Shared` answer. None of them tells it to a person.
+
+| Question | Interface | While the store is away |
+| --- | --- | --- |
+| The present drivers near a point, the nearest first | `IDriverLocator.FindPresentAsync` | Null: the server cannot know |
+| Every driver with a place that is not older than a given time | `IDriverLocator.ListAsync` | Null |
+| When each of these drivers was heard, and whether he is present | `IDriverPresence.FindAsync` | The same from the table |
+| The newest place of a driver, at most 60 seconds old | `IDriverPlaces.FindNewestAsync` | The same from the table |
+| His last place, however old, with its moment | `IDriverPlaces.FindLastAsync` | The same from the table |
+| The rider who may see a driver now | `ITripFollowers.FindAsync` of `Taxi.Shared/Trips` | It asks the trips |
+
+- **Null is no empty list.** Nobody is near when the list is empty. When it is null, wait and ask again, or say that it is not known.
+- After a start of the store a driver is in the first two answers again with his next point, within some thirty seconds.
+- A class with a place is no record. Write a place into no log, no event, no audit entry and no text of an error. `PlaceLeakTests` looks for it.
+- In a test, `TripHost.SendPlaceAsync` sends a place as the app of a driver does, with an age and as a mock when you want one.
+
+### Whether a driver is available
+
+`DriverWork.IsAvailableAsync(driverId)` in the module `Dispatch` says it: online, present, and without a trip. It is the only place with this rule.
+
+- **The wish** changes through `DriverWork` alone, in the turn of the driver, and each change leaves a row in `dispatch.wish_changes`. A new reason is a new value of `WishReason`.
+- **The presence** ends by itself, and nothing runs for it. `PresenceRound` looks every five seconds, tells the driver, and publishes `dispatch.driver.presence_ended.v1` once for a silence.
+- Another module hears that event as in "An event and its handler". It holds the driver and nothing else.
+- `DispatchServer` and `DriverStateTests` show how a test makes a driver who is online, silent or in a trip.
 
 ### Work that runs by itself
 
@@ -751,8 +819,10 @@ The program of the app and the sending end together. When the driver removes the
 1. Add it to `deploy/compose.yaml` with `<<: [*container, *inside]`. So it reads its own files only, has no right of the system, no port and no way out. A container that needs more says why in a comment.
 2. Give an image of others its version and its digest, and write `${TAXI_REGISTRY?}` before it. When another file of the repository has the same image, both name one digest: `python tools/deploy.py check` compares them.
 3. Give it a check of its health with a program that the image has, and a bound of its memory in `deploy/environments/`. Together all of them stay below 4 GB.
-4. Add its name to `SERVICES` in `deploy/host/environment.py`, and what a release asks of it to `check` in `deploy/host/release.py`.
-5. Run `python tools/ci.py deploy` and `python tools/deploy.py rehearse`. On each host run `python tools/deploy.py setup <name>` before the next release: it brings the new image.
+4. Add its name to `SERVICES` in `deploy/host/environment.py`, and what a release asks of it to `check` in `deploy/host/release.py`. The release of before does not know the container, so ask `environment.has(version, "<name>")` before you name it.
+5. Its memory and its share of the processor come from the others. Together they take the 3 cores and the 3.5 GB whole, so look at what the rehearsal says of each: `docker stats` in the box.
+6. When it has a secret, a release must name the missing `setup` in its first step: `secret_problems` in `deploy/host/release.py`.
+7. Run `python tools/ci.py deploy` and `python tools/deploy.py rehearse`. On each host run `python tools/deploy.py setup <name>` before the next release: it brings the new image. A release that comes first is refused, and nothing changes.
 
 ### A public path
 
@@ -849,6 +919,14 @@ How to read a failure: open the failed job and go to the last line that begins w
 | `… has a form of its own. Teach it to RealtimeDescription` | The data of an event has a type with a converter, such as `Money`. Add its schema to `RealtimeDescription` in the module Messaging, as the host has it for the other description |
 | `… holds a secret, and an event is stored. Send it at once` | An event with a secret was sent with a change. Use `SendNowAsync` |
 | `ARCH_13…` | A module names a type of SignalR. Send through `IRealtimeSender` |
+| `ARCH_14…` | A type of the client of the fast store stands outside the `Infrastructure` of a module. Put an interface into the `Application`, see "The fast store, from a module" |
+| `The setting ConnectionStrings:Store is missing` or `Store:Prefix` at the start | The server runs in `Production` or `Staging` without the address of its fast store. `deploy/compose.yaml` and the secrets of the host give both |
+| `Realtime:OverStore needs ConnectionStrings:Store` at the start | The channel shall go over a store, and the server names none |
+| `The fast store is away (…)` in the log, and later `The fast store is back` | The server works from the tables meanwhile, and the apps read through REST. The word says why: the connection failed, `NoAnswerInTime`, or `OOM` for a store that is full |
+| 503 with `unavailable` at `/health/ready` | The database or the fast store does not answer. The log of the server names the one |
+| `… points could not be written. The apps send them again` | The database refused a group of locations. The exception stands beside the line and has no place in it |
+| `PlaceLeakTests` or `A coordinate is in …` | A location of a driver is in a log, an event, an answer of an error or another table. Look for a class that became a record, and for a text in an exception |
+| `this host has no secret of the fast store yet` or `… is not in the registry of the host. Run first: …` | The host was set up before the version that you release. Nothing changed. Run the command of the message, then bring and release again |
 | `In the log: …` or `In <schema>.<table>: …` from `ChannelLeakTests` | A token or the data of an event is there. The message names it and never shows it |
 | Only `ar-SA` fails | The code or the test formats, parses or compares with the culture of the machine |
 | `client.py: … is not what api/openapi.v1.json describes` | The interface changed and the client did not. Run `python tools/client.py write`, read the change and commit it |
@@ -1051,6 +1129,14 @@ Measured with the extract of 2026-12-22 on a computer with 32 processors. Sectio
 | MapLibre GL JS, in the panel | The registry of npm. `files.json` has its hashes | BSD-3-Clause | Its licence, which stands beside it |
 | Font | IBM Plex Sans Arabic, in `packages/ui/fonts` | OFL 1.1 | Its licence, which the apps carry |
 
+What the server uses for its fast store:
+
+| What | From | Licence | Asks for |
+| --- | --- | --- | --- |
+| Valkey 9.2.2, the program of the store | The image `valkey/valkey`. The licence stands in `COPYING` of its release, and not in the image | BSD-3-Clause | Its licence, for who gives the program to others |
+| `StackExchange.Redis` 3.6.0, the client, with `RESPite` and `System.IO.Hashing` | NuGet | MIT | Its licence |
+| `Microsoft.AspNetCore.SignalR.StackExchangeRedis` 10.0.16, with `MessagePack` and `Microsoft.NET.StringTools` | NuGet | MIT | Its licence |
+
 ### Remove what the maps left on a computer
 
 1. `python tools/maps.py stop`
@@ -1068,6 +1154,7 @@ Measured with the extract of 2026-12-22 on a computer with 32 processors. Sectio
 | Host | A computer with Linux that the company rents or owns. An environment has one |
 | Version | The first 12 signs of the hash of a commit. A tree with changes has a mark behind them, and no host takes it |
 | Registry | The store of the images, on the host itself. Only the host reaches it. A release asks nobody else |
+| Fast store | The container `store`: the newest places of the drivers and the messages of the channel, in its memory alone |
 | Release | An exchange of the version that runs, in seven steps. It goes back by itself when one of them fails |
 | Record | The file of the host with every release, way back, reset and exchange of the map |
 | Door of the team | The page `/dev/sms` with the codes, behind a password |
@@ -1124,7 +1211,7 @@ SSH has to know the key of the host. Connect once with `ssh`, and compare the fi
 ### The first time
 
 1. `python tools/deploy.py look test` shows in numbers what the host has and what it lacks. It changes nothing.
-2. `python tools/deploy.py setup test` looks at the host first and changes nothing when something is missing. Then it makes the folder and the secrets, starts the registry, and brings the images of others, 0.5 GB. Run it again after a change of the description, of an image of others or of `deploy/host/`. It keeps the secrets and the data.
+2. `python tools/deploy.py setup test` looks at the host first and changes nothing when something is missing. Then it makes the folder and the secrets, starts the registry, and brings the images of others, 0.5 GB. Run it again after a change of the description, of an image of others, of a secret or of `deploy/host/`. It keeps the secrets and the data, and makes what is missing.
 3. `python tools/deploy.py build`, then `bring test`: our images of the commit that you have checked out.
 4. `python tools/deploy.py password test` makes the password of the team. The tool writes it into a file of your home and shows the path, never the password. Hand it over by a safe way. The command makes a new one each time, and the old one ends at once.
 5. `python tools/deploy.py release test`. The next part says what happens.
@@ -1142,12 +1229,12 @@ python tools/deploy.py release test
 
 The three commands take the commit that you have checked out. `bring` sends only what the registry lacks. The seven steps run on the host, so a lost connection breaks none of them:
 
-1. The images come out of the registry, by their digests.
+1. The images come out of the registry, by their digests. When one of them or a secret is missing, the release is refused here, and nothing has changed.
 2. A copy of the database, beside the last two.
 3. The server stops. The clients see `common.temporarily_unavailable` now, and the apps try again.
 4. The migrations.
-5. The new containers start.
-6. The checks: the version and a search from inside. Through the proxy the settings of the app, the sign-in page of the panel, the door of the team and two hidden paths, and when a map is live a style and the tile of the first view.
+5. The new containers start: the database and the fast store first, then the server, then the rest. The fast store begins empty.
+6. The checks: the fast store, the readiness of the server, the version and a search from inside. Through the proxy the settings of the app, the sign-in page of the panel, the door of the team and two hidden paths, and when a map is live a style and the tile of the first view.
 7. The record.
 
 - The pause between step 3 and step 5 is about ten seconds.
@@ -1156,11 +1243,27 @@ The three commands take the commit that you have checked out. `bring` sends only
 - **When the host stopped in the middle,** `python tools/deploy.py state test` says so, and `back` repairs it.
 - `python tools/deploy.py release test <version>` releases one that the registry still has. It keeps the five last ones.
 
+### A host that was set up before the fast store
+
+An environment has one more container since PLAN-17, with an image and a secret that only `setup` brings. Run these once, in this order, on the commit that you release:
+
+```
+python tools/deploy.py build
+python tools/deploy.py setup test
+python tools/deploy.py bring test
+python tools/deploy.py release test
+```
+
+- **A release that comes before the setup is refused** in its first step. It names what is missing and the command, `python tools/deploy.py setup`. Nothing has changed then: the version of before runs on, and its containers were never stopped. The same holds for a release of the pipeline.
+- The setup keeps the database, the secrets and the version that runs.
+- On a shared host the neighbour has to be as the last picture shows him, as before every step.
+- **The way back to a version from before PLAN-17 needs `back test --with-copy`.** That version does not know the new columns, so with the new tables it could store no location and no trip. What happened since the release is lost then. The way back takes the container `store` away. A release that fails by itself brings the database back too.
+
 ### The way back
 
 `python tools/deploy.py back test` brings the version of before within a minute. **The database stays as it is,** so the old version must work with the new tables. When it does not, `back test --with-copy` also brings the copy that the release made. Everything that happened after that copy is lost then. Tell the people who use the environment first.
 
-`python tools/deploy.py record test` shows what happened when, and by whom: a person or the pipeline. `state` shows what runs now, and `log test <container>` the last lines of `proxy`, `server`, `database`, `maps`, `routes` or `search`.
+`python tools/deploy.py record test` shows what happened when, and by whom: a person or the pipeline. `state` shows what runs now, and `log test <container>` the last lines of `proxy`, `server`, `database`, `store`, `maps`, `routes` or `search`.
 
 ### The maps of an environment
 
@@ -1223,7 +1326,7 @@ Without the port 80 or without the terms, write `"certificate": "files"` and lea
 | Address | `https://<address of the host>:8443`, everywhere: for the apps, the panel, the door of the team and the tiles. Port 443 is the neighbour's |
 | Plain port | Port 80 answers the proof of the authority, and ends every other request without an answer. With `files` and `own` it is closed |
 | What the look wants | 6 GB of memory that are available and 20 GB of disk that are free, beside what every host needs, and our ports |
-| Limits | 3 cores and 3.5 GB of memory for the seven containers of ours together. A command of the server takes 0.5 GB more while it runs. The neighbour goes first when both want the processor, and one of ours ends first when the memory of the host is full |
+| Limits | 3 cores and 3.5 GB of memory for the eight containers of ours together, the registry among them. A command of the server takes 0.5 GB more while it runs. The neighbour goes first when both want the processor, and one of ours ends first when the memory of the host is full |
 | Disk | Ours takes at most 10 GB, and leaves 10 GB free. `bring`, `bring-map`, `use-map` and `release` refuse with the numbers before they write |
 
 **The guard.** Before and after every step the host takes a picture of what is not ours: its containers with their state, its networks, its volumes and the ports that listen. A difference stops the work, and `record` shows it. A release that meets one goes back by itself.

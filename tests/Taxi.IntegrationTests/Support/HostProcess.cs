@@ -26,6 +26,7 @@ public static class HostProcess
             WorkingDirectory = AppContext.BaseDirectory,
         };
         start.Environment.Remove("ConnectionStrings__Taxi");
+        start.Environment.Remove("ConnectionStrings__Store");
         start.ArgumentList.Add(Path.Combine(AppContext.BaseDirectory, "Taxi.Host.dll"));
         foreach (var argument in arguments)
         {

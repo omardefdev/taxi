@@ -18,7 +18,7 @@ public sealed class TestClock : TimeProvider
 
     /// <summary>
     /// Whether a timer that rings once waits for the test as well: the longest wait for an answer, and
-    /// the pause of a worker. Set it before the server starts.
+    /// the pause of a worker. Set it before the server starts, or when the server has found its fast store.
     /// </summary>
     public bool MovesPauses { get; set; }
 

@@ -7,10 +7,10 @@ using Taxi.Shared.Requests;
 namespace Taxi.Modules.Messaging.Api.Realtime;
 
 /// <summary>
-/// What the three hubs have in common. A connection joins the groups that it receives, and its session
-/// can close it. A hub has no method that a client calls: whoever wants something uses REST.
+/// What the three hubs have in common. A connection joins the groups that it receives, hears that it is open
+/// after that, and its session can close it. A hub has no method that a client calls: whoever wants something uses REST.
 /// </summary>
-internal abstract class ChannelHub(OpenConnections connections) : Hub
+internal abstract class ChannelHub(OpenConnections connections, ChannelNews news) : Hub
 {
     /// <summary>
     /// The request that opened the connection. The steps of the host have checked its caller as they do
@@ -20,14 +20,28 @@ internal abstract class ChannelHub(OpenConnections connections) : Hub
 
     protected async Task OpenAsync(RealtimeHubs hub, Guid sessionId, IReadOnlySet<string> groups)
     {
+        if (connections.Turn is not { } turn)
+        {
+            Context.Abort();
+            return;
+        }
+
         foreach (var group in groups)
         {
             await Groups.AddToGroupAsync(Context.ConnectionId, group, Context.ConnectionAborted);
         }
 
-        // Last, because the framework reports no end of a connection that failed before this.
+        // After what can fail, because the framework reports no end of a connection that failed before this.
         connections.Add(new(Context.ConnectionId, hub, sessionId, groups, Context.Abort));
         Context.Items[nameof(OpenConnection.SessionId)] = sessionId;
+        if (!connections.IsHeard(turn))
+        {
+            // A message got lost while it joined, and nobody would tell its client.
+            Context.Abort();
+            return;
+        }
+
+        await Clients.Caller.SendAsync(RealtimeRoutes.ClientMethod, news.Opened(), Context.ConnectionAborted);
     }
 
     /// <inheritdoc />
@@ -43,7 +57,7 @@ internal abstract class ChannelHub(OpenConnections connections) : Hub
 }
 
 /// <summary>A hub of an app. Every connection of an account receives the same.</summary>
-internal abstract class AppHub(OpenConnections connections, Func<Guid, RealtimeReceiver> receiverOf) : ChannelHub(connections)
+internal abstract class AppHub(OpenConnections connections, ChannelNews news, Func<Guid, RealtimeReceiver> receiverOf) : ChannelHub(connections, news)
 {
     /// <inheritdoc />
     public override Task OnConnectedAsync()
@@ -55,13 +69,13 @@ internal abstract class AppHub(OpenConnections connections, Func<Guid, RealtimeR
 }
 
 /// <summary>Tells a rider at once what has changed.</summary>
-internal sealed class RiderHub(OpenConnections connections) : AppHub(connections, RealtimeReceiver.Rider);
+internal sealed class RiderHub(OpenConnections connections, ChannelNews news) : AppHub(connections, news, RealtimeReceiver.Rider);
 
 /// <summary>Tells a driver at once what has changed.</summary>
-internal sealed class DriverHub(OpenConnections connections) : AppHub(connections, RealtimeReceiver.Driver);
+internal sealed class DriverHub(OpenConnections connections, ChannelNews news) : AppHub(connections, news, RealtimeReceiver.Driver);
 
 /// <summary>Tells the pages of the panel what has changed. A connection receives by the permissions of its staff member.</summary>
-internal sealed class AdminHub(OpenConnections connections) : ChannelHub(connections)
+internal sealed class AdminHub(OpenConnections connections, ChannelNews news) : ChannelHub(connections, news)
 {
     /// <inheritdoc />
     public override Task OnConnectedAsync()

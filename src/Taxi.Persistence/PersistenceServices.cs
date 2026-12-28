@@ -2,9 +2,12 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using Npgsql;
 using Taxi.Persistence.Events;
 using Taxi.Persistence.Requests;
+using Taxi.Persistence.Store;
 using Taxi.Shared.Audit;
 using Taxi.Shared.Events;
 using Taxi.Shared.Realtime;
@@ -17,7 +20,7 @@ namespace Taxi.Persistence;
 /// <param name="ContextType">The type of its context.</param>
 public sealed record ModuleContext(string Module, Type ContextType);
 
-/// <summary>What the host and the modules call to use the database.</summary>
+/// <summary>What the host and the modules call to use the database and the fast store.</summary>
 public static class PersistenceServices
 {
     /// <summary>The name of the connection string: <c>ConnectionStrings:Taxi</c>.</summary>
@@ -25,12 +28,13 @@ public static class PersistenceServices
 
     private const string HistoryTable = "__ef_migrations_history";
 
-    /// <summary>The connection of the server, which all modules share, the migrations, the events and the kept answers.</summary>
+    /// <summary>The connections of the server, which all modules share, the migrations, the events and the kept answers.</summary>
     public static IServiceCollection AddPersistence(this IServiceCollection services)
     {
         services.TryAddSingleton(CreateDataSource);
         services.TryAddSingleton<DatabaseMigrator>();
         services.TryAddSingleton<DatabaseReadiness>();
+        services.TryAddSingleton(CreateStore);
         services.TryAddSingleton<EventSignal>();
         services.TryAddSingleton<EventSignalInterceptor>();
         services.TryAddSingleton<EventDelivery>();
@@ -40,6 +44,8 @@ public static class PersistenceServices
         services.TryAddScoped<IRealtimeOutbox, RealtimeOutbox>();
         services.TryAddScoped<IKeptAnswers, KeptAnswers>();
         services.TryAddScoped<KeptAnswerRemoval>();
+        // Before the events, because a handler may ask the store.
+        services.AddHostedService<FastStoreWatch>();
         services.AddHostedService<EventDispatcher>();
         services.AddHostedService<KeptAnswerRemover>();
         return services;
@@ -64,6 +70,12 @@ public static class PersistenceServices
             .AddInterceptors(provider.GetRequiredService<EventSignalInterceptor>()));
         return services;
     }
+
+    private static FastStore CreateStore(IServiceProvider provider) => new(
+        provider.GetRequiredService<IConfiguration>(),
+        provider.GetRequiredService<IOptions<FastStoreOptions>>(),
+        provider.GetRequiredService<TimeProvider>(),
+        provider.GetRequiredService<ILogger<FastStore>>());
 
     private static NpgsqlDataSource CreateDataSource(IServiceProvider provider)
     {

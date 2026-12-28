@@ -28,6 +28,9 @@ final class RealtimeChannel {
   /// How many identifiers of events the phone remembers. A repeated event comes soon after the first.
   static const remembered = 200;
 
+  /// The first event of every connection. The channel keeps it for itself.
+  static const _openingEvent = 'ChannelOpened';
+
   final String _address;
   final ChannelConnector _connector;
   final AccessTokens _tokens;
@@ -119,9 +122,13 @@ final class RealtimeChannel {
   }
 
   /// One attempt. When it returns, the connection is open and the state says so.
+  ///
+  /// The server answers first and joins the connection to its receivers after that. Only its first event
+  /// says that every change from now on arrives, so an app that reads the state after it misses none.
   Future<void> _connect(_Opening opening, String token) async {
-    // A message can come before the connection is known to be open. The state changes first.
+    // A message can come before that event. The state changes first.
     final early = <Object?>[];
+    final joined = Completer<void>();
     var isOpen = false;
     final attempt = _connector.connect(
       _address,
@@ -130,25 +137,53 @@ final class RealtimeChannel {
         if (opening.isOver) {
           return;
         }
-        isOpen ? _take(message) : early.add(message);
+        if (_saysOpen(message)) {
+          if (!joined.isCompleted) {
+            joined.complete();
+          }
+        } else {
+          isOpen ? _take(message) : early.add(message);
+        }
       },
     );
-    final connection = await attempt.timeout(
+    await _join(opening, attempt, joined.future).timeout(
       connectLimit,
       onTimeout: () {
         attempt.then((late) => late.close()).ignore();
         throw const ChannelNotReached();
       },
     );
+    isOpen = true;
+    AppLog.event(AppEvent.channelConnected);
+    _state.value = ChannelState.connected;
+    early.forEach(_take);
+  }
+
+  /// Ends when the server has said that the connection is open.
+  Future<void> _join(
+    _Opening opening,
+    Future<ChannelConnection> attempt,
+    Future<void> joined,
+  ) async {
+    final connection = await attempt;
     if (opening.isOver) {
       connection.close().ignore();
       throw const ChannelNotReached();
     }
     opening.connection = connection;
-    isOpen = true;
-    AppLog.event(AppEvent.channelConnected);
-    _state.value = ChannelState.connected;
-    early.forEach(_take);
+    var isJoined = false;
+    await Future.any([joined.then((_) => isJoined = true), connection.closed]);
+    if (!isJoined || opening.isOver) {
+      throw const ChannelNotReached();
+    }
+  }
+
+  static bool _saysOpen(Object? message) {
+    try {
+      return RealtimeEnvelope.fromJson(message).type == _openingEvent;
+    } on JsonMismatch {
+      return false;
+    }
   }
 
   void _lose(_Opening opening) {

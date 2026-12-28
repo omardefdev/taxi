@@ -18,10 +18,20 @@ public interface ILocationReports
 /// <param name="Points">The points that arrived.</param>
 /// <param name="Expected">The whole intervals of the span.</param>
 /// <param name="Mocks">The points that the phone calls mock locations.</param>
+/// <param name="Verdicts">How many points have each verdict of the server, also the ones that no point has.</param>
 /// <param name="Gaps">The times without a point that are longer than one and a half intervals, in their order.</param>
 /// <param name="Delay">From the measurement to the arrival, or null without a point.</param>
 public sealed record LocationReport(
-    TimeSpan Interval, int Points, int Expected, int Mocks, IReadOnlyList<LocationGap> Gaps, LocationDelay? Delay);
+    TimeSpan Interval,
+    int Points,
+    int Expected,
+    int Mocks,
+    IReadOnlyList<LocationVerdict> Verdicts,
+    IReadOnlyList<LocationGap> Gaps,
+    LocationDelay? Delay);
+
+/// <summary>How many points the server said this of: <c>Accepted</c>, or the check that a point failed.</summary>
+public sealed record LocationVerdict(string Name, int Points);
 
 /// <summary>A time without a point: between two points, or between a point and an end of the span.</summary>
 public sealed record LocationGap(DateTimeOffset From, DateTimeOffset To)

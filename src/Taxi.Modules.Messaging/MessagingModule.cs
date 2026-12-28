@@ -31,7 +31,7 @@ public sealed class MessagingModule : IModule
         services.AddSingleton<ISentMessages>(provider => provider.GetRequiredService<TestSmsProvider>());
         services.AddSingleton<ISmsSender, SmsSender>();
         services.AddHostedService<SmsProviderCheck>();
-        AddRealtime(services);
+        AddRealtime(services, configuration);
     }
 
     /// <inheritdoc />
@@ -41,9 +41,19 @@ public sealed class MessagingModule : IModule
         endpoints.MapHubs();
     }
 
-    private static void AddRealtime(IServiceCollection services)
+    private static void AddRealtime(IServiceCollection services, IConfiguration configuration)
     {
-        services.AddHubs();
+        var hubs = services.AddHubs();
+        if (configuration.GetValue<bool>(ChannelOverStore.Setting))
+        {
+            hubs.AddChannelOverStore();
+        }
+        else
+        {
+            services.AddSingleton<IChannelCarrier, MemoryCarrier>();
+        }
+
+        services.AddSingleton<ChannelNews>();
         services.AddSingleton<OpenConnections>();
         services.AddEventHandler<SessionEnded, EndedSessions>();
         services.AddHostedService<SessionWatch>();
@@ -53,6 +63,7 @@ public sealed class MessagingModule : IModule
         services.AddScoped<IRealtimeSender, RealtimeSender>();
         services.AddRealtimeReceiver<RealtimeDelivery>();
         services.AddScoped<IChannelTest, ChannelTest>();
+        services.AddRealtimeEvent<ChannelOpened>();
         services.AddRealtimeEvent<ChannelTested>();
     }
 }

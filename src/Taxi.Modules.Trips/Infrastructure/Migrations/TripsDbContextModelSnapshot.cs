@@ -233,6 +233,14 @@ namespace Taxi.Modules.Trips.Infrastructure.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("service_type_id");
 
+                    b.Property<int>("SignalAttentionMinutes")
+                        .HasColumnType("integer")
+                        .HasColumnName("signal_attention_minutes");
+
+                    b.Property<DateTimeOffset?>("SignalLostAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("signal_lost_at");
+
                     b.Property<DateTimeOffset?>("StartedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("started_at");

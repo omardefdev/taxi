@@ -4,7 +4,7 @@ using Taxi.IntegrationTests.Support;
 
 namespace Taxi.IntegrationTests.Database;
 
-public class MigrationTests(PostgresServer server)
+public class MigrationTests(PostgresServer server, TestStore store) : IClassFixture<TestStore>
 {
     private const string Schemas =
         "SELECT nspname::text FROM pg_namespace WHERE nspname IN ('identity', 'catalog', 'trips', 'dispatch', "
@@ -24,7 +24,7 @@ public class MigrationTests(PostgresServer server)
 
         Assert.NotEmpty(first);
         Assert.Equal(first, await TestDatabase.QueryAsync<string>(connection, History));
-        Assert.Equal(["admin", "catalog", "identity", "messaging", "payments", "support", "tracking", "trips"], await TestDatabase.QueryAsync<string>(connection, Schemas));
+        Assert.Equal(["admin", "catalog", "dispatch", "identity", "messaging", "payments", "support", "tracking", "trips"], await TestDatabase.QueryAsync<string>(connection, Schemas));
     }
 
     [Fact]
@@ -40,7 +40,7 @@ public class MigrationTests(PostgresServer server)
     }
 
     [Theory]
-    [InlineData("Development", 8)]
+    [InlineData("Development", 9)]
     [InlineData("Staging", 0)]
     [InlineData("Production", 0)]
     public async Task The_web_process_migrates_by_itself_only_in_development(string environment, int schemas)
@@ -49,6 +49,7 @@ public class MigrationTests(PostgresServer server)
         await using var host = new TaxiHost(connection, builder =>
         {
             builder.UseEnvironment(environment);
+            store.AddTo(builder);
             SilentSmsProvider.AddTo(builder);
         });
         using var client = host.CreateClient();
@@ -66,7 +67,7 @@ public class MigrationTests(PostgresServer server)
     public async Task Outside_development_the_server_knows_no_password_and_does_not_start(string environment)
     {
         var (exitCode, _, errors) = await HostProcess.RunAsync(
-            "--environment", environment,
+            "--environment", environment, "--ConnectionStrings:Store=" + StoreSettings.Nowhere, "--Store:Prefix=nowhere",
             "--Identity:SigningKeys:Current=" + TaxiHost.NewKey(), "--Identity:PanelKeys:Current=" + TaxiHost.NewKey());
 
         Assert.NotEqual(0, exitCode);

@@ -32,6 +32,9 @@ internal sealed class TripNews(IEventPublisher events, IRealtimeSender channel, 
     /// <summary>Nobody confirmed the payment of a trip. Only the other modules hear of it.</summary>
     public void TellLatePayment(Trip trip) => Publish(trip, new TripAttentionNeeded(trip.Id, TripAttention.PaymentNotConfirmed));
 
+    /// <summary>The driver of a trip fell silent. Only the other modules hear of it.</summary>
+    public void TellLostSignal(Trip trip) => Publish(trip, new TripAttentionNeeded(trip.Id, TripAttention.SignalLost));
+
     private void PublishEvent(Trip trip, TripAct act, TripEvent written)
     {
         switch (act)

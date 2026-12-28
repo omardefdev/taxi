@@ -23,7 +23,7 @@ public sealed class PostgresServer : IAsyncLifetime
     // Both exist only inside this container, and only while the tests run.
     private const string Password = "test-only";
 
-    private readonly PostgreSqlContainer _container = new PostgreSqlBuilder(Image())
+    private readonly PostgreSqlContainer _container = new PostgreSqlBuilder(DevelopmentImages.Of("database"))
         .WithDatabase(Administrator)
         .WithUsername(Administrator)
         .WithPassword(Password)
@@ -116,9 +116,4 @@ public sealed class PostgresServer : IAsyncLifetime
         await using var command = new NpgsqlCommand(sql, connection);
         await command.ExecuteNonQueryAsync();
     }
-
-    private static string Image() =>
-        File.ReadLines(Path.Combine(Repository.Root, "compose.dev.yaml"))
-            .Select(line => line.Trim())
-            .Single(line => line.StartsWith("image: ", StringComparison.Ordinal))["image: ".Length..];
 }

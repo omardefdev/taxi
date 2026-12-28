@@ -70,7 +70,7 @@ public class RealtimeServer : IAsyncLifetime
             receiver, RealtimeSubject.Record("probe", Guid.NewGuid(), sequence), data, TestContext.Current.CancellationToken);
     }
 
-    private static void AddEvents(IWebHostBuilder builder) => builder.ConfigureServices(services =>
+    internal static void AddEvents(IWebHostBuilder builder) => builder.ConfigureServices(services =>
         services.AddRealtimeEvent<ProbeNews>().AddRealtimeEvent<ProbeSecret>());
 }
 

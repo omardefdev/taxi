@@ -3,6 +3,14 @@ using Taxi.Shared.Trips;
 
 namespace Taxi.Modules.Trips.Application;
 
+/// <summary>What the round for silent drivers needs of a trip.</summary>
+/// <param name="Id">The trip.</param>
+/// <param name="DriverId">Who holds it.</param>
+/// <param name="AcceptedAt">When he took it.</param>
+/// <param name="Minutes">How long he may be silent.</param>
+/// <param name="IsNoted">Whether staff were told of a silence that goes on.</param>
+internal sealed record FollowedTrip(Guid Id, Guid DriverId, DateTimeOffset AcceptedAt, int Minutes, bool IsNoted);
+
 /// <summary>Keeps the trips and their events. What it adds and changes is stored by <see cref="TrySaveAsync"/>.</summary>
 internal interface ITripStore
 {
@@ -60,6 +68,12 @@ internal interface ITripStore
     /// first, and only so many.
     /// </summary>
     Task<IReadOnlyList<Guid>> ListLatePaymentsAsync(DateTimeOffset now, int most, CancellationToken cancellationToken);
+
+    /// <summary>The trip of a driver whose rider sees him on the map now, or null.</summary>
+    Task<TripFollower?> FindFollowerAsync(Guid driverId, CancellationToken cancellationToken);
+
+    /// <summary>Every trip whose driver should send his place now.</summary>
+    Task<IReadOnlyList<FollowedTrip>> ListFollowedAsync(CancellationToken cancellationToken);
 
     /// <summary>The drivers who gave a trip back.</summary>
     Task<IReadOnlyList<Guid>> ListGaveBackAsync(Guid tripId, CancellationToken cancellationToken);

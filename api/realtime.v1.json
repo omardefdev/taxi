@@ -17,6 +17,19 @@
   },
   "events": [
     {
+      "type": "ChannelOpened",
+      "version": 1,
+      "module": "Messaging",
+      "hubs": [
+        "rider",
+        "driver",
+        "admin"
+      ],
+      "data": {
+        "$ref": "#/components/schemas/ChannelOpened"
+      }
+    },
+    {
       "type": "ChannelTested",
       "version": 1,
       "module": "Messaging",
@@ -27,6 +40,28 @@
       ],
       "data": {
         "$ref": "#/components/schemas/ChannelTested"
+      }
+    },
+    {
+      "type": "DriverLocationUpdated",
+      "version": 1,
+      "module": "Tracking",
+      "hubs": [
+        "rider"
+      ],
+      "data": {
+        "$ref": "#/components/schemas/DriverLocationUpdated"
+      }
+    },
+    {
+      "type": "DriverStateChanged",
+      "version": 1,
+      "module": "Dispatch",
+      "hubs": [
+        "driver"
+      ],
+      "data": {
+        "$ref": "#/components/schemas/DriverStateChanged"
       }
     },
     {
@@ -44,6 +79,11 @@
   ],
   "components": {
     "schemas": {
+      "ChannelOpened": {
+        "required": [],
+        "type": "object",
+        "properties": {}
+      },
       "ChannelTested": {
         "required": [
           "note"
@@ -54,6 +94,80 @@
             "type": "string"
           }
         }
+      },
+      "DriverLocationUpdated": {
+        "required": [
+          "place",
+          "directionDegrees",
+          "at"
+        ],
+        "type": "object",
+        "properties": {
+          "place": {
+            "$ref": "#/components/schemas/GeoPoint"
+          },
+          "directionDegrees": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "DriverStateChanged": {
+        "required": [
+          "wish",
+          "offlineAfterTrip",
+          "isPresent",
+          "holdsTrip"
+        ],
+        "type": "object",
+        "properties": {
+          "wish": {
+            "$ref": "#/components/schemas/DriverWish"
+          },
+          "offlineAfterTrip": {
+            "type": "boolean"
+          },
+          "isPresent": {
+            "type": "boolean"
+          },
+          "holdsTrip": {
+            "type": "boolean"
+          }
+        }
+      },
+      "DriverWish": {
+        "enum": [
+          "Offline",
+          "Online"
+        ],
+        "type": "string"
+      },
+      "GeoPoint": {
+        "required": [
+          "lat",
+          "lng"
+        ],
+        "type": "object",
+        "properties": {
+          "lat": {
+            "maximum": 90,
+            "minimum": -90,
+            "type": "number",
+            "format": "double"
+          },
+          "lng": {
+            "maximum": 180,
+            "minimum": -180,
+            "type": "number",
+            "format": "double"
+          }
+        },
+        "description": "A place in WGS84, in degrees with six decimals."
       },
       "RealtimeEnvelope": {
         "required": [

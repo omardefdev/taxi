@@ -71,7 +71,7 @@ internal static class TripSample
                 EndsAt = Start.AddMinutes(10),
             },
             new(Vehicle.ServiceTypeId, new("عادي", "Standard"), 4, DispatchMode.Broadcast, true),
-            new(ArrivalRadiusMetres: 150, NoShowWaitMinutes: 10, PaymentAttentionMinutes: 15),
+            new(ArrivalRadiusMetres: 150, NoShowWaitMinutes: 10, PaymentAttentionMinutes: 15, SignalAttentionMinutes: 5),
             Start);
         foreach (var step in Ways[state])
         {

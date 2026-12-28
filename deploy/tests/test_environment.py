@@ -1,5 +1,5 @@
-"""The proxy, the server and the database together, as deploy/compose.yaml starts them, without the maps
-(AC-13-j, AC-13-l). The next step brings the same file to a host.
+"""The proxy, the server, the database and the fast store together, as deploy/compose.yaml starts them, without the maps
+(AC-13-j, AC-13-l, AC-17-e). The next step brings the same file to a host.
 """
 
 import base64
@@ -7,11 +7,14 @@ import json
 import random
 import secrets
 import socket
+import subprocess
 import tempfile
 import unittest
 from pathlib import Path
 
 from stage import PYTHON, ROOT, ROOT_FILE, Stage, deploy_images, docker, image_of, sign_in, wait_until
+
+from environment import users_of_store
 
 NAME = "taxi.example.test"
 SITE = "https://" + NAME
@@ -37,12 +40,14 @@ class Environment(unittest.TestCase):
             "server/Identity__PanelKeys__Current": base64.b64encode(secrets.token_bytes(32)).decode()}
         cls.secrets["server/ConnectionStrings__Taxi"] = \
             "Host=database;Database=taxi;Username=taxi_app;Password={};GSS Encryption Mode=Disable".format(cls.secrets["database/application"])
+        cls.secrets["server/ConnectionStrings__Store"] = "store:6379,user=server,password=" + secrets.token_hex(32)
         cls.password = secrets.token_urlsafe(24)
+        users = users_of_store(cls.secrets["server/ConnectionStrings__Store"].partition(",password=")[2])
         hashed = docker("run", "--rm", "--interactive", "--network", "none", image_of("proxy"), "hash-password", "--bcrypt-cost", "10",
                         text=(cls.password + "\n").encode())
-        for name, value in {**cls.secrets, "team/hash": hashed}.items():
+        for name, value in {**cls.secrets, "team/hash": hashed, "store/users.acl": users}.items():
             (cls.folder / "secrets" / name).parent.mkdir(parents=True, exist_ok=True)
-            (cls.folder / "secrets" / name).write_text(value, encoding="utf-8")
+            (cls.folder / "secrets" / name).write_bytes(value.encode())
         for name in ("secrets/certificate", "files"):
             (cls.folder / name).mkdir()
         for path in (cls.folder, *cls.folder.rglob("*")):
@@ -58,9 +63,11 @@ class Environment(unittest.TestCase):
             "TAXI_INNER_NETWORK": inner + "0/24", "TAXI_INNER_RANGE": inner + "128/25", "TAXI_INNER_PROXY": inner + "2"}
         (cls.folder / "host.env").write_text("".join("{}={}\n".format(*pair) for pair in settings.items()), encoding="utf-8")
         cls.addClassCleanup(cls.down)
-        # As a release does it: the database, the migrations, and then the rest.
+        # As a release does it: the database, the migrations, the store, and then the rest.
         cls.compose("up", "--detach", "--wait", "database")
+        # The store does not stand yet, and a command does not need it.
         cls.compose("run", "--rm", "--no-TTY", "command", "migrate")
+        cls.compose("up", "--detach", "--wait", "store")
         cls.compose("up", "--detach", "--wait", "proxy", "server")
         outer = cls.stage.name + "_outer"
         # The world: it stands on the network that leads outside, and knows the public name.
@@ -133,11 +140,11 @@ class Environment(unittest.TestCase):
     def test_only_the_proxy_has_a_port(self):
         found = {service: {port: [one["HostPort"] for one in where] for port, where in one["NetworkSettings"]["Ports"].items() if where}
                  for service, one in self.containers().items()}
-        self.assertEqual(found, {"database": {}, "server": {}, "proxy": {port: [str(number)] for port, number in self.ports.items()}})
+        self.assertEqual(found, {"database": {}, "store": {}, "server": {}, "proxy": {port: [str(number)] for port, number in self.ports.items()}})
         bindings = [where["HostIp"] for one in self.containers().values()
                     for ports in one["NetworkSettings"]["Ports"].values() for where in ports or []]
         self.assertEqual(set(bindings), {"127.0.0.1"})
-        for port in (22, 2019, 2322, 3200, 5000, 5432, 8080):
+        for port in (22, 2019, 2322, 3200, 5000, 5432, 6379, 8080):
             self.assertFalse(self.world.tell("is_open", host=NAME, port=port, timeout=0.5)["open"], port)
 
     def test_nothing_inside_reaches_the_outside(self):
@@ -145,7 +152,7 @@ class Environment(unittest.TestCase):
         self.assertTrue(inside.tell("is_open", host="server", port=8080)["open"])
         self.assertTrue(self.world.tell("is_open", host=self.elsewhere, port=8080)["open"])
         self.assertFalse(inside.tell("is_open", host=self.elsewhere, port=8080)["open"])
-        for service in ("server", "database"):
+        for service in ("server", "database", "store"):
             networks = self.containers()[service]["NetworkSettings"]["Networks"]
             self.assertEqual(list(networks), [self.stage.name + "_inner"])
         routes = docker("run", "--rm", "--network", self.stage.name + "_inner", PYTHON, "ip", "route")
@@ -180,7 +187,22 @@ class Environment(unittest.TestCase):
             docker("logs", one["Id"]) for one in self.containers().values())
         for name, value in self.secrets.items():
             self.assertNotIn(value, listing, name)
+            self.assertNotIn(value.rpartition("assword=")[2], listing, name)
         self.assertNotIn(self.password, listing)
+
+    def test_the_store_answers_the_server_alone_and_holds_nothing_on_a_disk(self):
+        """AC-17-e."""
+        store = self.container("store")
+        self.assertEqual(docker("exec", store, "valkey-cli", "-e", "ping"), "PONG")
+        said = subprocess.run(["docker", "exec", store, "valkey-cli", "-e", "dbsize"], stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+        self.assertEqual((said.returncode, said.stdout.startswith(b"NOPERM")), (1, True), said.stdout)
+        self.assertEqual([(mount["Type"], mount["RW"]) for mount in self.containers()["store"]["Mounts"]], [("bind", False)] * 2)
+        # The engine made the places of the two mounts, and the store itself wrote nothing.
+        self.assertEqual({line.split()[1] for line in docker("diff", store).splitlines()},
+                         {"/run", "/run/secrets", "/run/secrets/store", "/etc", "/etc/valkey", "/etc/valkey/valkey.conf"})
+        # The server found it, and says so where nobody outside can ask.
+        told = self.compose("exec", "--no-TTY", "proxy", "wget", "-q", "-O", "-", "http://server:8080/health/ready")
+        self.assertEqual(json.loads(told)["status"], "ok")
 
     def test_a_container_that_ends_by_itself_comes_back(self):
         server = self.container("server")

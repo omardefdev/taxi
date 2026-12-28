@@ -47,5 +47,6 @@ public interface IRealtimeDelivery
     /// <param name="occurredAt">When the change was made.</param>
     /// <param name="message">The message.</param>
     /// <param name="cancellationToken">Ends the wait.</param>
-    Task DeliverAsync(Guid id, DateTimeOffset occurredAt, RealtimeMessage message, CancellationToken cancellationToken);
+    /// <returns>False when the channel carries nothing now. That is no failure, and the message comes again a little later.</returns>
+    Task<bool> DeliverAsync(Guid id, DateTimeOffset occurredAt, RealtimeMessage message, CancellationToken cancellationToken);
 }

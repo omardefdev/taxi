@@ -49,8 +49,11 @@ void main() {
       ),
       client.getAppConfig,
       client.getDriverProfile,
+      client.getDriverState,
       client.getRiderProfile,
       () => client.getTrip(id: 't'),
+      client.goOffline,
+      client.goOnline,
       client.listCurrentTrips,
       () => client.refreshTokens(
         const RefreshTokensBody(refreshToken: 'r', deviceId: 'd'),

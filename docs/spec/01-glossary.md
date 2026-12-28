@@ -44,9 +44,13 @@ The identifier is the name to use in code. The Arabic term is the one to use on 
 | `StaffUser` | Staff member | الموظف | An employee with an account in the admin panel |
 | `EmployeeDriver` | Employee driver | السائق الموظف | The model of this company: staff create the driver account |
 | `OtpCode` | Verification code | رمز التحقق | The code sent by SMS to prove ownership of a phone number |
-| `Online` | Online | متصل | The driver is available for offers |
-| `Offline` | Offline | غير متصل | The driver receives no offers |
-| `Presence` | Presence | الحضور | Proof that the driver's phone reported a location recently |
+| `Online` | Online | متصل | The wish of a driver to get offers |
+| `Offline` | Offline | غير متصل | The driver wants no offers and gets none |
+| `Presence` | Presence | الحضور | Proof that the driver's phone reported a location that counts a moment ago |
+| `Available` | Available | متاح | A driver who is online, present and without a trip |
+| `PointVerdict` | Verdict of a point | الحكم على النقطة | Whether a reported location counts, or why it does not: `Accepted`, `Clock`, `Mock`, `Accuracy`, `Speed` |
+| `CountsAt` | The moment that counts | الوقت المعتمَد | The time of a reported location as the server takes it, whatever the clocks of its phone say |
+| `FastStore` | Fast store | المخزن السريع | The server that keeps the newest places and the messages of the channel in memory. BUILD-PLAN calls it Redis |
 | `Suspended` | Suspended | موقوف | A driver whom staff stopped from working |
 | `Blocked` | Blocked | محظور | A rider whom staff stopped from using the service |
 | `StaffSignIn` | Staff sign-in | دخول الموظفين | The page and the act by which a staff member enters the admin panel |

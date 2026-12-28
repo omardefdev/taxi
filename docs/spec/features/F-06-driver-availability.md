@@ -51,12 +51,16 @@
 - **BR-9** (F-06.2) [proposed] — A driver who goes offline during a trip finishes the trip first. The change takes effect when the trip is completed.
 - **BR-10** (F-06.2) [proposed] — Suspension by staff takes the driver offline at once, or after the open trip.
 - **BR-11** (F-06.2) — While online, the driver app asks to be exempt from battery saving on Android.
+- **BR-12** (F-06.2) [proposed] — The end of a session takes a driver offline who went online with it: a sign-out, a sign-in on another phone, or a block by staff. With an open trip it waits as BR-9 says. The end of another session changes nothing, and a new session begins offline.
+- **BR-13** (F-06.2) [proposed] — The presence counts by the clock of the server, from the moment that counts of the newest accepted location. For a driver who is online that location is not older than his wish. A location brings the presence back without a tap.
+- **BR-14** (F-06.2) [proposed] — The system tells a silence once, and only of a driver whom it saw present since he went online. So a restart of a server or of the fast store tells no driver a false word.
 
 ## 6. Data
 
 - `Driver`: status, vehicle, permit expiry.
 - `TripOffer`: sent at, deadline, result (accepted, rejected, expired, withdrawn).
-- Online state and presence live in Redis and are rebuilt from the next location.
+- `DriverState`: the wish, its moment, the session that set it, and an offline that waits for the end of a trip. `WishChange`: every change with its moment and its reason. It is never changed and never deleted.
+- The newest location of a driver lives in the fast store and is rebuilt from the next one. While the store does not know it, the stored locations say the same.
 
 ## 7. Interfaces
 
@@ -64,6 +68,10 @@
 - `GET /driver/offers/current`, `POST /driver/offers/{id}/accept` with an idempotency key, `POST /driver/offers/{id}/reject`
 - `POST /driver/locations`
 - DriverHub `OfferCreated`, `OfferWithdrawn`, `DriverStateChanged`
+
+- For the dispatch: one question says whether a driver is available, and `IDriverLocator` which present drivers are near a point
+- The event `dispatch.driver.presence_ended.v1` for the notification
+- PLAN-17 built the presence, the wish and these questions: BR-5, BR-6, BR-9, BR-12 to BR-14, and AC-8. Nobody asks for a vehicle, a permit or a suspension before PLAN-33, so BR-8 and AC-7 wait for it. A block of the account ends the session, and with it the wish. PLAN-18 completes AC-1 to AC-3, PLAN-19 the notifications of AC-4 and AC-6, PLAN-27 AC-5 and AC-9 on the phone, PLAN-28 the card, and PLAN-31 the live map of AC-5
 
 ## 8. Permissions
 
@@ -92,4 +100,4 @@
 
 ## 12. Open questions
 
-- `Q-62` decides whether an expired permit stops a driver from going online. `Q-45` covers the phones that the drivers use.
+- `Q-135` asks with which vehicle a driver works before PLAN-33 joins them, `Q-137` whether 60 seconds are long enough, and `Q-138` whether the system sets a driver offline who is absent for long. `Q-62` decides whether an expired permit stops a driver from going online. `Q-45` covers the phones that the drivers use.

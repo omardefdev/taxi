@@ -287,7 +287,7 @@ final class PlayedServer implements HttpClientAdapter {
     return _profile(request);
   }
 
-  /// Keeps each point once, as the first receiver does (PLAN-09 section 3.4).
+  /// Keeps each point once, and trusts every one of them.
   PlayedAnswer _takeLocations(PlayedRequest request) {
     final batch = LocationBatchBody.fromJson(request.body);
     if (batch.points.isEmpty || batch.points.length > mostPoints) {
@@ -302,6 +302,8 @@ final class PlayedServer implements HttpClientAdapter {
       LocationsReceived(
         newPoints: added,
         knownPoints: batch.points.length - added,
+        refusedPoints: 0,
+        clockAheadSeconds: null,
       ),
     );
   }

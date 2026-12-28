@@ -16,6 +16,7 @@ internal static class LocationReportText
         yield return Line($"expected  {report.Expected}, one in {Seconds(report.Interval)}");
         yield return Line($"share     {Share(report)}");
         yield return Line($"mock      {report.Mocks}");
+        yield return "verdicts  " + string.Join(", ", report.Verdicts.Select(verdict => Line($"{verdict.Name} {verdict.Points}")));
         yield return report.Delay is { } delay
             ? Line($"delay     {Seconds(delay.Shortest)} at least, {Seconds(delay.Middle)} for half, {Seconds(delay.Most)} for 95 percent, {Seconds(delay.Longest)} at most")
             : "delay     none, because no point arrived";

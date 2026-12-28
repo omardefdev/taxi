@@ -103,12 +103,24 @@ internal sealed class TripStore(TripsDbContext context) : ITripStore
             .Take(most)
             .ToListAsync(cancellationToken);
 
+    public Task<TripFollower?> FindFollowerAsync(Guid driverId, CancellationToken cancellationToken) =>
+        FollowedTrips.Where(trip => trip.DriverId == driverId)
+            .Select(trip => new TripFollower(trip.Id, trip.RiderId)).SingleOrDefaultAsync(cancellationToken);
+
+    public async Task<IReadOnlyList<FollowedTrip>> ListFollowedAsync(CancellationToken cancellationToken) =>
+        await FollowedTrips
+            .Select(trip => new FollowedTrip(
+                trip.Id, trip.DriverId!.Value, trip.AcceptedAt!.Value, trip.SignalAttentionMinutes, trip.SignalLostAt != null))
+            .ToListAsync(cancellationToken);
+
     public async Task<IReadOnlyList<Guid>> ListGaveBackAsync(Guid tripId, CancellationToken cancellationToken) =>
         await context.TripEvents
             .Where(written => written.TripId == tripId && written.Step == TripStep.GiveBack)
             .Select(written => written.DriverId!.Value)
             .Distinct()
             .ToListAsync(cancellationToken);
+
+    private IQueryable<Trip> FollowedTrips => context.Trips.Where(trip => EF.Constant(TripStates.Followed).Contains(trip.State));
 
     private IQueryable<Trip> OpenTripsOf(Guid riderId) =>
         context.Trips.Where(trip => trip.RiderId == riderId && EF.Constant(TripStates.Open).Contains(trip.State));

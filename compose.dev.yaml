@@ -1,5 +1,5 @@
-# The database of a developer, and nothing else:  docker compose -f compose.dev.yaml up -d --wait
-# The integration tests read the image from this file and start their own container.
+# The database and the fast store of a developer, and nothing else:  docker compose -f compose.dev.yaml up -d --wait
+# The integration tests read both images from this file and start their own containers.
 name: taxi-dev
 
 services:
@@ -21,6 +21,29 @@ services:
     healthcheck:
       # Over TCP: while the image prepares the database, it answers on its socket only.
       test: ["CMD", "pg_isready", "--host=127.0.0.1", "--username=taxi_app", "--dbname=taxi"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  store:
+    # Valkey 9.2.2, the fast store. What it holds lives in its memory alone, so it has no volume.
+    image: valkey/valkey:9.2.2-alpine3.25@sha256:63acba13b60aa26caba528dd1db935fc635607daf043cd49f76162187059784c
+    command: ["valkey-server", "/etc/valkey/valkey.conf"]
+    # The user "valkey" of the image, from the first moment.
+    user: "999:1000"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    ports:
+      # Not 6379, which a store of the computer may use. Only this computer can connect.
+      - "127.0.0.1:5443:6379"
+    volumes:
+      - ./store/valkey.conf:/etc/valkey/valkey.conf:ro
+      # LOCAL DEVELOPMENT ONLY: the hash of a password that opens nothing but this container.
+      - ./store/users.dev.acl:/run/secrets/store/users.acl:ro
+    healthcheck:
+      # Who names no user may say this one word, so the check needs no password.
+      test: ["CMD", "valkey-cli", "-e", "ping"]
       interval: 2s
       timeout: 3s
       retries: 30

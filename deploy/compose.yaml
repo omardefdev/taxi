@@ -89,6 +89,10 @@ services:
       Maps__RouteService: http://routes:5000
       Maps__SearchService: http://search:2322
       Maps__FirstView: ${TAXI_FIRST_VIEW:?}
+      # The first part of every key and of every channel in the store.
+      Store__Prefix: ${TAXI_PROJECT:?}
+      # The messages of the realtime channel go over the store, so a second server of the environment has them too.
+      Realtime__OverStore: "true"
     volumes:
       - ${TAXI_FOLDER:?}/secrets/server:/run/secrets/taxi:ro
     tmpfs:
@@ -147,6 +151,29 @@ services:
       interval: 10s
       timeout: 3s
       start_period: 60s
+      start_interval: 500ms
+
+  # The fast store (PLAN-17 section 3.3). What it holds lives in its memory alone, so it has no volume, and a new
+  # container begins empty. The server builds it again.
+  store:
+    <<: [*container, *inside]
+    # Valkey 9.2.2
+    image: ${TAXI_REGISTRY?}valkey/valkey:9.2.2-alpine3.25@sha256:63acba13b60aa26caba528dd1db935fc635607daf043cd49f76162187059784c
+    command: ["valkey-server", "/etc/valkey/valkey.conf"]
+    # The user "valkey" of the image, from the first moment.
+    user: "999:1000"
+    volumes:
+      - ../store/valkey.conf:/etc/valkey/valkey.conf:ro
+      # The users, with the hash of the password and without the password.
+      - ${TAXI_FOLDER:?}/secrets/store:/run/secrets/store:ro
+    mem_limit: ${TAXI_MEMORY_STORE:?}
+    cpus: ${TAXI_CORES_STORE:?}
+    healthcheck:
+      # Who names no user may say this one word, so the check needs no password.
+      test: ["CMD", "valkey-cli", "-e", "ping"]
+      interval: 10s
+      timeout: 3s
+      start_period: 30s
       start_interval: 500ms
 
   # The three services of the maps, as maps/compose.yaml has them. They start when a build is live.

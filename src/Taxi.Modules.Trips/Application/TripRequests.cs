@@ -24,7 +24,8 @@ internal sealed class TripRequests(
         var terms = new TripTerms(
             await settings.GetAsync(TripSettings.ArrivalRadiusMetres, cancellationToken),
             await settings.GetAsync(TripSettings.NoShowWaitMinutes, cancellationToken),
-            await settings.GetAsync(TripSettings.PaymentAttentionMinutes, cancellationToken));
+            await settings.GetAsync(TripSettings.PaymentAttentionMinutes, cancellationToken),
+            await settings.GetAsync(TripSettings.SignalAttentionMinutes, cancellationToken));
         var wish = new TripWish { RiderId = riderId, EstimateId = estimateId, Limits = limits, Terms = terms };
         try
         {

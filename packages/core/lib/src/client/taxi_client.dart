@@ -72,6 +72,12 @@ abstract final class Operations {
     '/api/v1/driver/profile',
     needsSession: true,
   );
+  static const getDriverState = ApiOperation(
+    'GetDriverState',
+    'GET',
+    '/api/v1/driver/state',
+    needsSession: true,
+  );
   static const getRiderProfile = ApiOperation(
     'GetRiderProfile',
     'GET',
@@ -82,6 +88,18 @@ abstract final class Operations {
     'GetTrip',
     'GET',
     '/api/v1/trips/{id}',
+    needsSession: true,
+  );
+  static const goOffline = ApiOperation(
+    'GoOffline',
+    'POST',
+    '/api/v1/driver/offline',
+    needsSession: true,
+  );
+  static const goOnline = ApiOperation(
+    'GoOnline',
+    'POST',
+    '/api/v1/driver/online',
     needsSession: true,
   );
   static const listCurrentTrips = ApiOperation(
@@ -162,8 +180,11 @@ abstract final class Operations {
     findRoute,
     getAppConfig,
     getDriverProfile,
+    getDriverState,
     getRiderProfile,
     getTrip,
+    goOffline,
+    goOnline,
     listCurrentTrips,
     refreshTokens,
     registerRider,
@@ -274,6 +295,10 @@ final class TaxiClient {
   Future<DriverProfile> getDriverProfile() =>
       _sender.send(Operations.getDriverProfile, DriverProfile.fromJson);
 
+  /// Whether the driver is online, is present, and holds a trip.
+  Future<DriverStateAnswer> getDriverState() =>
+      _sender.send(Operations.getDriverState, DriverStateAnswer.fromJson);
+
   /// The name, the language and the state of the own account.
   Future<RiderProfile> getRiderProfile() =>
       _sender.send(Operations.getRiderProfile, RiderProfile.fromJson);
@@ -281,6 +306,14 @@ final class TaxiClient {
   /// One trip of the rider or of the driver.
   Future<TripAnswer> getTrip({required String id}) =>
       _sender.send(Operations.getTrip, TripAnswer.fromJson, path: {'id': id});
+
+  /// The driver wants no offers. Who holds a trip goes offline when the trip leaves him.
+  Future<DriverStateAnswer> goOffline() =>
+      _sender.send(Operations.goOffline, DriverStateAnswer.fromJson);
+
+  /// The driver wants offers from now on. It takes back an offline that waits for the end of a trip.
+  Future<DriverStateAnswer> goOnline() =>
+      _sender.send(Operations.goOnline, DriverStateAnswer.fromJson);
 
   /// The open trips of the rider, or the trip that the driver holds. None is an answer too.
   Future<CurrentTripsAnswer> listCurrentTrips() =>
@@ -336,7 +369,7 @@ final class TaxiClient {
     query: {'q': q, 'lat': ?lat, 'lng': ?lng},
   );
 
-  /// Takes the locations that the phone of the driver measured. A point with a time that is known already is not stored again, so the same batch may be sent twice.
+  /// Takes the locations that the phone of the driver measured. A point with a time that is known already is not stored again, so the same batch may be sent twice. A point that the server does not trust is stored and counted, and no batch is refused for one.
   Future<LocationsReceived> sendLocations(LocationBatchBody body) =>
       _sender.send(
         Operations.sendLocations,
@@ -718,6 +751,29 @@ enum DistanceMethod {
       : value;
 }
 
+final class DriverPlaceAnswer {
+  const DriverPlaceAnswer({required this.place, required this.at});
+
+  factory DriverPlaceAnswer.fromJson(
+    Object? json, [
+    String place = 'DriverPlaceAnswer',
+  ]) {
+    final object = JsonObject(json, place);
+    return DriverPlaceAnswer(
+      place: object.required('place', GeoPoint.fromJson),
+      at: object.required('at', readTime),
+    );
+  }
+
+  final GeoPoint place;
+  final DateTime at;
+
+  Map<String, Object?> toJson() => {
+    'place': place.toJson(),
+    'at': at.toUtc().toIso8601String(),
+  };
+}
+
 final class DriverProfile {
   const DriverProfile({required this.name, required this.language});
 
@@ -739,6 +795,68 @@ final class DriverProfile {
     'name': name,
     'language': language.toJson(),
   };
+}
+
+final class DriverStateAnswer {
+  const DriverStateAnswer({
+    required this.wish,
+    required this.offlineAfterTrip,
+    required this.isPresent,
+    required this.holdsTrip,
+    required this.sequence,
+  });
+
+  factory DriverStateAnswer.fromJson(
+    Object? json, [
+    String place = 'DriverStateAnswer',
+  ]) {
+    final object = JsonObject(json, place);
+    return DriverStateAnswer(
+      wish: object.required('wish', DriverWish.fromJson),
+      offlineAfterTrip: object.required('offlineAfterTrip', readFlag),
+      isPresent: object.required('isPresent', readFlag),
+      holdsTrip: object.required('holdsTrip', readFlag),
+      sequence: object.required('sequence', readInteger),
+    );
+  }
+
+  final DriverWish wish;
+  final bool offlineAfterTrip;
+  final bool isPresent;
+  final bool holdsTrip;
+  final int sequence;
+
+  Map<String, Object?> toJson() => {
+    'wish': wish.toJson(),
+    'offlineAfterTrip': offlineAfterTrip,
+    'isPresent': isPresent,
+    'holdsTrip': holdsTrip,
+    'sequence': sequence,
+  };
+}
+
+enum DriverWish {
+  offline('Offline'),
+  online('Online'),
+
+  /// A value that this version of the app does not know. It is never sent.
+  unknown('');
+
+  const DriverWish(this.value);
+  factory DriverWish.fromJson(Object? json, [String place = 'DriverWish']) {
+    final value = readText(json, place);
+    return values.firstWhere(
+      (known) => known.value == value,
+      orElse: () => unknown,
+    );
+  }
+
+  /// As it stands in JSON.
+  final String value;
+
+  String toJson() => this == unknown
+      ? throw StateError('An unknown DriverWish is never sent.')
+      : value;
 }
 
 final class EstimateFaresBody {
@@ -1002,7 +1120,12 @@ final class LocationPointBody {
 }
 
 final class LocationsReceived {
-  const LocationsReceived({required this.newPoints, required this.knownPoints});
+  const LocationsReceived({
+    required this.newPoints,
+    required this.knownPoints,
+    required this.refusedPoints,
+    required this.clockAheadSeconds,
+  });
 
   factory LocationsReceived.fromJson(
     Object? json, [
@@ -1012,15 +1135,21 @@ final class LocationsReceived {
     return LocationsReceived(
       newPoints: object.required('newPoints', readInteger),
       knownPoints: object.required('knownPoints', readInteger),
+      refusedPoints: object.required('refusedPoints', readInteger),
+      clockAheadSeconds: object.nullable('clockAheadSeconds', readInteger),
     );
   }
 
   final int newPoints;
   final int knownPoints;
+  final int refusedPoints;
+  final int? clockAheadSeconds;
 
   Map<String, Object?> toJson() => {
     'newPoints': newPoints,
     'knownPoints': knownPoints,
+    'refusedPoints': refusedPoints,
+    'clockAheadSeconds': clockAheadSeconds,
   };
 }
 
@@ -1503,6 +1632,7 @@ final class TripAnswer {
     required this.estimatedFare,
     required this.paymentMethod,
     this.vehicle,
+    this.driverPlace,
     this.finalFare,
     this.collectedCash,
     this.cancellation,
@@ -1530,6 +1660,7 @@ final class TripAnswer {
       estimatedFare: object.required('estimatedFare', Money.fromJson),
       paymentMethod: object.required('paymentMethod', PaymentMethod.fromJson),
       vehicle: object.optional('vehicle', TripVehicleAnswer.fromJson),
+      driverPlace: object.optional('driverPlace', DriverPlaceAnswer.fromJson),
       finalFare: object.optional('finalFare', FinalFareAnswer.fromJson),
       collectedCash: object.optional(
         'collectedCash',
@@ -1555,6 +1686,7 @@ final class TripAnswer {
   final Money estimatedFare;
   final PaymentMethod paymentMethod;
   final TripVehicleAnswer? vehicle;
+  final DriverPlaceAnswer? driverPlace;
   final FinalFareAnswer? finalFare;
   final CollectedCashAnswer? collectedCash;
   final CancellationAnswer? cancellation;
@@ -1573,6 +1705,7 @@ final class TripAnswer {
     'estimatedFare': estimatedFare.toJson(),
     'paymentMethod': paymentMethod.toJson(),
     'vehicle': ?vehicle?.toJson(),
+    'driverPlace': ?driverPlace?.toJson(),
     'finalFare': ?finalFare?.toJson(),
     'collectedCash': ?collectedCash?.toJson(),
     'cancellation': ?cancellation?.toJson(),

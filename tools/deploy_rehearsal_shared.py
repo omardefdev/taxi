@@ -31,6 +31,8 @@ SMALL_DISK = "unshare -m sh -c 'mount -t tmpfs -o size=9000m none /var/lib/docke
 
 # One release for each row of the table in PLAN-13A section 3.7: (what, the word of the refusal, the changes, the file).
 PROXY = "    cpus: ${TAXI_CORES_PROXY:?}\n"
+STORE = "    cpus: ${TAXI_CORES_STORE:?}\n"
+USERS = "      - ${TAXI_FOLDER:?}/secrets/store:/run/secrets/store:ro\n"
 CERTIFICATE = "      - ${TAXI_FOLDER:?}/secrets/certificate:/run/secrets/certificate:ro\n"
 PORT = '      - "${TAXI_LISTEN:?}:${TAXI_HTTPS_PORT:?}:443"\n'
 COMPOSE = "deploy/compose.yaml"
@@ -46,6 +48,8 @@ FENCE = (
     ("no limit of the processor", "no limit of the processor", ((PROXY, ""),), COMPOSE),
     ("a network of the neighbour", "network outer", (("networks:\n  outer:\n", "networks:\n  outer: {name: shop_front, external: true}\n"),), COMPOSE),
     ("a volume of the neighbour", "volume proxy", (("volumes:\n  database:\n  proxy:\n", "volumes:\n  database:\n  proxy: {name: shop_data, external: true}\n"),), COMPOSE),
+    ("a port for the fast store", "port of the host", ((STORE, STORE + '    ports: ["0.0.0.0:6379:6379"]\n'),), COMPOSE),
+    ("a disk for the fast store", "outside our own", ((USERS, USERS + "      - /home/owner/shop:/data\n"),), COMPOSE),
     ("another file of the host", "reads another file", ((PROXY, PROXY + "    env_file: /home/owner/shop/prices.csv\n"),), COMPOSE),
     ("another program for the host", "another program", (("import json\n", "import json\nimport os\n"),), "tools/map_style.py"))
 
@@ -278,7 +282,7 @@ class SharedRehearsal(Rehearsal):
     def limits(self):
         found = json.loads(self.in_box("docker inspect $(docker ps --quiet)"))
         ours = [one for one in found if one["Config"]["Labels"].get("com.docker.compose.project", "").startswith(self.box.container)]
-        need(len(ours) == 8 - 1, "{} containers of ours run".format(len(ours)))
+        need(len(ours) == 8, "{} containers of ours run".format(len(ours)))
         for one in ours:
             host = one["HostConfig"]
             need(host["NanoCpus"] > 0 and host["CpuShares"] == 256 and host["OomScoreAdj"] == 500 and host["Memory"] > 0, one["Name"] + " has no limit")
@@ -301,12 +305,12 @@ class SharedRehearsal(Rehearsal):
         text = self.tool("state", self.name)
         self._needs_nothing_of(text)
         told = self._state()
-        need(len(told["containers"]) == 7 and "It is as the last step left it" in text, "the state says:\n" + text)
+        need(len(told["containers"]) == 8 and "It is as the last step left it" in text, "the state says:\n" + text)
         for name, share, memory in told["containers"]:
             self.times["use of " + name.replace(self.box.container + "-", "").rsplit("-", 1)[0]] = "{} of a core, {}".format(share, memory)
         self.times["disk of ours"] = ", ".join("{} {:.1f} GB".format(name, size / 1e9) for name, size in told["disk"].items())
         need(sum(told["disk"].values()) < 10e9, "ours takes {}".format(told["disk"]))
-        self.say("7 containers of ours may take {:.2f} cores and {:.2f} GB of memory together, come last for the processor, and would end first".format(cores, together))
+        self.say("8 containers of ours may take {:.2f} cores and {:.2f} GB of memory together, come last for the processor, and would end first".format(cores, together))
 
     # --- The plain port
 

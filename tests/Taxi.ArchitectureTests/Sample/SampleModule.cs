@@ -4,10 +4,11 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.EntityFrameworkCore;
+using StackExchange.Redis;
 using Taxi.Persistence;
 
 // A module that breaks the rules of the layers on purpose. TypeRulesTests expects each violation,
-// so that ARCH-4, ARCH-5, ARCH-8, ARCH-10 and ARCH-13 cannot go silent.
+// so that ARCH-4, ARCH-5, ARCH-8, ARCH-10, ARCH-13 and ARCH-14 cannot go silent.
 namespace Taxi.ArchitectureTests.Sample.Domain
 {
     public class CleanEntity;
@@ -72,6 +73,25 @@ namespace Taxi.ArchitectureTests.Sample.Application
     public class ApplicationUsesDatabase
     {
         public static Task<int> SaveAsync(DbContext context) => context.SaveChangesAsync();
+    }
+
+    // Two ways to name the client of the fast store: a type inside a signature, and a catch clause.
+    public class ApplicationUsesStore
+    {
+        public static IReadOnlyList<Lazy<RedisValue[]>> Values() => [];
+
+        public static async Task<bool> TryAsync(Func<Task> work)
+        {
+            try
+            {
+                await work();
+                return true;
+            }
+            catch (RedisTimeoutException)
+            {
+                return false;
+            }
+        }
     }
 }
 

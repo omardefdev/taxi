@@ -36,7 +36,9 @@
 - The rider sees no new location for `cfg.tracking.signal_lost_s`: the app shows the last location with its age.
 - No location during a trip for `cfg.trip.attention_no_signal_min`: staff get `ntf.trip_needs_attention_staff`. The trip continues.
 - The realtime channel is down: the rider app polls `GET /trips/{id}` every `cfg.app.poll_interval_s`, and the answer holds the last location.
-- A point fails a check: it is not used for the map, the presence or the distance.
+- A point fails a check: it is not used for the map, the presence or the distance. It is stored with its verdict, and the batch is answered like every other.
+- The clock of the phone is wrong: the server takes the later of the two readings of a point and never a time after its arrival, and tells the app the difference.
+- The fast store is away: the points are stored and answered as always, the answer of a trip has the last location, and the channel closes until the store is back.
 
 ## 5. Business rules
 
@@ -48,16 +50,22 @@
 - **BR-6** (F-07.2) — The driver sees the rider's number only during the trip (`RL-3`).
 - **BR-7** (F-07.2) [proposed] — The rider sees the driver's number in the same period (`RL-4`).
 - **BR-8** (F-07.2) [proposed] — The call uses the phone app of the device. The system neither connects nor records calls.
+- **BR-9** (F-07.1) [proposed] — The point before is the accepted one that was measured last before the point, when that was at most 20 seconds earlier. The accuracy of both is taken off the distance, and the time between them counts as one second at least. A point without an accuracy fails.
+- **BR-10** (F-07.1) [proposed] — A point has a moment that counts: its measured time as it stands, or moved by the difference between the arrival and the sending of its batch, whichever is later, and never after the arrival. A point that was measured more than 30 seconds after both the sending and the arrival fails.
+- **BR-11** (F-07.1) — A batch is answered when its points are stored, together with those of other drivers. One that cannot be stored is refused as a whole, and the app sends it again.
+- **BR-12** (F-07.1) [proposed] — The rider hears of a location only when it is the newest one of the driver. The silence of a driver in a trip is told to staff once, and again after a location came in between.
 
 ## 6. Data
 
-- `LocationPing`: driver, time, point, speed, direction, accuracy, trip.
-- `Trip`: rider, driver, state. The last location of each driver lives in Redis.
+- `LocationPing`: driver, measured time, time of the sending and of the arrival, the moment that counts, point, speed, direction, accuracy, the mark of a mock location, and the verdict. PLAN-21 joins it with the trip.
+- `Trip`: rider, driver, state, and the moment at which its driver was found silent. The newest location of each driver lives in the fast store for 12 hours, and the table has it too.
 
 ## 7. Interfaces
 
 - `POST /driver/locations`, `GET /trips/{id}`
 - RiderHub `DriverLocationUpdated`, `TripStatusChanged`
+- One entry inside the server takes locations, `ILocationIngest`. The path of the driver app is its only caller today, so a device in a vehicle can become a second one
+- PLAN-17 built the checks, the storing in groups, the message to the rider, `driverPlace` in the answer of a trip and the alert for a silent driver: BR-2 to BR-4 and BR-9 to BR-12, AC-3 and AC-5 on the server. AC-6 stands since PLAN-16. PLAN-19 tells staff, PLAN-25 shows the vehicle and its age (AC-4) with the time that is left (BR-5), PLAN-28 and PLAN-29 bring the call. PLAN-44 measures AC-1 and AC-2 on real phones
 
 ## 8. Permissions
 
@@ -88,4 +96,4 @@
 
 ## 12. Open questions
 
-- `Q-36` confirms the phone numbers that the parties see. `Q-18` asks whether tracking by phone is enough. `Q-59` covers the location thresholds.
+- `Q-36` confirms the phone numbers that the parties see. `Q-18` asks whether tracking by phone is enough. `Q-59` covers the location thresholds, `Q-134` the clock that stamps a point on the phones of the drivers, and `Q-139` how long a point is kept that does not count.

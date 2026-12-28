@@ -54,6 +54,13 @@ class PlayedRegistry:
         self.removed.append("{}:{}".format(repository, tag))
 
 
+def files_of_a_release(folder, *services):
+    """As much of the files of a release as tells which containers it has."""
+    (folder / "deploy").mkdir(parents=True, exist_ok=True)
+    (folder / "deploy/compose.yaml").write_text("\nservices:\n{}\nnetworks:\n  inner:\n".format(
+        "".join("  {}:\n    image: x\n".format(name) for name in services)), encoding="utf-8")
+
+
 class WithAFolder(unittest.TestCase):
     def setUp(self):
         folder = tempfile.TemporaryDirectory()
@@ -64,6 +71,9 @@ class WithAFolder(unittest.TestCase):
         here.write_settings(self.folder / "host.env", {
             "TAXI_PROJECT": "taxi-test", "TAXI_KIND": "test", "TAXI_REGISTRY_PORT": "5000", "TAXI_PUBLIC_NAME": "taxi.example.test",
             "TAXI_PUBLIC_ADDRESS": "https://taxi.example.test", "TAXI_REHEARSAL": "no"})
+        files_of_a_release(self.folder / "releases/0123456789ab", "proxy", "server", "database", "store")
+        # It is older than the fast store.
+        files_of_a_release(self.folder / "releases/ba9876543210", "proxy", "server", "database")
         self.environment = here.Environment(self.folder)
         silence = mock.patch.object(here, "say"), mock.patch.object(release, "say"), mock.patch.object(on_host, "say")
         for one in silence:
@@ -181,16 +191,31 @@ class TheHost(unittest.TestCase):
 class TheSecrets(WithAFolder):
     def test_each_one_is_made_once(self):
         made = on_host.make_secrets(self.make_folders())
-        self.assertEqual(len(made), 5)
+        self.assertEqual(len(made), 7)
         before = self.read()
         self.assertEqual(on_host.make_secrets(self.folder / "secrets"), [])
         self.assertEqual(self.read(), before)
-        self.assertEqual(len(set(before.values())), 5)
+        self.assertEqual(len(set(before.values())), 7)
         self.assertIn(before["application"], before["ConnectionStrings__Taxi"])
         self.assertNotIn(before["administrator"], before["ConnectionStrings__Taxi"])
+        # The store gets the hash of what the server has.
+        password = before["ConnectionStrings__Store"].partition("password=")[2]
+        self.assertRegex(password, "^[0-9a-f]{64}$")
+        self.assertEqual(before["users.acl"], here.users_of_store(password))
+        self.assertNotIn(password, before["users.acl"])
+
+    def test_the_hash_of_another_password_is_replaced(self):
+        folder = self.make_folders()
+        on_host.make_secrets(folder)
+        for name in ("server/ConnectionStrings__Store", "store/users.acl"):
+            (folder / name).chmod(0o644)  # Windows replaces and removes no file that nobody may write.
+        (folder / "server/ConnectionStrings__Store").unlink()
+        self.assertEqual(on_host.make_secrets(folder), ["server/ConnectionStrings__Store", "store/users.acl"])
+        found = self.read()
+        self.assertEqual(found["users.acl"], here.users_of_store(found["ConnectionStrings__Store"].partition("password=")[2]))
 
     def make_folders(self):
-        for name in ("server", "database"):
+        for name in ("server", "database", "store"):
             (self.folder / "secrets" / name).mkdir(parents=True)
         return self.folder / "secrets"
 
@@ -409,6 +434,55 @@ class WhatFails(WithAFolder):
         self.assertEqual(list((self.folder / "copies").iterdir()), [])
 
 
+class TheStore(WithAFolder):
+    """A release may be the first one with the fast store, and the way back from it may lead before it (PLAN-17 section 3.3)."""
+
+    def setUp(self):
+        super().setUp()
+        self.asked = []
+        patch = mock.patch.object(self.environment, "compose", lambda version, *words, **_: self.asked.append((version, *words)) or "there")
+        patch.start()
+        self.addCleanup(patch.stop)
+
+    def test_it_stands_before_the_server_when_the_release_has_one(self):
+        for version, first in (("0123456789ab", ["database", "store"]), ("ba9876543210", ["database"])):
+            self.asked.clear()
+            release.start(self.environment, version)
+            started = [words[words.index("--no-build") + 1:] for words in self.asked]
+            self.assertEqual([list(words) for words in started], [first, ["server"], ["proxy"]])
+
+    def test_a_way_back_before_it_leaves_no_store_running(self):
+        self.environment.write_state({"current": "0123456789ab", "before": ["ba9876543210"]})
+        with mock.patch.object(release, "check_of_before"), mock.patch.object(self.environment, "lock", contextlib.nullcontext):
+            release.back(self.environment, False, "a person")
+        self.assertIn(("0123456789ab", "rm", "--stop", "--force", "store"), self.asked)
+        self.assertLess(self.asked.index(("0123456789ab", "rm", "--stop", "--force", "store")),
+                        next(place for place, words in enumerate(self.asked) if words[:2] == ("ba9876543210", "up")))
+        self.assertEqual(self.environment.state()["current"], "ba9876543210")
+
+    def test_a_first_release_that_fails_leaves_none_running(self):
+        release.go_back(self.environment, {"current": None}, "0123456789ab", None)
+        self.assertEqual(self.asked, [("0123456789ab", "stop", "proxy", "server", "store")])
+
+    def test_another_database_empties_it(self):
+        release.forget_places(self.environment, "0123456789ab")
+        release.forget_places(self.environment, "ba9876543210")
+        self.assertEqual([words for words in self.asked if "restart" in words], [("0123456789ab", "restart", "store")])
+
+    def test_a_host_without_its_secret_is_told_what_helps(self):
+        folder = self.folder / "releases/0123456789ab"
+        for made in ((), ("server/ConnectionStrings__Store",)):
+            for name in made:
+                (self.folder / "secrets" / name).parent.mkdir(parents=True)
+                (self.folder / "secrets" / name).write_text("x", encoding="utf-8")
+            problem, = release.secret_problems(self.environment, folder)
+            self.assertIn("python tools/deploy.py setup <environment>", problem)
+        (self.folder / "secrets/store").mkdir()
+        (self.folder / "secrets/store/users.acl").write_text("x", encoding="utf-8")
+        self.assertEqual(release.secret_problems(self.environment, folder), [])
+        self.assertEqual(release.secret_problems(self.environment, self.folder / "releases/ba9876543210"), [])
+
+
 class TheImages(WithAFolder):
     def test_another_image_under_a_pinned_name_is_refused(self):
         right = b"the image"
@@ -420,7 +494,9 @@ class TheImages(WithAFolder):
         self.assertEqual(len(problems), 1)
         self.assertIn("postgis/postgis:18", problems[0])
         self.environment.registry.entries = {}
-        self.assertEqual(len(release.image_problems(self.environment, about)), 2)
+        problems = release.image_problems(self.environment, about)
+        # An image of others comes with the setup, and ours come with a release.
+        self.assertEqual([problem.partition("tools/deploy.py ")[2] for problem in problems], ["bring <environment>", "setup <environment>"])
 
     def test_a_tree_with_changes_is_released_in_the_rehearsal_alone(self):
         with self.assertRaises(here.Trouble) as refused:

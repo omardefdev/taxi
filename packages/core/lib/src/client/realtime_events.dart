@@ -1,7 +1,8 @@
 // Written by tools/client.py from api/realtime.v1.json. Never change it by hand:
 //   python tools/client.py write
 
-import 'package:taxi_core/src/client/taxi_client.dart' show TripState;
+import 'package:taxi_core/src/client/taxi_client.dart'
+    show DriverWish, GeoPoint, TripState;
 import 'package:taxi_core/src/network/json_reader.dart';
 
 /// What the server and the apps agree on about the realtime channel.
@@ -20,9 +21,26 @@ abstract final class Realtime {
 
   /// Every event that an app knows, by its name and its version, and how its data is read.
   static const events = <(String, int), JsonReader<Object>>{
+    ('ChannelOpened', 1): ChannelOpened.fromJson,
     ('ChannelTested', 1): ChannelTested.fromJson,
+    ('DriverLocationUpdated', 1): DriverLocationUpdated.fromJson,
+    ('DriverStateChanged', 1): DriverStateChanged.fromJson,
     ('TripStatusChanged', 1): TripStatusChanged.fromJson,
   };
+}
+
+final class ChannelOpened {
+  const ChannelOpened();
+
+  factory ChannelOpened.fromJson(
+    Object? json, [
+    String place = 'ChannelOpened',
+  ]) {
+    JsonObject(json, place);
+    return const ChannelOpened();
+  }
+
+  Map<String, Object?> toJson() => const {};
 }
 
 final class ChannelTested {
@@ -39,6 +57,70 @@ final class ChannelTested {
   final String note;
 
   Map<String, Object?> toJson() => {'note': note};
+}
+
+final class DriverLocationUpdated {
+  const DriverLocationUpdated({
+    required this.place,
+    required this.directionDegrees,
+    required this.at,
+  });
+
+  factory DriverLocationUpdated.fromJson(
+    Object? json, [
+    String place = 'DriverLocationUpdated',
+  ]) {
+    final object = JsonObject(json, place);
+    return DriverLocationUpdated(
+      place: object.required('place', GeoPoint.fromJson),
+      directionDegrees: object.nullable('directionDegrees', readNumber),
+      at: object.required('at', readTime),
+    );
+  }
+
+  final GeoPoint place;
+  final double? directionDegrees;
+  final DateTime at;
+
+  Map<String, Object?> toJson() => {
+    'place': place.toJson(),
+    'directionDegrees': directionDegrees,
+    'at': at.toUtc().toIso8601String(),
+  };
+}
+
+final class DriverStateChanged {
+  const DriverStateChanged({
+    required this.wish,
+    required this.offlineAfterTrip,
+    required this.isPresent,
+    required this.holdsTrip,
+  });
+
+  factory DriverStateChanged.fromJson(
+    Object? json, [
+    String place = 'DriverStateChanged',
+  ]) {
+    final object = JsonObject(json, place);
+    return DriverStateChanged(
+      wish: object.required('wish', DriverWish.fromJson),
+      offlineAfterTrip: object.required('offlineAfterTrip', readFlag),
+      isPresent: object.required('isPresent', readFlag),
+      holdsTrip: object.required('holdsTrip', readFlag),
+    );
+  }
+
+  final DriverWish wish;
+  final bool offlineAfterTrip;
+  final bool isPresent;
+  final bool holdsTrip;
+
+  Map<String, Object?> toJson() => {
+    'wish': wish.toJson(),
+    'offlineAfterTrip': offlineAfterTrip,
+    'isPresent': isPresent,
+    'holdsTrip': holdsTrip,
+  };
 }
 
 final class RealtimeEnvelope {

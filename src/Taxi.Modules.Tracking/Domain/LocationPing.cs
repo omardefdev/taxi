@@ -33,4 +33,10 @@ internal sealed class LocationPing
 
     /// <summary>When the batch arrived, with the clock of the server.</summary>
     public required DateTimeOffset ReceivedAt { get; init; }
+
+    /// <summary>The moment that counts, by <see cref="PhoneClock.MomentOf"/>. Every reader that asks how old a point is takes it.</summary>
+    public required DateTimeOffset CountsAt { get; init; }
+
+    /// <summary>What the checks said of the point when it came for the first time.</summary>
+    public PointVerdict Verdict { get; set; }
 }

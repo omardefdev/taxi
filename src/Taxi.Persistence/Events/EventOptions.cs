@@ -17,6 +17,9 @@ public sealed class EventOptions
 
     public TimeSpan LongestPause { get; set; } = TimeSpan.FromMinutes(10);
 
+    /// <summary>The pause of an event whose handler could not work, for example while the channel carries nothing.</summary>
+    public TimeSpan PauseOfLater { get; set; } = TimeSpan.FromSeconds(5);
+
     /// <summary>A handler that needs longer has failed.</summary>
     public TimeSpan HandlerTimeout { get; set; } = TimeSpan.FromSeconds(30);
 

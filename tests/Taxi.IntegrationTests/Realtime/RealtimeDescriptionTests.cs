@@ -30,7 +30,9 @@ public sealed class RealtimeDescriptionTests
         var described = JsonNode.Parse(Describe(host))!;
 
         Assert.Equal(
-            ["""ChannelTested 1 ["rider","driver","admin"]""", """TripStatusChanged 1 ["rider","driver"]"""],
+            ["""ChannelOpened 1 ["rider","driver","admin"]""", """ChannelTested 1 ["rider","driver","admin"]""",
+                """DriverLocationUpdated 1 ["rider"]""", """DriverStateChanged 1 ["driver"]""",
+                """TripStatusChanged 1 ["rider","driver"]"""],
             described["events"]!.AsArray().Select(known => $"{known!["type"]} {known["version"]} {known["hubs"]!.ToJsonString()}"));
         Assert.Equal("""{"rider":"/hubs/rider","driver":"/hubs/driver","admin":"/admin/hub"}""", described["hubs"]!.ToJsonString());
     }
@@ -43,7 +45,7 @@ public sealed class RealtimeDescriptionTests
         var described = JsonNode.Parse(Describe(host))!;
         var schemas = described["components"]!["schemas"]!;
 
-        Assert.Equal(["ChannelTested", "ProbeForms", "ProbeItem", "ProbeState", "RealtimeEnvelope", "TripState", "TripStatusChanged"], schemas.AsObject().Select(schema => schema.Key));
+        Assert.Equal(["ChannelOpened", "ChannelTested", "DriverLocationUpdated", "DriverStateChanged", "DriverWish", "GeoPoint", "ProbeForms", "ProbeItem", "ProbeState", "RealtimeEnvelope", "TripState", "TripStatusChanged"], schemas.AsObject().Select(schema => schema.Key));
         Assert.Equal("""{"enum":["First","Second"],"type":"string"}""", schemas["ProbeState"]!.ToJsonString());
         var probe = schemas["ProbeForms"]!;
         Assert.Equal("""["id","state","before","items","counts","note","at","share"]""", probe["required"]!.ToJsonString());

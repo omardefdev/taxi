@@ -2177,12 +2177,273 @@
         ]
       }
     },
+    "/api/v1/driver/online": {
+      "post": {
+        "tags": [
+          "driver"
+        ],
+        "summary": "The driver wants offers from now on. It takes back an offline that waits for the end of a trip.",
+        "operationId": "GoOnline",
+        "parameters": [
+          {
+            "name": "Accept-Language",
+            "in": "header",
+            "description": "The language of the texts for people. Another value means ar.",
+            "schema": {
+              "enum": [
+                "ar",
+                "en"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-App",
+            "in": "header",
+            "description": "The app that asks.",
+            "required": true,
+            "schema": {
+              "enum": [
+                "rider",
+                "driver"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-App-Version",
+            "in": "header",
+            "description": "The version of the app, for example 1.2.0.",
+            "required": true,
+            "schema": {
+              "pattern": "^(0|[1-9][0-9]{0,5})\\.(0|[1-9][0-9]{0,5})\\.(0|[1-9][0-9]{0,5})$",
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-App-Platform",
+            "in": "header",
+            "description": "Where the app runs.",
+            "required": true,
+            "schema": {
+              "enum": [
+                "android",
+                "ios",
+                "web"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DriverStateAnswer"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Every answer that is not a success. The app decides by the code.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/driver/offline": {
+      "post": {
+        "tags": [
+          "driver"
+        ],
+        "summary": "The driver wants no offers. Who holds a trip goes offline when the trip leaves him.",
+        "operationId": "GoOffline",
+        "parameters": [
+          {
+            "name": "Accept-Language",
+            "in": "header",
+            "description": "The language of the texts for people. Another value means ar.",
+            "schema": {
+              "enum": [
+                "ar",
+                "en"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-App",
+            "in": "header",
+            "description": "The app that asks.",
+            "required": true,
+            "schema": {
+              "enum": [
+                "rider",
+                "driver"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-App-Version",
+            "in": "header",
+            "description": "The version of the app, for example 1.2.0.",
+            "required": true,
+            "schema": {
+              "pattern": "^(0|[1-9][0-9]{0,5})\\.(0|[1-9][0-9]{0,5})\\.(0|[1-9][0-9]{0,5})$",
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-App-Platform",
+            "in": "header",
+            "description": "Where the app runs.",
+            "required": true,
+            "schema": {
+              "enum": [
+                "android",
+                "ios",
+                "web"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DriverStateAnswer"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Every answer that is not a success. The app decides by the code.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/driver/state": {
+      "get": {
+        "tags": [
+          "driver"
+        ],
+        "summary": "Whether the driver is online, is present, and holds a trip.",
+        "operationId": "GetDriverState",
+        "parameters": [
+          {
+            "name": "Accept-Language",
+            "in": "header",
+            "description": "The language of the texts for people. Another value means ar.",
+            "schema": {
+              "enum": [
+                "ar",
+                "en"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-App",
+            "in": "header",
+            "description": "The app that asks.",
+            "required": true,
+            "schema": {
+              "enum": [
+                "rider",
+                "driver"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-App-Version",
+            "in": "header",
+            "description": "The version of the app, for example 1.2.0.",
+            "required": true,
+            "schema": {
+              "pattern": "^(0|[1-9][0-9]{0,5})\\.(0|[1-9][0-9]{0,5})\\.(0|[1-9][0-9]{0,5})$",
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-App-Platform",
+            "in": "header",
+            "description": "Where the app runs.",
+            "required": true,
+            "schema": {
+              "enum": [
+                "android",
+                "ios",
+                "web"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DriverStateAnswer"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Every answer that is not a success. The app decides by the code.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [ ]
+          }
+        ]
+      }
+    },
     "/api/v1/driver/locations": {
       "post": {
         "tags": [
           "driver"
         ],
-        "summary": "Takes the locations that the phone of the driver measured. A point with a time that is known already is not stored again, so the same batch may be sent twice.",
+        "summary": "Takes the locations that the phone of the driver measured. A point with a time that is known already is not stored again, so the same batch may be sent twice. A point that the server does not trust is stored and counted, and no batch is refused for one.",
         "operationId": "SendLocations",
         "parameters": [
           {
@@ -2592,6 +2853,22 @@
         ],
         "type": "string"
       },
+      "DriverPlaceAnswer": {
+        "required": [
+          "place",
+          "at"
+        ],
+        "type": "object",
+        "properties": {
+          "place": {
+            "$ref": "#/components/schemas/GeoPoint"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
       "DriverProfile": {
         "required": [
           "name",
@@ -2606,6 +2883,41 @@
             "$ref": "#/components/schemas/Language"
           }
         }
+      },
+      "DriverStateAnswer": {
+        "required": [
+          "wish",
+          "offlineAfterTrip",
+          "isPresent",
+          "holdsTrip",
+          "sequence"
+        ],
+        "type": "object",
+        "properties": {
+          "wish": {
+            "$ref": "#/components/schemas/DriverWish"
+          },
+          "offlineAfterTrip": {
+            "type": "boolean"
+          },
+          "isPresent": {
+            "type": "boolean"
+          },
+          "holdsTrip": {
+            "type": "boolean"
+          },
+          "sequence": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "DriverWish": {
+        "enum": [
+          "Offline",
+          "Online"
+        ],
+        "type": "string"
       },
       "EstimateFaresBody": {
         "required": [
@@ -2823,7 +3135,9 @@
       "LocationsReceived": {
         "required": [
           "newPoints",
-          "knownPoints"
+          "knownPoints",
+          "refusedPoints",
+          "clockAheadSeconds"
         ],
         "type": "object",
         "properties": {
@@ -2834,6 +3148,15 @@
           "knownPoints": {
             "type": "integer",
             "format": "int32"
+          },
+          "refusedPoints": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "clockAheadSeconds": {
+            "type": "integer",
+            "format": "int64",
+            "nullable": true
           }
         }
       },
@@ -3223,6 +3546,14 @@
             "allOf": [
               {
                 "$ref": "#/components/schemas/TripVehicleAnswer"
+              }
+            ],
+            "nullable": true
+          },
+          "driverPlace": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DriverPlaceAnswer"
               }
             ],
             "nullable": true

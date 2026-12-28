@@ -18,14 +18,19 @@ internal sealed class CapturedLog
     public IReadOnlyList<JsonElement> Entries => [.. _lines.Select(line => JsonDocument.Parse(line).RootElement)];
 
     /// <summary>Listens to everything, also to what the settings of the server leave out.</summary>
-    public void AddTo(IWebHostBuilder builder) => builder.ConfigureLogging(logging =>
+    public void AddTo(IWebHostBuilder builder)
     {
+        AddWithSettingsTo(builder);
+        builder.ConfigureLogging(logging => logging
+            .AddFilter<Provider>(null, LogLevel.Trace)
+            .AddFilter<Provider>("Microsoft.AspNetCore", LogLevel.Trace)
+            .AddFilter<Provider>("Microsoft.EntityFrameworkCore", LogLevel.Trace));
+    }
+
+    /// <summary>Listens to what the server really writes.</summary>
+    public void AddWithSettingsTo(IWebHostBuilder builder) => builder.ConfigureLogging(logging =>
         logging.Services.AddSingleton<ILoggerProvider>(provider => new Provider(
-            provider.GetServices<ConsoleFormatter>().Single(formatter => formatter.Name == "taxi-json"), _lines));
-        logging.AddFilter<Provider>(null, LogLevel.Trace);
-        logging.AddFilter<Provider>("Microsoft.AspNetCore", LogLevel.Trace);
-        logging.AddFilter<Provider>("Microsoft.EntityFrameworkCore", LogLevel.Trace);
-    });
+            provider.GetServices<ConsoleFormatter>().Single(formatter => formatter.Name == "taxi-json"), _lines)));
 
     [ProviderAlias("Captured")]
     private sealed class Provider(ConsoleFormatter formatter, ConcurrentQueue<string> lines) : ILoggerProvider

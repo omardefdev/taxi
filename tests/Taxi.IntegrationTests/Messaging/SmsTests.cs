@@ -63,7 +63,7 @@ public sealed partial class SmsTests(PostgresServer server)
         var connection = await server.CreateDatabaseAsync();
         await using var host = new TaxiHost(connection, builder =>
         {
-            builder.UseEnvironment(environment);
+            builder.RunIn(environment);
             if (environment == "Production")
             {
                 SilentSmsProvider.AddTo(builder);
@@ -95,6 +95,7 @@ public sealed partial class SmsTests(PostgresServer server)
     {
         var (exitCode, _, errors) = await HostProcess.RunAsync(
             "--environment", "Production", "--ConnectionStrings:Taxi=" + TaxiHost.NoDatabase, "--urls", "http://127.0.0.1:0",
+            "--ConnectionStrings:Store=" + StoreSettings.Nowhere, "--Store:Prefix=nowhere",
             "--Identity:SigningKeys:Current=" + TaxiHost.NewKey(), "--Identity:PanelKeys:Current=" + TaxiHost.NewKey(),
             "--Maps:RouteService=" + TaxiHost.NoMapService, "--Maps:SearchService=" + TaxiHost.NoMapService,
             "--Maps:MapService=" + TaxiHost.MapOfClients, "--Maps:FirstView=" + TaxiHost.FirstView);

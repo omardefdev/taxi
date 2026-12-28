@@ -6,6 +6,7 @@ using Taxi.Modules.Tracking.Application;
 using Taxi.Modules.Tracking.Infrastructure;
 using Taxi.Persistence;
 using Taxi.Shared;
+using Taxi.Shared.Realtime;
 using Taxi.Shared.Settings;
 using Taxi.Shared.Tracking;
 
@@ -24,9 +25,17 @@ public sealed class TrackingModule : IModule
         services.AddSettings(TrackingSettings.All);
         services.AddSettingOrders(TrackingSettings.Orders);
         services.AddScoped<ILocationStore, LocationStore>();
-        services.AddScoped<LocationBatches>();
+        services.AddSingleton<LocationWriter>();
+        services.AddHostedService(provider => provider.GetRequiredService<LocationWriter>());
+        services.AddSingleton<ILocationIngest, LocationIngest>();
         services.AddScoped<ILocationReports, LocationReports>();
-        services.AddScoped<IDriverPlaces, DriverPlaces>();
+        services.AddSingleton<INewestPoints, NewestPoints>();
+        services.AddSingleton<RiderNews>();
+        services.AddRealtimeEvent<DriverLocationUpdated>();
+        services.AddScoped<DriverPlaces>();
+        services.AddScoped<IDriverPlaces>(provider => provider.GetRequiredService<DriverPlaces>());
+        services.AddScoped<IDriverLocator>(provider => provider.GetRequiredService<DriverPlaces>());
+        services.AddScoped<IDriverPresence>(provider => provider.GetRequiredService<DriverPlaces>());
     }
 
     /// <inheritdoc />

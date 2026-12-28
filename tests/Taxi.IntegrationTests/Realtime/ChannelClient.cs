@@ -3,12 +3,10 @@ using System.Text.Json;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.Connections;
 using Microsoft.AspNetCore.SignalR.Client;
-using Microsoft.Extensions.DependencyInjection;
 using Taxi.IntegrationTests.Events;
 using Taxi.IntegrationTests.Identity;
 using Taxi.IntegrationTests.Panel;
 using Taxi.IntegrationTests.Support;
-using Taxi.Modules.Messaging.Application.Realtime;
 using Taxi.Shared.Realtime;
 
 namespace Taxi.IntegrationTests.Realtime;
@@ -16,7 +14,8 @@ namespace Taxi.IntegrationTests.Realtime;
 /// <summary>The official client of SignalR, connected to a hub of a host in memory.</summary>
 internal sealed class ChannelClient : IAsyncDisposable
 {
-    private readonly ConcurrentQueue<JsonElement> _events = new();
+    private readonly ConcurrentQueue<JsonElement> _all = new();
+    private readonly TaskCompletionSource _opened = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private readonly TaskCompletionSource _closed = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
     private ChannelClient(TaxiHost host, string path, Action<HttpRequest> prepare)
@@ -34,7 +33,14 @@ internal sealed class ChannelClient : IAsyncDisposable
                 };
             })
             .Build();
-        Connection.On<JsonElement>(RealtimeRoutes.ClientMethod, envelope => _events.Enqueue(envelope.Clone()));
+        Connection.On<JsonElement>(RealtimeRoutes.ClientMethod, envelope =>
+        {
+            _all.Enqueue(envelope.Clone());
+            if (IsOpening(envelope))
+            {
+                _opened.TrySetResult();
+            }
+        });
         Connection.Closed += _ =>
         {
             _closed.TrySetResult();
@@ -44,7 +50,11 @@ internal sealed class ChannelClient : IAsyncDisposable
 
     public HubConnection Connection { get; }
 
-    public IReadOnlyList<JsonElement> Events => [.. _events];
+    /// <summary>What came, except the first event, which every connection gets.</summary>
+    public IReadOnlyList<JsonElement> Events => [.. _all.Where(envelope => !IsOpening(envelope))];
+
+    /// <summary>What came, with the first event.</summary>
+    public IReadOnlyList<JsonElement> All => [.. _all];
 
     /// <summary>The notes of the events, in the order in which they came.</summary>
     public IEnumerable<string?> Notes => Events.Select(envelope => envelope.GetProperty("data").GetProperty("note").GetString());
@@ -71,13 +81,12 @@ internal sealed class ChannelClient : IAsyncDisposable
     public static async Task<ChannelClient> ConnectAsync(TaxiHost host, string path, Action<HttpRequest> prepare)
     {
         var client = new ChannelClient(host, path, prepare);
-        var before = Connections(host);
         try
         {
             await client.Connection.StartAsync(TestContext.Current.CancellationToken);
-            // The server answers the client, and right after that the connection joins its groups. An app
-            // reads through REST in the meantime. A test that sends at once would be too early.
-            await EventHost.WaitUntilAsync(() => client._closed.Task.IsCompleted || Connections(host).Except(before).Any());
+            // The server answers the client, and after that the connection joins its groups. It is open for an app
+            // when its first event says so.
+            await Task.WhenAny(client._opened.Task, client._closed.Task).WaitAsync(TimeSpan.FromSeconds(20), TestContext.Current.CancellationToken);
             return client;
         }
         catch
@@ -87,11 +96,7 @@ internal sealed class ChannelClient : IAsyncDisposable
         }
     }
 
-    private static HashSet<string> Connections(TaxiHost host) =>
-    [
-        .. host.Services.GetRequiredService<OpenConnections>().Of(RealtimeHubs.All)
-            .SelectMany(session => session.Value).Select(connection => connection.Id),
-    ];
+    private static bool IsOpening(JsonElement envelope) => envelope.GetProperty("type").GetString() == ChannelOpened.EventType.Name;
 
     /// <summary>Waits until an event with a note is here.</summary>
     public Task WaitForAsync(string note) => EventHost.WaitUntilAsync(() => Notes.Contains(note));

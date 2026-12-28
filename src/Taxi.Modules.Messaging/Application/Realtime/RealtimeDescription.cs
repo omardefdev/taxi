@@ -3,6 +3,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.Json.Serialization.Metadata;
 using Taxi.Shared.Json;
+using Taxi.Shared.Primitives;
 using Taxi.Shared.Realtime;
 
 namespace Taxi.Modules.Messaging.Application.Realtime;
@@ -81,7 +82,9 @@ internal sealed class RealtimeDescription(RealtimeCatalog catalog)
         // The place is taken first, because a type can hold itself.
         if (schemas.TryAdd(type.Name, null))
         {
-            schemas[type.Name] = type.IsEnum ? DescribeNames(type) : DescribeProperties(form, schemas);
+            schemas[type.Name] = type.IsEnum ? DescribeNames(type)
+                : type == typeof(GeoPoint) ? DescribePoint()
+                : DescribeProperties(form, schemas);
         }
 
         return new() { ["$ref"] = "#/components/schemas/" + type.Name };
@@ -108,6 +111,22 @@ internal sealed class RealtimeDescription(RealtimeCatalog catalog)
         ["enum"] = new JsonArray([.. Enum.GetNames(type).Select(name => (JsonNode)name)]),
         ["type"] = "string",
     };
+
+    /// <summary>A converter writes it. The host describes the same form in the other file, so both make one Dart type.</summary>
+    private static JsonObject DescribePoint() => new()
+    {
+        ["required"] = new JsonArray("lat", "lng"),
+        ["type"] = "object",
+        ["properties"] = new JsonObject
+        {
+            ["lat"] = Degrees(90),
+            ["lng"] = Degrees(180),
+        },
+        ["description"] = "A place in WGS84, in degrees with six decimals.",
+    };
+
+    private static JsonObject Degrees(int most) =>
+        new() { ["maximum"] = most, ["minimum"] = -most, ["type"] = "number", ["format"] = "double" };
 
     private static JsonObject DescribeProperties(JsonTypeInfo form, SortedDictionary<string, JsonNode?> schemas)
     {

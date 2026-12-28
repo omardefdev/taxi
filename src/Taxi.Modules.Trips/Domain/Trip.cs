@@ -12,8 +12,20 @@ internal enum DistanceMethod
     Planned,
 }
 
+/// <summary>What a trip learned of its silent driver.</summary>
+internal enum SignalNews
+{
+    None,
+
+    /// <summary>The driver has been silent for longer than the minutes of the trip.</summary>
+    Lost,
+
+    /// <summary>A place of the driver came again.</summary>
+    Back,
+}
+
 /// <summary>What a trip keeps of the settings at its request.</summary>
-internal sealed record TripTerms(int ArrivalRadiusMetres, int NoShowWaitMinutes, int PaymentAttentionMinutes);
+internal sealed record TripTerms(int ArrivalRadiusMetres, int NoShowWaitMinutes, int PaymentAttentionMinutes, int SignalAttentionMinutes);
 
 /// <summary>
 /// A trip with everything that must stay as it was (PLAN-16 section 3.1). It is no record, because it holds two
@@ -73,6 +85,8 @@ internal sealed class Trip : IRowVersioned
 
     public required int PaymentAttentionMinutes { get; init; }
 
+    public required int SignalAttentionMinutes { get; init; }
+
     public required PaymentMethod PaymentMethod { get; init; }
 
     public TripState State { get; private set; }
@@ -116,6 +130,9 @@ internal sealed class Trip : IRowVersioned
 
     /// <summary>When staff were told that nobody confirmed the payment.</summary>
     public DateTimeOffset? PaymentAttentionAt { get; private set; }
+
+    /// <summary>When staff were told that the driver is silent, until a place of him comes.</summary>
+    public DateTimeOffset? SignalLostAt { get; private set; }
 
     public int? FinalMetres { get; private set; }
 
@@ -181,6 +198,7 @@ internal sealed class Trip : IRowVersioned
         ArrivalRadiusMetres = terms.ArrivalRadiusMetres,
         NoShowWaitMinutes = terms.NoShowWaitMinutes,
         PaymentAttentionMinutes = terms.PaymentAttentionMinutes,
+        SignalAttentionMinutes = terms.SignalAttentionMinutes,
         PaymentMethod = PaymentMethod.Cash,
         RequestedAt = now,
     };
@@ -288,6 +306,32 @@ internal sealed class Trip : IRowVersioned
 
         PaymentAttentionAt = now;
         return true;
+    }
+
+    /// <summary>
+    /// Whether a driver is silent for longer than the minutes of the trip. The time counts from his newest place that
+    /// counts, or from the moment at which he took the trip when that is later.
+    /// </summary>
+    public static bool IsSilent(DateTimeOffset? newestPlaceAt, DateTimeOffset acceptedAt, int minutes, DateTimeOffset now) =>
+        now - (newestPlaceAt > acceptedAt ? newestPlaceAt.Value : acceptedAt) > TimeSpan.FromMinutes(minutes);
+
+    /// <summary>
+    /// Notes once for each silence that the driver is silent, and takes the note away when he is not any more. The state
+    /// stays.
+    /// </summary>
+    /// <param name="driverId">Whose place it is. Another driver may hold the trip by now.</param>
+    /// <param name="newestPlaceAt">The moment of his newest place that counts, or null when he never sent one.</param>
+    /// <param name="now">The moment.</param>
+    public SignalNews NoteSignal(Guid driverId, DateTimeOffset? newestPlaceAt, DateTimeOffset now)
+    {
+        if (!State.IsFollowed() || DriverId != driverId
+            || IsSilent(newestPlaceAt, AcceptedAt!.Value, SignalAttentionMinutes, now) is var isSilent && isSilent == SignalLostAt is not null)
+        {
+            return SignalNews.None;
+        }
+
+        SignalLostAt = isSilent ? now : null;
+        return isSilent ? SignalNews.Lost : SignalNews.Back;
     }
 
     /// <summary>An amount of the trip with its currency.</summary>
@@ -407,7 +451,7 @@ internal sealed class Trip : IRowVersioned
     {
         var text = CheckReason(act.Reason, act.Text, act.Actor.Kind);
         SetVehicle(null);
-        (DriverId, AcceptedAt, ArrivedAt, NoShowReportedAt) = (null, null, null, null);
+        (DriverId, AcceptedAt, ArrivedAt, NoShowReportedAt, SignalLostAt) = (null, null, null, null, null);
         // The total search time starts from zero.
         SearchingAt = act.At;
         return text;

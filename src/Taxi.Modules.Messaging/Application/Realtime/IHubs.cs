@@ -7,7 +7,8 @@ internal interface IHubs
 {
     /// <summary>
     /// Sends to every open connection of a receiver. Without one it does nothing. The receiver is a group
-    /// and no list of connections, so that several servers could share the work.
+    /// and no list of connections, so that several servers share the work.
     /// </summary>
-    Task SendAsync(RealtimeHubs hub, string group, RealtimeEnvelope envelope, CancellationToken cancellationToken);
+    /// <returns>False when the channel carries nothing now.</returns>
+    Task<bool> SendAsync(RealtimeHubs hub, string group, RealtimeEnvelope envelope, CancellationToken cancellationToken);
 }
