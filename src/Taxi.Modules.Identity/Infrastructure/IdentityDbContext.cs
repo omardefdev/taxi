@@ -22,6 +22,8 @@ internal sealed class IdentityDbContext(DbContextOptions<IdentityDbContext> opti
 
     public DbSet<Session> Sessions => Set<Session>();
 
+    public DbSet<PushToken> PushTokens => Set<PushToken>();
+
     public DbSet<StaffAccount> StaffAccounts => Set<StaffAccount>();
 
     public DbSet<StaffCredentials> StaffCredentials => Set<StaffCredentials>();
@@ -50,6 +52,13 @@ internal sealed class IdentityDbContext(DbContextOptions<IdentityDbContext> opti
             session.HasOne<Device>().WithMany().HasForeignKey(row => row.DeviceId).OnDelete(DeleteBehavior.Restrict);
             session.HasIndex(row => row.AccountId).HasFilter(Alive);
             session.Ignore(row => row.Caller);
+        });
+        modelBuilder.Entity<PushToken>(token =>
+        {
+            token.HasKey(row => row.DeviceId);
+            token.HasOne<Device>().WithOne().HasForeignKey<PushToken>(row => row.DeviceId).OnDelete(DeleteBehavior.Restrict);
+            // A push token belongs to one device.
+            token.HasIndex(row => new { row.Service, row.Value }).IsUnique();
         });
         ConfigureStaff(modelBuilder);
         modelBuilder.MapEvents();

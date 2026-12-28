@@ -93,6 +93,10 @@ internal sealed partial class AppUser(IdentityServer server, string app, string 
         return await SendAsync(HttpMethod.Post, path, content, null, ("Idempotency-Key", key.ToString()));
     }
 
+    public Task<Answer> PutAsync(string path, object body) => SendAsync(HttpMethod.Put, path, body);
+
+    public Task<Answer> DeleteAsync(string path) => SendAsync(HttpMethod.Delete, path, null);
+
     public Task<Answer> PatchAsync(string path, object body) => SendAsync(HttpMethod.Patch, path, body);
 
     /// <summary>What a path of the app answers: <c>200</c>, or the status with the code of the error.</summary>

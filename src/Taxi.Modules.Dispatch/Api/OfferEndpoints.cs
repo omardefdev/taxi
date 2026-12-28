@@ -78,13 +78,17 @@ internal static class OfferEndpoints
     public static void MapOffers(this IEndpointRouteBuilder endpoints)
     {
         var offers = endpoints.MapApi().MapGroup("/driver/offers");
-        offers.MapGet("/current", async (IRequestContext request, OfferAnswers answers, CancellationToken cancellationToken) =>
-                TypedResults.Ok(new CurrentOfferAnswer
+        offers.MapGet("/current", async (
+                IRequestContext request, OfferAnswers answers, OfferReceipts receipts, CancellationToken cancellationToken) =>
+            {
+                var card = await answers.FindCurrentAsync(request.RequireCaller().AccountId, cancellationToken);
+                if (card is not null)
                 {
-                    Offer = await answers.FindCurrentAsync(request.RequireCaller().AccountId, cancellationToken) is { } card
-                        ? OfferAnswer.Of(card, request.Language)
-                        : null,
-                }))
+                    await receipts.NoteAsync(card, cancellationToken);
+                }
+
+                return TypedResults.Ok(new CurrentOfferAnswer { Offer = card is null ? null : OfferAnswer.Of(card, request.Language) });
+            })
             .WithName("GetCurrentOffer")
             .WithSummary("The open offer of the driver with what he needs to decide. None is an answer too.");
         offers.MapPost("/{id:guid}/accept", async (

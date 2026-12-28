@@ -10,6 +10,7 @@ using Taxi.Modules.Admin.Application;
 using Taxi.Modules.Catalog.Infrastructure.Estimates;
 using Taxi.Modules.Catalog.Infrastructure.Maps;
 using Taxi.Modules.Dispatch.Infrastructure;
+using Taxi.Modules.Messaging.Infrastructure;
 using Taxi.Modules.Tracking.Application;
 using Taxi.Modules.Trips.Infrastructure;
 using Taxi.Persistence;
@@ -66,6 +67,9 @@ public class TaxiHost(string connection, Action<IWebHostBuilder>? configure = nu
         builder.UseSetting("Maps:SearchService", NoMapService);
         builder.UseSetting("Maps:MapService", MapOfClients);
         builder.UseSetting("Maps:FirstView", FirstView);
+        // Never the addresses of Google, also not when a test brings a key and forgets its played service.
+        builder.UseSetting("Push:SignInAddress", NoMapService);
+        builder.UseSetting("Push:ServiceAddress", NoMapService);
         builder.ConfigureLogging(logging => logging.ClearProviders());
         // Every worker of the events asks for a connection at the start of a server. Two for each module still
         // compete for an event. The tests of the delivery take the number of the server, in EventHost.
@@ -83,6 +87,9 @@ public class TaxiHost(string connection, Action<IWebHostBuilder>? configure = nu
         builder.ConfigureServices(services => services.Configure<PresenceWatchOptions>(watch => watch.Interval = Timeout.InfiniteTimeSpan));
         // And for the searches, which a commit would call as well.
         builder.ConfigureServices(services => services.Configure<SearchWatchOptions>(watch => watch.IsOn = false));
+        // And for the notifications.
+        builder.ConfigureServices(services => services.Configure<NotificationWatchOptions>(watch =>
+            (watch.IsOn, watch.RemovalInterval) = (false, Timeout.InfiniteTimeSpan)));
         // A batch of locations waits for no other one. LocationWriterTests switches the wait on.
         builder.ConfigureServices(services => services.Configure<LocationWriterOptions>(writer => writer.Waits = false));
         // The practice of the search would be among the calls that a test counts. SearchPracticeTests switches it on.

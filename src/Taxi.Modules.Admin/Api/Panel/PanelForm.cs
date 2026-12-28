@@ -42,13 +42,16 @@ internal sealed record PanelForm
     /// <summary>The map above the fields, or null.</summary>
     public PanelMap? Map { get; init; }
 
-    /// <summary>The table under the record, or null.</summary>
-    public PanelTable? Table { get; init; }
+    /// <summary>The tables under the record.</summary>
+    public IReadOnlyList<PanelTable> Tables { get; init; } = [];
 
     /// <summary>Where else the page leads to.</summary>
     public IReadOnlyList<PanelLink> Links { get; init; } = [];
 
-    /// <summary>Before a step: the record as a text. The fields are what the step needs to know.</summary>
+    /// <summary>
+    /// Before a step: the record as a text, where the fields are what the step needs to know. Above a form: what the
+    /// person knows to fill it in, and does not change there.
+    /// </summary>
     public IReadOnlyList<PanelField> Shown { get; init; } = [];
 
     /// <summary>Before a step: what the person agrees to.</summary>

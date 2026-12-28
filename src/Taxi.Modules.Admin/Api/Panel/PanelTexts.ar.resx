@@ -552,4 +552,118 @@
   <data name="NothingToFollow" xml:space="preserve">
     <value>لا يسبقه إصدار سارٍ للمقارنة به.</value>
   </data>
+  <data name="NotificationTexts" xml:space="preserve">
+    <value>نصوص الإشعارات</value>
+  </data>
+  <data name="NotificationText" xml:space="preserve">
+    <value>نص إشعار</value>
+  </data>
+  <data name="NotificationEvent" xml:space="preserve">
+    <value>الحدث</value>
+  </data>
+  <data name="NotificationReader" xml:space="preserve">
+    <value>لمن</value>
+  </data>
+  <data name="NotificationWays" xml:space="preserve">
+    <value>كيف يصل</value>
+  </data>
+  <data name="ReaderNumberOwner" xml:space="preserve">
+    <value>صاحب الرقم</value>
+  </data>
+  <data name="ReaderRider" xml:space="preserve">
+    <value>الزبون</value>
+  </data>
+  <data name="ReaderDriver" xml:space="preserve">
+    <value>السائق</value>
+  </data>
+  <data name="ReaderStaff" xml:space="preserve">
+    <value>من يسند الرحلات من الموظفين</value>
+  </data>
+  <data name="WayOpenApp" xml:space="preserve">
+    <value>التطبيق المفتوح</value>
+  </data>
+  <data name="WayOpenPage" xml:space="preserve">
+    <value>الصفحة المفتوحة</value>
+  </data>
+  <data name="WayPush" xml:space="preserve">
+    <value>إشعار الهاتف</value>
+  </data>
+  <data name="WaySms" xml:space="preserve">
+    <value>رسالة نصية</value>
+  </data>
+  <data name="TextArabic" xml:space="preserve">
+    <value>النص العربي</value>
+  </data>
+  <data name="TextEnglish" xml:space="preserve">
+    <value>النص الإنجليزي</value>
+  </data>
+  <data name="TextArabicDefault" xml:space="preserve">
+    <value>النص العربي الأصلي</value>
+  </data>
+  <data name="TextEnglishDefault" xml:space="preserve">
+    <value>النص الإنجليزي الأصلي</value>
+  </data>
+  <data name="TextDefault" xml:space="preserve">
+    <value>أصلي</value>
+  </data>
+  <data name="TextChanged" xml:space="preserve">
+    <value>معدّل</value>
+  </data>
+  <data name="TextPassedOver" xml:space="preserve">
+    <value>معدّل ولا يُستخدم</value>
+  </data>
+  <data name="TextPassedOverHint" xml:space="preserve">
+    <value>نص محفوظ لا يناسب الإصدار الجديد من النظام، فيُستخدم النص الأصلي حتى تصححه.</value>
+  </data>
+  <data name="TextHint" xml:space="preserve">
+    <value>سطر واحد حتى {0} محرف. القيمة بين {{ }}، وما يُحذف عند غياب قيمته بين [ ].</value>
+  </data>
+  <data name="TextValues" xml:space="preserve">
+    <value>القيم التي يمكن أن يحويها النص</value>
+  </data>
+  <data name="TextNoValues" xml:space="preserve">
+    <value>لا قيم لهذا الإشعار.</value>
+  </data>
+  <data name="TextValue" xml:space="preserve">
+    <value>القيمة</value>
+  </data>
+  <data name="TextValueExample" xml:space="preserve">
+    <value>مثال</value>
+  </data>
+  <data name="TextValueUse" xml:space="preserve">
+    <value>في النص</value>
+  </data>
+  <data name="TextValueNeeded" xml:space="preserve">
+    <value>لازمة</value>
+  </data>
+  <data name="TextValueCanBeMissing" xml:space="preserve">
+    <value>اختيارية، بين [ ]</value>
+  </data>
+  <data name="TextExamples" xml:space="preserve">
+    <value>كيف يظهر النص المستخدم الآن</value>
+  </data>
+  <data name="ExampleInList" xml:space="preserve">
+    <value>في قائمة الإشعارات</value>
+  </data>
+  <data name="ExampleAlone" xml:space="preserve">
+    <value>النص</value>
+  </data>
+  <data name="ExampleAsPush" xml:space="preserve">
+    <value>كإشعار هاتف</value>
+  </data>
+  <data name="ExampleSmsCount" xml:space="preserve">
+    <value>عدد الرسائل النصية</value>
+  </data>
+  <data name="TextGoBack" xml:space="preserve">
+    <value>العودة إلى النص الأصلي</value>
+  </data>
+  <data name="TextGoBackQuestion" xml:space="preserve">
+    <value>هل تريد العودة إلى النص الأصلي؟ يُستخدم من الإشعار التالي.</value>
+  </data>
+  <data name="TextUseDefault" xml:space="preserve">
+    <value>استخدام النص الأصلي</value>
+  </data>
+  <data name="TextIsDefaultAgain" xml:space="preserve">
+    <value>عاد النص الأصلي.</value>
+  </data>
 </root>

@@ -1,11 +1,11 @@
-namespace Taxi.Modules.Catalog.Infrastructure.Maps;
+namespace Taxi.Shared.Services;
 
 /// <summary>
 /// Leaves a service alone for a while after several failures in a row, so that nobody waits for a
 /// service that is down. The first call after the pause is a new try, and the others go on without an
 /// answer until its result is there.
 /// </summary>
-internal sealed class ServicePause(TimeProvider clock)
+public sealed class ServicePause(TimeProvider clock)
 {
     /// <summary>So many failures in a row begin a pause.</summary>
     public const int Failures = 5;

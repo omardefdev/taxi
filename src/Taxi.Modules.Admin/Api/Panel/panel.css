@@ -291,6 +291,11 @@ main:has(table) > form > :is(input, select, textarea) {
   color: #1c4fa0;
 }
 
+.state[data-state="wrong"] {
+  background: #fbeceb;
+  color: #b3261e;
+}
+
 .map {
   --map-line: #1c4fa0;
   --map-line-edges: #fff;

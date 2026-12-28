@@ -7,6 +7,11 @@
     {
         await Html.RenderPartialAsync("_Map", Model.Map);
     }
+
+    if (Model.Shown.Count > 0)
+    {
+        await Html.RenderPartialAsync("_Values", Model.Shown);
+    }
 }
 <form method="post" action="@Model.Address">
     @Html.AntiForgeryToken()
@@ -21,9 +26,9 @@
     <button>@Panel[PanelText.Save]</button>
 </form>
 @{
-    if (Model.Table is not null)
+    foreach (var table in Model.Tables)
     {
-        await Html.RenderPartialAsync("_Table", Model.Table);
+        await Html.RenderPartialAsync("_Table", table);
     }
 
     await Html.RenderPartialAsync("_Links", Model);

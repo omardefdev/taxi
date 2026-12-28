@@ -96,6 +96,18 @@ internal sealed class SearchStore(DispatchDbContext context) : ISearchStore
                     && (offer.Result == OfferResult.Open || (offer.Result == OfferResult.Accepted && offer.EndedAt > asked))))
             .Select(state => state.DriverId).ToHashSetAsync(cancellationToken);
 
+    public Task NoteReceiptAsync(OfferReceipt receipt, CancellationToken cancellationToken) =>
+        // One statement of its own. It takes no lock that an acceptance waits for.
+        context.Database.ExecuteSqlAsync(
+            $"""
+            INSERT INTO dispatch.offer_receipts (offer_id, received_at)
+            VALUES ({receipt.OfferId}, {receipt.ReceivedAt.ToUniversalTime()}) ON CONFLICT DO NOTHING
+            """,
+            cancellationToken);
+
+    public Task<bool> HasReceiptAsync(Guid offerId, CancellationToken cancellationToken) =>
+        context.OfferReceipts.AnyAsync(receipt => receipt.OfferId == offerId, cancellationToken);
+
     public Task<bool> NamesVehicleAsync(Guid vehicleId, CancellationToken cancellationToken) =>
         context.TripOffers.AnyAsync(offer => offer.VehicleId == vehicleId, cancellationToken);
 

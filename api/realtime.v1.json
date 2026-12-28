@@ -65,6 +65,18 @@
       }
     },
     {
+      "type": "NotificationCreated",
+      "version": 1,
+      "module": "Messaging",
+      "hubs": [
+        "rider",
+        "driver"
+      ],
+      "data": {
+        "$ref": "#/components/schemas/NotificationCreated"
+      }
+    },
+    {
       "type": "OfferCreated",
       "version": 1,
       "module": "Dispatch",
@@ -84,6 +96,17 @@
       ],
       "data": {
         "$ref": "#/components/schemas/OfferWithdrawn"
+      }
+    },
+    {
+      "type": "TripNeedsAttention",
+      "version": 1,
+      "module": "Messaging",
+      "hubs": [
+        "admin"
+      ],
+      "data": {
+        "$ref": "#/components/schemas/TripNeedsAttention"
       }
     },
     {
@@ -191,6 +214,43 @@
         },
         "description": "A place in WGS84, in degrees with six decimals."
       },
+      "LocalizedText": {
+        "required": [
+          "arabic",
+          "english"
+        ],
+        "type": "object",
+        "properties": {
+          "arabic": {
+            "type": "string"
+          },
+          "english": {
+            "type": "string"
+          }
+        }
+      },
+      "NotificationCreated": {
+        "required": [
+          "notificationId",
+          "kind",
+          "tripId"
+        ],
+        "type": "object",
+        "properties": {
+          "notificationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "tripId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          }
+        }
+      },
       "OfferCreated": {
         "required": [
           "offerId",
@@ -271,6 +331,41 @@
             "format": "int64"
           },
           "data": {}
+        }
+      },
+      "TripAlertReason": {
+        "enum": [
+          "AssignmentNeeded",
+          "RiderNoShow",
+          "PaymentNotConfirmed",
+          "SignalLost"
+        ],
+        "type": "string"
+      },
+      "TripNeedsAttention": {
+        "required": [
+          "tripId",
+          "tripNumber",
+          "reason",
+          "text"
+        ],
+        "type": "object",
+        "properties": {
+          "tripId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tripNumber": {
+            "type": "integer",
+            "format": "int64",
+            "nullable": true
+          },
+          "reason": {
+            "$ref": "#/components/schemas/TripAlertReason"
+          },
+          "text": {
+            "$ref": "#/components/schemas/LocalizedText"
+          }
         }
       },
       "TripState": {

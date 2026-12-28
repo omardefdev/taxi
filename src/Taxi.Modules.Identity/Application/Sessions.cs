@@ -29,6 +29,7 @@ internal sealed class SessionTokens
 internal sealed class Sessions(
     IUnitOfWork work,
     ISessionStore store,
+    IPushTokenStore pushTokens,
     AccessTokens accessTokens,
     IdentityKeys keys,
     IEventPublisher events,
@@ -64,11 +65,11 @@ internal sealed class Sessions(
         {
             if (other.DeviceId == device.Id)
             {
-                End(other, SessionEndReason.SignedInAgain, now);
+                await EndAsync(other, SessionEndReason.SignedInAgain, now, cancellationToken);
             }
             else if (oneDevice)
             {
-                End(other, SessionEndReason.AnotherDevice, now);
+                await EndAsync(other, SessionEndReason.AnotherDevice, now, cancellationToken);
             }
         }
 
@@ -103,7 +104,7 @@ internal sealed class Sessions(
         {
             if (await store.LockAsync(caller.SessionId, cancellationToken) is { EndedAt: null } session)
             {
-                End(session, SessionEndReason.SignedOut, clock.GetUtcNow());
+                await EndAsync(session, SessionEndReason.SignedOut, clock.GetUtcNow(), cancellationToken);
             }
 
             return true;
@@ -120,7 +121,7 @@ internal sealed class Sessions(
         var now = clock.GetUtcNow();
         foreach (var session in await store.LockLiveAsync(kind, accountId, cancellationToken))
         {
-            End(session, reason, now);
+            await EndAsync(session, reason, now, cancellationToken);
         }
     }
 
@@ -153,7 +154,7 @@ internal sealed class Sessions(
 
         if (token.IsGenuine(keys))
         {
-            End(session, SessionEndReason.TokenReused, now);
+            await EndAsync(session, SessionEndReason.TokenReused, now, cancellationToken);
         }
 
         return refused;
@@ -167,7 +168,7 @@ internal sealed class Sessions(
             && await store.HasNewerAsync(session, cancellationToken)
             && await MayHaveOneDeviceOnlyAsync(session.AccountKind, session.AccountId, cancellationToken))
         {
-            End(session, SessionEndReason.AnotherDevice, now);
+            await EndAsync(session, SessionEndReason.AnotherDevice, now, cancellationToken);
             return new AppException(IdentityErrors.SessionExpired);
         }
 
@@ -181,9 +182,13 @@ internal sealed class Sessions(
         kind == AccountKind.Driver
         && !(openTrips is not null && await openTrips.HasOpenTripAsync(kind, accountId, cancellationToken));
 
-    private void End(Session session, SessionEndReason reason, DateTimeOffset now)
+    /// <summary>
+    /// Every end of a session goes through here. Its device gets no push any more, and this is stored with the same step.
+    /// </summary>
+    private async Task EndAsync(Session session, SessionEndReason reason, DateTimeOffset now, CancellationToken cancellationToken)
     {
         session.End(reason, now);
+        await pushTokens.RemoveOfAsync(session.DeviceId, cancellationToken);
         events.PublishChange(
             new SessionEnded(session.Id, session.AccountId, session.AccountKind, session.DeviceId, reason), KeyOf(session), session);
     }

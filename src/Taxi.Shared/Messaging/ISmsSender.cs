@@ -38,4 +38,7 @@ public static class SmsKinds
 {
     /// <summary>With the values <c>code</c> and <c>minutes</c>.</summary>
     public const string VerificationCode = "ntf.otp_code";
+
+    /// <summary>The code with which a ride starts. PLAN-20 makes it, and until then nobody sends one.</summary>
+    public const string TripCode = "ntf.trip_code_rider";
 }

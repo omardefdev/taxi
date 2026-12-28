@@ -78,6 +78,19 @@ public abstract partial class Setting
         string key, string defaultValue, Regex form, SettingReceivers sentTo = SettingReceivers.None) =>
         new(key, defaultValue, new TextType(form, mayBeEmpty: false), perPlatform: false, sentTo);
 
+    /// <summary>
+    /// A list of names, with a comma between two of them and nothing else. Its order says nothing.
+    /// </summary>
+    /// <param name="key">The key of the setting.</param>
+    /// <param name="defaultValue">The names while nothing is stored.</param>
+    /// <param name="known">Every name that the list may have.</param>
+    /// <param name="required">The names that are always there.</param>
+    /// <param name="sentTo">The apps that receive it.</param>
+    public static Setting<IReadOnlyList<string>> Names(
+        string key, IReadOnlyList<string> defaultValue, IReadOnlyList<string> known, IReadOnlyList<string> required,
+        SettingReceivers sentTo = SettingReceivers.None) =>
+        new(key, defaultValue, new NamesType(known, required), perPlatform: false, sentTo);
+
     /// <summary>How a type of values is written as text. A value has exactly one text.</summary>
     internal interface IValueType<T>
     {
@@ -139,6 +152,28 @@ public abstract partial class Setting
             value = text;
             return (mayBeEmpty && text.Length == 0) || form.IsMatch(text) ? null : FieldError.Malformed;
         }
+    }
+
+    private sealed class NamesType(IReadOnlyList<string> known, IReadOnlyList<string> required) : IValueType<IReadOnlyList<string>>
+    {
+        private const char Between = ',';
+
+        public (string From, string To)? Limits => null;
+
+        public string Write(IReadOnlyList<string> value) => string.Join(Between, value);
+
+        public FieldError? Read(string text, out IReadOnlyList<string> value)
+        {
+            var names = text.Length == 0 ? [] : text.Split(Between);
+            value = names;
+            return names.Any(name => !known.Contains(name, StringComparer.Ordinal)) ? FieldError.UnknownValue
+                : names.Distinct(StringComparer.Ordinal).Count() < names.Length ? FieldError.Malformed
+                : required.FirstOrDefault(name => !names.Contains(name, StringComparer.Ordinal)) is { } missing ? Without(missing)
+                : null;
+        }
+
+        private static FieldError Without(string name) => new(
+            FieldError.Required.Code, new($"يجب أن تبقى {name} في القائمة.", $"{name} must stay in the list."));
     }
 
     [GeneratedRegex(@"\Acfg\.[a-z]+\.[a-z0-9]+(_[a-z0-9]+)*\z", RegexOptions.CultureInvariant)]

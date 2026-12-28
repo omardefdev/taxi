@@ -45,6 +45,7 @@ public sealed class IdentityModule : IModule
         services.AddScoped<IAccountStore, AccountStore>();
         services.AddScoped<ICodeStore, CodeStore>();
         services.AddScoped<ISessionStore, SessionStore>();
+        services.AddScoped<IPushTokenStore, PushTokenStore>();
 
         services.AddScoped<CodeRequests>();
         services.AddScoped<SignIn>();
@@ -57,6 +58,8 @@ public sealed class IdentityModule : IModule
         services.AddScoped<IAccountSearch, AccountSearch>();
         services.AddScoped<ICallerCheck, CallerCheck>();
         services.AddScoped<ILiveSessions, LiveSessions>();
+        services.AddScoped<PushTokens>();
+        services.AddScoped<IAccountContacts, AccountContacts>();
         AddStaff(services);
     }
 
@@ -87,5 +90,6 @@ public sealed class IdentityModule : IModule
     {
         endpoints.MapAuth();
         endpoints.MapProfiles();
+        endpoints.MapPushTokens();
     }
 }

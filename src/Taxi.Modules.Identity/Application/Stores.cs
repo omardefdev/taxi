@@ -1,5 +1,6 @@
 using Taxi.Modules.Identity.Domain;
 using Taxi.Shared.Errors;
+using Taxi.Shared.Identity;
 using Taxi.Shared.Primitives;
 using Taxi.Shared.Requests;
 
@@ -74,6 +75,9 @@ internal interface IAccountStore
 
     /// <summary>Whether a driver has a vehicle.</summary>
     Task<bool> HasDriverOfAsync(Guid vehicleId, CancellationToken cancellationToken);
+
+    /// <summary>How somebody reaches the person of an account, or null when nobody has the identifier.</summary>
+    Task<AccountContact?> FindContactAsync(AccountKind kind, Guid id, CancellationToken cancellationToken);
 
     /// <summary>The identifier of the account that has a number, or null.</summary>
     Task<Guid?> FindAsync(AccountKind kind, PhoneNumber phone, CancellationToken cancellationToken);

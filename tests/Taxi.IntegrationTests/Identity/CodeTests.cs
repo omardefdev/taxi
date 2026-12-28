@@ -259,7 +259,7 @@ public sealed class CodeTests(IdentityServer server) : IClassFixture<IdentitySer
     }
 
     [Theory]
-    [InlineData("ar", "رمز التحقق: {0}. صالح لمدة 2 دقيقة. لا تشاركه مع أحد.")]
+    [InlineData("ar", "رمز التحقق: {0}. صالح لمدة دقيقتين. لا تشاركه مع أحد.")]
     [InlineData("en", "Verification code: {0}. Valid for 2 minutes. Do not share it.")]
     public async Task The_sms_is_in_the_language_of_the_request(string language, string text)
     {

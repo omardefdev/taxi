@@ -49,13 +49,20 @@ public sealed class ChannelJoinTests(DispatchServer server, TestStore store) : I
         // No message told it, and the next one comes.
         Assert.Empty(channel.Events);
         await host.MoveAsync(trip, TripState.Arrived, driver);
-        await EventHost.WaitUntilAsync(() => channel.Events.Count == 1);
+        // Its state, and since PLAN-19 the notification of it.
+        await EventHost.WaitUntilAsync(() => channel.Events.Count == 2);
+        Assert.Equal(["NotificationCreated", "TripStatusChanged"], channel.Events.Select(heard => heard.GetProperty("type").GetString()).Order());
         Assert.Equal("ChannelOpened", channel.All[0].GetProperty("type").GetString());
     }
 
-    /// <summary>Every message of the trip was given to the channel.</summary>
-    private static Task DeliveredAsync(TripHost host, Guid trip) => EventHost.WaitUntilAsync(async () =>
-        await host.QueryAsync<bool>($"SELECT bool_and(handled_at IS NOT NULL) FROM trips.outbox_events WHERE ordering_key = 'trip {trip}'") is [true]);
+    /// <summary>Every message of the trip was given to the channel, and then every notification that its events began.</summary>
+    private static async Task DeliveredAsync(TripHost host, Guid trip)
+    {
+        await EventHost.WaitUntilAsync(async () =>
+            await host.QueryAsync<bool>($"SELECT bool_and(handled_at IS NOT NULL) FROM trips.outbox_events WHERE ordering_key = '{trip}' OR ordering_key = 'trip {trip}'") is [true]);
+        await EventHost.WaitUntilAsync(async () =>
+            await host.QueryAsync<long>("SELECT count(*) FROM messaging.outbox_events WHERE handled_at IS NULL") is [0L]);
+    }
 
     private sealed class Gate
     {
