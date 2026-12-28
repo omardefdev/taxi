@@ -257,14 +257,14 @@ internal sealed class SearchHost : IAsyncDisposable
     public Task SetVehicleAsync(Guid driver, Guid? vehicle) => Trips.CallAsync<IDriverVehicles>(
         vehicles => vehicles.SetAsync(Actor.System, driver, vehicle, Cancellation));
 
-    /// <summary>A trip that searches. Nobody has heard of it yet.</summary>
-    public Task<Guid> RequestAsync(Guid? rider = null) =>
-        TripRows.SearchAsync(Host, Now, serviceType: Trips.Type, rider: rider, fareRule: Trips.Rule, mode: Mode);
+    /// <summary>A trip that searches since so many seconds. Nobody has heard of it yet.</summary>
+    public Task<Guid> RequestAsync(Guid? rider = null, int since = 0) =>
+        TripRows.SearchAsync(Host, Now.AddSeconds(-since), serviceType: Trips.Type, rider: rider, fareRule: Trips.Rule, mode: Mode);
 
     /// <summary>A trip whose search has begun.</summary>
-    public async Task<Guid> SearchAsync(Guid? rider = null)
+    public async Task<Guid> SearchAsync(Guid? rider = null, int since = 0)
     {
-        var trip = await RequestAsync(rider);
+        var trip = await RequestAsync(rider, since);
         await DeliverAsync();
         return trip;
     }
@@ -272,6 +272,16 @@ internal sealed class SearchHost : IAsyncDisposable
     /// <summary>What the module Trips says of a trip that searches, or null.</summary>
     public Task<TripSearch?> FindAsync(Guid trip) =>
         Trips.Catalog.CallAsync<ITripDispatch, TripSearch?>(trips => trips.FindSearchAsync(trip, Cancellation));
+
+    /// <summary>Every event of a trip comes once more, and the inbox has forgotten that it came before.</summary>
+    public async Task RepeatEventsAsync(Guid trip)
+    {
+        await Trips.QueryAsync<int>("DELETE FROM dispatch.inbox_events RETURNING 1");
+        await Trips.QueryAsync<int>(
+            $"UPDATE trips.outbox_events SET handled_at = NULL, completed_handlers = ARRAY[]::text[] WHERE ordering_key = '{trip}' RETURNING 1");
+        await DeliverAsync();
+        Assert.Equal([0L], await Trips.QueryAsync<long>("SELECT count(*) FROM trips.outbox_events WHERE handled_at IS NULL"));
+    }
 
     /// <summary>Hands over every event that waits, until none is left.</summary>
     public Task DeliverAsync(params string[] modules) => DeliverInAsync(Host, modules);
@@ -333,6 +343,14 @@ internal sealed class SearchHost : IAsyncDisposable
     public async Task<string> TellAsync(Guid trip, params Worker[] drivers) => string.Join(
         ", ",
         (await OffersAsync(trip)).Select(offer => $"{Array.FindIndex(drivers, driver => driver.Account == offer.DriverId) + 1} {offer.Result}"));
+
+    /// <summary>What the channel was given for a driver: the type of each message, and the result in it.</summary>
+    public async Task<IReadOnlyList<string>> MessagesAsync(Worker driver) => await Trips.QueryAsync<string>(
+        $"""
+        SELECT concat_ws(' ', body ->> 'type', body -> 'data' ->> 'result') FROM dispatch.outbox_events
+        WHERE type = 'dispatch.realtime_message.sent.v1' AND body ->> 'type' LIKE 'Offer%' AND body ->> 'group' LIKE '%{driver.Account}%'
+        ORDER BY occurred_at, sequence
+        """);
 
     /// <summary>The drivers of a trip who have an open offer of it, in their order.</summary>
     public async Task<IReadOnlyList<Guid>> AskedAsync(Guid trip) =>
