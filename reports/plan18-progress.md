@@ -133,6 +133,10 @@ No rule of the server was wrong in these. The tests did not say so before.
 | 1, beside the rehearsal | One test of 1,980 failed under `ar-SA`: 50 drivers signed in at once, and a connection to the database of the tests did not open in 15 s, while the rehearsal built its box. It passed three times alone |
 | 2 | One test of 1,980 failed under `en-US`: `The_same_acceptance_makes_one_change_and_gets_one_answer`. **A fault of the server** |
 | 3 | One test of 1,982 failed under `ar-SA`, and again when it was looked for: `Each_offer_and_each_end_without_his_answer…` waited for a message to a driver who had heard nothing for 25 s. **A fault of the played client of the tests** |
+| 4 | `ar-SA` passed. One test of 1,982 failed under `en-US`: `StopTests.On_the_signal…` of PLAN-13, whose open request outlived the 20 seconds that a stop has, because a connection of the test hung |
+| 5 | **Passed.** `spec` 1 s, `server` 615 s with 1,982 tests for each culture, `apps` 111 s, `deploy` 161 s |
+
+**Why the runs were slow.** The computer was unplugged at 18:14:59, and runs from then on take about half as long again: the version from before this plan needed 3:45 for its integration tests, and at the start of the plan 2:43. It lost a test of its own that time, `VehiclePageTests.A_vehicle_type_is_added_changed_and_deleted`, which expects that another test of its class has left a record. Nothing was changed for this.
 
 **The fault of the server.** An app sends one acceptance several times at one moment, and no lock keeps them apart because the store is away. The second request reads a trip that still searches, then the first one wins, and then the second one reads that its driver holds a trip. It took this for another trip and answered 409 to the winner. The trip, the offer and the search were right all the time.
 
