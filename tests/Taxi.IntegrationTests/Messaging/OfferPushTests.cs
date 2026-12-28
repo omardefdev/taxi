@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Net;
+using Microsoft.Extensions.DependencyInjection;
 using Taxi.IntegrationTests.Catalog;
 using Taxi.IntegrationTests.Dispatch;
 using Taxi.IntegrationTests.Identity;
@@ -7,6 +8,7 @@ using Taxi.IntegrationTests.Support;
 using Taxi.Modules.Dispatch.Application;
 using Taxi.Modules.Dispatch.Domain;
 using Taxi.Modules.Messaging.Domain;
+using Taxi.Modules.Messaging.Infrastructure;
 using Taxi.Shared.Requests;
 using Taxi.Shared.Trips;
 
@@ -257,11 +259,15 @@ public sealed class OfferPushTests(DispatchServer fixture, ITestOutputHelper out
     [Fact]
     public async Task A_driver_who_falls_silent_has_it_in_his_list_and_gets_his_push_at_once()
     {
+        var signal = _host.Host.Services.GetRequiredService<NotificationSignal>();
         await PresenceAsync();
         await SilentAsync(60);
         Assert.Empty(await _host.RowsAsync(_driver.Account));
+        Assert.False(await signal.WaitAsync(TimeSpan.Zero, Cancellation));
         await SilentAsync(1);
 
+        // His push is due at once, so it calls the round and does not wait for its next look.
+        Assert.True(await signal.WaitAsync(TimeSpan.Zero, Cancellation));
         await _host.RoundAsync();
         var (push, _) = Assert.Single(_host.Pushes.Got);
         Assert.Equal(

@@ -40,8 +40,8 @@ internal sealed class NotificationSignal : IDisposable
         }
     }
 
-    /// <summary>Returns after a signal, or when the time is over.</summary>
-    public Task WaitAsync(TimeSpan longest, CancellationToken cancellationToken) => _signal.WaitAsync(longest, cancellationToken);
+    /// <summary>True after a signal, and false when the time is over.</summary>
+    public Task<bool> WaitAsync(TimeSpan longest, CancellationToken cancellationToken) => _signal.WaitAsync(longest, cancellationToken);
 
     public void Dispose() => _signal.Dispose();
 }
