@@ -29,7 +29,7 @@
 | P-16 | Done |
 | P-17 | Done |
 | P-18 | Done |
-| P-19 | |
+| P-19 | Done |
 | P-20 | |
 
 ## P-0 (AC-17-a)
@@ -340,6 +340,23 @@ The commands for a host that stands, on the commit that is released: `python too
 - D-369 to D-411, all of them `Proposed (PLAN-17)`. Each of the 17 choices of PLAN-17 section 7 has its row.
 - Q-134 to Q-139, all of the Team. Q-18, Q-59, Q-62, Q-85, Q-89 and Q-128 say what stands on their default, and stay open.
 - `python tools/spec_check.py`: 24 of 24. Nothing under `docs/client/` and `docs/licensing/` changed.
+
+## P-19 (AC-17-x)
+
+The stages of `python tools/ci.py all` on this computer, one after the other:
+
+| Stage | Before the plan | Now |
+| --- | --- | --- |
+| `spec` | 1 s | 1 s, 24 of 24 |
+| `server`, both cultures | 283 s, 1,670 tests in each | 349 s, 1,842 tests in each |
+| `apps` | 62 s | 100 s |
+| `deploy` | 119 s | 142 s |
+
+The first run found a fault in one new test, under `en-US`: `ChannelOverStoreTests` read the row of a message at the moment when its client had it, and the sender writes that row a moment later. The test waits for the row now, and still wants that no attempt was counted. `tools/live_trial.py` left the volume of its database on the disk at each run. It takes it away now.
+
+**The ports** at the end of the stage `server` with both cultures: 3,250 closed connections, **13,134 of 16,384 ports free**. Before the plan it was 13,403.
+
+**What the request holds:** 209 files. The largest new file of a person is this plan itself with 437 lines. The largest one of a tool is the picture of a migration of `Trips` with 551 lines.
 
 ## Every new rule, seen to fail
 
