@@ -30,7 +30,7 @@
 | P-17 | Done |
 | P-18 | Done |
 | P-19 | Done |
-| P-20 | |
+| P-20 | Done, but for the merge |
 
 ## P-0 (AC-17-a)
 
@@ -348,17 +348,23 @@ The stages of `python tools/ci.py all` on this computer, one after the other:
 | Stage | Before the plan | Now |
 | --- | --- | --- |
 | `spec` | 1 s | 1 s, 24 of 24 |
-| `server`, both cultures | 283 s, 1,670 tests in each | 349 s, 1,842 tests in each |
-| `apps` | 62 s | 100 s |
+| `server`, both cultures | 283 s, 1,670 tests in each | 362 s, 1,843 tests in each |
+| `apps` | 62 s | 91 s |
 | `deploy` | 119 s | 142 s |
 
 The first run found a fault in one new test, under `en-US`: `ChannelOverStoreTests` read the row of a message at the moment when its client had it, and the sender writes that row a moment later. The test waits for the row now, and still wants that no attempt was counted. `tools/live_trial.py` left the volume of its database on the disk at each run. It takes it away now.
 
-**The ports** at the end of the stage `server` with both cultures: 3,250 closed connections, **13,134 of 16,384 ports free**. Before the plan it was 13,403.
+**The ports** at the end of the stage `server` with both cultures: 3,282 closed connections, **13,102 of 16,384 ports free**. Before the plan it was 13,403.
 
 **A fault of the server that a second run showed.** `StoreAwayTests` found once a warning in the log of a server: a message of the channel had failed and came a second time. The package calls its connection to the store open a moment before it is, so whoever uses the channel in that moment gets a `NullReferenceException`. A server builds its channel before it knows its store, so this moment comes after each start. A small program that did the same under load met it 24 times in 6,000 first uses. The first use is alone now, and the others wait for it (`HubOverStore`). `Whoever_comes_while_the_channel_opens_waits_until_it_is_open` makes the moment half a second long, and fails without the correction.
 
-**What the request holds:** 209 files. The largest new file of a person is this plan itself with 437 lines. The largest one of a tool is the picture of a migration of `Trips` with 551 lines.
+**The request:** <https://github.com/omardefdev/taxi/pull/31>. Its first run, [52199266430](https://github.com/omardefdev/taxi/actions/runs/52199266430), was green in every job, before the fault above was corrected. `server (en-US)` took 12:46, more than the 12 minutes that the prompt names.
+
+**What the request holds:** 210 files. The largest new file of a person is this plan itself with 437 lines. The largest one of a tool is the picture of a migration of `Trips` with 551 lines.
+
+## P-20 (AC-17-z)
+
+The report is `reports/plan17-final-report.md`. The containers, the boxes, the images of versions, three volumes that the trials of this plan had left, and the scratch copies are gone. The checks of the last commit, the merge and the run on `main` come after this file, and are in the answer to the owner.
 
 ## Every new rule, seen to fail
 
