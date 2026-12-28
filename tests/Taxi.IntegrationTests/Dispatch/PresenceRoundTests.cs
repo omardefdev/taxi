@@ -110,8 +110,10 @@ public sealed class PresenceRoundTests(DispatchServer fixture, TestStore store)
     [Fact]
     public async Task A_driver_who_falls_silent_is_told_once_for_each_silence()
     {
-        var driver = await DriverAsync(isOnline: true);
+        // He listens before he goes online. The message of that takes its time, and could come to a later connection too.
+        var driver = await DriverAsync(isOnline: false);
         await using var channel = await ChannelClient.OfAsync(driver.User, host: _host);
+        await driver.User.PostAsync("/driver/online", new { });
         await SendAsync(driver);
         await RunAsync();
         Assert.Equal(0, await LossesAsync(driver));
@@ -148,9 +150,9 @@ public sealed class PresenceRoundTests(DispatchServer fixture, TestStore store)
                 $"SELECT body::text FROM dispatch.outbox_events WHERE type = 'dispatch.driver.presence_ended.v1' AND ordering_key = '{driver.Account}'"),
             body => Assert.Equal($$"""{"driverId": "{{driver.Account}}"}""", body));
         // The driver hears of each end and of each return.
-        await EventHost.WaitUntilAsync(() => channel.Events.Count >= 4);
+        await EventHost.WaitUntilAsync(() => channel.Events.Count >= 5);
         Assert.Equal(
-            ["2 True", "3 False", "4 True", "5 False"],
+            ["1 False", "2 True", "3 False", "4 True", "5 False"],
             channel.Events.Select(heard => $"{heard.GetProperty("sequence")} {heard.GetProperty("data").GetProperty("isPresent").GetBoolean()}"));
     }
 
