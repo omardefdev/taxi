@@ -122,15 +122,15 @@ internal sealed class OfferAnswers(
     /// <summary>Asks the trip for the driver. When it says no, the offer ends.</summary>
     private async Task TakeTripAsync(TripOffer offer, CancellationToken cancellationToken)
     {
-        if (await FitsAsync(offer, cancellationToken))
+        var isTaken = await FitsAsync(offer, cancellationToken) && await turns.InTurnAsync(
+            offer.TripId,
+            async () => await trips.AcceptAsync(offer.TripId, offer.DriverId, offer.VehicleId, cancellationToken) == AcceptOutcome.Done,
+            cancellationToken);
+        // The same acceptance may have come before, and the server stopped or another request is a step ahead. Any refusal
+        // can say so: of two at one moment the second one finds that its driver holds a trip, and it is this one.
+        if (isTaken || await HasWonAsync(offer, cancellationToken))
         {
-            var outcome = await turns.InTurnAsync(
-                offer.TripId, () => trips.AcceptAsync(offer.TripId, offer.DriverId, offer.VehicleId, cancellationToken), cancellationToken);
-            // The same acceptance came before, and the server stopped or another request is a step ahead.
-            if (outcome == AcceptOutcome.Done || (outcome == AcceptOutcome.NotSearching && await HasWonAsync(offer, cancellationToken)))
-            {
-                return;
-            }
+            return;
         }
 
         await store.InTransactionAsync(

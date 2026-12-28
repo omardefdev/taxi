@@ -69,8 +69,47 @@ public sealed class AcceptanceRaceTests(DispatchServer fixture, TestStore store,
         Assert.True(winners.Values.Distinct().Count() > Lanes, "The same driver of a lane won each time.");
     }
 
+    /// <summary>
+    /// An app that got no answer sends its acceptance again, and both can arrive at one moment. Without the store no lock
+    /// keeps them apart, so one of them may find that its driver holds a trip already: this one.
+    /// </summary>
+    [Fact]
+    public async Task An_acceptance_that_comes_five_times_at_one_moment_gets_one_answer()
+    {
+        await using var host = await SearchHost.StartAsync(fixture);
+        var driver = await JoinAsync(host, host.Host);
+        for (var turn = 0; turn < 100; turn++)
+        {
+            var (trip, offers) = await OfferAsync(host, driver);
+            var key = Guid.NewGuid();
+
+            var answers = await AtOnceAsync(5, _ => driver.User.PostOnceAsync($"/driver/offers/{offers[0].Id}/accept", key, new { }));
+
+            Assert.All(answers, answer => Assert.Equal($$"""{"tripId":"{{trip}}"}""", answer.Text));
+            Assert.Equal("1 Accepted", await host.TellAsync(trip, driver));
+            await CompleteAsync(host, trip, driver);
+        }
+
+        // Nobody told him in between that he had lost it.
+        Assert.Empty(await host.MessagesAsync(driver));
+    }
+
     /// <summary>One race. The winner is free again after it.</summary>
     private static async Task<(Guid Trip, Guid Winner)> RunAsync(SearchHost host, Worker[] drivers)
+    {
+        var (trip, offers) = await OfferAsync(host, drivers);
+
+        var answers = await AtOnceAsync(drivers.Length, index =>
+            drivers[index].User.PostOnceAsync($"/driver/offers/{offers[index].Id}/accept", Guid.NewGuid(), new { }));
+
+        var winner = Assert.Single(Enumerable.Range(0, answers.Length), index => answers[index].Text == $$"""{"tripId":"{{trip}}"}""");
+        Assert.All(answers.Where((_, index) => index != winner), answer => Assert.Equal(Lost, AppUser.Short(answer)));
+        await CompleteAsync(host, trip, drivers[winner]);
+        return (trip, drivers[winner].Account);
+    }
+
+    /// <summary>A trip that searches, with an open offer for each of these drivers.</summary>
+    private static async Task<(Guid Trip, TripOffer[] Offers)> OfferAsync(SearchHost host, params Worker[] drivers)
     {
         var trip = await host.RequestAsync();
         var search = Search.Begin((await host.FindAsync(trip))!, SearchRows.Terms, host.Now);
@@ -81,24 +120,26 @@ public sealed class AcceptanceRaceTests(DispatchServer fixture, TestStore store,
             Array.ForEach(offers, rows.Add);
             await rows.SaveAsync(Cancellation);
         });
+        return (trip, offers);
+    }
 
-        // Everybody is ready before the first one asks.
-        using var start = new Barrier(drivers.Length);
-        var answers = await Task.WhenAll(drivers.Select((driver, index) => Task.Factory.StartNew(
+    /// <summary>Asks so many times at one moment: everybody is ready before the first one asks.</summary>
+    private static async Task<Answer[]> AtOnceAsync(int count, Func<int, Task<Answer>> ask)
+    {
+        using var start = new Barrier(count);
+        return await Task.WhenAll(Enumerable.Range(0, count).Select(index => Task.Factory.StartNew(
             () =>
             {
                 start.SignalAndWait(Cancellation);
-                return driver.User.PostOnceAsync($"/driver/offers/{offers[index].Id}/accept", Guid.NewGuid(), new { });
+                return ask(index);
             },
             Cancellation, TaskCreationOptions.LongRunning, TaskScheduler.Default).Unwrap()));
-
-        var winner = Assert.Single(Enumerable.Range(0, answers.Length), index => answers[index].Text == $$"""{"tripId":"{{trip}}"}""");
-        Assert.All(answers.Where((_, index) => index != winner), answer => Assert.Equal(Lost, AppUser.Short(answer)));
-        // The database lets nobody hold two trips, so his next one needs the end of this one.
-        Assert.Equal([drivers[winner].Account], await host.Trips.QueryAsync<Guid>(
-            $"UPDATE trips.trips SET state = 'Completed' WHERE id = '{trip}' AND state = 'Accepted' RETURNING driver_id"));
-        return (trip, drivers[winner].Account);
     }
+
+    /// <summary>The database lets nobody hold two trips, so his next one needs the end of this one.</summary>
+    private static async Task CompleteAsync(SearchHost host, Guid trip, Worker driver) =>
+        Assert.Equal([driver.Account], await host.Trips.QueryAsync<Guid>(
+            $"UPDATE trips.trips SET state = 'Completed' WHERE id = '{trip}' AND state = 'Accepted' RETURNING driver_id"));
 
     /// <summary>The trip, its offers and its search are those of the one who got the answer.</summary>
     private static async Task AssertOneStoryAsync(SearchHost host, Dictionary<Guid, Guid> winners)

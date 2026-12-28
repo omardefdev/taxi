@@ -16,7 +16,22 @@
 | P-3 | Done. The seven settings with their limits, the three codes, two events, two messages, the interfaces, the tables `dispatch.searches`, `dispatch.trip_offers` and `dispatch.kept_answers` in two migrations. 41 new tests |
 | P-4 | Done. `identity.drivers.vehicle_id`, `IDriverVehicles`, `set-vehicle` on a computer and in the list of a host, many vehicles in one question. 8 new tests |
 | P-5 | Done. Who of a list is available, the locator through the stored points, the five conditions and the order. AC-18-f, AC-18-g and AC-18-q. 6 new tests |
-| P-6 | In progress |
+| P-6 | Done. The search with its round, the two modes, the signal, two servers. AC-18-d and AC-18-e. 12 tests of the search |
+| P-7 | Done. Offers with a deadline, and what follows an offer that ended. AC-18-h and AC-18-i. 8 tests |
+| P-8 | Done. The radius. AC-18-j. 4 tests |
+| P-9 | Done. The three operations of a driver. AC-18-k. 8 tests |
+| P-10 | Done. The acceptance across two modules, with its repair. AC-18-l. 13 tests |
+| P-11 | Done. The end of a search. AC-18-n. 9 tests |
+| P-12 | Done. `IStaffDispatch`, and the mode `Manual`. AC-18-o and AC-18-p. 13 tests |
+| P-13 | Done. Drivers who go offline or fall silent. AC-18-r. 6 tests |
+| P-14 | Done. The events and the messages, the first half of AC-18-t. 2 tests |
+| P-15 | Done. Without the store, and with one that comes back. AC-18-s. 4 tests |
+| P-16 | Done. The races. AC-18-m. Two tests |
+| P-17 | Done. The descriptions and the client. AC-18-u |
+| P-18 | Done. No place and no name where it does not belong, the second half of AC-18-t. One test |
+| P-19 | Done. The stage `deploy` and both rehearsals. AC-18-v |
+| P-20 | Done. Guide, specification, 29 decisions D-412 to D-440, seven questions Q-140 to Q-146. The checker: 24 of 24. AC-18-x |
+| P-21 | In progress |
 
 ## P-0 (AC-18-a)
 
@@ -61,3 +76,64 @@ Facts of PLAN-18 §2 that were wrong: none. Two were less than the whole: the st
 | `Dispatch/PresenceRoundTests.cs` | The question who is available takes a list of drivers now |
 | `Tracking/DriverPlacesTests.cs` | Without the store the stored points say who is near, which changes a decision of PLAN-17 (D-391). `Without_the_store_nobody_says_who_is_near` is `Without_the_store_nobody_lists_the_drivers_of_the_last_minutes` now |
 | `Store/StoreAwayTests.cs` | The same: a driver is found while the store is away, and right after its return |
+| `Realtime/RealtimeDescriptionTests.cs`, `OpenApi/DescriptionTests.cs`, `packages/core/test/client/taxi_client_test.dart` | Their lists of the messages, the paths and the methods got the new ones |
+| `Support/TaxiHost.cs`, `Trips/TripRows.cs`, `Trips/TripHost.cs` | Helpers, no tests: a server of the tests starts no round of searches, and a trip can be made that searches since a given moment |
+
+## P-16 The races (AC-18-m)
+
+Eight lanes on two servers, each lane with five drivers. 2 to 5 of them accept one trip at the same moment.
+
+| Culture | 1,000 with the store | 100 without it |
+| --- | --- | --- |
+| `en-US` | 19.6 s | 2.7 s |
+| `ar-SA` | 19.4 s | 2.5 s |
+
+- One winner each time. Every other one got `dispatch.offer_no_longer_open`, and no driver held two trips. Below two minutes, so both cultures keep the test.
+- The end of the time against an acceptance, 100 times: the driver won 29 times under `en-US` and 32 times under `ar-SA`. The trip and the search told the same each time.
+
+## P-17 and P-18 (AC-18-t, AC-18-u, AC-18-w)
+
+- The description of the interface: three new operations with six new schemas, 406 lines more, and nothing changed or taken away. The one of the channel: `OfferCreated` and `OfferWithdrawn`. The client: 284 lines more, all written by the tool.
+- Against `main`: no page, no screen, no permission, no role, no step and no table of the module `Trips`. Under `deploy/` one line changed, the list of the commands of the team. `python tools/db.py check` passes, and the three migrations add.
+- The stage `apps` failed once, because a list in a test of the client did not have the three methods yet.
+
+## P-19 The rehearsals (AC-18-v)
+
+In a new clone at `9acfefd`, from nothing. What came after it changes tests, documents and one method of the server, `OfferAnswers.TakeTripAsync` (P-21). No image, no migration and no tool changed, so the rehearsals did not run again.
+
+| Rehearsal | Result | Time |
+| --- | --- | --- |
+| A host of its own | Passed, with every part: setup, images, release, maps, team, trials, limit, drills, scan | 1,117 s |
+| A host with a neighbour | Passed. The neighbour was asked 753 times in 752 s and answered each time, and every picture of it was as before | 781 s |
+
+`set-vehicle` reached the server in both through `python tools/deploy.py server`: the new driver was found, and the plate that no vehicle has was refused by its name. No box has a vehicle, so the command that succeeds is proven by `DriverVehicleTests`. The stage `deploy` passed in 153 s.
+
+## Every new check seen to fail
+
+In three scratch clones, one fault after the other was planted, built and tried against the tests that should see it. **71 of 71 were seen**, with the one in the list of the commands of a host 72. Eight were not seen at the first try:
+
+| Fault | What was wrong | What changed |
+| --- | --- | --- |
+| A deadline that can change together with a result | The test changed one column at a time, and an open offer refuses that anyway | `What_an_offer_said…` tries each change beside a valid result too |
+| A round that writes for a search that changed meanwhile | The free drivers alone kept the two servers apart in that test | `A_round_writes_nothing_for_a_search_that_changed_while_it_asked` |
+| A search of before that sends while its trip searches again | No test had an old search without its event | `The_search_of_before_sends_nothing_when_the_trip_searches_again` |
+| An event of an older search that begins one | It needs a trip that was given back twice | `A_trip_that_was_given_back_twice_before_its_events_came_has_one_search` |
+| The card of an old offer while the trip searches again | As above | One more part of `Who_may_not_take_the_trip_any_more…` |
+| A turn that somebody else frees | The test had no key that had ended | `Whoever_worked_longer_than_his_turn_leaves_the_one_of_the_next_alone` |
+| Other drivers beside an offer of staff | The search was not due, so the rule was not asked | The test makes it due |
+| The repeat after a stop | The planted fault did not build | The fault itself |
+
+No rule of the server was wrong in these. The tests did not say so before.
+
+## P-21 What the whole runs found
+
+| Run of `python tools/ci.py all` | Result |
+| --- | --- |
+| 1, beside the rehearsal | One test of 1,980 failed under `ar-SA`: 50 drivers signed in at once, and a connection to the database of the tests did not open in 15 s, while the rehearsal built its box. It passed three times alone |
+| 2 | One test of 1,980 failed under `en-US`: `The_same_acceptance_makes_one_change_and_gets_one_answer`. **A fault of the server** |
+
+**The fault.** An app sends one acceptance several times at one moment, and no lock keeps them apart because the store is away. The second request reads a trip that still searches, then the first one wins, and then the second one reads that its driver holds a trip. It took this for another trip and answered 409 to the winner. The trip, the offer and the search were right all the time.
+
+- Seen again on purpose: with 6 requests at a time it came in each of three runs of 1,000 trips.
+- Now every refusal of the trip asks first whether this driver won with this offer. After that 3 runs of 1,000 trips passed.
+- Two new tests: `Whoever_holds_the_trip_already_has_won_it_whatever_the_trip_refuses` fails without the change each time, and `An_acceptance_that_comes_five_times_at_one_moment_gets_one_answer` lets them meet 100 times.

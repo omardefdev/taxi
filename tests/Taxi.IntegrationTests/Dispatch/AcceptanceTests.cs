@@ -149,6 +149,25 @@ public sealed class AcceptanceTests(DispatchServer fixture) : IClassFixture<Disp
         Assert.Equal(NoLongerOpen, AppUser.Short(await driver.User.PostAsync(path.Replace("accept", "reject", StringComparison.Ordinal), new { })));
     }
 
+    /// <summary>
+    /// Of two equal acceptances at one moment the second one reads a trip that still searches, and then a driver who holds
+    /// one: this one. <see cref="AcceptanceRaceTests"/> lets them meet.
+    /// </summary>
+    [Fact]
+    public async Task Whoever_holds_the_trip_already_has_won_it_whatever_the_trip_refuses()
+    {
+        var driver = await _host.DriverAsync(100, signsIn: true);
+        var trip = await _host.SearchAsync();
+        await _host.RoundAsync();
+        Assert.Equal(AcceptOutcome.Done, await _host.Trips.AcceptAsync(trip, driver.Account, _host.Vehicle));
+        _host.Hooks.Answer = AcceptOutcome.DriverHoldsAnotherTrip;
+
+        Assert.Equal($$"""{"tripId":"{{trip}}"}""", (await driver.User.PostOnceAsync(await PathAsync(driver, trip), Guid.NewGuid(), new { })).Text);
+
+        Assert.Equal("1 Accepted", await _host.TellAsync(trip, driver));
+        Assert.DoesNotContain(await _host.MessagesAsync(driver), message => message.StartsWith("OfferWithdrawn", StringComparison.Ordinal));
+    }
+
     /// <summary>The server stops after the trip has its driver. The event of the trip notes the rest, or the same acceptance does.</summary>
     [Theory]
     [InlineData(false)]

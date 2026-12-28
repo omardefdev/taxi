@@ -52,6 +52,9 @@ internal sealed class TripHooks
     /// <summary>After the trip has its driver, and before the dispatch notes it.</summary>
     public Func<Guid, Task>? AfterAccept { get; set; }
 
+    /// <summary>What the trip answers to an acceptance, in place of its own answer.</summary>
+    public AcceptOutcome? Answer { get; set; }
+
     /// <summary>After the trip ended without a driver, and before the dispatch notes it.</summary>
     public Func<Guid, Task>? AfterEnd { get; set; }
 }
@@ -70,7 +73,7 @@ internal sealed class HookedTrips(TripDispatch trips, TripHooks hooks) : ITripDi
         await (hooks.BeforeAccept?.Invoke(tripId) ?? Task.CompletedTask);
         var outcome = await trips.AcceptAsync(tripId, driverId, vehicleId, cancellationToken);
         await (hooks.AfterAccept?.Invoke(tripId) ?? Task.CompletedTask);
-        return outcome;
+        return hooks.Answer ?? outcome;
     }
 
     public async Task<EndSearchOutcome> EndSearchAsync(Guid tripId, CancellationToken cancellationToken)

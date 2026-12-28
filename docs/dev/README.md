@@ -682,7 +682,7 @@ A new condition goes in before step 5, with a question for a list and never one 
 3. `ITripDispatch.AcceptAsync` decides, with the condition on the row version of the trip.
 4. One transaction notes the winner, ends the other offers and the search, and keeps the answer for a repeat.
 
-When the server stops after step 3, `trips.trip.accepted.v1` does step 4 later, and the same request goes through as well: `HasWonAsync` sees that this driver holds the trip by this offer. **Give every such pair of changes both ways:** the first change decides, the second one can be repeated, and an event repeats it. `Whoever_comes_between_the_check_and_the_trip…` and `What_a_stopped_server_left_undone…` are the examples for the tests, and `AcceptanceRaceTests` has the 1,000 races.
+When the server stops after step 3, `trips.trip.accepted.v1` does step 4 later, and the same request goes through as well: `HasWonAsync` sees that this driver holds the trip by this offer. It is asked after every refusal of the trip: of two equal requests at one moment the second one can hear that its driver holds another trip, and it is this one. **Give every such pair of changes both ways:** the first change decides, the second one can be repeated, and an event repeats it. `Whoever_comes_between_the_check_and_the_trip…` and `What_a_stopped_server_left_undone…` are the examples for the tests, and `AcceptanceRaceTests` has the 1,000 races.
 
 ### An act of staff on a search
 
