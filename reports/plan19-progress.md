@@ -28,6 +28,8 @@
 | P-15 | Done. The way out through the proxy, and `push-key`. AC-19-s |
 | P-16 | Done. The descriptions and the client. AC-19-v |
 | P-17 | Done. The trial of the notifications. AC-19-t begins |
+| P-18 | Done. The test that reads the log, the comparisons, and the faults planted on purpose. AC-19-u |
+| P-20 | Done before P-19, because the rehearsals run at the commit that holds everything else. AC-19-x |
 
 ## P-0 (AC-19-a)
 
@@ -87,7 +89,7 @@ Facts of PLAN-19 §2 that were wrong: none.
 
 ## The commits
 
-The prompt asks for a commit after every step. P-3 to P-14 are **one** commit: the kinds, the texts, the tables and the round were built into each other, and no step of them would have built alone afterwards. From P-15 on each step has its own.
+The prompt asks for a commit after every step. P-3 to P-14 and P-16 are **one** commit: the kinds, the texts, the tables and the round were built into each other, and no step of them would have built alone afterwards. From P-15 on each step has its own.
 
 ## The steady tests (AC-19-w)
 
@@ -128,3 +130,25 @@ So a step of a trip takes 3 to 6 ms more until every module has heard of it.
 | `notifications` | Passed. The push went out 63 s after the last place | 69 s |
 
 All three with the start of the server: 272 s.
+
+## P-18 What must not have changed
+
+`git diff --stat afc0e41`: no screen of an app, neither the list of the permissions nor the roles, no step of a trip, no table of the module `Trips`, and no result of an offer. In `Trips` only the number of a trip for another module is new. `python tools/db.py check` finds no difference between a model and its migrations, and the three new migrations only add.
+
+`NotificationLeakTests` and the test of the page passed 20 times of 20 under each culture.
+
+The page of the texts was opened once in a browser of the agent from its saved HTML: the list, the form with its examples, and a refusal.
+
+### Faults planted on purpose
+
+Every new rule was broken once in a copy outside the repository, 110 faults in the server, and the tests of its part ran. 93 were seen at the first try.
+
+| What | Count | What became of it |
+| --- | --- | --- |
+| A rule that no test saw | 14 | Twelve tests or assertions are new, for thirteen of them: an SMS after a later try, the share of a pause, the language of an SMS, from when an offer and a notification wait, the longest name, a second reading of a card, a push token that comes with the end of its session, a text that equals the default, the proxy, the trace number and the other address of the client of FCM, and the call of the round for a push that goes at once |
+| One of these 14 | 1 | The rule said the same as the library: a cursor whose last sign has other bits. The line is gone, and its test stays |
+| A fault that did not build | 4 | Planted in another form. One of them is among the 14 |
+
+After that each of them was seen. The new tests are in the commits of P-18.
+
+The way out has eleven rules in the proxy: the address, the method, the path, the question, the length, the name outside, the certificate of that name, the removed headers, the time and the log. Each was broken for itself, and exactly one test saw each.
