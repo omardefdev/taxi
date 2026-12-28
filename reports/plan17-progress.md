@@ -27,7 +27,7 @@
 | P-14 | Done |
 | P-15 | Done |
 | P-16 | Done |
-| P-17 | |
+| P-17 | Done |
 | P-18 | |
 | P-19 | |
 | P-20 | |
@@ -301,3 +301,73 @@ The ten rounds took 3.2 s on this computer, with the requests of all drivers at 
 **The places** (`PlaceLeakTests`): a driver sends points that are accepted, refused by each check and refused as a whole. A rider follows the driver, the driver arrives, a write fails, both rounds run and the store stops. The coordinates, also as the bytes that the database shows, are in no line of the log of the server at its finest level, in no answer of an error, not in the log of the store, and in no table but `tracking.location_pings`.
 
 **What did not change:** no page, no file of an app under `apps/`, not the list of the permissions and not the roles. `python tools/db.py check` passes. Four migrations are new, in `Tracking`, `Dispatch` (two) and `Trips`. They add tables, columns and one rule against a change of a kept row. The one thing that goes is an index of the points, in whose place a better one stands.
+
+## P-17 (AC-17-f, AC-17-g)
+
+**Both rehearsals**, from nothing, in a new copy of the repository at `4d3bc10`, with `python tools/deploy.py rehearse`:
+
+| Rehearsal | Time | Result |
+| --- | --- | --- |
+| A host of its own | 985 s | Passed. 15 secrets were searched for in 1,309 places, and none was found. Of all ports 22, 80 and 443 answer |
+| A host with a neighbour | 748 s | Passed. The neighbour was asked 723 times in 722 s and no answer is missing, the slowest took 0.5 s. It was compared 17 times, and is as before byte for byte. The fence refused 15 releases, two of them with a port or a disk for the store |
+
+The memory of the containers, after the drills and an exchange of the map: store 10.7 of 64 MiB, search 261 of 960 MiB, routes 420 of 768 MiB, server 118 of 512 MiB, database 131 of 768 MiB, proxy 16 of 128 MiB, maps 7 of 256 MiB. The search has far more room than it uses, also with what the store took from it.
+
+**A host that stands.** The box of the shared kind, with its neighbour, was set up by the tools of `4e1483a`, which released their own version and created one driver. Then the tools of this branch took over, with the files that the box had made:
+
+| Step | Result |
+| --- | --- |
+| `bring` and `release` without a setup | Refused in the first of seven steps, after 2 s |
+| After the refusal | The server of before answers `ready` with its own version. The names, the numbers and the start times of its containers are the same |
+| `setup`, `bring`, `release` | Passed in 35, 4 and 27 s. The server was away for 21 s. The store stands, the server is ready, and the driver is the one of before |
+| `back … --with-copy`, and `release` again | Passed. No container of the store stood after the way back, and the driver is there both times |
+| The neighbour | Asked 189 times, no answer is missing. His containers, networks and volumes are as before, and nothing was started inside them |
+
+The words of the refusal:
+
+```
+1 of 7: the images of 4d3bc10b7acd
+The host says: valkey/valkey:9.2.2-alpine3.25 is not in the registry of the host
+If the host says that it lacks an image of others or a secret, this version needs the setup once more: python tools/deploy.py setup <name>
+```
+
+The commands for a host that stands, on the commit that is released: `python tools/deploy.py build`, `setup`, `bring`, `release`, the last three with the name of the environment. A box proves the tools and the files of a release, and not the host of the owner. The box is gone.
+
+## P-18 (AC-17-y)
+
+- The guide: sections 1, 2, 3, 5, 6, 7, 8, 10 and 11, with the licence of each of the three new things and the way of a host that was set up before this plan.
+- The specification: the glossary, the conventions, the settings, the lifecycle, F-06, F-07, F-14 and C-11.
+- D-369 to D-411, all of them `Proposed (PLAN-17)`. Each of the 17 choices of PLAN-17 section 7 has its row.
+- Q-134 to Q-139, all of the Team. Q-18, Q-59, Q-62, Q-85, Q-89 and Q-128 say what stands on their default, and stay open.
+- `python tools/spec_check.py`: 24 of 24. Nothing under `docs/client/` and `docs/licensing/` changed.
+
+## Every new rule, seen to fail
+
+In a copy outside the repository the rules below were broken, and the copy was put back after each round. Each of them made at least one test fail.
+
+| Broken on purpose | The test that failed |
+| --- | --- |
+| The clock of a phone is not judged. A mock location is never refused. A point counts later than its arrival | `PointRulesTests`, `PhoneClockTests`, `LocationTests` |
+| An older point takes the place of the newest one in the store | `DriverPlacesTests.The_newest_moment_decides` |
+| The table gives no answer while the store is away | `StoreAwayTests`, `DriverPlacesTests` |
+| Each batch is written by itself | Five tests of `LocationWriterTests`, `ManyDriversTests` |
+| The log of a failed write says a place | `PlaceLeakTests` |
+| An old point is told to the rider. The driver sees his own place in the trip too | `DriverOnTheMapTests` |
+| A point from before the wish makes a driver present | `DriverStateTests`, `PresenceRoundTests` |
+| The end of any session ends the wish. A driver who holds a trip goes offline at once | `DriverStateTests` |
+| The end of a presence is told in each round | `PresenceRoundTests` |
+| The silence of a driver counts from before he took the trip. A silent driver is told in each round | `LostSignalTests` |
+| The first event comes before the groups | `ChannelJoinTests` |
+| The connections stay open without the store. A new one is taken without it. The package asks the store at its end. A stored message counts as failed | `ChannelOverStoreTests` |
+| The readiness does not ask the store. A server waits for each question to a store that hangs | `FastStoreTests` |
+| A server of an environment starts without the name of a store | `SecretFileTests` |
+| A full store drops something in silence | `FastStoreTests` |
+| The longest pause of an app may be longer than a presence | `DriverPlacesTests` |
+| ARCH-14: another project uses the client of the store | `ArchitectureTests`, see P-3 |
+| A release without the secret of the store is not refused. A way back leaves the store running. Another database keeps the places. The hash of an old password stays | `test_deploy_host.py` |
+| Anybody may do everything in the store. The store of a developer listens to the network. Two files name two images. The store writes large commands into a list | `test_store.py` |
+| The store of an environment has a volume, or no bound of its memory | `test_fence.py` |
+| The writer of the client leaves an event without content out | `test_client.py` |
+| An app calls its channel open before the first event, or forgets what came before it | `realtime_channel_test.dart` |
+
+This found one fault in the tests: with two of these rules broken, `FastStoreTests` waited without an end and did not fail. Its waits have an end now.

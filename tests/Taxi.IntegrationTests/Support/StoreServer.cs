@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Globalization;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.DependencyInjection;
@@ -82,8 +83,10 @@ internal static class StoreSettings
     /// <summary>Starts the server when it does not run yet, and waits until it has found its store.</summary>
     internal static async Task UntilItIsThereAsync(TaxiHost host)
     {
+        var start = Stopwatch.GetTimestamp();
         while (!host.Services.GetRequiredService<FastStore>().IsThere)
         {
+            Assert.True(Stopwatch.GetElapsedTime(start) < TimeSpan.FromSeconds(60), "The server did not find its store within a minute.");
             await Task.Delay(20, TestContext.Current.CancellationToken);
         }
     }

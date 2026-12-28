@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Net;
 using System.Net.Sockets;
 using Microsoft.Extensions.DependencyInjection;
@@ -228,6 +229,8 @@ public sealed class FastStoreTests(TestDatabase database, TestStore store, Store
         {
             for (var isFull = false; !isFull; number++)
             {
+                // A store of two megabytes that takes so much drops something to make room.
+                Assert.True(number < 10_000, "The store is never full.");
                 try
                 {
                     await keys.StringSetAsync($"fill-{number}", new string('x', size));
@@ -250,10 +253,13 @@ public sealed class FastStoreTests(TestDatabase database, TestStore store, Store
 
     private static Task UntilAsync(Func<bool> isSo) => UntilAsync(() => Task.FromResult(isSo()));
 
+    /// <summary>It has an end, so that a broken rule makes a test fail and does not keep the run.</summary>
     private static async Task UntilAsync(Func<Task<bool>> isSo)
     {
+        var start = Stopwatch.GetTimestamp();
         while (!await isSo())
         {
+            Assert.True(Stopwatch.GetElapsedTime(start) < TimeSpan.FromSeconds(60), "It did not happen within a minute.");
             await Task.Delay(50, TestContext.Current.CancellationToken);
         }
     }
