@@ -37,7 +37,12 @@ internal sealed class IdentityDbContext(DbContextOptions<IdentityDbContext> opti
     {
         // The accounts of a rider and of a driver know nothing of each other, so each table has its own rule.
         modelBuilder.Entity<Rider>().HasIndex(rider => rider.Phone).IsUnique();
-        modelBuilder.Entity<Driver>().HasIndex(driver => driver.Phone).IsUnique();
+        modelBuilder.Entity<Driver>(drivers =>
+        {
+            drivers.HasIndex(driver => driver.Phone).IsUnique();
+            // For the question of the catalog whether a driver has a vehicle.
+            drivers.HasIndex(driver => driver.VehicleId).HasFilter("vehicle_id IS NOT NULL");
+        });
         modelBuilder.Entity<VerificationCode>().HasIndex(code => new { code.Phone, code.SentAt });
         modelBuilder.Entity<Device>().HasIndex(device => new { device.AccountKind, device.AccountId, device.AppDeviceId }).IsUnique();
         modelBuilder.Entity<Session>(session =>

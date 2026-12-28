@@ -118,13 +118,15 @@ internal sealed class NewestPoints(FastStore store, TimeProvider clock) : INewes
     public Task<IReadOnlyDictionary<Guid, NewestPoint>?> FindNearAsync(
         GeoPoint point, int withinMetres, int most, DateTimeOffset since) =>
         // The store rounds a place by less than a metre, and its earth is a little larger than ours.
-        RunAsync(
-            Near,
-            Text(point.Lng),
-            Text(Math.Clamp(point.Lat, -LastLatitude, LastLatitude)),
-            Text((withinMetres * 1.001) + 1),
-            Text(Moment.Of(since)),
-            Text(most));
+        store.ThereSince <= since
+            ? RunAsync(
+                Near,
+                Text(point.Lng),
+                Text(Math.Clamp(point.Lat, -LastLatitude, LastLatitude)),
+                Text((withinMetres * 1.001) + 1),
+                Text(Moment.Of(since)),
+                Text(most))
+            : Task.FromResult<IReadOnlyDictionary<Guid, NewestPoint>?>(null);
 
     private async Task<IReadOnlyDictionary<Guid, NewestPoint>?> RunAsync(string script, params RedisValue[] values)
     {

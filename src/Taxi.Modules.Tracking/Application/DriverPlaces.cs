@@ -31,16 +31,16 @@ internal sealed class DriverPlaces(INewestPoints newest, ILocationStore table, I
             .ToDictionary(pair => pair.Key, pair => new DriverPresence(pair.Value.CountsAt, pair.Value.CountsAt >= since));
     }
 
-    public async Task<IReadOnlyList<NearDriver>?> FindPresentAsync(
+    public async Task<IReadOnlyList<NearDriver>> FindPresentAsync(
         GeoPoint point, int withinMetres, int most, CancellationToken cancellationToken)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(withinMetres);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(most);
-        var found = await newest.FindNearAsync(point, withinMetres, most, await PresentSinceAsync(cancellationToken));
-        return found is null
-            ? null
-            : [.. found.Select(pair => new NearDriver { DriverId = pair.Key, Place = pair.Value.Place, Metres = point.MetresTo(pair.Value.Place) })
-                .Where(driver => driver.Metres <= withinMetres).OrderBy(driver => driver.Metres).ThenBy(driver => driver.DriverId)];
+        var since = await PresentSinceAsync(cancellationToken);
+        var found = await newest.FindNearAsync(point, withinMetres, most, since)
+            ?? (await table.FindNearAsync(point, withinMetres, most, since, cancellationToken)).ToDictionary(ping => ping.DriverId, NewestPoint.Of);
+        return [.. found.Select(pair => new NearDriver { DriverId = pair.Key, Place = pair.Value.Place, Metres = point.MetresTo(pair.Value.Place) })
+            .Where(driver => driver.Metres <= withinMetres).OrderBy(driver => driver.Metres).ThenBy(driver => driver.DriverId)];
     }
 
     public async Task<IReadOnlyList<LocatedDriver>?> ListAsync(TimeSpan oldest, CancellationToken cancellationToken)

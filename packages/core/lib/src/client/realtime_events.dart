@@ -25,6 +25,8 @@ abstract final class Realtime {
     ('ChannelTested', 1): ChannelTested.fromJson,
     ('DriverLocationUpdated', 1): DriverLocationUpdated.fromJson,
     ('DriverStateChanged', 1): DriverStateChanged.fromJson,
+    ('OfferCreated', 1): OfferCreated.fromJson,
+    ('OfferWithdrawn', 1): OfferWithdrawn.fromJson,
     ('TripStatusChanged', 1): TripStatusChanged.fromJson,
   };
 }
@@ -120,6 +122,76 @@ final class DriverStateChanged {
     'offlineAfterTrip': offlineAfterTrip,
     'isPresent': isPresent,
     'holdsTrip': holdsTrip,
+  };
+}
+
+final class OfferCreated {
+  const OfferCreated({required this.offerId, required this.deadline});
+
+  factory OfferCreated.fromJson(Object? json, [String place = 'OfferCreated']) {
+    final object = JsonObject(json, place);
+    return OfferCreated(
+      offerId: object.required('offerId', readText),
+      deadline: object.required('deadline', readTime),
+    );
+  }
+
+  final String offerId;
+  final DateTime deadline;
+
+  Map<String, Object?> toJson() => {
+    'offerId': offerId,
+    'deadline': deadline.toUtc().toIso8601String(),
+  };
+}
+
+enum OfferResult {
+  open('Open'),
+  accepted('Accepted'),
+  rejected('Rejected'),
+  expired('Expired'),
+  withdrawn('Withdrawn'),
+
+  /// A value that this version of the app does not know. It is never sent.
+  unknown('');
+
+  const OfferResult(this.value);
+  factory OfferResult.fromJson(Object? json, [String place = 'OfferResult']) {
+    final value = readText(json, place);
+    return values.firstWhere(
+      (known) => known.value == value,
+      orElse: () => unknown,
+    );
+  }
+
+  /// As it stands in JSON.
+  final String value;
+
+  String toJson() => this == unknown
+      ? throw StateError('An unknown OfferResult is never sent.')
+      : value;
+}
+
+final class OfferWithdrawn {
+  const OfferWithdrawn({required this.offerId, required this.result});
+
+  factory OfferWithdrawn.fromJson(
+    Object? json, [
+    String place = 'OfferWithdrawn',
+  ]) {
+    final object = JsonObject(json, place);
+    return OfferWithdrawn(
+      offerId: object.required('offerId', readText),
+      result: object.required('result', OfferResult.fromJson),
+    );
+  }
+
+  final String offerId;
+  final OfferResult result;
+
+  Map<String, Object?> toJson() => {
+    'offerId': offerId,
+    'result': result.toJson(),
   };
 }
 

@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text;
 using Taxi.Host.Deployment;
 using Taxi.Persistence;
+using Taxi.Shared.Catalog;
 using Taxi.Shared.Errors;
 using Taxi.Shared.Identity;
 using Taxi.Shared.Maps;
@@ -24,6 +25,12 @@ internal static partial class HostCommands
     /// before the panel, so <c>Production</c> refuses it.
     /// </summary>
     public const string AddDriver = "add-driver";
+
+    /// <summary>
+    /// Says with which vehicle a driver works, or that he has none, and ends. It serves the time before the page of
+    /// the drivers, so <c>Production</c> refuses it.
+    /// </summary>
+    public const string SetVehicle = "set-vehicle";
 
     /// <summary>
     /// Creates the account of a staff member and prints the setup link, and ends. It brings the first
@@ -64,12 +71,15 @@ internal static partial class HostCommands
     /// </summary>
     public const string Ready = "ready";
 
+    /// <summary>In place of a plate it takes the vehicle of a driver away.</summary>
+    private const string NoVehicle = "none";
+
     /// <summary>More wrong lines of a file are only counted.</summary>
     private const int MostProblems = 20;
 
     /// <summary>Every command.</summary>
     public static readonly string[] All =
-        [Migrate, AddDriver, AddStaff, SendTestEvent, LocationReport, AddPlaces, ListPlaces, RemovePlace, Ready];
+        [Migrate, AddDriver, SetVehicle, AddStaff, SendTestEvent, LocationReport, AddPlaces, ListPlaces, RemovePlace, Ready];
 
     /// <summary>Returns the exit code of the process: 0 when the server says that it is ready.</summary>
     /// <param name="arguments">The command line: the command, and the port when it is not that of the image.</param>
@@ -130,6 +140,46 @@ internal static partial class HostCommands
             var id = await services.GetRequiredService<IDriverAccounts>()
                 .CreateAsync(words[0], string.Join(' ', words.Skip(1)), Language.Arabic, CancellationToken.None);
             await Console.Out.WriteLineAsync($"The driver {id} can sign in now.");
+            return 0;
+        });
+    }
+
+    /// <summary>Returns the exit code of the process: 0 when the driver has this vehicle, or none.</summary>
+    /// <param name="app">The host. It does not serve requests.</param>
+    /// <param name="arguments">The command line: the command, the phone number, and the plate in one or more words or <c>none</c>.</param>
+    public static async Task<int> SetVehicleAsync(this WebApplication app, IReadOnlyList<string> arguments)
+    {
+        if (app.Environment.IsProduction())
+        {
+            return await RefuseAsync($"{SetVehicle} is refused in Production.");
+        }
+
+        var words = WordsOf(arguments);
+        if (words.Count < 2)
+        {
+            return await RefuseAsync($"Usage: {SetVehicle} <phone number> <plate>|{NoVehicle}");
+        }
+
+        return await RunAsync(app, async services =>
+        {
+            if (await services.GetRequiredService<IAccountSearch>().FindAsync(AccountKind.Driver, words[0], CancellationToken.None) is not { } driver)
+            {
+                return await RefuseAsync("No driver has this number.");
+            }
+
+            var plate = string.Join(' ', words.Skip(1));
+            var vehicle = plate == NoVehicle ? null : await services.GetRequiredService<IVehicles>().FindByPlateAsync(plate, CancellationToken.None);
+            if (vehicle is null && plate != NoVehicle)
+            {
+                return await RefuseAsync("No active vehicle has this plate.");
+            }
+
+            await services.GetRequiredService<IDriverVehicles>().SetAsync(Actor.System, driver, vehicle?.Id, CancellationToken.None);
+
+            // A plate may have letters, as the name of a place has.
+            Console.OutputEncoding = new UTF8Encoding(encoderShouldEmitUTF8Identifier: false);
+            await Console.Out.WriteLineAsync(
+                vehicle is null ? $"The driver {driver} has no vehicle now." : $"The driver {driver} works with the vehicle {vehicle.Plate} now.");
             return 0;
         });
     }

@@ -35,16 +35,17 @@ internal sealed class DriverStateStore(DispatchDbContext context) : IDriverState
         await context.DriverStates.AsNoTracking().Where(state => state.Wish == DriverWish.Online)
             .OrderBy(state => state.WishSince).ToListAsync(cancellationToken);
 
+    public async Task<IReadOnlyList<DriverState>> ListOnlineAsync(
+        IReadOnlyCollection<Guid> drivers, CancellationToken cancellationToken) =>
+        await context.DriverStates.AsNoTracking()
+            .Where(state => state.Wish == DriverWish.Online && drivers.Contains(state.DriverId)).ToListAsync(cancellationToken);
+
     public void Add(DriverState state) => context.DriverStates.Add(state);
 
     public void Add(WishChange change) => context.WishChanges.Add(change);
 
     public Task SaveAsync(CancellationToken cancellationToken) => context.SaveChangesAsync(cancellationToken);
 
-    /// <summary>A driver who goes online for the first time has no row yet that could be locked.</summary>
-    private Task<int> WaitForTurnAsync(Guid driverId, CancellationToken cancellationToken)
-    {
-        var turn = $"dispatch.driver_states {driverId}";
-        return context.Database.ExecuteSqlAsync($"SELECT pg_advisory_xact_lock(hashtextextended({turn}, 0))", cancellationToken);
-    }
+    private Task<int> WaitForTurnAsync(Guid driverId, CancellationToken cancellationToken) =>
+        DriverTurns.WaitAsync(context, [driverId], cancellationToken);
 }

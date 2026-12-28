@@ -25,11 +25,23 @@ internal sealed class AccountStore(IdentityDbContext context) : IAccountStore
             .ToListAsync(cancellationToken)).SingleOrDefault();
 
     public async Task<Driver> LockDriverAsync(Guid id, CancellationToken cancellationToken) =>
+        await TryLockDriverAsync(id, cancellationToken) ?? throw new InvalidOperationException("The account of a session is gone.");
+
+    public async Task<Driver?> TryLockDriverAsync(Guid id, CancellationToken cancellationToken) =>
         (await context.Drivers.FromSql($"SELECT * FROM identity.drivers WHERE id = {id} FOR UPDATE")
-            .ToListAsync(cancellationToken)).Single();
+            .ToListAsync(cancellationToken)).SingleOrDefault();
 
     public Task<Driver> GetDriverAsync(Guid id, CancellationToken cancellationToken) =>
         context.Drivers.AsNoTracking().SingleAsync(driver => driver.Id == id, cancellationToken);
+
+    public async Task<IReadOnlyDictionary<Guid, Guid>> FindVehiclesAsync(
+        IReadOnlyCollection<Guid> drivers, CancellationToken cancellationToken) =>
+        await context.Drivers.Where(driver => drivers.Contains(driver.Id) && driver.VehicleId != null)
+            .Select(driver => new { driver.Id, Vehicle = driver.VehicleId!.Value })
+            .ToDictionaryAsync(driver => driver.Id, driver => driver.Vehicle, cancellationToken);
+
+    public Task<bool> HasDriverOfAsync(Guid vehicleId, CancellationToken cancellationToken) =>
+        context.Drivers.AnyAsync(driver => driver.VehicleId == vehicleId, cancellationToken);
 
     public async Task<Guid?> FindAsync(AccountKind kind, PhoneNumber phone, CancellationToken cancellationToken)
     {

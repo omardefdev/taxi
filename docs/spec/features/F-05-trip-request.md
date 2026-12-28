@@ -46,8 +46,8 @@ The rider requests a trip for now. The system offers it to the nearest drivers t
 - **BR-3** [proposed] — The pickup point must be inside an active zone while `cfg.maps.service_area_required` is on. The destination must be on the covered map.
 - **BR-4** — In a broadcast, an offer goes to the nearest `cfg.dispatch.broadcast_size` candidates by arrival time.
 - **BR-5** — Exactly one driver can win a trip. A later acceptance is refused with `dispatch.offer_no_longer_open`.
-- **BR-6** — A driver who rejected the trip, or who has another open offer, is not a candidate.
-- **BR-7** [proposed] — An offer shows the pickup point, the destination, the arrival time, the estimated fare and the service type. It does not show the rider's name or phone number.
+- **BR-6** — A driver who rejected the trip, or who has another open offer, is not a candidate. [proposed] Neither is one who let an offer of this trip end, or who gave it back.
+- **BR-7** [proposed] — An offer shows the pickup point, the destination, the arrival time, the estimated fare and the service type. It does not show the rider's name or phone number. The server gives both points only while the offer is open and in time.
 - **BR-8** [proposed] — A rider can make at most `cfg.security.trip_requests_per_h` requests in one hour.
 - **BR-9** [proposed] — Cancelling while the search runs costs nothing: `cfg.trip.cancel_fee` is 0.
 - **BR-10** [proposed] — An estimate starts one trip. A second request with it is refused with `trips.estimate_used`, and the app asks for a new estimate.
@@ -57,7 +57,7 @@ The rider requests a trip for now. The system offers it to the nearest drivers t
 ## 6. Data
 
 - `Trip`: rider, service type, state, pickup, destination, estimated fare, payment method, time of each state. [proposed] It also has a number for people that grows with every trip, the route of its estimate, the version of the fare rule, and the names, the capacity and the mode of its service type as they were at the request. The radius and the two waits of the settings are kept in the same way.
-- `TripOffer`: trip, driver, sent at, deadline, result.
+- `TripOffer`: trip, driver, sent at, deadline, result. C-02 has all of its fields.
 - `TripEvent`: from, to, actor, time.
 
 ## 7. Interfaces
@@ -65,7 +65,7 @@ The rider requests a trip for now. The system offers it to the nearest drivers t
 - `POST /trips` with an idempotency key, `GET /trips/{id}`, `GET /trips/current`, `POST /trips/{id}/cancel`
 - RiderHub `TripStatusChanged`. DriverHub `OfferCreated`, `OfferWithdrawn`
 - For the dispatch: `ITripDispatch` says what a search needs, gives a trip its driver, and ends a search
-- PLAN-16 built the request, the reading, the cancellation and that interface. This completes AC-5, AC-6, AC-7 and AC-9. PLAN-18 brings the offers with AC-1 to AC-4 and AC-8, PLAN-24 the screens of the rider and PLAN-28 those of the driver. Until PLAN-18 a trip searches until its rider or staff cancel it.
+- PLAN-16 built the request, the reading, the cancellation and that interface. This completes AC-5, AC-6, AC-7 and AC-9. PLAN-18 built the search and the offers: BR-4 to BR-7, with AC-1, AC-2 and AC-8, and AC-3 and AC-4 up to their notifications, which come with PLAN-19. PLAN-24 brings the screens of the rider and PLAN-28 those of the driver.
 
 ## 8. Permissions
 
@@ -98,4 +98,4 @@ The rider requests a trip for now. The system offers it to the nearest drivers t
 
 ## 12. Open questions
 
-- `Q-27` decides the dispatch mode of each service type at launch. `Q-29` confirms the rule about the service area. `Q-126` asks whether the number of a trip may show how many trips there are, `Q-127` whether a refused request counts for BR-8, and `Q-131` whether a kept answer may hold the places of a trip.
+- `Q-27` decides the dispatch mode of each service type at launch. `Q-29` confirms the rule about the service area. `Q-126` asks whether the number of a trip may show how many trips there are, `Q-127` whether a refused request counts for BR-8, and `Q-131` whether a kept answer may hold the places of a trip. `Q-142` asks whether the card shows the destination, and `Q-143` what it says while the route service is away.

@@ -20,6 +20,9 @@ internal interface IDriverStates
     /// <summary>Everybody who is online. What is changed on them is not saved.</summary>
     Task<IReadOnlyList<DriverState>> ListOnlineAsync(CancellationToken cancellationToken);
 
+    /// <summary>Those of these drivers who are online. What is changed on them is not saved.</summary>
+    Task<IReadOnlyList<DriverState>> ListOnlineAsync(IReadOnlyCollection<Guid> drivers, CancellationToken cancellationToken);
+
     void Add(DriverState state);
 
     void Add(WishChange change);

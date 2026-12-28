@@ -6,6 +6,12 @@ import 'package:taxi_core/src/network/json_reader.dart';
 
 /// Every operation of the interface.
 abstract final class Operations {
+  static const acceptOffer = ApiOperation(
+    'AcceptOffer',
+    'POST',
+    '/api/v1/driver/offers/{id}/accept',
+    needsSession: true,
+  );
   static const arriveAtPickup = ApiOperation(
     'ArriveAtPickup',
     'POST',
@@ -66,6 +72,12 @@ abstract final class Operations {
     '/api/v1/public/app-config',
     needsSession: false,
   );
+  static const getCurrentOffer = ApiOperation(
+    'GetCurrentOffer',
+    'GET',
+    '/api/v1/driver/offers/current',
+    needsSession: true,
+  );
   static const getDriverProfile = ApiOperation(
     'GetDriverProfile',
     'GET',
@@ -120,6 +132,12 @@ abstract final class Operations {
     '/api/v1/rider/registration',
     needsSession: true,
   );
+  static const rejectOffer = ApiOperation(
+    'RejectOffer',
+    'POST',
+    '/api/v1/driver/offers/{id}/reject',
+    needsSession: true,
+  );
   static const reportNoShow = ApiOperation(
     'ReportNoShow',
     'POST',
@@ -169,6 +187,7 @@ abstract final class Operations {
     needsSession: false,
   );
   static const all = [
+    acceptOffer,
     arriveAtPickup,
     cancelTrip,
     changeDriverProfile,
@@ -179,6 +198,7 @@ abstract final class Operations {
     findAddress,
     findRoute,
     getAppConfig,
+    getCurrentOffer,
     getDriverProfile,
     getDriverState,
     getRiderProfile,
@@ -188,6 +208,7 @@ abstract final class Operations {
     listCurrentTrips,
     refreshTokens,
     registerRider,
+    rejectOffer,
     reportNoShow,
     requestCode,
     requestTrip,
@@ -203,6 +224,17 @@ abstract final class Operations {
 final class TaxiClient {
   const TaxiClient(this._sender);
   final ApiSender _sender;
+
+  /// The driver takes the trip. The first acceptance of a trip wins.
+  Future<AcceptedOfferAnswer> acceptOffer({
+    required String id,
+    required String idempotencyKey,
+  }) => _sender.send(
+    Operations.acceptOffer,
+    AcceptedOfferAnswer.fromJson,
+    path: {'id': id},
+    headers: {'Idempotency-Key': idempotencyKey},
+  );
 
   /// The driver is at the pickup point. The place that his app sent last decides.
   Future<TripAnswer> arriveAtPickup({required String id}) => _sender.send(
@@ -291,6 +323,10 @@ final class TaxiClient {
   Future<AppConfig> getAppConfig() =>
       _sender.send(Operations.getAppConfig, AppConfig.fromJson);
 
+  /// The open offer of the driver with what he needs to decide. None is an answer too.
+  Future<CurrentOfferAnswer> getCurrentOffer() =>
+      _sender.send(Operations.getCurrentOffer, CurrentOfferAnswer.fromJson);
+
   /// The name and the language of the own account.
   Future<DriverProfile> getDriverProfile() =>
       _sender.send(Operations.getDriverProfile, DriverProfile.fromJson);
@@ -332,6 +368,10 @@ final class TaxiClient {
     RiderProfile.fromJson,
     body: body.toJson(),
   );
+
+  /// The driver says no, without a reason. He never gets this trip from a search again.
+  Future<void> rejectOffer({required String id}) =>
+      _sender.send(Operations.rejectOffer, readNothing, path: {'id': id});
 
   /// The rider does not come to the pickup point. The state stays, and staff call the rider.
   Future<TripAnswer> reportNoShow({required String id}) => _sender.send(
@@ -395,6 +435,22 @@ final class TaxiClient {
     SignedIn.fromJson,
     body: body.toJson(),
   );
+}
+
+final class AcceptedOfferAnswer {
+  const AcceptedOfferAnswer({required this.tripId});
+
+  factory AcceptedOfferAnswer.fromJson(
+    Object? json, [
+    String place = 'AcceptedOfferAnswer',
+  ]) {
+    final object = JsonObject(json, place);
+    return AcceptedOfferAnswer(tripId: object.required('tripId', readText));
+  }
+
+  final String tripId;
+
+  Map<String, Object?> toJson() => {'tripId': tripId};
 }
 
 enum AccountState {
@@ -703,6 +759,24 @@ final class ConfirmCashBody {
     'received': received.toJson(),
     'lowerAmountReason': ?lowerAmountReason,
   };
+}
+
+final class CurrentOfferAnswer {
+  const CurrentOfferAnswer({required this.offer});
+
+  factory CurrentOfferAnswer.fromJson(
+    Object? json, [
+    String place = 'CurrentOfferAnswer',
+  ]) {
+    final object = JsonObject(json, place);
+    return CurrentOfferAnswer(
+      offer: object.nullable('offer', OfferAnswer.fromJson),
+    );
+  }
+
+  final OfferAnswer? offer;
+
+  Map<String, Object?> toJson() => {'offer': offer?.toJson()};
 }
 
 final class CurrentTripsAnswer {
@@ -1188,6 +1262,144 @@ final class NoShowAnswer {
   Map<String, Object?> toJson() => {
     'possibleFrom': possibleFrom.toUtc().toIso8601String(),
     'reportedAt': reportedAt?.toUtc().toIso8601String(),
+  };
+}
+
+final class OfferAnswer {
+  const OfferAnswer({
+    required this.id,
+    required this.deadline,
+    required this.secondsLeft,
+    required this.arrival,
+    required this.pickup,
+    required this.dropoff,
+    required this.plannedRoute,
+    required this.estimatedFare,
+    required this.serviceType,
+    required this.paymentMethod,
+  });
+
+  factory OfferAnswer.fromJson(Object? json, [String place = 'OfferAnswer']) {
+    final object = JsonObject(json, place);
+    return OfferAnswer(
+      id: object.required('id', readText),
+      deadline: object.required('deadline', readTime),
+      secondsLeft: object.required('secondsLeft', readInteger),
+      arrival: object.required('arrival', OfferArrivalAnswer.fromJson),
+      pickup: object.required('pickup', GeoPoint.fromJson),
+      dropoff: object.required('dropoff', GeoPoint.fromJson),
+      plannedRoute: object.required('plannedRoute', OfferRouteAnswer.fromJson),
+      estimatedFare: object.required('estimatedFare', Money.fromJson),
+      serviceType: object.required('serviceType', readText),
+      paymentMethod: object.required('paymentMethod', PaymentMethod.fromJson),
+    );
+  }
+
+  final String id;
+  final DateTime deadline;
+  final int secondsLeft;
+  final OfferArrivalAnswer arrival;
+  final GeoPoint pickup;
+  final GeoPoint dropoff;
+  final OfferRouteAnswer plannedRoute;
+  final Money estimatedFare;
+  final String serviceType;
+  final PaymentMethod paymentMethod;
+
+  Map<String, Object?> toJson() => {
+    'id': id,
+    'deadline': deadline.toUtc().toIso8601String(),
+    'secondsLeft': secondsLeft,
+    'arrival': arrival.toJson(),
+    'pickup': pickup.toJson(),
+    'dropoff': dropoff.toJson(),
+    'plannedRoute': plannedRoute.toJson(),
+    'estimatedFare': estimatedFare.toJson(),
+    'serviceType': serviceType,
+    'paymentMethod': paymentMethod.toJson(),
+  };
+}
+
+final class OfferArrivalAnswer {
+  const OfferArrivalAnswer({
+    required this.durationSeconds,
+    required this.distanceMetres,
+    required this.foundBy,
+  });
+
+  factory OfferArrivalAnswer.fromJson(
+    Object? json, [
+    String place = 'OfferArrivalAnswer',
+  ]) {
+    final object = JsonObject(json, place);
+    return OfferArrivalAnswer(
+      durationSeconds: object.nullable('durationSeconds', readInteger),
+      distanceMetres: object.required('distanceMetres', readInteger),
+      foundBy: object.required('foundBy', OfferOrdering.fromJson),
+    );
+  }
+
+  final int? durationSeconds;
+  final int distanceMetres;
+  final OfferOrdering foundBy;
+
+  Map<String, Object?> toJson() => {
+    'durationSeconds': durationSeconds,
+    'distanceMetres': distanceMetres,
+    'foundBy': foundBy.toJson(),
+  };
+}
+
+enum OfferOrdering {
+  road('Road'),
+  straightLine('StraightLine'),
+
+  /// A value that this version of the app does not know. It is never sent.
+  unknown('');
+
+  const OfferOrdering(this.value);
+  factory OfferOrdering.fromJson(
+    Object? json, [
+    String place = 'OfferOrdering',
+  ]) {
+    final value = readText(json, place);
+    return values.firstWhere(
+      (known) => known.value == value,
+      orElse: () => unknown,
+    );
+  }
+
+  /// As it stands in JSON.
+  final String value;
+
+  String toJson() => this == unknown
+      ? throw StateError('An unknown OfferOrdering is never sent.')
+      : value;
+}
+
+final class OfferRouteAnswer {
+  const OfferRouteAnswer({
+    required this.distanceMetres,
+    required this.durationSeconds,
+  });
+
+  factory OfferRouteAnswer.fromJson(
+    Object? json, [
+    String place = 'OfferRouteAnswer',
+  ]) {
+    final object = JsonObject(json, place);
+    return OfferRouteAnswer(
+      distanceMetres: object.required('distanceMetres', readInteger),
+      durationSeconds: object.required('durationSeconds', readInteger),
+    );
+  }
+
+  final int distanceMetres;
+  final int durationSeconds;
+
+  Map<String, Object?> toJson() => {
+    'distanceMetres': distanceMetres,
+    'durationSeconds': durationSeconds,
   };
 }
 

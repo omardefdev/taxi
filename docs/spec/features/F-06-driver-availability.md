@@ -40,10 +40,10 @@
 
 ## 5. Business rules
 
-- **BR-1** (F-06.1) — An offer is open for `cfg.dispatch.offer_timeout_s`. The server decides whether an answer is in time.
+- **BR-1** (F-06.1) — An offer is open for `cfg.dispatch.offer_timeout_s`. The server decides whether an answer is in time. [proposed] An offer never lasts longer than the search of its trip.
 - **BR-2** (F-06.1) — A rejected or expired offer of a trip is not sent to the same driver again for that trip.
 - **BR-3** (F-06.1) [proposed] — Rejecting needs no reason and has no penalty. The number of rejected and expired offers is visible to staff in the activity log.
-- **BR-4** (F-06.1) — A driver has at most one open offer at a time.
+- **BR-4** (F-06.1) — A driver has at most one open offer at a time. [proposed] A driver who goes offline loses it, and the next driver gets one. A driver who falls silent keeps it until its end and gets no new one.
 - **BR-5** (F-06.2) — A driver is available when they are online, their presence is fresh and they have no open trip.
 - **BR-6** (F-06.2) — Presence ends `cfg.tracking.presence_ttl_s` after the last accepted location.
 - **BR-7** (F-06.2) — Outside a trip the app sends a location every `cfg.tracking.interval_idle_min_s` to `cfg.tracking.interval_idle_max_s`. [proposed] It uses the short interval while the vehicle moves and the long one while it stands.
@@ -57,7 +57,7 @@
 
 ## 6. Data
 
-- `Driver`: status, vehicle, permit expiry.
+- `Driver`: status, vehicle, permit expiry. Before PLAN-33 a command of the team sets the vehicle.
 - `TripOffer`: sent at, deadline, result (accepted, rejected, expired, withdrawn).
 - `DriverState`: the wish, its moment, the session that set it, and an offline that waits for the end of a trip. `WishChange`: every change with its moment and its reason. It is never changed and never deleted.
 - The newest location of a driver lives in the fast store and is rebuilt from the next one. While the store does not know it, the stored locations say the same.
@@ -71,7 +71,7 @@
 
 - For the dispatch: one question says whether a driver is available, and `IDriverLocator` which present drivers are near a point
 - The event `dispatch.driver.presence_ended.v1` for the notification
-- PLAN-17 built the presence, the wish and these questions: BR-5, BR-6, BR-9, BR-12 to BR-14, and AC-8. Nobody asks for a vehicle, a permit or a suspension before PLAN-33, so BR-8 and AC-7 wait for it. A block of the account ends the session, and with it the wish. PLAN-18 completes AC-1 to AC-3, PLAN-19 the notifications of AC-4 and AC-6, PLAN-27 AC-5 and AC-9 on the phone, PLAN-28 the card, and PLAN-31 the live map of AC-5
+- PLAN-17 built the presence, the wish and these questions: BR-5, BR-6, BR-9, BR-12 to BR-14, and AC-8. Nobody asks for a vehicle, a permit or a suspension before PLAN-33, so BR-8 and AC-7 wait for it. A block of the account ends the session, and with it the wish. PLAN-18 built the offers with BR-1 to BR-4, AC-1 to AC-3, and AC-6 at the search. A driver without a vehicle goes online and gets no offer until then. PLAN-19 brings the notifications of AC-4 and AC-6, PLAN-27 AC-5 and AC-9 on the phone, PLAN-28 the card, PLAN-31 the live map of AC-5, and PLAN-36 the number of the offers of BR-3
 
 ## 8. Permissions
 
@@ -100,4 +100,4 @@
 
 ## 12. Open questions
 
-- `Q-135` asks with which vehicle a driver works before PLAN-33 joins them, `Q-137` whether 60 seconds are long enough, and `Q-138` whether the system sets a driver offline who is absent for long. `Q-62` decides whether an expired permit stops a driver from going online. `Q-45` covers the phones that the drivers use.
+- `Q-135` asks with which vehicle a driver works before PLAN-33 joins them, `Q-137` whether 60 seconds are long enough, `Q-138` whether the system sets a driver offline who is absent for long, and `Q-144` whether it does so with one who lets every offer end. `Q-62` decides whether an expired permit stops a driver from going online. `Q-45` covers the phones that the drivers use.

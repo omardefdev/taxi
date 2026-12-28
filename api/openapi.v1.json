@@ -2438,6 +2438,288 @@
         ]
       }
     },
+    "/api/v1/driver/offers/current": {
+      "get": {
+        "tags": [
+          "driver"
+        ],
+        "summary": "The open offer of the driver with what he needs to decide. None is an answer too.",
+        "operationId": "GetCurrentOffer",
+        "parameters": [
+          {
+            "name": "Accept-Language",
+            "in": "header",
+            "description": "The language of the texts for people. Another value means ar.",
+            "schema": {
+              "enum": [
+                "ar",
+                "en"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-App",
+            "in": "header",
+            "description": "The app that asks.",
+            "required": true,
+            "schema": {
+              "enum": [
+                "rider",
+                "driver"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-App-Version",
+            "in": "header",
+            "description": "The version of the app, for example 1.2.0.",
+            "required": true,
+            "schema": {
+              "pattern": "^(0|[1-9][0-9]{0,5})\\.(0|[1-9][0-9]{0,5})\\.(0|[1-9][0-9]{0,5})$",
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-App-Platform",
+            "in": "header",
+            "description": "Where the app runs.",
+            "required": true,
+            "schema": {
+              "enum": [
+                "android",
+                "ios",
+                "web"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CurrentOfferAnswer"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Every answer that is not a success. The app decides by the code.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/driver/offers/{id}/accept": {
+      "post": {
+        "tags": [
+          "driver"
+        ],
+        "summary": "The driver takes the trip. The first acceptance of a trip wins.",
+        "operationId": "AcceptOffer",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Accept-Language",
+            "in": "header",
+            "description": "The language of the texts for people. Another value means ar.",
+            "schema": {
+              "enum": [
+                "ar",
+                "en"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-App",
+            "in": "header",
+            "description": "The app that asks.",
+            "required": true,
+            "schema": {
+              "enum": [
+                "rider",
+                "driver"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-App-Version",
+            "in": "header",
+            "description": "The version of the app, for example 1.2.0.",
+            "required": true,
+            "schema": {
+              "pattern": "^(0|[1-9][0-9]{0,5})\\.(0|[1-9][0-9]{0,5})\\.(0|[1-9][0-9]{0,5})$",
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-App-Platform",
+            "in": "header",
+            "description": "Where the app runs.",
+            "required": true,
+            "schema": {
+              "enum": [
+                "android",
+                "ios",
+                "web"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "A key for one press of a button. The same request with the same key gets the first answer again.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AcceptedOfferAnswer"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Every answer that is not a success. The app decides by the code.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/driver/offers/{id}/reject": {
+      "post": {
+        "tags": [
+          "driver"
+        ],
+        "summary": "The driver says no, without a reason. He never gets this trip from a search again.",
+        "operationId": "RejectOffer",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Accept-Language",
+            "in": "header",
+            "description": "The language of the texts for people. Another value means ar.",
+            "schema": {
+              "enum": [
+                "ar",
+                "en"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-App",
+            "in": "header",
+            "description": "The app that asks.",
+            "required": true,
+            "schema": {
+              "enum": [
+                "rider",
+                "driver"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-App-Version",
+            "in": "header",
+            "description": "The version of the app, for example 1.2.0.",
+            "required": true,
+            "schema": {
+              "pattern": "^(0|[1-9][0-9]{0,5})\\.(0|[1-9][0-9]{0,5})\\.(0|[1-9][0-9]{0,5})$",
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-App-Platform",
+            "in": "header",
+            "description": "Where the app runs.",
+            "required": true,
+            "schema": {
+              "enum": [
+                "android",
+                "ios",
+                "web"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "description": "Every answer that is not a success. The app decides by the code.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [ ]
+          }
+        ]
+      }
+    },
     "/api/v1/driver/locations": {
       "post": {
         "tags": [
@@ -2620,6 +2902,18 @@
   },
   "components": {
     "schemas": {
+      "AcceptedOfferAnswer": {
+        "required": [
+          "tripId"
+        ],
+        "type": "object",
+        "properties": {
+          "tripId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
       "AccountState": {
         "enum": [
           "Registering",
@@ -2829,6 +3123,22 @@
           },
           "lowerAmountReason": {
             "type": "string",
+            "nullable": true
+          }
+        }
+      },
+      "CurrentOfferAnswer": {
+        "required": [
+          "offer"
+        ],
+        "type": "object",
+        "properties": {
+          "offer": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/OfferAnswer"
+              }
+            ],
             "nullable": true
           }
         }
@@ -3193,6 +3503,102 @@
             "type": "string",
             "format": "date-time",
             "nullable": true
+          }
+        }
+      },
+      "OfferAnswer": {
+        "required": [
+          "id",
+          "deadline",
+          "secondsLeft",
+          "arrival",
+          "pickup",
+          "dropoff",
+          "plannedRoute",
+          "estimatedFare",
+          "serviceType",
+          "paymentMethod"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "deadline": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "secondsLeft": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "arrival": {
+            "$ref": "#/components/schemas/OfferArrivalAnswer"
+          },
+          "pickup": {
+            "$ref": "#/components/schemas/GeoPoint"
+          },
+          "dropoff": {
+            "$ref": "#/components/schemas/GeoPoint"
+          },
+          "plannedRoute": {
+            "$ref": "#/components/schemas/OfferRouteAnswer"
+          },
+          "estimatedFare": {
+            "$ref": "#/components/schemas/Money"
+          },
+          "serviceType": {
+            "type": "string"
+          },
+          "paymentMethod": {
+            "$ref": "#/components/schemas/PaymentMethod"
+          }
+        }
+      },
+      "OfferArrivalAnswer": {
+        "required": [
+          "durationSeconds",
+          "distanceMetres",
+          "foundBy"
+        ],
+        "type": "object",
+        "properties": {
+          "durationSeconds": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "distanceMetres": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "foundBy": {
+            "$ref": "#/components/schemas/OfferOrdering"
+          }
+        }
+      },
+      "OfferOrdering": {
+        "enum": [
+          "Road",
+          "StraightLine"
+        ],
+        "type": "string"
+      },
+      "OfferRouteAnswer": {
+        "required": [
+          "distanceMetres",
+          "durationSeconds"
+        ],
+        "type": "object",
+        "properties": {
+          "distanceMetres": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "durationSeconds": {
+            "type": "integer",
+            "format": "int32"
           }
         }
       },

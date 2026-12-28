@@ -35,7 +35,7 @@ Each service type has one of three dispatch modes: `Broadcast`, `Sequential` or 
 ## 4. Alternate and failure flows
 
 - Nobody accepts within `cfg.dispatch.search_timeout_s`: T-04.
-- The list is empty at the largest radius: the server looks again for newly available drivers until the total time ends.
+- The list is empty at the largest radius: the server looks again every 5 seconds for newly available drivers until the total time ends.
 - The route service is down: the order uses the straight-line distance, and staff see a warning.
 - The server restarts during a search: the search continues with the time that is left.
 - The mode of a type changes during a search: this search keeps the old mode.
@@ -43,26 +43,31 @@ Each service type has one of three dispatch modes: `Broadcast`, `Sequential` or 
 ## 5. Business rules
 
 - **BR-1** — The mode is set per service type with `cfg.dispatch.mode`.
-- **BR-2** [proposed] — A driver is a candidate only for trips of the service type of their vehicle.
+- **BR-2** [proposed] — A driver is a candidate only for trips of the service type of their vehicle, and only with a vehicle that is switched on. A driver to whom no road leads from the pickup point is none. Of two with the same arrival time the one with the shorter way is first.
 - **BR-3** — Candidates are ordered by arrival time and not by the straight-line distance.
-- **BR-4** — In `Sequential` a trip has at most one open offer. In `Broadcast` it has at most `cfg.dispatch.broadcast_size`.
+- **BR-4** — In `Sequential` a trip has at most one open offer. In `Broadcast` it has at most `cfg.dispatch.broadcast_size`. [proposed] An offer that ends makes room for the next candidate at once.
 - **BR-5** — An acceptance is atomic: a lock, then a conditional change of the trip in the state `Searching`. Two drivers can never win one trip.
-- **BR-6** — The radius grows `cfg.dispatch.radius_widenings` times. [proposed] Each time it is multiplied by `cfg.dispatch.radius_factor`: 2, 4 and 8 km.
+- **BR-6** — The radius grows `cfg.dispatch.radius_widenings` times. [proposed] Each time it is multiplied by `cfg.dispatch.radius_factor`: 2, 4 and 8 km. It grows when no offer is open and nobody is left inside it, and never beyond 50 km.
 - **BR-7** — The initial values are 2 km, 15 seconds, 5 drivers and 3 minutes. Staff change them in the panel.
 - **BR-8** [proposed] — A changed value applies to searches that start after the change.
 - **BR-9** [proposed] — In `Manual` the total time is `cfg.dispatch.manual_search_timeout_s`, and staff are alerted at the start with `ntf.trip_needs_attention_staff`.
-- **BR-10** [proposed] — Every offer is stored with its order, arrival time and result, so staff can see why a driver got the trip.
+- **BR-10** [proposed] — Every offer is stored with its order, arrival time and result, so staff can see why a driver got the trip. It is never deleted, and it holds no place and no name.
+- **BR-11** [proposed] — A search ends by what its trip says: an acceptance, a cancellation, or the end of its time. When two of them meet, the trip decides.
 
 ## 6. Data
 
-- `ServiceType`: the dispatch mode is a field that BUILD-PLAN does not list there. PLAN-14 built it: `Broadcast`, `Sequential` or `Manual`. PLAN-18 reads it.
-- `TripOffer`: trip, driver, sent at, deadline, result.
-- The available drivers live in Redis.
+- `ServiceType`: the dispatch mode is a field that BUILD-PLAN does not list there. PLAN-14 built it: `Broadcast`, `Sequential` or `Manual`. A trip keeps the mode of its request, and its search takes that one.
+- `Search`: trip, mode, start, the values of the settings, how often the radius grew, when it is due next, how it ended. It keeps no place.
+- `TripOffer`: trip, search, driver, vehicle, sent at, deadline, rank, arrival time, metres to the pickup point, how the candidates were ordered, radius, the staff member who sent it, result and its moment.
+- The newest places of the drivers live in Redis. While it is away, and for a minute after its return, the stored locations say who is near.
 
 ## 7. Interfaces
 
 - DriverHub `OfferCreated`, `OfferWithdrawn`. AdminHub `TripNeedsAttention`
+- The events `dispatch.offer.sent.v1` and `dispatch.trip.assignment_needed.v1` for the notifications
 - `/admin/service-types` for the mode, `/admin/settings/dispatch` for the values, `/admin/trips/{id}` for the list of offers
+
+- PLAN-18 built the search in all three modes: BR-1 to BR-8, BR-10 and BR-11, with AC-1 to AC-5, AC-7 and AC-9. BR-9 and AC-6 have the search and their event, and PLAN-19 brings the alert. PLAN-31 brings the page of the values with AC-8, and PLAN-32 the list of the offers and the warning while the route service is away
 
 ## 8. Permissions
 
@@ -93,4 +98,4 @@ Each service type has one of three dispatch modes: `Broadcast`, `Sequential` or 
 
 ## 12. Open questions
 
-- `Q-27` decides the mode of each service type at launch. `Q-28` confirms how the radius grows.
+- `Q-27` decides the mode of each service type at launch. `Q-28` confirms how the radius grows. `Q-140` asks whether a free slot goes to the next driver at once, `Q-141` whether the radius grows while an offer is open, and `Q-146` how long an offer is kept.

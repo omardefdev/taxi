@@ -32,6 +32,12 @@ internal interface IVehicleStore : IRecordStore<Vehicle>
     /// <summary>One vehicle with its types, only to read, or null.</summary>
     Task<Vehicle?> ReadAsync(Guid id, CancellationToken cancellationToken);
 
+    /// <summary>These vehicles with their types, only to read.</summary>
+    Task<IReadOnlyList<Vehicle>> ListAsync(IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken);
+
+    /// <summary>The active vehicle with this compared form of a plate, only to read, or null.</summary>
+    Task<Vehicle?> FindByPlateAsync(string form, CancellationToken cancellationToken);
+
     /// <summary>The active vehicles with a plate that begins with a compared form, by their plate.</summary>
     Task<IReadOnlyList<Vehicle>> ListByPlateAsync(string form, int most, CancellationToken cancellationToken);
 

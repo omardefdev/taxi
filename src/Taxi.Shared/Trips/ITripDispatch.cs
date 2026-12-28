@@ -22,14 +22,41 @@ public interface ITripDispatch
     Task<EndSearchOutcome> EndSearchAsync(Guid tripId, CancellationToken cancellationToken);
 }
 
-/// <summary>A trip that searches. It is no record, because a record would write the pickup point into every log line that names it.</summary>
+/// <summary>
+/// A trip that searches: what the search needs, and what the card of an offer shows. It is no record, because a record
+/// would write the two points into every log line that names it. Nobody stores them.
+/// </summary>
 public sealed class TripSearch
 {
     public required Guid TripId { get; init; }
 
+    /// <summary>
+    /// The version of the trip. Nothing changes a trip while it searches, so this number belongs to this search alone, and
+    /// an event of the trip with a greater one came after its start.
+    /// </summary>
+    public required long Version { get; init; }
+
     public required GeoPoint Pickup { get; init; }
 
+    public required GeoPoint Dropoff { get; init; }
+
+    /// <summary>The length of the planned route.</summary>
+    public required int PlannedMetres { get; init; }
+
+    /// <summary>The time of the planned route.</summary>
+    public required int PlannedSeconds { get; init; }
+
+    public required Money EstimatedFare { get; init; }
+
+    public required PaymentMethod PaymentMethod { get; init; }
+
     public required Guid ServiceTypeId { get; init; }
+
+    /// <summary>The names of the service type at the moment of the request.</summary>
+    public required RecordNames ServiceType { get; init; }
+
+    /// <summary>How many passengers the service type takes.</summary>
+    public required int Capacity { get; init; }
 
     /// <summary>The mode of the service type at the moment of the request.</summary>
     public required DispatchMode Mode { get; init; }

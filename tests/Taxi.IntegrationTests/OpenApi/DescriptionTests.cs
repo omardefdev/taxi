@@ -81,9 +81,9 @@ public sealed class DescriptionTests(PostgresServer server)
 
         Assert.Equal(
             [
-                "get /driver/profile", "get /driver/state", "get /maps/reverse", "get /maps/route", "get /maps/search", "get /rider/profile", "get /trips/current", "get /trips/{id}",
+                "get /driver/offers/current", "get /driver/profile", "get /driver/state", "get /maps/reverse", "get /maps/route", "get /maps/search", "get /rider/profile", "get /trips/current", "get /trips/{id}",
                 "patch /driver/profile", "patch /rider/profile",
-                "post /auth/sign-out", "post /catalog/estimates", "post /driver/locations", "post /driver/offline", "post /driver/online", "post /rider/registration", "post /trips",
+                "post /auth/sign-out", "post /catalog/estimates", "post /driver/locations", "post /driver/offers/{id}/accept", "post /driver/offers/{id}/reject", "post /driver/offline", "post /driver/online", "post /rider/registration", "post /trips",
                 "post /trips/{id}/arrive", "post /trips/{id}/cancel", "post /trips/{id}/cash-payment", "post /trips/{id}/end", "post /trips/{id}/no-show",
                 "post /trips/{id}/start",
             ],

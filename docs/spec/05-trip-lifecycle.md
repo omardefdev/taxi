@@ -50,7 +50,7 @@ A rating is a property of a completed trip and not a state.
 | From, to | `Searching` (البحث عن سائق) to `Accepted` (قبِل السائق) |
 | Trigger | A driver accepts an open offer |
 | Actor | Driver |
-| Guard | The offer is open and belongs to this driver, and the driver is online with no other trip |
+| Guard | The offer is open, in time and belongs to this driver, his vehicle still fits, and he holds no other trip |
 | Effects | The trip is locked to one driver and vehicle. All other offers of the trip are withdrawn. The trip code is created and sent to the rider |
 | Event | `trips.trip.accepted.v1` |
 
@@ -171,14 +171,14 @@ BUILD-PLAN names the states and the actors. The rest is `[proposed]`: see `Q-02`
 
 | What | Setting | Result |
 | --- | --- | --- |
-| One offer | `cfg.dispatch.offer_timeout_s` | The offer ends and the next driver gets it |
-| Total search | `cfg.dispatch.search_timeout_s` | T-04 |
+| One offer | `cfg.dispatch.offer_timeout_s`, and never longer than the search | The offer ends and the next driver gets it at once |
+| Total search, from the moment at which the trip enters `Searching` | `cfg.dispatch.search_timeout_s` | T-04 |
 | Total wait for a manual assignment | `cfg.dispatch.manual_search_timeout_s` | T-04 |
 | Rider absent after arrival | `cfg.trip.no_show_wait_min` | The driver can report a no-show |
 | No location from the driver during a trip | `cfg.trip.attention_no_signal_min` | Staff are alerted. The state does not change |
 | Payment not confirmed | `cfg.trip.attention_payment_min` | Staff are alerted. The state does not change |
 
-`[proposed]` Timers are kept in the database, so a restart of the server loses none of them.
+`[proposed]` Timers are kept in the database, so a restart of the server loses none of them. A search keeps the values of its settings from its start on. A round looks every second for the searches that are due, and at once when one begins or an offer ends early.
 
 ## 6. Additions of release 3
 
@@ -218,21 +218,21 @@ Two callers may take a step at the same moment. One of them wins, and the other 
 
 A driver who gave a trip back is no party of it any more. A driver who held a trip at its end stays one.
 
-## 8. What PLAN-16 built, and what is still to come
+## 8. What is built, and what is still to come
 
 `[proposed]` The nine steps and the report work, each through one function in the module Trips. No other code sets the state of a trip, and a check of the code guards that.
 
 | Step | Comes through | As it is built | Still to come |
 | --- | --- | --- | --- |
-| `StartSearch` | `POST /trips` | The trip is created and searches in one transaction, so nobody reads a trip in `Requested` | Dispatch starts with PLAN-18 |
-| `Accept` | `ITripDispatch` | The trip gets its driver and the vehicle as it is then. A driver holds one trip at most, and never gets one that he gave back | PLAN-18 calls it, asks who is online and near, and withdraws the other offers. PLAN-20 creates the code |
-| `EndSearch` | `ITripDispatch` | The search ends | PLAN-18 calls it when the time is over. Until then a trip searches until its rider or staff cancel it |
+| `StartSearch` | `POST /trips` | The trip is created and searches in one transaction, so nobody reads a trip in `Requested`. The dispatch begins its search from the event | Built |
+| `Accept` | `ITripDispatch` | The trip gets its driver and the vehicle as it is then. A driver holds one trip at most, and never gets one that he gave back. The dispatch calls it for `POST /driver/offers/{id}/accept`, after it asked whether the offer is in time and the vehicle still fits, and withdraws the other offers | PLAN-20 creates the code |
+| `EndSearch` | `ITripDispatch` | The search ends. The round of the dispatch calls it when the time is over. When an acceptance comes at the same moment, the trip decides between them | Built |
 | `Arrive` | `POST /trips/{id}/arrive` | The newest location of the driver that counts decides, when it is at most 60 seconds old. A mock location counts only while `cfg.security.mock_location_block` is off. What the request says does not count | Built |
 | `Start` | `POST /trips/{id}/start` | The state is checked before the code. Every code is wrong until PLAN-20, so no trip starts outside a test | PLAN-20 builds the code, its attempts and its lock |
 | `End` | `POST /trips/{id}/end`, `IStaffTrips` | The final fare uses the planned metres of the estimate, the whole seconds since the start, and the version of the fare rule that the trip keeps. The trip stores the method `Planned` | PLAN-21 brings the measured distance with its methods |
 | `Complete` | `POST /trips/{id}/cash-payment`, `IStaffTrips` | The trip keeps the received amount and what is uncollected. The module Payments stores the payment from the event | PLAN-20 issues the invoice and asks for the rating |
 | `Cancel` | `POST /trips/{id}/cancel`, `IStaffTrips` | The trip keeps who cancelled and the code of the reason. Its driver is free at once | PLAN-32 builds the page of staff |
-| `GiveBack` | `POST /trips/{id}/cancel` by the driver | The driver, the vehicle and the note of a report leave the trip. The time of the search begins again | PLAN-18 searches again |
+| `GiveBack` | `POST /trips/{id}/cancel` by the driver | The driver, the vehicle and the note of a report leave the trip. The time of the search begins again, with a new search that never asks this driver | Built |
 | `ReportNoShow` | `POST /trips/{id}/no-show` | The report is noted once, and the event `trips.trip.attention_needed.v1` goes out | PLAN-19 alerts staff |
 
 The notifications that sections 2 and 3 name come with PLAN-19, from the events. A payment that nobody confirms is noted once by a round that reads the database every minute, and tells the same event `trips.trip.attention_needed.v1` with the reason `PaymentNotConfirmed`.

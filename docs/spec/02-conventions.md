@@ -52,8 +52,13 @@ These rules hold for every interface of the system. What BUILD-PLAN decides is m
 | `POST /driver/offline` | The driver wants no offers. Who holds a trip goes offline when the trip leaves him. No body |
 | `GET /driver/state` | Reads the state |
 | `POST /driver/locations` | Takes a batch of points with `sentAt` and `points` |
+| `GET /driver/offers/current` | Reads the open offer. `offer` has its card, or is null |
+| `POST /driver/offers/{id}/accept` | The driver takes the trip. No body, and an `Idempotency-Key`. The answer has `tripId` alone |
+| `POST /driver/offers/{id}/reject` | The driver says no, without a reason. No body. 204, also when the offer has ended already |
 
 - `[proposed]` The first three answer the same: `wish` with `Online` or `Offline`, `offlineAfterTrip`, `isPresent`, `holdsTrip` and `sequence`. A second call changes nothing and answers the same.
+- `[proposed]` The card of an offer has `id`, `deadline`, `secondsLeft` by the clock of the server, `arrival` with `durationSeconds`, `distanceMetres` and `foundBy`, `pickup`, `dropoff`, `plannedRoute`, `estimatedFare`, `serviceType` in the language of the request, and `paymentMethod`. `foundBy` is `Road`, or `StraightLine` while the route service is away, and `durationSeconds` is null then. The card has no name and no phone number of the rider. It is there only while the offer is open and in time and its trip searches.
+- `[proposed]` An offer that is unknown or belongs to another driver answers `common.not_found`. One that has ended answers an acceptance with `dispatch.offer_no_longer_open`, unless this driver won the trip with it: then the answer is the one of the first time. The winner reads his trip with `GET /trips/{id}`.
 - `[proposed]` The answer of a batch has `newPoints`, `knownPoints`, `refusedPoints` and `clockAheadSeconds`. `refusedPoints` counts the new points that do not count. `clockAheadSeconds` says by how many whole seconds the phone sent the batch ahead of the server, and a negative number says that the phone is behind. It is null up to 30 seconds. A batch is never refused for what its points are, and 200 says that every point is stored.
 - `[decided]` The admin panel consists of server-rendered MVC pages. They have no public REST interface. The specs name them by area, for example `/admin/trips`.
 
@@ -101,6 +106,8 @@ These rules hold for every interface of the system. What BUILD-PLAN decides is m
 
 `DriverStateChanged` goes to a driver with every change of the wish and of the presence. It holds what `GET /driver/state` answers, and its `sequence` is the one of that answer.
 
+`OfferCreated` goes to a driver with each new offer. It holds `offerId` and `deadline`, and the app reads the card with `GET /driver/offers/current`. `OfferWithdrawn` goes to him when his open offer ends without his answer. It holds `offerId` and `result`: `Expired` for the end of its time, and `Withdrawn` for every other end. The `sequence` of both is the version of the offer, and `tripId` is null, because the driver may not read the trip yet. A driver hears nothing of his own answer.
+
 `ChannelOpened` holds nothing, and its `sequence` is 0.
 
 ## 3. Domain events and the outbox
@@ -123,8 +130,15 @@ These rules hold for every interface of the system. What BUILD-PLAN decides is m
 | `trips.trip.returned_to_search.v1` | The rider, the driver who gave it back, the code of the reason |
 | `trips.trip.attention_needed.v1` | The reason: `RiderNoShow`, `PaymentNotConfirmed` or `SignalLost` |
 
-- `[proposed]` The module Dispatch tells one event, `dispatch.driver.presence_ended.v1`: a driver who is online was seen present and is silent now. It holds the driver and nothing else, and one silence is told once. A driver of whom nothing was seen since he went online is not told.
-- `[proposed]` No event of a trip holds a place, a line, the text of a reason, a name, a phone number or a trip code.
+- `[proposed]` The module Dispatch tells three events:
+
+| Event | When | What it holds |
+| --- | --- | --- |
+| `dispatch.driver.presence_ended.v1` | A driver who is online was seen present and is silent now. One silence is told once. A driver of whom nothing was seen since he went online is not told | The driver |
+| `dispatch.offer.sent.v1` | A driver got an offer, from a search or from staff | The offer, the trip, the driver, the arrival time in seconds or null, and the deadline |
+| `dispatch.trip.assignment_needed.v1` | A search in the mode `Manual` began, so the trip waits for staff. It is told once for a search | The trip |
+
+- `[proposed]` No event of a trip or of the dispatch holds a place, a line, the text of a reason, a name, a phone number or a trip code.
 - `[decided]` A module never reads the tables of another module. It uses the interfaces and events in `Taxi.Shared`.
 
 ## 4. Formats
@@ -187,7 +201,8 @@ These rules hold for every interface of the system. What BUILD-PLAN decides is m
 | 409 | `trips.not_at_pickup` | The driver is too far from the pickup point. `distanceMetres` says how far, when a fresh place of the driver is known |
 | 409 | `trips.no_show_too_early` | The wait at the pickup point is not over. `Retry-After` says how long |
 | 409 | `dispatch.offer_no_longer_open` | Another driver won, or the offer ended |
-| 409 | `dispatch.driver_not_available` | The chosen driver is offline or has a trip |
+| 409 | `dispatch.driver_not_available` | The driver whom staff chose cannot get an offer of this trip now |
+| 409 | `dispatch.trip_not_searching` | Staff offer a trip that has a driver, or whose search has ended |
 | 409 | `catalog.estimate_expired` | The estimate is too old for a request |
 | 409 | `catalog.service_type_unavailable` | The service type is switched off or has no price here |
 | 409 | `catalog.preference_unavailable` | The ride preference is switched off or not offered here |
@@ -244,7 +259,7 @@ These rules hold for every interface of the system. What BUILD-PLAN decides is m
 ## 8. Concurrency
 
 - `[decided]` A trip transition is a conditional update on the state and the row version. `[proposed]` The loser of a race gets `trips.invalid_transition` and reads the trip again. In the race for an offer the loser gets `dispatch.offer_no_longer_open`.
-- `[decided]` Offer acceptance is atomic: a lock in Redis, then the conditional update in PostgreSQL.
+- `[decided]` Offer acceptance is atomic: a lock in Redis, then the conditional update in PostgreSQL. `[proposed]` The update decides who won, and the lock decides nothing: whoever does not get it in 2 seconds, or finds the store away, goes on without it. The offer, the other offers and the search follow in a second transaction, or from `trips.trip.accepted.v1` when the server stopped in between.
 - `[proposed]` An edit form in the panel carries the row version. A stale save returns `common.version_conflict`, and the page shows the newer values.
 
 ## 9. Pagination and filtering
@@ -291,6 +306,7 @@ The checker reads these three forms. Areas, modules, resources, names and events
 - `[proposed]` Verification codes, trip codes, tokens, passwords, card data, message texts and coordinates are never written to a log.
 - `[proposed]` The text of a search and the places of a request for a route are in no log: not of the server, not of the route service, not of the search service, and not of the reverse proxy. The text of a search is stored nowhere.
 - `[proposed]` An estimate holds two places of a person and the way between them. None of them is in a log, in the text of an error, in an event or in the audit log. The server deletes an estimate 60 minutes after its end.
+- `[proposed]` The module Dispatch stores no place and no name. It asks the module Trips for the two points each time that it needs them, and a driver sees them only while his offer is open and in time, or while he holds the trip.
 - `[proposed]` A trip holds two places of a person and the way between them, and its first answer is kept with them for the hours of `cfg.security.idempotency_ttl_h`. No place, no line and no trip code is in a log, in the text of an error, in an event or in the audit log. The text of a reason stands in the trip event, and for an act of staff in the entry of the audit log too. It stands nowhere else.
 - `[proposed]` A location of a driver is where a person is. It stands in the table of the locations, in the fast store, in the answer of a trip for its rider, and in `DriverLocationUpdated`, which is stored nowhere. It is in no log, in no text of an error, in no event of section 3 and in no entry of the audit log. The fast store writes no command into its log and nothing to a disk.
 - `[proposed]` The reverse proxy writes no line for a request (section 18). So no log joins the address of a client with what the client asked.

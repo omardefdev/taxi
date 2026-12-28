@@ -105,3 +105,113 @@ VALUES ('20261227231914_WishChangesStay', '10.0.16');
 
 COMMIT;
 
+START TRANSACTION;
+CREATE TABLE dispatch.kept_answers (
+    account_id uuid NOT NULL,
+    path text NOT NULL,
+    key uuid NOT NULL,
+    body_hash bytea NOT NULL,
+    status integer NOT NULL,
+    body text NOT NULL,
+    created_at timestamp with time zone NOT NULL,
+    CONSTRAINT pk_kept_answers PRIMARY KEY (account_id, path, key)
+);
+
+CREATE TABLE dispatch.searches (
+    id uuid NOT NULL,
+    trip_id uuid NOT NULL,
+    trip_version bigint NOT NULL,
+    mode text NOT NULL,
+    started_at timestamp with time zone NOT NULL,
+    initial_radius_km integer NOT NULL,
+    offer_seconds integer NOT NULL,
+    broadcast_size integer NOT NULL,
+    search_seconds integer NOT NULL,
+    radius_widenings integer NOT NULL,
+    radius_factor integer NOT NULL,
+    manual_search_seconds integer NOT NULL,
+    widenings integer NOT NULL,
+    due_at timestamp with time zone NOT NULL,
+    outcome text,
+    ended_at timestamp with time zone,
+    row_version bigint NOT NULL,
+    CONSTRAINT pk_searches PRIMARY KEY (id)
+);
+
+CREATE TABLE dispatch.trip_offers (
+    id uuid NOT NULL,
+    trip_id uuid NOT NULL,
+    search_id uuid NOT NULL,
+    driver_id uuid NOT NULL,
+    vehicle_id uuid NOT NULL,
+    sent_at timestamp with time zone NOT NULL,
+    deadline timestamp with time zone NOT NULL,
+    rank integer,
+    arrival_seconds integer,
+    pickup_metres integer NOT NULL,
+    ordering text NOT NULL,
+    radius_metres integer NOT NULL,
+    staff_id uuid,
+    result text NOT NULL,
+    ended_at timestamp with time zone,
+    row_version bigint NOT NULL,
+    CONSTRAINT pk_trip_offers PRIMARY KEY (id),
+    CONSTRAINT fk_trip_offers_searches_search_id FOREIGN KEY (search_id) REFERENCES dispatch.searches (id) ON DELETE RESTRICT
+);
+
+CREATE INDEX ix_kept_answers_created_at ON dispatch.kept_answers (created_at);
+
+CREATE INDEX ix_searches_due_at ON dispatch.searches (due_at) WHERE ended_at IS NULL;
+
+CREATE UNIQUE INDEX ix_searches_trip_id_running ON dispatch.searches (trip_id) WHERE ended_at IS NULL;
+
+CREATE UNIQUE INDEX ix_searches_trip_id_trip_version ON dispatch.searches (trip_id, trip_version);
+
+CREATE UNIQUE INDEX ix_trip_offers_driver_id_open ON dispatch.trip_offers (driver_id) WHERE result = 'Open';
+
+CREATE INDEX ix_trip_offers_search_id ON dispatch.trip_offers (search_id);
+
+CREATE INDEX ix_trip_offers_trip_id_driver_id ON dispatch.trip_offers (trip_id, driver_id);
+
+CREATE INDEX ix_trip_offers_vehicle_id ON dispatch.trip_offers (vehicle_id);
+
+INSERT INTO dispatch.__ef_migrations_history (migration_id, product_version)
+VALUES ('20261228134834_SearchesAndOffers', '10.0.16');
+
+COMMIT;
+
+START TRANSACTION;
+CREATE FUNCTION dispatch.refuse_offer_deletion() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+    RAISE EXCEPTION 'An offer is never deleted.' USING ERRCODE = 'insufficient_privilege';
+END
+$$;
+
+CREATE TRIGGER offers_are_never_deleted
+    BEFORE DELETE OR TRUNCATE ON dispatch.trip_offers
+    FOR EACH STATEMENT EXECUTE FUNCTION dispatch.refuse_offer_deletion();
+
+REVOKE DELETE, TRUNCATE ON dispatch.trip_offers FROM CURRENT_USER;
+
+CREATE FUNCTION dispatch.guard_offer_change() RETURNS trigger LANGUAGE plpgsql AS $$
+DECLARE
+    result_alone CONSTANT text[] := ARRAY['result', 'ended_at', 'row_version'];
+BEGIN
+    IF to_jsonb(NEW) - result_alone = to_jsonb(OLD) - result_alone
+        AND ((OLD.result = 'Open' AND NEW.result <> 'Open')
+            OR (OLD.result NOT IN ('Open', 'Accepted') AND NEW.result = 'Accepted')) THEN
+        RETURN NEW;
+    END IF;
+    RAISE EXCEPTION 'The result of an offer stays.' USING ERRCODE = 'insufficient_privilege';
+END
+$$;
+
+CREATE TRIGGER results_of_offers_stay
+    BEFORE UPDATE ON dispatch.trip_offers
+    FOR EACH ROW EXECUTE FUNCTION dispatch.guard_offer_change();
+
+INSERT INTO dispatch.__ef_migrations_history (migration_id, product_version)
+VALUES ('20261228134835_OffersStay', '10.0.16');
+
+COMMIT;
+

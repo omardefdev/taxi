@@ -27,7 +27,8 @@ internal interface INewestPoints
 
     /// <summary>
     /// The nearest drivers around a point whose moment is at the given time or later. The distance is counted a little
-    /// generously, so whoever asks measures it again.
+    /// generously, so whoever asks measures it again. It is null too when the store came after the given time: a driver
+    /// who sent his place before that can be missing.
     /// </summary>
     Task<IReadOnlyDictionary<Guid, NewestPoint>?> FindNearAsync(GeoPoint point, int withinMetres, int most, DateTimeOffset since);
 }

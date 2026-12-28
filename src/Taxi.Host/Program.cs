@@ -52,6 +52,11 @@ if (command == HostCommands.AddDriver)
     return await app.AddDriverAsync(args);
 }
 
+if (command == HostCommands.SetVehicle)
+{
+    return await app.SetVehicleAsync(args);
+}
+
 if (command == HostCommands.AddStaff)
 {
     return await app.AddStaffAsync(args);

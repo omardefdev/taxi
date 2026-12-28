@@ -35,6 +35,7 @@ Run them in the root folder.
 | Start the server | `dotnet run --project src/Taxi.Host`, then open `http://localhost:5135/health/ready` |
 | Apply the migrations and end | `dotnet run --project src/Taxi.Host -- migrate` |
 | Create the account of a driver. Refused in `Production` | `dotnet run --project src/Taxi.Host -- add-driver 0944123456 "Samer Haddad"` |
+| Give a driver his vehicle, or take it away with `none` in place of the plate. The vehicle stands in the panel first. Refused in `Production` | `dotnet run --project src/Taxi.Host -- set-vehicle 0944123456 "123456"` |
 | Create the account of a staff member, and print the setup link once | `dotnet run --project src/Taxi.Host -- add-staff sara SystemAdmin "Sara Haddad"` |
 | Send the event of a test to a rider or a driver whose app is open. Refused in `Production` | `dotnet run --no-build --project src/Taxi.Host -- send-test-event driver 0944123456 "a note"`, beside the running server |
 | See which points of a driver arrived in a span of time: number, share of the expected ones, gaps, delay, and how many counted or failed which check. No coordinate. Refused in `Production` | `dotnet run --no-build --project src/Taxi.Host -- location-report 0944123456 last 10`, or two times in place of `last 10`: `2026-12-23T18:00:00Z 2026-12-23T18:10:00Z`. A last number is the expected interval in seconds |
@@ -83,8 +84,8 @@ Run them in the root folder.
 | `src/Taxi.Shared/Trips` | What another module may ask of a trip, what it hears of one, the states, and the reasons with their texts |
 | `src/Taxi.Shared/Tracking` | What another module may ask about the places and the presence of drivers, and the message with a place for the rider |
 | `src/Taxi.Modules.Tracking` | The locations of the drivers. The clock of a phone and the verdicts are in `Domain/`, the writer in groups and the questions in `Application/`, the keys of the fast store in `Infrastructure/NewestPoints.cs` |
-| `src/Taxi.Modules.Dispatch` | The wish of a driver: online or offline. `Application/DriverWork.cs` says who is available, and `PresenceRound.cs` who went silent |
-| `src/Taxi.Shared/Dispatch` | The wish, the message about the state of a driver, and the event of a silence |
+| `src/Taxi.Modules.Dispatch` | Finds the driver of a trip. `Application/SearchRound.cs` leads the searches, `Candidates.cs` chooses who is asked, `Offers.cs` sends and ends the offers, `OfferAnswers.cs` has the acceptance, `StaffDispatch.cs` the offer of staff, and `SearchesOfTrips.cs` hears of the trips. `DriverWork.cs` says who is available, and `PresenceRound.cs` who went silent. `Domain/` has the numbers of a search, the states of an offer and the order of the candidates |
+| `src/Taxi.Shared/Dispatch` | The wish of a driver, the messages for his app, the three events of the dispatch, and `IStaffDispatch` for a page of staff |
 | `src/Taxi.Modules.Trips` | The trip. The one function that moves it is in `Domain/Trip.cs`, and who may take which step stands in `TripRules.cs` beside it. `Application/TripSteps.cs` is its only caller. The paths are in `Api/` |
 | `src/Taxi.Modules.Payments` | One payment for each trip that was completed. The module makes it from the event |
 | `src/Taxi.Shared/Requests`, `src/Taxi.Host/Requests`, `src/Taxi.Persistence/Requests` | A request that is sent twice: the interface, the check before the endpoint, and the kept answers with their removal |
@@ -94,6 +95,7 @@ Run them in the root folder.
 | `tests/Taxi.IntegrationTests` | Tests that start the host in memory, with a real database in a container, and with a real fast store when a test asks for one |
 | `tests/Taxi.ArchitectureTests` | The rules of section 5 |
 | `tests/Taxi.IntegrationTests/Trips` | The tests of a trip. `TripHost` starts a server with a played route service and plays the dispatch. `TripRows` makes trips without a request |
+| `tests/Taxi.IntegrationTests/Dispatch` | The tests of the dispatch. `SearchHost` starts a server that looks for drivers, and `SearchRows` makes searches and offers without the module `Trips` |
 | `tests/Common` | Tests that every test project runs, such as the culture of the run, and the way to a file of the repository |
 | `apps/rider`, `apps/driver` | The two apps, Android only for now |
 | `packages/core` | `taxi_core`: the client of the interface, the realtime channel, the session, the settings, the errors, the log of the phone. No screen |
@@ -575,13 +577,13 @@ return await steps.TakeAsync(tripId, new ArriveAct { Actor = driver, At = clock.
 
 ### A step of a trip, from another module
 
-- **The dispatch** takes `ITripDispatch` of `Taxi.Shared/Trips`: `FindSearchAsync` for what a search needs, `AcceptAsync` to give the trip its driver, and `EndSearchAsync` when nobody was found. The answers are values, and the caller makes codes of its own from them. Whether the driver is online and near, and whether the vehicle fits, is the question of the dispatch.
+- **The dispatch** takes `ITripDispatch` of `Taxi.Shared/Trips`: `FindSearchAsync` for what a search needs, `AcceptAsync` to give the trip its driver, and `EndSearchAsync` when nobody was found. The answers are values, and the caller makes codes of its own from them. `FindSearchAsync` answers only while the trip searches, with its version, both points and the drivers who gave it back. Whether the driver is online and near, and whether the vehicle fits, is the question of the dispatch.
 - **A page of staff** takes `IStaffTrips`: cancel a trip, end a ride, confirm the cash. It asks for the permission itself and writes the entry of the audit log. The page gives the `Actor`, the reason and, for the cash, the amount.
 - No other module changes a trip. When a plan needs one more act, it gets a method in one of the two interfaces and a step in the machine.
 
 ### What another module hears and asks of a trip
 
-- **Is this account in a trip?** `IOpenTrips` for a rider or a driver.
+- **Is this account in a trip?** `IOpenTrips` for a rider or a driver. For a list of drivers ask once, with `FindHeldTripsAsync`. It says which trip each of them holds.
 - **What happened?** The ten records in `Taxi.Shared/Trips/TripEvents.cs`, with a handler as in "An event and its handler". `CompletedTrips` in the module `Payments` is the example: it makes one payment, and an event that comes twice makes no second one. The events of one trip arrive in their order.
 - **Why does a trip need a person?** `trips.trip.attention_needed.v1` has the reason: `RiderNoShow`, `PaymentNotConfirmed`, or `SignalLost` for a driver who is silent. A silence is told again after a location came in between, so the same reason can come twice for a trip.
 - An event holds identifiers, amounts and codes. It holds no place, no text of a person, no name and no trip code, and it never will. When a handler needs more, add a method to an interface in `Taxi.Shared/Trips`.
@@ -609,26 +611,91 @@ Four interfaces of `Taxi.Shared` answer. None of them tells it to a person.
 
 | Question | Interface | While the store is away |
 | --- | --- | --- |
-| The present drivers near a point, the nearest first | `IDriverLocator.FindPresentAsync` | Null: the server cannot know |
+| The present drivers near a point, the nearest first | `IDriverLocator.FindPresentAsync` | The same from the table, also for a minute after the store is back |
 | Every driver with a place that is not older than a given time | `IDriverLocator.ListAsync` | Null |
 | When each of these drivers was heard, and whether he is present | `IDriverPresence.FindAsync` | The same from the table |
 | The newest place of a driver, at most 60 seconds old | `IDriverPlaces.FindNewestAsync` | The same from the table |
 | His last place, however old, with its moment | `IDriverPlaces.FindLastAsync` | The same from the table |
 | The rider who may see a driver now | `ITripFollowers.FindAsync` of `Taxi.Shared/Trips` | It asks the trips |
 
-- **Null is no empty list.** Nobody is near when the list is empty. When it is null, wait and ask again, or say that it is not known.
-- After a start of the store a driver is in the first two answers again with his next point, within some thirty seconds.
+- **Null is no empty list.** `ListAsync` answers null when it cannot know. Wait and ask again then, or say that it is not known.
+- After a start of the store a driver is in the answer of `ListAsync` again with his next point, within some thirty seconds.
 - A class with a place is no record. Write a place into no log, no event, no audit entry and no text of an error. `PlaceLeakTests` looks for it.
 - In a test, `TripHost.SendPlaceAsync` sends a place as the app of a driver does, with an age and as a mock when you want one.
 
 ### Whether a driver is available
 
-`DriverWork.IsAvailableAsync(driverId)` in the module `Dispatch` says it: online, present, and without a trip. It is the only place with this rule.
+`DriverWork` in the module `Dispatch` says it: online, present, and without a trip. It is the only place with this rule. `FindAvailableAsync(drivers)` gives those of a list who are available, and `FindObstacleAsync(driver)` the first thing that is in the way of one.
 
 - **The wish** changes through `DriverWork` alone, in the turn of the driver, and each change leaves a row in `dispatch.wish_changes`. A new reason is a new value of `WishReason`.
 - **The presence** ends by itself, and nothing runs for it. `PresenceRound` looks every five seconds, tells the driver, and publishes `dispatch.driver.presence_ended.v1` once for a silence.
 - Another module hears that event as in "An event and its handler". It holds the driver and nothing else.
 - `DispatchServer` and `DriverStateTests` show how a test makes a driver who is online, silent or in a trip.
+
+### A search and its round
+
+A search is one run of the dispatch for one trip, a row in `dispatch.searches`.
+
+- **It begins and ends by events of the trip,** in `SearchesOfTrips`. The version of the trip says which run an event means, because one trip can search several times. Take that version for every new question about a search, and never the trip alone.
+- **It keeps the values of its settings.** Read them from the search and not from `ISettings`.
+- **It keeps no place.** Whoever needs the pickup point asks `ITripDispatch.FindSearchAsync`.
+- **`due_at` is the only timer.** `SearchWatch` runs `SearchRound` every second, and at once after a commit that leaves a search due. When something happens that a search must look at now, call `Offers.FreeSlot` in the same transaction.
+- **A step asks first and writes then.** `SearchSteps` asks the other modules without a transaction. After that it locks the search and writes only when the row version is still the one that it read. So two servers may run one search. Ask nothing over HTTP inside the transaction.
+- **The locks have one order:** the turns of the drivers with `WaitForTurnsAsync`, then the search with `LockAsync`, then its offers. Another order blocks two servers.
+- In a test, `SearchHost` runs a round only when the test says `RoundAsync`, and hands over the events with `DeliverAsync`. `GoOnAsync(seconds)` does both for each second. `StartAnother` starts a second server, and `Hooks` and `WhileAsking` let something happen in the middle of a call.
+
+### An offer and its results
+
+| Result | When |
+| --- | --- |
+| `Open` | The driver can answer, until the deadline |
+| `Accepted` | The trip gave this driver the trip |
+| `Rejected` | He said no |
+| `Expired` | The time was over when somebody ended the offer |
+| `Withdrawn` | The system ended it before its time |
+
+- Send and end offers through `Offers` alone. It writes the row, the message for the app and the event in one transaction.
+- **Only the trip changes a result that stands.** A round can end an offer in the moment in which its driver wins. `Offers.EndAsync` then notes `Accepted` for him.
+- The database refuses a second open offer of a driver, the deletion of an offer, and a change of what it said.
+- `OfferCreated` tells the app that there is an offer. The card with the two points comes from `GET /driver/offers/current`, and only while the offer is open and its trip searches. Put no place into a message.
+- `DispatchLeakTests` looks for places and names in the log, the events, the messages, the audit log and the tables. A new way out of the module belongs into it.
+
+### How the dispatch finds its candidates
+
+`Candidates.FindAsync` asks in this order, and each question gets the whole list once:
+
+1. The 500 nearest present drivers inside the radius: `IDriverLocator`.
+2. Without those who refused this trip, let its offer end, or gave it back, and without those who have an open offer.
+3. Who is available: `DriverWork.FindAvailableAsync`.
+4. Whose vehicle is switched on and has the service type of the trip: `IDriverVehicles` and `IVehicles`.
+5. The arrival time of the 100 nearest who are left: `IRoutes.FindTravelTimesAsync`.
+6. The order, `CandidateOrder`: the time, the metres on the roads, the identifier. When the route service is away, the straight line orders them, and the offer notes `StraightLine`.
+
+A new condition goes in before step 5, with a question for a list and never one for each driver. `CandidateTests.Each_condition_leaves_a_driver_out_alone` gets a driver who fails nothing else.
+
+### An acceptance across two modules
+
+`OfferAnswers.AcceptAsync` changes a trip in the module `Trips` and an offer in the module `Dispatch`. These are two transactions, and the server can stop between them.
+
+1. The offer is in time, and the vehicle still fits.
+2. `ITripTurns.InTurnAsync` lets the acceptances of one trip go one after the other. **It decides nothing.** Without the store, or after two seconds, everybody goes on.
+3. `ITripDispatch.AcceptAsync` decides, with the condition on the row version of the trip.
+4. One transaction notes the winner, ends the other offers and the search, and keeps the answer for a repeat.
+
+When the server stops after step 3, `trips.trip.accepted.v1` does step 4 later, and the same request goes through as well: `HasWonAsync` sees that this driver holds the trip by this offer. It is asked after every refusal of the trip: of two equal requests at one moment the second one can hear that its driver holds another trip, and it is this one. **Give every such pair of changes both ways:** the first change decides, the second one can be repeated, and an event repeats it. `Whoever_comes_between_the_check_and_the_trip…` and `What_a_stopped_server_left_undone…` are the examples for the tests, and `AcceptanceRaceTests` has the 1,000 races.
+
+### An act of staff on a search
+
+`IStaffDispatch.OfferAsync(actor, trip, driver)` offers a trip to a chosen driver. It asks for `perm.dispatch.trip.assign` and writes the audit entry itself.
+
+- A refusal is `dispatch.trip_not_searching`, or `dispatch.driver_not_available` with a sentence in both languages. **Show the sentence:** `AppException.Reason` has it.
+- Everything happens in one transaction. When it refuses, the open offers of the trip are as they were.
+- While the offer of the staff member is open, the search asks nobody else. It goes on after that.
+- `dispatch.trip.assignment_needed.v1` says that a trip in the mode `Manual` waits for a person.
+
+### The vehicle of a driver
+
+It is a column of his account in the module `Identity`. `IDriverVehicles` of `Taxi.Shared/Identity` answers for a list of drivers and sets it, with the permission `perm.identity.driver.manage` and an audit entry. What a vehicle is says `IVehicles`. Before PLAN-33 only the command `set-vehicle` calls it. Nothing keeps two drivers from one vehicle until then. In a test, `SearchHost.DriverAsync` gives a driver his vehicle.
 
 ### Work that runs by itself
 
@@ -968,6 +1035,12 @@ How to read a failure: open the failed job and go to the last line that begins w
 | `Only_one_function_sets_the_state_of_a_trip` | The message names a method and its way: a setter, a field, EF Core or SQL. Take the step through `TripSteps` instead |
 | `TripMachineTests` fails after a change of the lifecycle file | The table of section 7 and `TripRules` say different things. Change both, or neither |
 | `TripLeakTests` names a part | This part of a place, of a line, of a trip code or of the text of a reason is where it must not be: in the log, in a refusal, in an event or in the audit log. Look for a class that became a record, and for a text in an exception |
+| `DispatchLeakTests` names a part | A place, or the name or number of a rider or a driver, is in the log, a refusal, an event, a message, the audit log or a table of the dispatch. Look for a class that became a record, and for a text in an exception |
+| `A search for a driver could not go on (…). The next round tries it again` in the log | A module or the database did not answer. The word is the kind of the failure. The search goes on by itself. When the line comes every second, look at the database |
+| `The searches that are due could not be read (…)` in the log | The round found no database. It tries again every second |
+| `An offer is never deleted` or `The result of an offer stays` | The database refuses it. Only the way of `Offers` changes an offer, and a test that needs an old one makes it with `SearchRows` |
+| `AcceptanceRaceTests` counts two winners, or none | The condition on the row version of the trip is gone, or the acceptance asks the lock who won. The lock decides nothing |
+| A search of a test sends no offer | No driver is ready. He needs a vehicle of the service type, a place not older than a minute, and the test must run `RoundAsync`. `SearchHost.DriverAsync` and `AdvanceAsync` do this |
 | `The two sides did not meet.` from `TripRaceTests` | One of the two callers waited for no lock within the time. The lock of the rider or the condition on the row version is gone, or the computer is very slow |
 | `A trip event is never changed or deleted`, `A trip is never deleted` or the same of a payment | The database refuses it. Correct a wrong record with another one |
 | `trips.code_wrong` for every code, on a running server | No trip has a code before PLAN-20 |
@@ -1281,12 +1354,14 @@ An environment works without a map. The apps then say that the map cannot be sho
 
 ```
 python tools/deploy.py server test add-driver 0955000201 "<made-up name>"
+python tools/deploy.py server test set-vehicle 0955000201 "<plate>"
 python tools/deploy.py server test add-staff sara SystemAdmin "<made-up name>"
 python tools/deploy.py server test location-report 0955000201 last 10
 python tools/deploy.py server test add-places <file>
 ```
 
 - `add-staff` prints the setup link, once.
+- `set-vehicle` gives a driver his vehicle, and `none` in place of the plate takes it away. Without a vehicle he gets no offer. A host knows this command only after a `setup` with a version from PLAN-18 on, because the list of the commands belongs to the program of the host. Until then it answers `only these commands of the server pass`.
 - **No real person is in the test environment:** no real name, and no number that somebody uses. Take numbers from `0955000100` on.
 - `python tools/deploy.py reset test <public name>` empties the database and applies every migration again. The public name is there twice so that nobody empties the wrong one. The map, the certificate and the secrets stay.
 

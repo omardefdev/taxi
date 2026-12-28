@@ -88,13 +88,13 @@ public sealed class StoreAwayTests(DispatchServer fixture) : IClassFixture<Dispa
         Assert.Equal(["Accepted", "Accepted", "Accuracy", "Mock"], await _host.QueryAsync<string>(
             $"SELECT verdict FROM tracking.location_pings WHERE driver_id = '{account}' ORDER BY measured_at, verdict"));
 
-        // One driver, a list of drivers, and the two questions that nobody can answer now.
+        // One driver, a list of drivers, who is near, and the one question that nobody can answer now.
         var places = await _host.Catalog.CallAsync<IDriverPlaces, DriverPlace?>(places => places.FindLastAsync(account, Cancellation));
         Assert.Equal(100, Math.Round(places!.Place.MetresTo(TripHost.FromPickup(0))));
         var presence = await _host.Catalog.CallAsync<IDriverPresence, IReadOnlyDictionary<Guid, DriverPresence>>(
             async presence => await presence.FindAsync([account, freeAccount], Cancellation));
         Assert.Equal((true, true), (presence[account].IsPresent, presence[freeAccount].IsPresent));
-        Assert.Null(await NearAsync());
+        Assert.Equal([account, freeAccount], await NearAsync());
         Assert.Null(await _host.Catalog.CallAsync<IDriverLocator, IReadOnlyList<LocatedDriver>?>(
             locator => locator.ListAsync(TimeSpan.FromMinutes(5), Cancellation)));
 
@@ -131,10 +131,11 @@ public sealed class StoreAwayTests(DispatchServer fixture) : IClassFixture<Dispa
         await StoreSettings.UntilItIsThereAsync(_host.Host);
 
         Assert.Equal(200, await StatusAsync(client, "/health/ready"));
-        // The next point brings a driver back.
+        // The store knows nobody yet, and the free driver is found all the same.
+        Assert.Equal([freeAccount], await NearAsync());
         _host.Clock.Advance(AMoment);
         await _host.SendPlaceAsync(free, TripHost.FromPickup(510));
-        Assert.Contains(freeAccount, (await NearAsync())!);
+        Assert.Equal([freeAccount], await NearAsync());
         Assert.Equal(["Warning The fast store is away", "Information The fast store is back"], Said());
     }
 
@@ -172,13 +173,13 @@ public sealed class StoreAwayTests(DispatchServer fixture) : IClassFixture<Dispa
 
         await _store.StartAgainAsync();
         await StoreSettings.UntilItIsThereAsync(_host.Host);
-        Assert.Empty((await NearAsync())!);
+        var all = drivers.Select(driver => driver.Account).Order().ToList();
+        Assert.Equal(all, (await NearAsync()).Order());
         _host.Clock.Advance(AMoment);
         await SendAllAsync(320);
         await RoundsAsync();
 
-        var all = drivers.Select(driver => driver.Account).Order().ToList();
-        Assert.Equal(all, (await NearAsync())!.Order());
+        Assert.Equal(all, (await NearAsync()).Order());
         Assert.Equal(all, (await _host.Catalog.CallAsync<IDriverLocator, IReadOnlyList<LocatedDriver>?>(
             locator => locator.ListAsync(TimeSpan.FromMinutes(5), Cancellation)))!.Select(driver => driver.DriverId).Order());
         Assert.All(
@@ -195,8 +196,8 @@ public sealed class StoreAwayTests(DispatchServer fixture) : IClassFixture<Dispa
             await Task.WhenAll(drivers.Select(driver => _host.SendPlaceAsync(driver.User, TripHost.FromPickup(metres))));
     }
 
-    private async Task<IReadOnlyList<Guid>?> NearAsync() => (await _host.Catalog.CallAsync<IDriverLocator, IReadOnlyList<NearDriver>?>(
-        locator => locator.FindPresentAsync(TripHost.FromPickup(0), 2_000, 100, Cancellation)))?.Select(driver => driver.DriverId).ToList();
+    private async Task<IReadOnlyList<Guid>> NearAsync() => [.. (await _host.Catalog.CallAsync<IDriverLocator, IReadOnlyList<NearDriver>>(
+        locator => locator.FindPresentAsync(TripHost.FromPickup(0), 2_000, 100, Cancellation))).Select(driver => driver.DriverId)];
 
     private async Task RoundsAsync()
     {
