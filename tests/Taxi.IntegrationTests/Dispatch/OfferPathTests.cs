@@ -192,6 +192,16 @@ public sealed class OfferPathTests(DispatchServer fixture) : IClassFixture<Dispa
         Assert.Equal([driver.Account], await _host.AskedAsync(another));
         await NothingAsync();
 
+        // The trip searches again, and this offer is of its search before.
+        await _host.DeliverAsync();
+        var (last, winner) = (await _host.SearchAsync(), await _host.DriverAsync(200));
+        await _host.RoundAsync();
+        Assert.Equal(JsonValueKind.Object, (await CardAsync(driver)).ValueKind);
+        Assert.Equal(AcceptOutcome.Done, await _host.Trips.AcceptAsync(last, winner.Account, _host.Vehicle));
+        await _host.Trips.GiveBackAsync(last, winner.Account);
+        Assert.Contains(driver.Account, await _host.AskedAsync(last));
+        await NothingAsync();
+
         async Task NothingAsync() => Assert.Equal("""{"offer":null}""", (await driver.User.AskAsync(Current)).Text);
     }
 

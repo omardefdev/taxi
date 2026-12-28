@@ -162,6 +162,19 @@ public sealed class DispatchWithoutStoreTests(DispatchServer fixture) : IClassFi
         Assert.False(await keys.GetDatabase().KeyExistsAsync(key));
     }
 
+    [Fact]
+    public async Task Whoever_worked_longer_than_his_turn_leaves_the_one_of_the_next_alone()
+    {
+        var trip = Guid.NewGuid();
+        RedisKey key = $"dispatch:dispatch:acceptances:{trip:N}";
+        await using var keys = await _store.ConnectAsync();
+
+        // His key ended, and somebody else has the turn now.
+        await TurnsOf(_host.Host).InTurnAsync(trip, () => keys.GetDatabase().StringSetAsync(key, "the next one"), Cancellation);
+
+        Assert.Equal("the next one", await keys.GetDatabase().StringGetAsync(key));
+    }
+
     private static ITripTurns TurnsOf(TaxiHost host) => host.Services.GetRequiredService<ITripTurns>();
 
     /// <summary>The candidates of a trip in their order, as this server finds them.</summary>

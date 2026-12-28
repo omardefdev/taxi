@@ -107,14 +107,18 @@ public sealed class DispatchTableTests(TestDatabase database) : IClassFixture<Te
     [InlineData("deadline = deadline + interval '1 hour'")]
     [InlineData("rank = 2")]
     [InlineData("staff_id = gen_random_uuid()")]
-    [InlineData("result = 'Accepted', arrival_seconds = 1")]
+    [InlineData("arrival_seconds = 1")]
+    [InlineData("sent_at = sent_at - interval '1 hour'")]
     public async Task What_an_offer_said_when_it_was_sent_never_changes(string change)
     {
         var offer = await SendAsync(await BeginAsync(Guid.NewGuid()), Guid.NewGuid());
 
-        var refusal = await Assert.ThrowsAsync<PostgresException>(() => SetAsync(offer, change));
-
-        Assert.Equal(PostgresErrorCodes.InsufficientPrivilege, refusal.SqlState);
+        // Alone, and beside a result that the offer may get.
+        foreach (var beside in (string[])["", "result = 'Rejected', ended_at = now(), "])
+        {
+            var refusal = await Assert.ThrowsAsync<PostgresException>(() => SetAsync(offer, beside + change));
+            Assert.Equal((beside, PostgresErrorCodes.InsufficientPrivilege), (beside, refusal.SqlState));
+        }
     }
 
     [Fact]

@@ -179,7 +179,9 @@ public sealed class StaffOfferTests(DispatchServer fixture) : IClassFixture<Disp
         Assert.All(offers.Take(5), offer => Assert.Equal((OfferResult.Withdrawn, _host.Now), (offer.Result, offer.EndedAt)));
         Assert.Equal([chosen.Account], await _host.AskedAsync(trip));
 
-        // Nobody else is asked while it is open.
+        // Nobody else is asked while it is open, whatever makes the search due before.
+        await _host.Trips.QueryAsync<int>($"UPDATE dispatch.searches SET due_at = '{_host.Now:O}' WHERE trip_id = '{trip}' RETURNING 1");
+        await _host.RoundAsync();
         await _host.GoOnAsync(14);
         Assert.Equal([chosen.Account], await _host.AskedAsync(trip));
         await _host.GoOnAsync(1);

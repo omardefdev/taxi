@@ -102,6 +102,62 @@ public sealed class SearchTests(DispatchServer fixture) : IClassFixture<Dispatch
     }
 
     [Fact]
+    public async Task The_search_of_before_sends_nothing_when_the_trip_searches_again()
+    {
+        var first = await _host.DriverAsync(100);
+        var trip = await _host.SearchAsync();
+        Assert.Equal(AcceptOutcome.Done, await _host.Trips.AcceptAsync(trip, first.Account, _host.Vehicle));
+        await _host.Trips.GiveBackAsync(trip, first.Account);
+        var second = await _host.DriverAsync(200);
+
+        // No event came yet, so the search of before still runs.
+        await _host.RoundAsync();
+        Assert.Empty(await _host.OffersAsync(trip));
+
+        await _host.DeliverAsync();
+        await _host.RoundAsync();
+        var offer = Assert.Single(await _host.OffersAsync(trip));
+        Assert.Equal((second.Account, (await _host.SearchOfAsync(trip)).Id), (offer.DriverId, offer.SearchId));
+    }
+
+    [Fact]
+    public async Task A_trip_that_was_given_back_twice_before_its_events_came_has_one_search()
+    {
+        var trip = await _host.RequestAsync();
+        foreach (var metres in (int[])[100, 200])
+        {
+            var driver = await _host.DriverAsync(metres);
+            Assert.Equal(AcceptOutcome.Done, await _host.Trips.AcceptAsync(trip, driver.Account, _host.Vehicle));
+            await _host.Trips.GiveBackAsync(trip, driver.Account);
+        }
+
+        await _host.DeliverAsync();
+
+        Assert.Equal([(6L, true)], (await _host.SearchesOfAsync(trip)).Select(search => ((long)search.TripVersion, search.IsRunning)));
+        Assert.Equal([0L], await _host.Trips.QueryAsync<long>("SELECT count(*) FROM trips.outbox_events WHERE handled_at IS NULL"));
+    }
+
+    [Fact]
+    public async Task A_round_writes_nothing_for_a_search_that_changed_while_it_asked()
+    {
+        _host.Mode = DispatchMode.Sequential;
+        var (first, second) = (await _host.DriverAsync(100), await _host.DriverAsync(200));
+        var trip = await _host.SearchAsync();
+        // Another round is faster, and its driver says no before this one goes on with the same driver.
+        _host.WhileAsking = async () =>
+        {
+            await _host.RoundAsync();
+            var offer = Assert.Single(await _host.OffersAsync(trip));
+            await _host.CallAsync<Modules.Dispatch.Application.OfferAnswers>(
+                answers => answers.RejectAsync(offer.DriverId, offer.Id, Cancellation));
+        };
+
+        await _host.RoundAsync();
+
+        Assert.Equal(["1 Rejected", "2 Open"], (await _host.TellAsync(trip, first, second)).Split(", ").Order());
+    }
+
+    [Fact]
     public async Task What_staff_change_during_a_search_counts_for_the_next_one()
     {
         var rider = await _host.Trips.RiderAsync();
