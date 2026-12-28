@@ -21,18 +21,24 @@ internal sealed class DriverWork(
     IDriverStates store, IOpenTrips trips, IDriverPresence presence, IRealtimeSender channel, IEventPublisher events, TimeProvider clock)
 {
     /// <summary>
-    /// Whether a driver may get an offer now (F-06 BR-5): he is online, he is present, and he holds no trip. The search
-    /// of PLAN-18 asks it.
+    /// Those of these drivers who may get an offer now (F-06 BR-5): each is online, is present, and holds no trip. Every
+    /// module is asked once.
     /// </summary>
-    public async Task<bool> IsAvailableAsync(Guid driverId, CancellationToken cancellationToken)
+    public async Task<IReadOnlySet<Guid>> FindAvailableAsync(IReadOnlyCollection<Guid> drivers, CancellationToken cancellationToken)
     {
-        if (await store.ReadAsync(driverId, cancellationToken) is not { Wish: DriverWish.Online } state)
+        var online = await store.ListOnlineAsync(drivers, cancellationToken);
+        if (online.Count == 0)
         {
-            return false;
+            return new HashSet<Guid>();
         }
 
-        var now = Show(state, await AskAsync(driverId, cancellationToken)).News;
-        return now is { Wish: DriverWish.Online, IsPresent: true, HoldsTrip: false };
+        var asked = online.Select(state => state.DriverId).ToList();
+        var held = await trips.FindHeldTripsAsync(asked, cancellationToken);
+        var seen = await presence.FindAsync(asked, cancellationToken);
+        return online
+            .Where(state => Show(state, new(held.ContainsKey(state.DriverId), seen.GetValueOrDefault(state.DriverId))).News
+                is { Wish: DriverWish.Online, IsPresent: true, HoldsTrip: false })
+            .Select(state => state.DriverId).ToHashSet();
     }
 
     public async Task<DriverStateNow> ReadAsync(Guid driverId, CancellationToken cancellationToken) =>

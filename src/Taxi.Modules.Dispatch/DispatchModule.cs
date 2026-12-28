@@ -34,6 +34,7 @@ public sealed class DispatchModule : IModule
         services.AddScoped<IDriverStates, DriverStateStore>();
         services.AddScoped<ISearchStore, SearchStore>();
         services.AddScoped<DriverWork>();
+        services.AddScoped<Candidates>();
         services.AddInboxEventHandler<DispatchDbContext, TripCompleted, TripsThatEnded>();
         services.AddInboxEventHandler<DispatchDbContext, TripCancelled, TripsThatEnded>();
         services.AddInboxEventHandler<DispatchDbContext, TripReturnedToSearch, TripsThatEnded>();

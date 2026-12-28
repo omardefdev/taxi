@@ -37,6 +37,7 @@ public sealed partial class FastStore : IAsyncDisposable
     private Task<ConnectionMultiplexer>? _connecting;
     private IDatabase? _keys;
     private bool? _isThere;
+    private DateTimeOffset _since;
     private volatile bool _isClosing;
 
     // It grows with each loss and each return. An answer to a question of before says nothing about now.
@@ -85,6 +86,21 @@ public sealed partial class FastStore : IAsyncDisposable
             lock (_lock)
             {
                 return _isThere is true ? _turn : null;
+            }
+        }
+    }
+
+    /// <summary>
+    /// Since when this server finds the store there without a break, or nothing while it is away. What was written
+    /// before that moment may be missing in the store: it was away then, or it started again with nothing.
+    /// </summary>
+    public DateTimeOffset? ThereSince
+    {
+        get
+        {
+            lock (_lock)
+            {
+                return _isThere is true ? _since : null;
             }
         }
     }
@@ -273,7 +289,7 @@ public sealed partial class FastStore : IAsyncDisposable
             }
 
             var isFirst = _isThere is null;
-            _isThere = isThere;
+            (_isThere, _since) = (isThere, _clock.GetUtcNow());
             _turn++;
             if (!isThere)
             {

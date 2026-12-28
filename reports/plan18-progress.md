@@ -13,9 +13,10 @@
 | P-0 | Done |
 | P-1 | Done |
 | P-2 | Done |
-| P-3 | Done. The seven settings with their limits, the three codes, two events, two messages, the interfaces, the tables `dispatch.searches`, `dispatch.trip_offers` and `dispatch.kept_answers` in two migrations. 36 new tests |
-| P-4 | Done. `identity.drivers.vehicle_id`, `IDriverVehicles`, `set-vehicle` on a computer and in the list of a host, many vehicles in one question. 9 new tests |
-| P-5 | In progress |
+| P-3 | Done. The seven settings with their limits, the three codes, two events, two messages, the interfaces, the tables `dispatch.searches`, `dispatch.trip_offers` and `dispatch.kept_answers` in two migrations. 41 new tests |
+| P-4 | Done. `identity.drivers.vehicle_id`, `IDriverVehicles`, `set-vehicle` on a computer and in the list of a host, many vehicles in one question. 8 new tests |
+| P-5 | Done. Who of a list is available, the locator through the stored points, the five conditions and the order. AC-18-f, AC-18-g and AC-18-q. 6 new tests |
+| P-6 | In progress |
 
 ## P-0 (AC-18-a)
 
@@ -50,3 +51,13 @@ Tried in a scratch clone of `b82ec29` with containers of the pinned images. The 
 | 14. Descriptions and client | Both tools write a thing or none, a `POST` with a key and no body, an answer without a body, and an event about a record that is no trip. No tool has to learn anything |
 
 Facts of PLAN-18 §2 that were wrong: none. Two were less than the whole: the store tells when it goes away, and not since when it is there, so `FastStore` gets that moment. And a module had no way to wake a round of its own after a commit.
+
+## Tests of earlier plans that changed
+
+| Test | Why |
+| --- | --- |
+| `Settings/SettingTests.cs` | It declared `cfg.dispatch.offer_timeout_s` for itself. The setting is real now |
+| `Identity/IdentityServer.cs` | The played answer for open trips got the question for many drivers |
+| `Dispatch/PresenceRoundTests.cs` | The question who is available takes a list of drivers now |
+| `Tracking/DriverPlacesTests.cs` | Without the store the stored points say who is near, which changes a decision of PLAN-17 (D-391). `Without_the_store_nobody_says_who_is_near` is `Without_the_store_nobody_lists_the_drivers_of_the_last_minutes` now |
+| `Store/StoreAwayTests.cs` | The same: a driver is found while the store is away, and right after its return |

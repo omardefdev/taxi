@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Taxi.Modules.Tracking.Application;
 using Taxi.Modules.Tracking.Domain;
+using Taxi.Shared.Primitives;
 
 namespace Taxi.Modules.Tracking.Infrastructure;
 
@@ -55,6 +56,23 @@ internal sealed class LocationStore(TrackingDbContext context) : ILocationStore
                 ORDER BY ping.counts_at DESC, ping.measured_at DESC LIMIT 1) AS newest
             """).AsNoTracking().ToListAsync(cancellationToken);
     }
+
+    /// <summary>
+    /// The points of the time of a presence are few, and the newest one of each driver decides. The earth is a ball here,
+    /// as for whoever asks: on the true one a place would be up to half a percent farther or nearer.
+    /// </summary>
+    public async Task<IReadOnlyList<LocationPing>> FindNearAsync(
+        GeoPoint point, int withinMetres, int most, DateTimeOffset since, CancellationToken cancellationToken) =>
+        await context.LocationPings.FromSql(
+            $"""
+            SELECT present.* FROM (
+                SELECT DISTINCT ON (driver_id) * FROM tracking.location_pings
+                WHERE verdict = 'Accepted' AND counts_at >= {since}
+                ORDER BY driver_id, counts_at DESC, measured_at DESC) AS present,
+                CAST(ST_SetSRID(ST_MakePoint({point.Lng}, {point.Lat}), 4326) AS geography) AS middle
+            WHERE ST_DWithin(present.place, middle, {withinMetres + 1.0}, false)
+            ORDER BY ST_Distance(present.place, middle, false), present.driver_id LIMIT {most}
+            """).AsNoTracking().ToListAsync(cancellationToken);
 
     public async Task<IReadOnlyList<Arrival>> ArrivalsAsync(
         Guid driverId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken) =>

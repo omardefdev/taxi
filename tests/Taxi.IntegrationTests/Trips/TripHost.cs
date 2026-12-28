@@ -62,6 +62,14 @@ internal sealed class TripHost : IAsyncDisposable
 
     public Task<AppUser> DriverAsync() => Catalog.DriverAsync();
 
+    /// <summary>A driver who has an account and has not signed in.</summary>
+    public async Task<AppUser> NewDriverAsync()
+    {
+        var driver = await _server.DriverAsync();
+        driver.Host = Host;
+        return driver;
+    }
+
     public Task<Guid> AccountOfAsync(AppUser user) => _server.AccountOfAsync(user);
 
     /// <summary>An estimate of the service type, for the usual two places.</summary>

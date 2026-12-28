@@ -28,7 +28,8 @@ internal static class TripRows
     private static CancellationToken Cancellation => TestContext.Current.CancellationToken;
 
     public static Trip New(
-        DateTimeOffset now, Guid? estimate = null, Guid? serviceType = null, Guid? rider = null, Guid? fareRule = null) => Trip.Request(
+        DateTimeOffset now, Guid? estimate = null, Guid? serviceType = null, Guid? rider = null, Guid? fareRule = null,
+        DispatchMode mode = DispatchMode.Sequential) => Trip.Request(
         rider ?? Guid.NewGuid(),
         new()
         {
@@ -44,7 +45,7 @@ internal static class TripRows
             FareRuleNumber = 3,
             EndsAt = now.AddMinutes(10),
         },
-        new(serviceType ?? Vehicle.ServiceTypeId, new("عادي", "Standard"), 4, DispatchMode.Sequential, true),
+        new(serviceType ?? Vehicle.ServiceTypeId, new("عادي", "Standard"), 4, mode, true),
         new(ArrivalRadiusMetres: 150, NoShowWaitMinutes: 10, PaymentAttentionMinutes: 15, SignalAttentionMinutes: 5),
         now);
 
@@ -60,11 +61,12 @@ internal static class TripRows
 
     /// <summary>A trip that searches, with its first two rows.</summary>
     public static async Task<Guid> SearchAsync(
-        TaxiHost host, DateTimeOffset now, Guid? estimate = null, Guid? serviceType = null, Guid? rider = null, Guid? fareRule = null)
+        TaxiHost host, DateTimeOffset now, Guid? estimate = null, Guid? serviceType = null, Guid? rider = null, Guid? fareRule = null,
+        DispatchMode mode = DispatchMode.Sequential)
     {
         await using var scope = host.Services.CreateAsyncScope();
         var store = scope.ServiceProvider.GetRequiredService<ITripStore>();
-        var trip = New(now, estimate, serviceType, rider, fareRule);
+        var trip = New(now, estimate, serviceType, rider, fareRule, mode);
         return await store.InTransactionAsync(
             async () =>
             {

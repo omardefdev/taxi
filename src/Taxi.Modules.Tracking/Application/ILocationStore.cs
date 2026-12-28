@@ -16,6 +16,13 @@ internal interface ILocationStore
     /// <summary>The newest accepted point of each of these drivers: the one with the latest moment, and of two with one moment the one that was measured later.</summary>
     Task<IReadOnlyList<LocationPing>> FindNewestAsync(IReadOnlyCollection<Guid> drivers, CancellationToken cancellationToken);
 
+    /// <summary>
+    /// The nearest drivers around a point whose newest accepted point has its moment at the given time or later, each with
+    /// that point. The distance is counted a little generously, so whoever asks measures it again.
+    /// </summary>
+    Task<IReadOnlyList<LocationPing>> FindNearAsync(
+        GeoPoint point, int withinMetres, int most, DateTimeOffset since, CancellationToken cancellationToken);
+
     /// <summary>The arrivals of the points that a driver measured from one time to before another, in the order of their times.</summary>
     Task<IReadOnlyList<Arrival>> ArrivalsAsync(Guid driverId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken);
 }

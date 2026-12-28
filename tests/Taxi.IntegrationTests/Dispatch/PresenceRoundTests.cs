@@ -68,7 +68,8 @@ public sealed class PresenceRoundTests(DispatchServer fixture, TestStore store)
 
         Assert.Equal(["True True False"], found);
         // Nobody knows this one.
-        Assert.False(await CallAsync<DriverWork, bool>(_host, work => work.IsAvailableAsync(Guid.CreateVersion7(), Cancellation)));
+        Assert.Empty(await CallAsync<DriverWork, IReadOnlySet<Guid>>(
+            _host, work => work.FindAvailableAsync([Guid.CreateVersion7()], Cancellation)));
     }
 
     [Fact]
@@ -271,8 +272,8 @@ public sealed class PresenceRoundTests(DispatchServer fixture, TestStore store)
         return true;
     });
 
-    private Task<bool> IsAvailableAsync(Driver driver) =>
-        CallAsync<DriverWork, bool>(_host, work => work.IsAvailableAsync(driver.Account, Cancellation));
+    private async Task<bool> IsAvailableAsync(Driver driver) => (await CallAsync<DriverWork, IReadOnlySet<Guid>>(
+        _host, work => work.FindAvailableAsync([driver.Account], Cancellation))).Contains(driver.Account);
 
     /// <summary>How often the other modules were told that this driver fell silent.</summary>
     private async Task<int> LossesAsync(Driver driver) => (int)Assert.Single(await _server.QueryAsync<long>(
