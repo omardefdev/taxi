@@ -187,3 +187,41 @@ The request is [omardefdev/taxi#34](https://github.com/omardefdev/taxi/pull/34).
 | --- | --- | --- |
 | `deploy` | `test_environment` changed the rights of files that a container had made. On Linux they belong to another user | Repaired in `db2e1fd` |
 | `secrets` | The scan of the whole history names two lines of `c2d1845`. **Neither is a secret:** the marks of a private key around bytes that the test makes from one repeated value, and the text `assertion=planted-assertion`. `db2e1fd` writes both in another way, but the commit stays in the history, so the job stayed red | The owner allowed an exception for exactly these two lines on 2026-12-29. It stands in `.gitleaksignore` (D-482), and with them the same version of the scan on this computer found nothing up to `db2e1fd`. Later commits hold texts alone, and Docker was closed when they were written, so the job on the request scans them first. Every other job was green in [the second run](https://github.com/omardefdev/taxi/actions/runs/52427222584) |
+
+## After the merge: a shorter pause of a release (D-483)
+
+The release of PLAN-19 on the test environment, on 2026-12-29, left the server away for 93.6 s. The guide said about ten seconds. The owner asked for a shorter pause on the same day, in a request of its own.
+
+| Where the 93.6 s went | Time |
+| --- | --- |
+| The stop of the server | 3 s |
+| The container of the database, made again because the path of its files has the version in it | 9 s |
+| The migrations, most of it the start of their program | 25 s |
+| The database and the fast store | 14 s |
+| The new server | 23 s |
+| The proxy and the maps, after the server | 12 s |
+| The checks | 7 s |
+
+**What changed:** the database runs on, the program of the migrations starts before the stop and waits for a word, the server waits only for what it needs, and its image is compiled ahead of time.
+
+One container with three tenths of the usual share of a processor, on this computer, both images side by side, the middle of two rounds:
+
+| | Before | Now |
+| --- | --- | --- |
+| `migrate` with nothing pending | 20.7 s | 14.9 s |
+| The server until Compose calls it ready | 36.2 s | 19.0 s |
+| The size of the image | 264 MB | 299 MB |
+
+The rehearsal of a host of its own:
+
+| | Before | Now |
+| --- | --- | --- |
+| Pause of a release with a migration | 24.5 s | 8.1 s |
+| Pause of a release without a migration | Not measured | 7.7 s |
+| A release that fails and goes back | 32.6 s | 15.7 s |
+
+- The new numbers come from a run beside the shared rehearsal.
+- The rehearsal compares the container of the database and its last start before and after two releases. Both stayed the same.
+- A release that is killed while the program waits leaves no container behind and changes nothing: tried once by hand with the real image. The container was gone after half a second.
+- 16 rules of the release and two of the server were broken once in a copy. Four of the first ones were not seen at first, and have a test now.
+- **Not measured: the pause on the test environment.** The first release there needs `setup` before it, and makes the container of the database again one last time. Both need the word of the owner.

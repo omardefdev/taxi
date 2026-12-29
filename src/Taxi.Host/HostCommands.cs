@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using System.Globalization;
 using System.Text;
 using Taxi.Host.Deployment;
@@ -111,10 +110,10 @@ internal static partial class HostCommands
 
         using var client = new HttpClient { Timeout = TimeSpan.FromSeconds(5) };
         var address = new Uri(string.Create(CultureInfo.InvariantCulture, $"http://127.0.0.1:{port}{HealthEndpoints.Ready}"));
-        var begun = Stopwatch.GetTimestamp();
+        using var end = new CancellationTokenSource(patience ?? PatienceOfReady);
         while (!await IsReadyAsync(client, address))
         {
-            if (Stopwatch.GetElapsedTime(begun) >= (patience ?? PatienceOfReady))
+            if (end.IsCancellationRequested)
             {
                 return 1;
             }
