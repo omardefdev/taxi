@@ -662,10 +662,11 @@ class TheWait(WithAFolder):
 from pathlib import Path
 print("a line of the log", flush=True)
 print("Pending migrations: {pending}", flush=True)
-if {pending} and sys.stdin.readline() != "go\\n":
+told = sys.stdin.readline()
+if {pending} and told != "go\\n":
     print("Nothing was changed.")
     sys.exit(1)
-Path({mark!r}).write_text("told" if {pending} else "nothing to do")
+Path({mark!r}).write_text("told" if told else "nothing to do")
 sys.exit({code})
 """
 
@@ -674,7 +675,7 @@ sys.exit({code})
         (self.folder / "secrets/team").mkdir(parents=True)
         (self.folder / "secrets/team/hash").write_text("x", encoding="utf-8")
         self.environment.write_state({"current": self.BEFORE, "before": []})
-        self.steps, self.stays, self.fails = [], True, None
+        self.steps, self.stays, self.same, self.fails = [], True, True, None
         self.has = ["catalog/1"]
         self.mark = self.folder / "mark"
         self.played(pending=1)
@@ -684,6 +685,7 @@ sys.exit({code})
                     mock.patch.object(release, "check_of_before"), mock.patch.object(release, "clean"), mock.patch.object(guard, "is_shared", return_value=False),
                     mock.patch.object(self.environment, "lock", contextlib.nullcontext),
                     mock.patch.object(self.environment, "stays", lambda version, service: self.stays),
+                    mock.patch.object(self.environment, "same_networks", lambda *_: self.same),
                     mock.patch.object(self.environment, "migrations", lambda _: sorted(self.has)),
                     mock.patch.object(self.environment, "copy_database", lambda _: self.steps.append("copy") or "x.dump"),
                     mock.patch.object(self.environment, "bring_back_database", lambda *_: self.steps.append("the copy comes back")),
@@ -777,8 +779,10 @@ sys.exit({code})
 
     def test_a_program_that_says_nothing_is_ended(self):
         self.played("import time; time.sleep(60)")
+        begun = time.monotonic()
         with mock.patch.object(release, "PATIENCE", "1"), self.assertRaises(here.Trouble):
             self.release()
+        self.assertLess(time.monotonic() - begun, 30)
         self.assertEqual(self.steps, [self.WAITS])
 
     def test_a_version_from_before_and_another_database_migrate_after_the_stop(self):
@@ -787,12 +791,12 @@ sys.exit({code})
         self.assertEqual(self.steps[:3], [self.WAITS, "copy", "before: stop server"])
         self.assertLess(self.steps.index("up database"), self.steps.index(self.PLAIN))
         self.assertLess(self.steps.index(self.PLAIN), self.steps.index("up server"))
-        self.steps.clear()
-        self.stays = False
-        self.environment.write_state({"current": self.BEFORE, "before": []})
-        self.release()
-        self.assertEqual(self.steps[:2], ["copy", "before: stop server"])
-        self.assertLess(self.steps.index("up database"), self.steps.index(self.PLAIN))
+        for self.stays, self.same in ((False, True), (True, False)):
+            self.steps.clear()
+            self.environment.write_state({"current": self.BEFORE, "before": []})
+            self.release()
+            self.assertEqual(self.steps[:2], ["copy", "before: stop server"])
+            self.assertLess(self.steps.index("up database"), self.steps.index(self.PLAIN))
 
     def test_a_first_release_has_its_database_before_anything_else(self):
         self.stays = False
@@ -819,6 +823,12 @@ class TheFilesOfTheDatabase(WithAFolder):
             with mock.patch.object(here, "docker", side_effect=lambda *words, **_: running if words[0] == "ps" else told) as docker:
                 self.assertEqual(self.environment.stays("0123456789ab", "database"), stays, (running, told))
             self.assertIn("label=com.docker.compose.project=taxi-test", docker.call_args_list[0].args)
+
+    def test_a_changed_network_is_seen(self):
+        told = {"0123456789ab": {"inner": {"internal": True}}, "ba9876543210": {"inner": {"internal": True}}, "000000000000": {"inner": {}}}
+        with mock.patch.object(self.environment, "compose", lambda version, *_, **__: json.dumps({"services": {"x": version}, "networks": told[version]})):
+            self.assertTrue(self.environment.same_networks("0123456789ab", "ba9876543210"))
+            self.assertFalse(self.environment.same_networks("0123456789ab", "000000000000"))
 
 
 class TheImages(WithAFolder):

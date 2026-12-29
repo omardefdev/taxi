@@ -188,15 +188,15 @@ class Migrations:
     """The migrations of a release (D-483). On a small host the start of their program takes longer than what it does.
 
     So it starts while the server of before still runs. It says how many migrations are pending, and changes nothing before
-    it is told. Where the database has to be made again first, or a version does not know that command, the program starts
-    after the stop of the server, as `migrate`.
+    it is told. Where the database or a network has to be made again first, or a version does not know that command, the
+    program starts after the stop of the server, as `migrate`.
     """
 
     PENDING = re.compile(rb"Pending migrations: (\d+)\r?\n")
     UNKNOWN = 2
 
-    def __init__(self, environment, version):
-        self._environment, self._version = environment, version
+    def __init__(self, environment, version, before):
+        self._environment, self._version, self._before = environment, version, before
         self._program, self._said = None, []
         # The number of them, or None while nobody knows it.
         self.pending = None
@@ -209,7 +209,8 @@ class Migrations:
 
     def prepare(self):
         """Before the server stops. A failure ends the release here, and nothing has changed."""
-        if not self._environment.stays(self._version, "database"):
+        here = self._environment
+        if not (self._before and here.stays(self._version, "database") and here.same_networks(self._version, self._before)):
             return
         self._program = self._environment.compose(self._version, "run", "--rm", "--no-TTY", "command", "migrate-when-told", begin=True)
         patience = threading.Timer(int(PATIENCE), self._program.kill)
@@ -415,7 +416,7 @@ def release(environment, version, by):
         if guard.is_shared(environment):
             line["load"] = facts.load()
 
-        with Migrations(environment, version) as migrations:
+        with Migrations(environment, version, before) as migrations:
             say("2 of 7: a copy of the database")
             try:
                 migrations.prepare()

@@ -257,6 +257,11 @@ class Environment:
                       "--filter", "label=com.docker.compose.oneoff=False", "--format", '{{.Label "com.docker.compose.config-hash"}}', quiet=True)
         return bool(runs) and self.compose(version, "config", "--hash", service, quiet=True).split() == [service, runs]
 
+    def same_networks(self, version, other):
+        """Some versions of Compose make a changed network again when a command runs in it, and cut off what runs there."""
+        told = [json.loads(self.compose(one, "config", "--format", "json", quiet=True)).get("networks") for one in (version, other)]
+        return told[0] == told[1]
+
     def live_map(self):
         path = self.folder / "maps/live.env"
         return read_settings(path)["TAXI_MAPS_BUILD"] if path.is_file() else None

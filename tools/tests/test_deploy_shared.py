@@ -8,6 +8,7 @@ import contextlib
 import fnmatch
 import io
 import json
+import os
 import re
 import sys
 import tempfile
@@ -624,12 +625,24 @@ class TheCode(unittest.TestCase):
             self.assertEqual(problems_of_code("release.py", "def f(name):\n    {}\n".format(line), True), [], line)
 
     def test_a_command_that_reaches_everything_does_not_run_either(self):
-        with mock.patch.object(here.subprocess, "run") as run:
+        with mock.patch.object(here.subprocess, "run") as run, mock.patch.object(here.subprocess, "Popen") as begun:
             for words in (("system", "prune"), ("image", "prune", "--all"), ("ps", "--all"), ("rm", "--force"), ("stop", "x"), ("network", "ls"), ("volume", "rm"),
                           ("compose", "up"), ("run", "--rm", "x"), ("run", "--rm", *here.LIMITS[1:], "x"), ("logs", "x"), ("exec", "x", "sh"), ("update", "x")):
-                with self.assertRaises(here.Trouble):
-                    here.docker(*words)
+                for begin in (False, True):
+                    with self.assertRaises(here.Trouble):
+                        here.docker(*words, begin=begin)
         run.assert_not_called()
+        begun.assert_not_called()
+
+    def test_a_setting_of_the_account_reaches_no_compose_file(self):
+        words = ("compose", "--project-name", "taxi-test", "up")
+        with mock.patch.dict(os.environ, {"TAXI_PORT": "1", "COMPOSE_FILE": "x", "KEPT": "2"}), \
+                mock.patch.object(here.subprocess, "run", return_value=mock.Mock(returncode=0, stdout=b"")) as run, \
+                mock.patch.object(here.subprocess, "Popen") as begun:
+            here.docker(*words, quiet=True)
+            here.docker(*words, quiet=True, begin=True)
+        for call in (run.call_args, begun.call_args):
+            self.assertEqual({name for name in call.kwargs["env"] if name.startswith(("TAXI_", "COMPOSE_", "KEPT"))}, {"KEPT"})
 
     def test_a_container_that_helps_for_a_moment_has_the_limits_of_ours(self):
         self.assertEqual([float(word.partition("=")[2].rstrip("m")) for word in here.LIMITS[:4]],
