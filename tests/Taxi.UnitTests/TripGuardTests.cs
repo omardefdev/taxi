@@ -28,6 +28,7 @@ public class TripGuardTests
             GaveItBack = gaveItBack,
             HoldsAnotherTrip = holdsAnother,
             Vehicle = knowsVehicle ? TripSample.Vehicle : null,
+            DriverFirstName = null,
         }));
 
         Assert.Equal((outcome, TripState.Searching, null), (refusal.Outcome, trip.State, trip.DriverId));

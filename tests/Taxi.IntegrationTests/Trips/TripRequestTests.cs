@@ -60,6 +60,9 @@ public sealed class TripRequestTests(IdentityServer server) : IClassFixture<Iden
         await _host.SetAsync("cfg.trip.arrival_radius_m", "300");
         await _host.SetAsync("cfg.trip.no_show_wait_min", "20");
         await _host.SetAsync("cfg.trip.attention_payment_min", "30");
+        await _host.SetAsync("cfg.trip.code_length", "6");
+        await _host.SetAsync("cfg.trip.code_max_attempts", "10");
+        await _host.SetAsync("cfg.trip.rating_window_h", "720");
         await _host.Catalog.AddRuleAsync(_host.Type, flagFall: 500);
         await _host.CallAsync<IServiceTypes>(types => types.ChangeAsync(
             Actor.System, _host.Type, CatalogCalls.TypeForm("فخم", "Luxury", capacity: 3, mode: DispatchMode.Manual), 1, Cancellation));
@@ -73,10 +76,12 @@ public sealed class TripRequestTests(IdentityServer server) : IClassFixture<Iden
             (_host.Type, "اقتصادي", "Economy", 4, DispatchMode.Sequential),
             (trip.ServiceTypeId, trip.ServiceTypeArabic, trip.ServiceTypeEnglish, trip.Capacity, trip.DispatchMode));
         Assert.Equal((150, 10, 15), (trip.ArrivalRadiusMetres, trip.NoShowWaitMinutes, trip.PaymentAttentionMinutes));
+        Assert.Equal((4, 5, 72), (trip.CodeLength, trip.CodeMostAttempts, trip.RatingWindowHours));
         // The next trip takes the new ones.
         await _host.MoveAsync(id, TripState.Cancelled, Guid.Empty);
         var next = await TripRows.ReadAsync(_host.Host, await _host.SearchAsync(rider));
         Assert.Equal((300, 20, 30, 780m, "فخم", 3), (next.ArrivalRadiusMetres, next.NoShowWaitMinutes, next.PaymentAttentionMinutes, next.EstimatedFare, next.ServiceTypeArabic, next.Capacity));
+        Assert.Equal((6, 10, 720), (next.CodeLength, next.CodeMostAttempts, next.RatingWindowHours));
     }
 
     [Fact]

@@ -13,17 +13,17 @@
 | P-0 | Done. The pipeline passed in its second run (below) |
 | P-1 | Done |
 | P-2 | Done |
-| P-3 | |
+| P-3 | Done, with P-3 and P-5 to P-13 in one commit: the tables, the steps and the answers of the module `Trips` do not build without each other |
 | P-4 | Done. The rule, the question for a name, and the notification of an acceptance. The name in the trip came with P-3 |
-| P-5 | |
-| P-6 | |
-| P-7 | |
-| P-8 | |
-| P-9 | |
-| P-10 | |
-| P-11 | |
-| P-12 | |
-| P-13 | |
+| P-5 | Done, with P-3 and P-5 to P-13 in one commit: the tables, the steps and the answers of the module `Trips` do not build without each other |
+| P-6 | Done, with P-3 and P-5 to P-13 in one commit: the tables, the steps and the answers of the module `Trips` do not build without each other |
+| P-7 | Done, with P-3 and P-5 to P-13 in one commit: the tables, the steps and the answers of the module `Trips` do not build without each other |
+| P-8 | Done, with P-3 and P-5 to P-13 in one commit: the tables, the steps and the answers of the module `Trips` do not build without each other |
+| P-9 | Done, with P-3 and P-5 to P-13 in one commit: the tables, the steps and the answers of the module `Trips` do not build without each other |
+| P-10 | Done, with P-3 and P-5 to P-13 in one commit: the tables, the steps and the answers of the module `Trips` do not build without each other |
+| P-11 | Done, with P-3 and P-5 to P-13 in one commit: the tables, the steps and the answers of the module `Trips` do not build without each other |
+| P-12 | Done, with P-3 and P-5 to P-13 in one commit: the tables, the steps and the answers of the module `Trips` do not build without each other |
+| P-13 | Done, with P-3 and P-5 to P-13 in one commit: the tables, the steps and the answers of the module `Trips` do not build without each other |
 | P-14 | |
 | P-15 | |
 | P-16 | |

@@ -23,6 +23,11 @@ internal interface ITripStore
     /// <summary>A trip to change, or null.</summary>
     Task<Trip?> LoadAsync(Guid id, CancellationToken cancellationToken);
 
+    /// <summary>
+    /// A trip to change that nobody else changes before the transaction ends, or null. It waits for whoever holds the trip.
+    /// </summary>
+    Task<Trip?> LockAsync(Guid id, CancellationToken cancellationToken);
+
     void Add(Trip trip);
 
     void Add(TripEvent written);
@@ -36,6 +41,12 @@ internal interface ITripStore
     /// <see cref="AcceptRefusedException"/> for a driver who holds another trip.
     /// </remarks>
     Task<bool> TrySaveAsync(CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Saves what was changed on a trip that this transaction holds, by <see cref="LockAsync"/> or by a change that was saved
+    /// before. Nobody can be faster there.
+    /// </summary>
+    Task SaveHeldAsync(CancellationToken cancellationToken);
 
     /// <summary>Makes the requests of one rider wait for each other until the transaction ends.</summary>
     Task WaitForTurnAsync(Guid riderId, CancellationToken cancellationToken);
@@ -77,6 +88,16 @@ internal interface ITripStore
 
     /// <summary>Every trip whose driver should send his place now.</summary>
     Task<IReadOnlyList<FollowedTrip>> ListFollowedAsync(CancellationToken cancellationToken);
+
+    /// <summary>The ended trips of a rider before a trip, the newest first, and only so many.</summary>
+    Task<IReadOnlyList<PastTrip>> ListPastOfRiderAsync(
+        Guid riderId, Guid? before, int most, DateTimeOffset now, CancellationToken cancellationToken);
+
+    /// <summary>The trips that a driver held at their end.</summary>
+    Task<IReadOnlyList<PastTrip>> ListPastOfDriverAsync(Guid driverId, Guid? before, int most, CancellationToken cancellationToken);
+
+    /// <summary>The trips that a driver gave back, without their places.</summary>
+    Task<IReadOnlyList<PastTrip>> ListGivenBackAsync(Guid driverId, Guid? before, int most, CancellationToken cancellationToken);
 
     /// <summary>The drivers who gave a trip back.</summary>
     Task<IReadOnlyList<Guid>> ListGaveBackAsync(Guid tripId, CancellationToken cancellationToken);

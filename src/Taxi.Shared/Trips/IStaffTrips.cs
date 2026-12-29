@@ -32,6 +32,20 @@ public interface IStaffTrips
     /// <param name="reason">Why the driver does not do it, 1 to 200 characters.</param>
     /// <param name="cancellationToken">Ends the act.</param>
     Task ConfirmCashAsync(Actor actor, Guid tripId, ReceivedCash cash, string reason, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// The trip code, for a rider who calls. It needs <c>perm.trips.trip_code.view</c>, and each reading writes an entry
+    /// without the code. It works in <c>Accepted</c> and <c>Arrived</c>. Check the phone number of the caller before you
+    /// read the code out (C-05 section 4).
+    /// </summary>
+    Task<StaffTripCode> OpenCodeAsync(Actor actor, Guid tripId, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Issues a new trip code, whether the old one is locked or not. The old one opens nothing any more, the new one has
+    /// all its attempts and goes out by SMS, and both apps read the trip again. It needs the same permission, works in the
+    /// same states, and writes an entry without a code.
+    /// </summary>
+    Task<StaffTripCode> RenewCodeAsync(Actor actor, Guid tripId, CancellationToken cancellationToken);
 }
 
 /// <summary>The cash that a driver received. It is no record, because it may hold a text about a person.</summary>

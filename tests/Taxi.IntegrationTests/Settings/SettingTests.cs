@@ -85,7 +85,13 @@ public sealed class SettingTests(TestDatabase database) : IClassFixture<TestData
     [InlineData("cfg.app.download_url_rider", Android, "http://example.test/app", "value: malformed")]
     [InlineData("cfg.app.download_url_rider", "platform:windows", "javascript:x", "scope: unknown_value, value: malformed")]
     [InlineData("cfg.app.nothing", "global", "1", "key: unknown_value")]
-    [InlineData("cfg.trip.code_length", "global", "4", "key: unknown_value")]
+    [InlineData("cfg.trip.max_stops", "global", "3", "key: unknown_value")]
+    [InlineData("cfg.trip.code_length", "global", "3", "value: out_of_range")]
+    [InlineData("cfg.trip.code_length", "global", "7", "value: out_of_range")]
+    [InlineData("cfg.trip.code_max_attempts", "global", "2", "value: out_of_range")]
+    [InlineData("cfg.trip.code_max_attempts", "global", "11", "value: out_of_range")]
+    [InlineData("cfg.trip.rating_window_h", "global", "0", "value: out_of_range")]
+    [InlineData("cfg.trip.rating_window_h", "global", "721", "value: out_of_range")]
     public async Task A_wrong_change_is_refused_and_nothing_is_stored(string key, string scope, string value, string expected)
     {
         var failure = await Assert.ThrowsAsync<AppException>(() => ChangeAsync(new(key, scope, value, RowVersion: 0)));

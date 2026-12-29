@@ -16,6 +16,18 @@ internal static class TripSample
     public static readonly VehicleInfo Vehicle =
         new(Guid.NewGuid(), "123456", new("كيا ريو", "Kia Rio"), 4, VehicleColour.White, "خط أصفر", Guid.NewGuid(), true);
 
+    /// <summary>The defaults of the settings.</summary>
+    public static readonly TripTerms Terms = new(
+        ArrivalRadiusMetres: 150,
+        NoShowWaitMinutes: 10,
+        PaymentAttentionMinutes: 15,
+        SignalAttentionMinutes: 5,
+        CodeLength: 4,
+        CodeMostAttempts: 5,
+        RatingWindowHours: 72);
+
+    public const string DriverFirstName = "أحمد";
+
     private static readonly Guid Staff = Guid.NewGuid();
 
     /// <summary>Each kind of account, as a party of the trip and as somebody else.</summary>
@@ -71,7 +83,7 @@ internal static class TripSample
                 EndsAt = Start.AddMinutes(10),
             },
             new(Vehicle.ServiceTypeId, new("عادي", "Standard"), 4, DispatchMode.Broadcast, true),
-            new(ArrivalRadiusMetres: 150, NoShowWaitMinutes: 10, PaymentAttentionMinutes: 15, SignalAttentionMinutes: 5),
+            Terms,
             Start);
         foreach (var step in Ways[state])
         {
@@ -94,7 +106,15 @@ internal static class TripSample
         return step switch
         {
             TripStep.StartSearch => new StartSearchAct { Actor = actor, At = at },
-            TripStep.Accept => new AcceptAct { Actor = actor, At = at, Vehicle = Vehicle, HoldsAnotherTrip = false, GaveItBack = false },
+            TripStep.Accept => new AcceptAct
+            {
+                Actor = actor,
+                At = at,
+                Vehicle = Vehicle,
+                HoldsAnotherTrip = false,
+                GaveItBack = false,
+                DriverFirstName = DriverFirstName,
+            },
             TripStep.EndSearch => new EndSearchAct { Actor = actor, At = at },
             TripStep.Arrive => new ArriveAct { Actor = actor, At = at, Place = Pickup },
             TripStep.Start => new StartAct { Actor = actor, At = at, IsCodeRight = true },

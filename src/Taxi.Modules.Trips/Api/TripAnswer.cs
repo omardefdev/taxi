@@ -1,3 +1,4 @@
+using Taxi.Modules.Trips.Application;
 using Taxi.Modules.Trips.Domain;
 using Taxi.Shared.Catalog;
 using Taxi.Shared.Primitives;
@@ -38,8 +39,23 @@ internal sealed class TripAnswer
 
     public required PaymentMethod PaymentMethod { get; init; }
 
-    /// <summary>For the rider only while a driver holds the trip.</summary>
+    /// <summary>For the rider while a driver holds the trip, and in a completed trip.</summary>
     public TripVehicleAnswer? Vehicle { get; init; }
+
+    /// <summary>Only for the rider, while a driver holds the trip and in a completed trip.</summary>
+    public TripDriverAnswer? Driver { get; init; }
+
+    /// <summary>Only for the driver.</summary>
+    public TripRiderAnswer? Rider { get; init; }
+
+    /// <summary>
+    /// The trip code, only for the rider, until the ride starts. The rider tells it to the driver in the vehicle. Null when
+    /// nobody can read it. The company issues a new one then.
+    /// </summary>
+    public string? Code { get; init; }
+
+    /// <summary>Only for the driver, while he waits at the pickup point.</summary>
+    public CodeEntryAnswer? CodeEntry { get; init; }
 
     /// <summary>
     /// For the rider only, while the driver comes or drives. It can be old, so an app shows the age of its moment. Null
@@ -53,6 +69,15 @@ internal sealed class TripAnswer
     /// <summary>Only of a completed trip.</summary>
     public CollectedCashAnswer? CollectedCash { get; init; }
 
+    /// <summary>The number of the invoice, which people can read to each other. Only of a completed trip.</summary>
+    public long? InvoiceNumber { get; init; }
+
+    /// <summary>What the rider said about the ride. Only for the rider.</summary>
+    public RatingAnswer? Rating { get; init; }
+
+    /// <summary>Until when the rider can rate the trip, this moment included. Null when that is not possible.</summary>
+    public DateTimeOffset? RatingOpenUntil { get; init; }
+
     /// <summary>Only of a cancelled trip.</summary>
     public CancellationAnswer? Cancellation { get; init; }
 
@@ -60,11 +85,11 @@ internal sealed class TripAnswer
     public NoShowAnswer? NoShow { get; init; }
 
     /// <summary>A trip for one of its two parties.</summary>
-    /// <param name="trip">The trip.</param>
-    /// <param name="reader">The party.</param>
+    /// <param name="seen">What the party sees of the trip.</param>
     /// <param name="language">The language of the reader.</param>
-    /// <param name="driver">Where the driver is, when the reader may see it.</param>
-    public static TripAnswer Of(Trip trip, AccountKind reader, Language language, DriverPlace? driver = null) => new()
+    public static TripAnswer Of(SeenTrip seen, Language language) => Of(seen.Trip, seen, language);
+
+    private static TripAnswer Of(Trip trip, SeenTrip seen, Language language) => new()
     {
         Id = trip.Id,
         Number = trip.Number,
@@ -86,14 +111,21 @@ internal sealed class TripAnswer
         ServiceType = new(trip.ServiceTypeId, new RecordNames(trip.ServiceTypeArabic, trip.ServiceTypeEnglish).In(language), trip.Capacity),
         EstimatedFare = trip.MoneyOf(trip.EstimatedFare),
         PaymentMethod = trip.PaymentMethod,
-        Vehicle = reader == AccountKind.Driver || trip.State.IsHeld() ? VehicleOf(trip, language) : null,
-        DriverPlace = driver is null ? null : new() { Place = driver.Place, At = driver.At },
+        Vehicle = seen.Sight.Vehicle ? VehicleOf(trip, language) : null,
+        Driver = seen.Sight.Driver ? new() { FirstName = trip.DriverFirstName, AverageRating = seen.DriverAverage } : null,
+        Rider = seen.Sight.Rider ? new() { FirstName = seen.RiderFirstName } : null,
+        Code = seen.Code,
+        CodeEntry = seen.AttemptsLeft is { } attempts ? new(trip.CodeLength, attempts) : null,
+        DriverPlace = seen.DriverPlace is { } place ? new() { Place = place.Place, At = place.At } : null,
         FinalFare = FinalFareOf(trip),
         CollectedCash = trip is { ReceivedAmount: { } received, UncollectedAmount: { } uncollected }
             ? new(trip.MoneyOf(received), trip.MoneyOf(uncollected))
             : null,
+        InvoiceNumber = seen.Sight.Invoice ? trip.InvoiceNumber : null,
+        Rating = seen.Rating is { } rating ? RatingAnswer.Of(rating) : null,
+        RatingOpenUntil = seen.RatingOpenUntil,
         Cancellation = trip is { CancelledByKind: { } by, CancellationReason: { } reason } ? new(by, reason) : null,
-        NoShow = reader == AccountKind.Driver && trip is { State: TripState.Arrived, NoShowPossibleFrom: { } from }
+        NoShow = seen.Sight.NoShow && trip.NoShowPossibleFrom is { } from
             ? new(from, trip.NoShowReportedAt)
             : null,
     };
@@ -123,6 +155,55 @@ internal sealed class TripAnswer
         }
         : null;
 }
+
+/// <summary>The driver as the rider may see him. It is no record, because it holds a name.</summary>
+internal sealed class TripDriverAnswer
+{
+    /// <summary>The first name alone, as it was when he took the trip. Null when it is not known.</summary>
+    public required string? FirstName { get; init; }
+
+    /// <summary>
+    /// The mean of all stars of the driver, with one decimal. Null before his fifth rating and in a completed trip. An app
+    /// says then that the driver is new.
+    /// </summary>
+    public required decimal? AverageRating { get; init; }
+}
+
+/// <summary>The rider as the driver may see them. It is no record, because it holds a name.</summary>
+internal sealed class TripRiderAnswer
+{
+    /// <summary>The first name alone. Null when it is not known.</summary>
+    public required string? FirstName { get; init; }
+}
+
+/// <summary>What the driver needs to type the code of the rider. It never says the code.</summary>
+/// <param name="Length">So many digits the code has.</param>
+/// <param name="AttemptsLeft">So many wrong codes the driver may still type. 0 says that the company has to issue a new code.</param>
+internal sealed record CodeEntryAnswer(int Length, int AttemptsLeft);
+
+/// <summary>What the rider said about the ride. It is no record, because it holds a comment.</summary>
+internal sealed class RatingAnswer
+{
+    /// <summary>1 to 5.</summary>
+    public required int Stars { get; init; }
+
+    /// <summary>What the rider marked. A criterion that the rider left out is not there.</summary>
+    public required IReadOnlyList<CriterionMark> Criteria { get; init; }
+
+    public required string? Comment { get; init; }
+
+    public static RatingAnswer Of(Rating rating) => new()
+    {
+        Stars = rating.Stars,
+        Criteria = [.. rating.Marks.OrderBy(mark => mark.Criterion).Select(mark => new CriterionMark(mark.Criterion, mark.IsGood))],
+        Comment = rating.Comment,
+    };
+}
+
+/// <summary>One criterion of a rating with the mark of the rider.</summary>
+/// <param name="Criterion">What it is about.</param>
+/// <param name="IsGood">Whether it was good.</param>
+internal sealed record CriterionMark(RatingCriterion Criterion, bool IsGood);
 
 /// <summary>Where the driver of a trip is. <c>DriverLocationUpdated</c> of the realtime channel says the next place.</summary>
 internal sealed class DriverPlaceAnswer

@@ -49,7 +49,7 @@ public sealed class NotificationStartTests(DispatchServer fixture) : IClassFixtu
                 "انتهت الرحلة. الأجرة النهائية 380 SYP.",
                 "بدأت الرحلة.",
                 "وصل السائق إلى نقطة الانطلاق.",
-                "قبِل السائق سامر حداد رحلتك، ويصل خلال 5 دقائق.",
+                "قبِل السائق سامر رحلتك، ويصل خلال 5 دقائق.",
             ],
             await NoticeHost.TextsAsync(_rider));
         // The driver has the row of his offer, which stands in no list.
@@ -64,15 +64,15 @@ public sealed class NotificationStartTests(DispatchServer fixture) : IClassFixtu
         await _host.AssertNothingWaitsAsync();
     }
 
-    /// <summary>With a longer name a text could need a third SMS.</summary>
+    /// <summary>With a longer one a text could need a third SMS. A family name does not count, because no text has one.</summary>
     [Theory]
-    [InlineData(70, true)]
-    [InlineData(71, false)]
-    public async Task A_name_with_more_than_seventy_signs_is_left_out(int signs, bool isThere)
+    [InlineData(30, true)]
+    [InlineData(31, false)]
+    public async Task A_first_name_with_more_than_thirty_signs_is_left_out(int signs, bool isThere)
     {
         var driver = await _host.DriverAsync();
         var name = new string('س', signs);
-        await _host.Trips.QueryAsync<int>($"UPDATE identity.drivers SET name = '{name}' WHERE id = '{driver.Account}'");
+        await _host.Trips.QueryAsync<int>($"UPDATE identity.drivers SET name = '{name} حداد حداد حداد حداد' WHERE id = '{driver.Account}'");
 
         await _host.AcceptedTripAsync(_rider, driver);
 
@@ -138,7 +138,7 @@ public sealed class NotificationStartTests(DispatchServer fixture) : IClassFixtu
         Assert.Equal("trip_accepted_rider, trip_searching_again_rider, trip_accepted_rider", await _host.KindsAsync(_account));
         Assert.DoesNotContain(await _host.RowsAsync(driver.Account), row => row.IsListed);
         // The second one never had an offer, so nobody knows how long his way is.
-        Assert.Equal("Your driver سامر حداد accepted your trip.", (await _host.RowsAsync(_account))[^1].TextEnglish);
+        Assert.Equal("Your driver سامر accepted your trip.", (await _host.RowsAsync(_account))[^1].TextEnglish);
     }
 
     /// <summary>F-05/AC-4 at the notification.</summary>
@@ -208,7 +208,7 @@ public sealed class NotificationStartTests(DispatchServer fixture) : IClassFixtu
         var row = await _host.RowAsync(_account);
         await _host.Trips.QueryAsync<int>($"UPDATE identity.drivers SET name = 'رامي' WHERE id = '{driver.Account}' RETURNING 1");
 
-        Assert.Equal(["قبِل السائق سامر حداد رحلتك، ويصل خلال دقيقة واحدة."], await NoticeHost.TextsAsync(_rider));
+        Assert.Equal(["قبِل السائق سامر رحلتك، ويصل خلال دقيقة واحدة."], await NoticeHost.TextsAsync(_rider));
         Assert.Equal(("قبِل السائق رحلتك، ويصل خلال دقيقة واحدة.", "Your driver accepted your trip and arrives in 1 minute."), (row.PushArabic, row.PushEnglish));
         Assert.Equal((at, at, PushState.Waiting, at.AddSeconds(5), at.AddHours(1)), (row.OccurredAt, row.CreatedAt, row.PushState, row.DueAt, row.PushEndsAt));
     }
@@ -221,7 +221,7 @@ public sealed class NotificationStartTests(DispatchServer fixture) : IClassFixtu
     /// </summary>
     [Theory]
     [InlineData("contact", "قبِل السائق رحلتك، ويصل خلال 4 دقائق.")]
-    [InlineData("arrival", "قبِل السائق سامر حداد رحلتك.")]
+    [InlineData("arrival", "قبِل السائق سامر رحلتك.")]
     [InlineData("contact,arrival", "قبِل السائق رحلتك.")]
     public async Task A_question_that_fails_holds_back_nothing(string questions, string text)
     {
@@ -275,7 +275,7 @@ public sealed class NotificationStartTests(DispatchServer fixture) : IClassFixtu
         var driver = await _host.DriverAsync();
         _host.Search.Lead(driver, seconds: null);
         var trip = await _host.AcceptedTripAsync(_rider, driver);
-        Assert.Equal("Your driver سامر حداد accepted your trip.", (await _host.RowAsync(_account)).TextEnglish);
+        Assert.Equal("Your driver سامر accepted your trip.", (await _host.RowAsync(_account)).TextEnglish);
 
         await _host.GiveBackAsync(trip, driver);
         _host.PassSecond();

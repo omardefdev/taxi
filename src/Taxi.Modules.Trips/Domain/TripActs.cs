@@ -31,6 +31,9 @@ internal sealed class AcceptAct() : TripAct(TripStep.Accept)
     public required bool HoldsAnotherTrip { get; init; }
 
     public required bool GaveItBack { get; init; }
+
+    /// <summary>What the rider will read of the driver, or null when nobody knows a name. It stops no acceptance.</summary>
+    public required string? DriverFirstName { get; init; }
 }
 
 internal sealed class EndSearchAct() : TripAct(TripStep.EndSearch);

@@ -1,5 +1,4 @@
 using System.Net;
-using Npgsql;
 using Taxi.IntegrationTests.Events;
 using Taxi.IntegrationTests.Identity;
 using Taxi.IntegrationTests.Support;
@@ -10,18 +9,13 @@ using static Taxi.IntegrationTests.Trips.TripHost;
 namespace Taxi.IntegrationTests.Trips;
 
 /// <summary>
-/// AC-16-t: a hundred races each. A lock that both sides need holds them until both have read what they decide
-/// on and wait for each other, so that they meet every time and not only on a slow computer. Each side comes
-/// first in every second race.
+/// AC-16-t: a hundred races each, in which both sides meet every time, as <see cref="Races"/> says.
 /// </summary>
 public sealed class TripRaceTests(IdentityServer server) : IClassFixture<IdentityServer>, IAsyncLifetime
 {
-    private const int Races = 100;
     private const string Lost = "409 trips.invalid_transition";
 
     private TripHost _host = null!;
-
-    private static CancellationToken Cancellation => TestContext.Current.CancellationToken;
 
     public async ValueTask InitializeAsync() => _host = await StartAsync(server);
 
@@ -33,12 +27,12 @@ public sealed class TripRaceTests(IdentityServer server) : IClassFixture<Identit
         var (person, vehicle) = (await _host.RiderAsync(), await _host.AddVehicleAsync());
         var rider = await _host.AccountOfAsync(person);
         var ends = new List<(string Cancelled, AcceptOutcome Accepted)>();
-        for (var number = 0; number < Races; number++)
+        for (var number = 0; number < Races.Count; number++)
         {
             var id = await TripRows.SearchAsync(_host.Host, _host.Clock.GetUtcNow(), rider: rider);
 
-            var end = await MeetAsync(
-                number, HoldOf(id),
+            var end = await Races.MeetAsync(
+                server, number, Races.HoldOf(id),
                 async () => AppUser.Short(await StepAsync(person, id, "cancel", new { reason = "rider_changed_mind" })),
                 () => _host.AcceptAsync(id, Guid.NewGuid(), vehicle));
 
@@ -58,13 +52,13 @@ public sealed class TripRaceTests(IdentityServer server) : IClassFixture<Identit
     {
         var chauffeur = await _host.DriverAsync();
         var driver = await _host.AccountOfAsync(chauffeur);
-        for (var number = 0; number < Races; number++)
+        for (var number = 0; number < Races.Count; number++)
         {
             var id = await TripRows.SearchAsync(_host.Host, _host.Clock.GetUtcNow(), fareRule: _host.Rule);
             await _host.MoveAsync(id, TripState.InProgress, driver);
 
-            var (first, second) = await MeetAsync(
-                number, HoldOf(id), async () => AppUser.Short(await StepAsync(chauffeur, id, "end")), async () => AppUser.Short(await StepAsync(chauffeur, id, "end")));
+            var (first, second) = await Races.MeetAsync(
+                server, number, Races.HoldOf(id), async () => AppUser.Short(await StepAsync(chauffeur, id, "end")), async () => AppUser.Short(await StepAsync(chauffeur, id, "end")));
 
             Assert.Equal(["200", Lost], new[] { first, second }.Order(StringComparer.Ordinal));
             Assert.Equal(["trips.trip.ended.v1"], await ToldAfterAsync(id, 5));
@@ -80,12 +74,12 @@ public sealed class TripRaceTests(IdentityServer server) : IClassFixture<Identit
     {
         var chauffeur = await _host.DriverAsync();
         var driver = await _host.AccountOfAsync(chauffeur);
-        for (var number = 0; number < Races; number++)
+        for (var number = 0; number < Races.Count; number++)
         {
             var id = await TripRows.SearchAsync(_host.Host, _host.Clock.GetUtcNow());
             await _host.MoveAsync(id, TripState.AwaitingPayment, driver);
 
-            var (first, second) = await MeetAsync(number, HoldOf(id), () => ConfirmAsync(id), () => ConfirmAsync(id));
+            var (first, second) = await Races.MeetAsync(server, number, Races.HoldOf(id), () => ConfirmAsync(id), () => ConfirmAsync(id));
 
             Assert.Equal(["200", Lost], new[] { first, second }.Order(StringComparer.Ordinal));
             Assert.Equal(["trips.trip.completed.v1"], await ToldAfterAsync(id, 6));
@@ -94,7 +88,7 @@ public sealed class TripRaceTests(IdentityServer server) : IClassFixture<Identit
         await EventHost.WaitUntilAsync(async () => Assert.Single(await _host.QueryAsync<long>(
             "SELECT count(*) FROM trips.outbox_events WHERE type = 'trips.trip.completed.v1' AND handled_at IS NULL")) == 0);
         Assert.Equal(
-            [$"{Races} {Races}"],
+            [$"{Races.Count} {Races.Count}"],
             await _host.QueryAsync<string>($"SELECT count(*) || ' ' || count(DISTINCT trip_id) FROM payments.payments WHERE driver_id = '{driver}'"));
 
         async Task<string> ConfirmAsync(Guid id) => AppUser.Short(await chauffeur.PostOnceAsync(
@@ -106,12 +100,12 @@ public sealed class TripRaceTests(IdentityServer server) : IClassFixture<Identit
     {
         var person = await _host.RiderAsync();
         var rider = await _host.AccountOfAsync(person);
-        for (var number = 0; number < Races; number++)
+        for (var number = 0; number < Races.Count; number++)
         {
             var (one, two) = (await _host.EstimateAsync(person), await _host.EstimateAsync(person));
 
-            var (first, second) = await MeetAsync(
-                number, $"SELECT pg_advisory_xact_lock(hashtextextended('trips.trips {rider}', 0))", () => RequestAsync(person, one), () => RequestAsync(person, two));
+            var (first, second) = await Races.MeetAsync(
+                server, number, $"SELECT pg_advisory_xact_lock(hashtextextended('trips.trips {rider}', 0))", () => RequestAsync(person, one), () => RequestAsync(person, two));
 
             Assert.Equal(["201", "409 trips.active_trip_exists"], new[] { AppUser.Short(first), AppUser.Short(second) }.Order(StringComparer.Ordinal));
             Assert.Equal(number + 1, await _host.CountAsync(person));
@@ -127,13 +121,13 @@ public sealed class TripRaceTests(IdentityServer server) : IClassFixture<Identit
     public async Task A_driver_whom_two_trips_want_gets_one()
     {
         var vehicle = await _host.AddVehicleAsync();
-        for (var number = 0; number < Races; number++)
+        for (var number = 0; number < Races.Count; number++)
         {
             var (driver, now) = (Guid.NewGuid(), _host.Clock.GetUtcNow());
             var (one, two) = (await TripRows.SearchAsync(_host.Host, now), await TripRows.SearchAsync(_host.Host, now));
 
-            var (first, second) = await MeetAsync(
-                number, HoldOf(one, two), () => _host.AcceptAsync(one, driver, vehicle), () => _host.AcceptAsync(two, driver, vehicle));
+            var (first, second) = await Races.MeetAsync(
+                server, number, Races.HoldOf(one, two), () => _host.AcceptAsync(one, driver, vehicle), () => _host.AcceptAsync(two, driver, vehicle));
 
             Assert.Equal([AcceptOutcome.Done, AcceptOutcome.DriverHoldsAnotherTrip], new[] { first, second }.Order());
             var (won, lost) = first == AcceptOutcome.Done ? (one, two) : (two, one);
@@ -143,65 +137,6 @@ public sealed class TripRaceTests(IdentityServer server) : IClassFixture<Identit
             Assert.Equal((1, 0), ((await ToldAfterAsync(won, 2)).Count, (await ToldAfterAsync(lost, 2)).Count));
         }
     }
-
-    private static string HoldOf(params Guid[] trips) =>
-        $"SELECT 1 FROM trips.trips WHERE id IN ({string.Join(", ", trips.Select(id => $"'{id}'"))}) FOR UPDATE";
-
-    /// <summary>Lets two sides meet at a lock that the test holds, until both of them wait.</summary>
-    /// <param name="number">The number of the race. It says who comes first.</param>
-    /// <param name="hold">Takes the lock.</param>
-    /// <param name="first">One side.</param>
-    /// <param name="second">The other side.</param>
-    private async Task<(TFirst First, TSecond Second)> MeetAsync<TFirst, TSecond>(
-        int number, string hold, Func<Task<TFirst>> first, Func<Task<TSecond>> second)
-    {
-        await using var connection = await DatabasePools.Of(server.Connection).OpenConnectionAsync(Cancellation);
-        await using var holder = await connection.BeginTransactionAsync(Cancellation);
-        await RunAsync(hold);
-        Task<TFirst>? one = null;
-        Task<TSecond>? two = null;
-        for (var waiting = 1; waiting <= 2; waiting++)
-        {
-            if (waiting == 1 == (number % 2 == 0))
-            {
-                one = first();
-            }
-            else
-            {
-                two = second();
-            }
-
-            await RunAsync(Until(waiting));
-        }
-
-        await holder.RollbackAsync(Cancellation);
-        return (await one!, await two!);
-
-        async Task RunAsync(string sql)
-        {
-            await using var command = new NpgsqlCommand(sql, connection, holder);
-            await command.ExecuteNonQueryAsync(Cancellation);
-        }
-    }
-
-    /// <summary>
-    /// Waits inside the database until so many of its connections wait for a lock. A race waits
-    /// twice, and the pauses of a test would take longer than the races.
-    /// </summary>
-    private static string Until(int waiting) =>
-        $"""
-        DO $$
-        BEGIN
-            FOR turn IN 1..5000 LOOP
-                PERFORM pg_stat_clear_snapshot();
-                IF (SELECT count(*) FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock') >= {waiting} THEN
-                    RETURN;
-                END IF;
-                PERFORM pg_sleep(0.002);
-            END LOOP;
-            RAISE EXCEPTION 'The two sides did not meet.';
-        END $$
-        """;
 
     /// <summary>What the changes of a trip after this version told the other modules.</summary>
     private Task<List<string>> ToldAfterAsync(Guid trip, long version) => _host.QueryAsync<string>(

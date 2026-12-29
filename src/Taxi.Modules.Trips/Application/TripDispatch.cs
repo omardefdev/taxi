@@ -1,12 +1,16 @@
 using Taxi.Modules.Trips.Domain;
 using Taxi.Shared.Catalog;
 using Taxi.Shared.Errors;
+using Taxi.Shared.Identity;
+using Taxi.Shared.Requests;
 using Taxi.Shared.Trips;
 
 namespace Taxi.Modules.Trips.Application;
 
 /// <summary>Answers the search for a driver, and takes its two steps (PLAN-16 section 3.8).</summary>
-internal sealed class TripDispatch(ITripStore store, TripSteps steps, IVehicles vehicles, TimeProvider clock) : ITripDispatch
+internal sealed class TripDispatch(
+    ITripStore store, TripSteps steps, ITripCodes codes, CodeMessageSignal messages, IVehicles vehicles, IFirstNames names, TimeProvider clock)
+    : ITripDispatch
 {
     public async Task<TripSearch?> FindSearchAsync(Guid tripId, CancellationToken cancellationToken) =>
         await store.ReadAsync(tripId, cancellationToken) is { State: TripState.Searching } trip
@@ -31,7 +35,10 @@ internal sealed class TripDispatch(ITripStore store, TripSteps steps, IVehicles 
 
     public async Task<AcceptOutcome> AcceptAsync(Guid tripId, Guid driverId, Guid vehicleId, CancellationToken cancellationToken)
     {
+        // Everything that somebody else knows is asked before the transaction, because the other acceptances wait for its end.
         var vehicle = await vehicles.FindAsync(vehicleId, cancellationToken);
+        var name = (await names.FindAsync(AccountKind.Driver, [driverId], cancellationToken)).GetValueOrDefault(driverId);
+        await codes.PrepareAsync(cancellationToken);
         try
         {
             await steps.TakeAsync(
@@ -41,10 +48,12 @@ internal sealed class TripDispatch(ITripStore store, TripSteps steps, IVehicles 
                     Actor = TripActor.Driver(driverId),
                     At = clock.GetUtcNow(),
                     Vehicle = vehicle,
+                    DriverFirstName = name,
                     HoldsAnotherTrip = await store.HoldsTripAsync(driverId, cancellationToken),
                     GaveItBack = (await store.ListGaveBackAsync(trip.Id, cancellationToken)).Contains(driverId),
                 },
                 cancellationToken);
+            messages.Give();
             return AcceptOutcome.Done;
         }
         catch (AcceptRefusedException refusal)

@@ -35,6 +35,28 @@ internal sealed class TripNews(IEventPublisher events, IRealtimeSender channel, 
     /// <summary>The driver of a trip fell silent. Only the other modules hear of it.</summary>
     public void TellLostSignal(Trip trip) => Publish(trip, new TripAttentionNeeded(trip.Id, TripAttention.SignalLost));
 
+    /// <summary>The code of a trip takes no attempt any more. Only the other modules hear of it.</summary>
+    public void TellLockedCode(Trip trip) => Publish(trip, new TripAttentionNeeded(trip.Id, TripAttention.CodeLocked));
+
+    /// <summary>A staff member read the code of a trip. The entry says whether there was one, and never which.</summary>
+    public void RecordOpenedCode(Trip trip, OpenCode? code, Actor staff) =>
+        RecordCode(trip, "opened", staff, AuditChange.Of("readable", null, Say(code?.Digits is not null)));
+
+    /// <summary>
+    /// A staff member issued a new code. Both apps read the trip again: its version grew, so the message is newer than
+    /// everything that they heard of the trip.
+    /// </summary>
+    public void TellNewCode(Trip trip, bool wasLocked, Actor staff)
+    {
+        SendToParties(trip, new TripCodeRenewed());
+        RecordCode(trip, "renewed", staff, AuditChange.Of("was_locked", null, Say(wasLocked)));
+    }
+
+    private void RecordCode(Trip trip, string verb, Actor staff, AuditChange change) =>
+        audit.Record(staff, new($"trips.trip_code.{verb}", "trip", trip.Id.ToString(), [change]));
+
+    private static string Say(bool isSo) => isSo ? "true" : "false";
+
     private void PublishEvent(Trip trip, TripAct act, TripEvent written)
     {
         switch (act)
@@ -86,10 +108,13 @@ internal sealed class TripNews(IEventPublisher events, IRealtimeSender channel, 
         where T : IDomainEvent => events.PublishChange(data, trip.Id.ToString(), trip);
 
     /// <summary>The parties that the trip has after the step. Who gave it back is no party any more.</summary>
-    private void SendState(Trip trip)
+    private void SendState(Trip trip) => SendToParties(trip, new TripStatusChanged(trip.State));
+
+    private void SendToParties<T>(Trip trip, T data)
+        where T : IRealtimeEvent
     {
+        // The version that the trip gets with the save.
         var subject = RealtimeSubject.Trip(trip.Id, trip.RowVersion + 1);
-        var data = new TripStatusChanged(trip.State);
         channel.SendWithChange(RealtimeReceiver.Rider(trip.RiderId), subject, data);
         if (trip.DriverId is { } driver)
         {

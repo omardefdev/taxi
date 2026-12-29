@@ -51,20 +51,41 @@ internal sealed class CancelTripBody
     public string? Text { get; init; }
 }
 
-/// <summary>The paths of a trip, for its rider and for its driver (F-05, F-08, F-09).</summary>
+/// <summary>What a rider thinks of a ride. It is no record, because it may hold a text about a person.</summary>
+internal sealed class RateTripBody
+{
+    /// <summary>1 to 5.</summary>
+    public required int Stars { get; init; }
+
+    /// <summary>Each criterion once at most. One that is not here was left out.</summary>
+    public IReadOnlyList<CriterionMark>? Criteria { get; init; }
+
+    /// <summary>One line of at most 500 characters. An empty one is none.</summary>
+    public string? Comment { get; init; }
+}
+
+/// <summary>The paths of a trip, for its rider and for its driver (F-05, F-08, F-09, F-10, F-11).</summary>
 internal static class TripEndpoints
 {
     public static void MapTrips(this IEndpointRouteBuilder endpoints)
     {
         var trips = endpoints.MapApi().MapGroup("/trips");
         trips.MapPost("", async (
-                RequestTripBody body, IRequestContext request, TripRequests requests, IKeptAnswers answers, CancellationToken cancellationToken) =>
+                RequestTripBody body,
+                IRequestContext request,
+                TripRequests requests,
+                TripReading reading,
+                IKeptAnswers answers,
+                CancellationToken cancellationToken) =>
             {
                 // The other modules are asked before the transaction that begins in the next line.
                 var wish = await requests.PrepareAsync(request.RequireCaller().AccountId, body.EstimateId, cancellationToken);
                 return await answers.OnceAsync(
                     request.RequireRepeatable(),
-                    async () => KeptAnswer.Of(StatusCodes.Status201Created, request.Show(await requests.CreateAsync(wish, cancellationToken))),
+                    // A trip that has just begun has nothing that another module knows.
+                    async () => KeptAnswer.Of(
+                        StatusCodes.Status201Created,
+                        await request.ShowAsync(reading, await requests.CreateAsync(wish, cancellationToken), cancellationToken)),
                     cancellationToken);
             })
             .ForRiders()
@@ -72,6 +93,12 @@ internal static class TripEndpoints
             .Produces<TripAnswer>(StatusCodes.Status201Created)
             .WithName("RequestTrip")
             .WithSummary("Requests a trip with an estimate. The trip looks for a driver at once.");
+        trips.MapGet("", async (
+                int? limit, string? cursor, IRequestContext request, TripHistory history, CancellationToken cancellationToken) =>
+                TypedResults.Ok(TripHistoryAnswer.Of(
+                    await history.ListAsync(request.Party(), CursorRequest.Read(limit, cursor), cancellationToken), request.Language)))
+            .WithName("ListTrips")
+            .WithSummary("The past trips of the caller, the newest request first. An open trip is not among them.");
         trips.MapGet("/current", async (IRequestContext request, TripReading reading, CancellationToken cancellationToken) =>
                 TypedResults.Ok(new CurrentTripsAnswer
                 {
@@ -83,34 +110,78 @@ internal static class TripEndpoints
                 TypedResults.Ok(request.Show(await reading.GetAsync(id, request.Party(), cancellationToken))))
             .WithName("GetTrip")
             .WithSummary("One trip of the rider or of the driver.");
-        trips.MapPost("/{id:guid}/arrive", async (Guid id, IRequestContext request, TripRide ride, CancellationToken cancellationToken) =>
-                TypedResults.Ok(request.Show(await ride.ArriveAsync(request.Party(), id, cancellationToken))))
+        trips.MapGet("/{id:guid}/invoice", async (
+                Guid id, IRequestContext request, TripHistory history, CancellationToken cancellationToken) =>
+                TypedResults.Ok(InvoiceAnswer.Of(await history.GetInvoicedAsync(id, request.Party(), cancellationToken))))
+            .WithName("GetInvoice")
+            .WithSummary("The invoice of a completed trip. A trip in another state has none.");
+        trips.MapPost("/{id:guid}/rating", async (
+                Guid id,
+                RateTripBody body,
+                IRequestContext request,
+                TripRatings ratings,
+                TripReading reading,
+                CancellationToken cancellationToken) =>
+            {
+                var wish = RatingWish.Read(
+                    body.Stars,
+                    [.. (body.Criteria ?? []).Select(mark => new RatingMark { Criterion = mark.Criterion, IsGood = mark.IsGood })],
+                    body.Comment);
+                var trip = await ratings.RateAsync(request.Party(), id, wish, cancellationToken);
+                return TypedResults.Ok(await request.ShowAsync(reading, trip, cancellationToken));
+            })
+            .ForRiders()
+            .WithName("RateTrip")
+            .WithSummary("Rates a completed trip, once and only for some time. Nobody can change the rating.");
+        trips.MapPost("/{id:guid}/arrive", async (Guid id, IRequestContext request, TripRide ride, TripReading reading, CancellationToken cancellationToken) =>
+                TypedResults.Ok(await request.ShowAsync(reading, await ride.ArriveAsync(request.Party(), id, cancellationToken), cancellationToken)))
             .ForDrivers()
             .WithName("ArriveAtPickup")
             .WithSummary("The driver is at the pickup point. The place that his app sent last decides.");
         trips.MapPost("/{id:guid}/start", async (
-                Guid id, StartTripBody body, IRequestContext request, TripRide ride, CancellationToken cancellationToken) =>
+                Guid id,
+                StartTripBody body,
+                IRequestContext request,
+                TripRide ride,
+                TripReading reading,
+                CancellationToken cancellationToken) =>
             {
                 new Validation().Require(!string.IsNullOrWhiteSpace(body.Code), "code", FieldError.Required).ThrowIfAny();
-                return TypedResults.Ok(request.Show(await ride.StartAsync(request.Party(), id, body.Code, cancellationToken)));
+                var trip = await ride.StartAsync(request.Party(), id, body.Code, cancellationToken);
+                return TypedResults.Ok(await request.ShowAsync(reading, trip, cancellationToken));
             })
             .ForDrivers()
             .WithName("StartTrip")
             .WithSummary("Starts the ride with the code of the rider.");
-        trips.MapPost("/{id:guid}/end", async (Guid id, IRequestContext request, TripRide ride, CancellationToken cancellationToken) =>
-                TypedResults.Ok(request.Show(await ride.EndAsync(request.Party(), id, cancellationToken))))
+        trips.MapPost("/{id:guid}/end", async (
+                Guid id, IRequestContext request, TripRide ride, TripReading reading, CancellationToken cancellationToken) =>
+                TypedResults.Ok(await request.ShowAsync(
+                    reading, await ride.EndAsync(request.Party(), id, cancellationToken), cancellationToken)))
             .ForDrivers()
             .WithName("EndTrip")
             .WithSummary("Ends the ride. The answer has the final fare.");
         trips.MapPost("/{id:guid}/cash-payment", async (
-                Guid id, ConfirmCashBody body, IRequestContext request, TripRide ride, IKeptAnswers answers, CancellationToken cancellationToken) =>
-                await answers.OnceAsync(
+                Guid id,
+                ConfirmCashBody body,
+                IRequestContext request,
+                TripRide ride,
+                TripReading reading,
+                IKeptAnswers answers,
+                CancellationToken cancellationToken) =>
+            {
+                // Another module knows the name, so it is asked before the transaction that begins in the next line.
+                var rider = await reading.FindRiderNameAsync(id, request.Party(), cancellationToken);
+                return await answers.OnceAsync(
                     request.RequireRepeatable(),
-                    async () => KeptAnswer.Of(
-                        StatusCodes.Status200OK,
-                        request.Show(await ride.ConfirmCashAsync(
-                            request.Party(), id, new(body.Received, body.LowerAmountReason), cancellationToken))),
-                    cancellationToken))
+                    async () =>
+                    {
+                        var trip = await ride.ConfirmCashAsync(
+                            request.Party(), id, new(body.Received, body.LowerAmountReason), cancellationToken);
+                        var seen = await reading.SeeAsync(trip, request.Party(), rider, cancellationToken);
+                        return KeptAnswer.Of(StatusCodes.Status200OK, TripAnswer.Of(seen, request.Language));
+                    },
+                    cancellationToken);
+            })
             .ForDrivers()
             .RequireIdempotencyKey(ModuleNames.Trips)
             .Produces<TripAnswer>()
@@ -125,8 +196,9 @@ internal static class TripEndpoints
             .WithName("CancelTrip")
             .WithSummary("A rider cancels a trip that has not started. A driver gives it back, and it looks for another driver.");
         trips.MapPost("/{id:guid}/no-show", async (
-                Guid id, IRequestContext request, TripCancellation cancellation, CancellationToken cancellationToken) =>
-                TypedResults.Ok(request.Show(await cancellation.ReportNoShowAsync(request.Party(), id, cancellationToken))))
+                Guid id, IRequestContext request, TripCancellation cancellation, TripReading reading, CancellationToken cancellationToken) =>
+                TypedResults.Ok(await request.ShowAsync(
+                    reading, await cancellation.ReportNoShowAsync(request.Party(), id, cancellationToken), cancellationToken)))
             .ForDrivers()
             .WithName("ReportNoShow")
             .WithSummary("The rider does not come to the pickup point. The state stays, and staff call the rider.");
@@ -139,9 +211,10 @@ internal static class TripEndpoints
         return caller.Kind == AccountKind.Rider ? TripActor.Rider(caller.AccountId) : TripActor.Driver(caller.AccountId);
     }
 
-    private static TripAnswer Show(this IRequestContext request, Trip trip) =>
-        TripAnswer.Of(trip, request.RequireCaller().Kind, request.Language);
+    /// <summary>The trip after a step, as the caller sees it.</summary>
+    private static async Task<TripAnswer> ShowAsync(
+        this IRequestContext request, TripReading reading, Trip trip, CancellationToken cancellationToken) =>
+        request.Show(await reading.SeeAsync(trip, request.Party(), cancellationToken));
 
-    private static TripAnswer Show(this IRequestContext request, SeenTrip seen) =>
-        TripAnswer.Of(seen.Trip, request.RequireCaller().Kind, request.Language, seen.Driver);
+    private static TripAnswer Show(this IRequestContext request, SeenTrip seen) => TripAnswer.Of(seen, request.Language);
 }

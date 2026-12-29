@@ -3,6 +3,8 @@ using Npgsql;
 using Taxi.Modules.Trips.Application;
 using Taxi.Modules.Trips.Domain;
 using Taxi.Shared.Errors;
+using Taxi.Shared.Primitives;
+using Taxi.Shared.Requests;
 using Taxi.Shared.Trips;
 
 namespace Taxi.Modules.Trips.Infrastructure;
@@ -31,6 +33,11 @@ internal sealed class TripStore(TripsDbContext context) : ITripStore
     public Task<Trip?> LoadAsync(Guid id, CancellationToken cancellationToken) =>
         context.Trips.SingleOrDefaultAsync(trip => trip.Id == id, cancellationToken);
 
+    public async Task<Trip?> LockAsync(Guid id, CancellationToken cancellationToken) =>
+        // Without KEY, because the rows that name the trip may be written meanwhile.
+        (await context.Trips.FromSql($"SELECT * FROM trips.trips WHERE id = {id} FOR NO KEY UPDATE").ToListAsync(cancellationToken))
+            .SingleOrDefault();
+
     public void Add(Trip trip) => context.Trips.Add(trip);
 
     public void Add(TripEvent written) => context.TripEvents.Add(written);
@@ -54,6 +61,8 @@ internal sealed class TripStore(TripsDbContext context) : ITripStore
             throw refusal;
         }
     }
+
+    public Task SaveHeldAsync(CancellationToken cancellationToken) => context.SaveChangesAsync(cancellationToken);
 
     public Task WaitForTurnAsync(Guid riderId, CancellationToken cancellationToken)
     {
@@ -119,12 +128,86 @@ internal sealed class TripStore(TripsDbContext context) : ITripStore
                 trip.Id, trip.DriverId!.Value, trip.AcceptedAt!.Value, trip.SignalAttentionMinutes, trip.SignalLostAt != null))
             .ToListAsync(cancellationToken);
 
+    public async Task<IReadOnlyList<PastTrip>> ListPastOfRiderAsync(
+        Guid riderId, Guid? before, int most, DateTimeOffset now, CancellationToken cancellationToken) =>
+        await Newest(context.Trips.Where(trip => trip.RiderId == riderId && EF.Constant(TripStates.Ended).Contains(trip.State)), before, most)
+            .Select(trip => new PastTrip
+            {
+                Id = trip.Id,
+                Number = trip.Number,
+                Result = trip.State == TripState.Completed ? TripResult.Completed
+                    : trip.State == TripState.Cancelled ? TripResult.Cancelled : TripResult.NoDriverFound,
+                RequestedAt = trip.RequestedAt,
+                EndedAt = (trip.EndedAt ?? trip.CancelledAt ?? trip.NoDriverFoundAt)!.Value,
+                ServiceTypeArabic = trip.ServiceTypeArabic,
+                ServiceTypeEnglish = trip.ServiceTypeEnglish,
+                Pickup = trip.Pickup,
+                Dropoff = trip.Dropoff,
+                FinalFare = trip.State == TripState.Completed ? new Money(trip.FinalFare!.Value, trip.Currency) : null,
+                CanBeRated = trip.State == TripState.Completed && trip.CompletedAt!.Value.AddHours(trip.RatingWindowHours) >= now
+                    && !context.Ratings.Any(rating => rating.TripId == trip.Id && rating.RaterKind == AccountKind.Rider),
+            })
+            .ToListAsync(cancellationToken);
+
+    public async Task<IReadOnlyList<PastTrip>> ListPastOfDriverAsync(
+        Guid driverId, Guid? before, int most, CancellationToken cancellationToken) =>
+        await Newest(
+                context.Trips.Where(trip => trip.DriverId == driverId
+                    && (trip.State == TripState.Completed || trip.State == TripState.Cancelled)),
+                before,
+                most)
+            .Select(trip => new PastTrip
+            {
+                Id = trip.Id,
+                Number = trip.Number,
+                Result = trip.State == TripState.Completed ? TripResult.Completed : TripResult.Cancelled,
+                RequestedAt = trip.RequestedAt,
+                EndedAt = (trip.EndedAt ?? trip.CancelledAt)!.Value,
+                ServiceTypeArabic = trip.ServiceTypeArabic,
+                ServiceTypeEnglish = trip.ServiceTypeEnglish,
+                Pickup = trip.Pickup,
+                Dropoff = trip.Dropoff,
+                FinalFare = trip.State == TripState.Completed ? new Money(trip.FinalFare!.Value, trip.Currency) : null,
+            })
+            .ToListAsync(cancellationToken);
+
+    public async Task<IReadOnlyList<PastTrip>> ListGivenBackAsync(
+        Guid driverId, Guid? before, int most, CancellationToken cancellationToken)
+    {
+        var given = context.TripEvents.Where(written => written.DriverId == driverId && written.Step == TripStep.GiveBack);
+        if (before is { } last)
+        {
+            given = given.Where(written => written.TripId < last);
+        }
+
+        return await given.OrderByDescending(written => written.TripId).Take(most)
+            .Join(
+                context.Trips,
+                written => written.TripId,
+                trip => trip.Id,
+                (written, trip) => new PastTrip
+                {
+                    Id = trip.Id,
+                    Number = trip.Number,
+                    Result = TripResult.GivenBack,
+                    RequestedAt = trip.RequestedAt,
+                    EndedAt = written.HappenedAt,
+                    ServiceTypeArabic = trip.ServiceTypeArabic,
+                    ServiceTypeEnglish = trip.ServiceTypeEnglish,
+                })
+            .ToListAsync(cancellationToken);
+    }
+
     public async Task<IReadOnlyList<Guid>> ListGaveBackAsync(Guid tripId, CancellationToken cancellationToken) =>
         await context.TripEvents
             .Where(written => written.TripId == tripId && written.Step == TripStep.GiveBack)
             .Select(written => written.DriverId!.Value)
             .Distinct()
             .ToListAsync(cancellationToken);
+
+    /// <summary>The identifiers grow with the time of the request, so their order is the one of the requests.</summary>
+    private static IQueryable<Trip> Newest(IQueryable<Trip> trips, Guid? before, int most) =>
+        (before is { } last ? trips.Where(trip => trip.Id < last) : trips).OrderByDescending(trip => trip.Id).Take(most);
 
     private IQueryable<Trip> FollowedTrips => context.Trips.Where(trip => EF.Constant(TripStates.Followed).Contains(trip.State));
 

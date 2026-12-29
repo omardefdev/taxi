@@ -66,13 +66,14 @@ public sealed class NotificationTextPageTests(PanelServer server) : IClassFixtur
             Assert.Equal(
                 ["طلب شخص رمز التحقق", "صاحب الرقم", "رسالة نصية", "رمز التحقق: {code}. صالح لمدة {minutes}. لا تشاركه مع أحد.", "Verification code: {code}. Valid for {minutes}. Do not share it.", "أصلي"],
                 page.Rows[0]);
-            Assert.Equal(("السائق", "إشعار الهاتف"), (page.Rows[11][1], page.Rows[11][2]));
-            Assert.Equal(("من يسند الرحلات من الموظفين", "الصفحة المفتوحة"), (page.Rows[12][1], page.Rows[12][2]));
+            Assert.Equal(("السائق", "إشعار الهاتف"), (page.Rows[12][1], page.Rows[12][2]));
+            Assert.Equal(("من يسند الرحلات من الموظفين", "الصفحة المفتوحة"), (page.Rows[13][1], page.Rows[13][2]));
+            Assert.Equal(("الزبون", "رسالة نصية"), (page.Rows[1][1], page.Rows[1][2]));
 
             page = await browser.SendAsync("/admin/language", ("language", "en"));
             Assert.Equal((List, "Notification texts"), (page.Address, page.Title));
             Assert.Equal(NotificationKinds.All.Select(kind => kind.Event.English), page.Rows.Select(row => row[0]));
-            Assert.Equal(["Rider", "Open app Push"], page.Rows[1].Skip(1).Take(2).Select(words => string.Join(' ', words.Split(default(char[]), StringSplitOptions.RemoveEmptyEntries))));
+            Assert.Equal(["Rider", "Open app Push"], page.Rows[2].Skip(1).Take(2).Select(words => string.Join(' ', words.Split(default(char[]), StringSplitOptions.RemoveEmptyEntries))));
         }
     }
 

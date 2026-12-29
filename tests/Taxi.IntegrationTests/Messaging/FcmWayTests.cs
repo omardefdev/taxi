@@ -40,8 +40,9 @@ public sealed class FcmWayTests(DispatchServer fixture) : IClassFixture<Dispatch
             got.Select(message => $"{message.GetProperty("fid").GetString()} {message.GetProperty("data").GetProperty("kind").GetString()}")
                 .Order(StringComparer.Ordinal));
         Assert.Single(fcm.Tokens);
-        // The name of the driver stands in the list, and in no push.
-        Assert.Contains(await NoticeHost.TextsAsync(rider), text => text.Contains("سامر حداد", StringComparison.Ordinal));
+        // The first name of the driver stands in the list, and in no push. The whole name stands nowhere.
+        Assert.Contains(await NoticeHost.TextsAsync(rider), text => text.Contains("سامر", StringComparison.Ordinal));
+        Assert.DoesNotContain(await NoticeHost.TextsAsync(rider), text => text.Contains("حداد", StringComparison.Ordinal));
         foreach (var part in (string[])["سامر", "ليلى", rider.Phone[4..], driver.User.Phone[4..], "33.05", "36.05", "123456", driver.Account.ToString()])
         {
             Assert.DoesNotContain(got, message => Unescaped(message).Contains(part, StringComparison.Ordinal));

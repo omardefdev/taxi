@@ -8,9 +8,16 @@ namespace Taxi.Modules.Trips.Application;
 /// <summary>
 /// The one way in which a trip takes a step (docs/spec/05-trip-lifecycle.md): in one transaction the trip is
 /// read, <see cref="Trip.Take"/> checks and changes it, and the change is saved with its trip event, its event
-/// for the other modules, its message for the apps, and for staff its entry in the audit log.
+/// for the other modules, its message for the apps, and for staff its entry in the audit log. The code of the trip
+/// follows the step.
 /// </summary>
-internal sealed class TripSteps(ITripStore store, TripNews news)
+/// <remarks>
+/// Everybody who changes a trip takes the locks in this order, so that no two wait for each other for ever: first the row
+/// of the trip, by its change or by <see cref="ITripStore.LockAsync"/>, then the rows of its codes, and at last the turn in
+/// which a code is chosen. The turn holds up every other acceptance, so nothing comes after it but the end of the
+/// transaction. Whoever changes a code without its trip does it in one statement of its own.
+/// </remarks>
+internal sealed class TripSteps(ITripStore store, ITripCodes codes, TripNews news)
 {
     // Only a note changes a trip without its state. A trip gets two of them once, and the one of a silent driver comes
     // and goes with minutes in between.
@@ -57,10 +64,14 @@ internal sealed class TripSteps(ITripStore store, TripNews news)
                         return trip;
                     }
 
-                    store.Add(written);
                     news.Tell(trip, act, written, staff);
                     if (await store.TrySaveAsync(cancellationToken))
                     {
+                        // Only now, because the trip event takes the place of its version. Before the row of the trip it
+                        // would wait for somebody who holds the row and needs the same place.
+                        store.Add(written);
+                        await store.SaveHeldAsync(cancellationToken);
+                        await FollowAsync(trip, written, cancellationToken);
                         return trip;
                     }
                 }
@@ -68,4 +79,20 @@ internal sealed class TripSteps(ITripStore store, TripNews news)
                 throw new AppException(TripErrors.InvalidTransition);
             },
             cancellationToken);
+
+    /// <summary>
+    /// What a step means for the code of the trip (PLAN-20 section 3.1). The trip is saved before, so its row is held, and
+    /// a step that lost its race never comes here.
+    /// </summary>
+    private async Task FollowAsync(Trip trip, TripEvent written, CancellationToken cancellationToken)
+    {
+        if (written.Step == TripStep.Accept)
+        {
+            await codes.MakeAsync(trip, written.HappenedAt, issuedBy: null, cancellationToken);
+        }
+        else if (trip.State.IsEnded() || (written.FromState?.TakesCode() is true && !trip.State.TakesCode()))
+        {
+            await codes.EndAsync(trip, written.HappenedAt, cancellationToken);
+        }
+    }
 }

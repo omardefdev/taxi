@@ -27,7 +27,7 @@ public sealed class TripNewsTests(TripNewsTests.Server fixture) : IClassFixture<
 
     private static CancellationToken Cancellation => TestContext.Current.CancellationToken;
 
-    public async ValueTask InitializeAsync() => _host = await StartAsync(_server, PlayedCodes.AddTo);
+    public async ValueTask InitializeAsync() => _host = await StartAsync(_server);
 
     public ValueTask DisposeAsync() => _host.DisposeAsync();
 
@@ -51,7 +51,7 @@ public sealed class TripNewsTests(TripNewsTests.Server fixture) : IClassFixture<
         await _host.AdvanceAsync(TimeSpan.FromMinutes(10), chauffeur, person);
         await StepOkAsync(chauffeur, id, "no-show");
         await AssertToldAsync(id, 5, "attention_needed", $$"""{"tripId":"{{id}}","reason":"RiderNoShow"}""");
-        await StepOkAsync(chauffeur, id, "start", new { code = PlayedCodes.Right });
+        await StepOkAsync(chauffeur, id, "start", new { code = await _host.CodeOfAsync(id) });
         await AssertToldAsync(id, 6, "started", $$"""{"tripId":"{{id}}","riderId":"{{rider}}","driverId":"{{driver}}"}""");
         await _host.AdvanceAsync(TimeSpan.FromMinutes(20), chauffeur, person);
         await StepOkAsync(chauffeur, id, "end");
@@ -91,12 +91,15 @@ public sealed class TripNewsTests(TripNewsTests.Server fixture) : IClassFixture<
     [Fact]
     public async Task No_stored_event_holds_a_place_a_line_or_a_text()
     {
+        const string Code = "777123";
+        await _host.SetAsync("cfg.trip.code_length", "6");
+        _host.Digits.Next(Code);
         await Each_step_and_each_note_stores_one_event_with_the_fields_of_the_table();
 
         // Every row of the module: the events, and the messages for the apps. An entry of the audit log holds the text.
         var bodies = await _host.QueryAsync<string>("SELECT body::text FROM trips.outbox_events WHERE type <> 'trips.audit.recorded.v1'");
         Assert.True(bodies.Count > 20, "The test has nothing to read.");
-        foreach (var part in (string[])["33.05", "36.05", "33.25", "uxi|", Secret, PlayedCodes.Right, "lat", "كيا", "ليلى"])
+        foreach (var part in (string[])["33.05", "36.05", "33.25", "uxi|", Secret, Code, "lat", "كيا", "ليلى"])
         {
             Assert.DoesNotContain(bodies, body => body.Contains(part, StringComparison.Ordinal));
         }
@@ -120,7 +123,7 @@ public sealed class TripNewsTests(TripNewsTests.Server fixture) : IClassFixture<
         await _host.AcceptAsync(whole, driver, vehicle);
         await _host.SendPlaceAsync(first, FromPickup(10));
         await StepOkAsync(first, whole, "arrive");
-        await StepOkAsync(first, whole, "start", new { code = PlayedCodes.Right });
+        await StepOkAsync(first, whole, "start", new { code = await _host.CodeOfAsync(whole) });
         await StepOkAsync(first, whole, "end");
         Assert.Equal(HttpStatusCode.OK, (await first.PostOnceAsync(
             $"{Address}/{whole}/cash-payment", Guid.NewGuid(), new { received = new { amount = "300", currency = "SYP" } })).Status);

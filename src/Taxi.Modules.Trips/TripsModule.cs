@@ -25,16 +25,24 @@ public sealed class TripsModule : IModule
         services.AddModuleDbContext<TripsDbContext>(Name);
         services.AddSettings(TripSettings.All);
         services.AddRealtimeEvent<TripStatusChanged>();
+        services.AddRealtimeEvent<TripCodeRenewed>();
 
         services.AddScoped<ITripStore, TripStore>();
         services.AddScoped<TripNews>();
         services.AddScoped<TripSteps>();
         services.AddScoped<TripRequests>();
         services.AddScoped<TripReading>();
+        services.AddScoped<TripHistory>();
+        services.AddScoped<IRatingStore, RatingStore>();
+        services.AddScoped<TripRatings>();
         services.AddScoped<TripRide>();
         services.AddScoped<TripCancellation>();
         services.AddScoped<IStaffTrips, StaffTrips>();
-        services.AddSingleton<ITripCodes, NoTripCodes>();
+        services.AddScoped<ITripCodes, TripCodes>();
+        services.AddScoped<ITripCodeStore, TripCodeStore>();
+        services.AddSingleton<ICodeDigits, RandomDigits>();
+        services.AddSingleton<ICodeSeal, CodeSeal>();
+        services.AddSingleton<OpenedCodes>();
         services.AddScoped<ITripDispatch, TripDispatch>();
         services.AddScoped<IOpenTrips, OpenTrips>();
         services.AddScoped<ITripNumbers, TripNumbers>();
@@ -44,6 +52,11 @@ public sealed class TripsModule : IModule
         services.AddScoped<LatePayments>();
         services.AddOptions<LatePaymentOptions>();
         services.AddHostedService<LatePaymentWatch>();
+        services.AddSingleton<CodeMessageSignal>();
+        services.AddScoped<ICodeMessageStore, CodeMessageStore>();
+        services.AddSingleton<CodeMessages>();
+        services.AddOptions<CodeMessageOptions>();
+        services.AddHostedService<CodeMessageWatch>();
         services.AddScoped<LostSignals>();
         services.AddOptions<LostSignalOptions>();
         services.AddHostedService<LostSignalWatch>();

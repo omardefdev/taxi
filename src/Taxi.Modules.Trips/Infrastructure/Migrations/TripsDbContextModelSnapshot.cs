@@ -26,6 +26,81 @@ namespace Taxi.Modules.Trips.Infrastructure.Migrations
             NpgsqlModelBuilderExtensions.HasPostgresExtension(modelBuilder, "postgis");
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("Taxi.Modules.Trips.Domain.Rating", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Comment")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("comment");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("DriverId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("driver_id");
+
+                    b.Property<Guid>("RaterId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("rater_id");
+
+                    b.Property<string>("RaterKind")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("rater_kind");
+
+                    b.Property<short>("Stars")
+                        .HasColumnType("smallint")
+                        .HasColumnName("stars");
+
+                    b.Property<Guid>("TripId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("trip_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_ratings");
+
+                    b.HasIndex("DriverId")
+                        .HasDatabaseName("ix_ratings_driver_id")
+                        .HasFilter("rater_kind = 'Rider'");
+
+                    NpgsqlIndexBuilderExtensions.IncludeProperties(b.HasIndex("DriverId"), new[] { "Stars" });
+
+                    b.HasIndex("TripId", "RaterKind")
+                        .IsUnique()
+                        .HasDatabaseName("ix_ratings_trip_id_rater_kind");
+
+                    b.ToTable("ratings", "trips", t =>
+                        {
+                            t.HasCheckConstraint("ck_ratings_stars", "stars BETWEEN 1 AND 5");
+                        });
+                });
+
+            modelBuilder.Entity("Taxi.Modules.Trips.Domain.RatingMark", b =>
+                {
+                    b.Property<Guid>("RatingId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("rating_id");
+
+                    b.Property<string>("Criterion")
+                        .HasColumnType("text")
+                        .HasColumnName("criterion");
+
+                    b.Property<bool>("IsGood")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_good");
+
+                    b.HasKey("RatingId", "Criterion")
+                        .HasName("pk_rating_criteria");
+
+                    b.ToTable("rating_criteria", "trips");
+                });
+
             modelBuilder.Entity("Taxi.Modules.Trips.Domain.Trip", b =>
                 {
                     b.Property<Guid>("Id")
@@ -64,6 +139,26 @@ namespace Taxi.Modules.Trips.Infrastructure.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("capacity");
 
+                    b.Property<int>("CodeLength")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(4)
+                        .HasColumnName("code_length");
+
+                    b.Property<DateTimeOffset?>("CodeLockedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("code_locked_at");
+
+                    b.Property<int>("CodeMostAttempts")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(5)
+                        .HasColumnName("code_most_attempts");
+
+                    b.Property<DateTimeOffset?>("CodeRenewedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("code_renewed_at");
+
                     b.Property<DateTimeOffset?>("CompletedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("completed_at");
@@ -93,6 +188,10 @@ namespace Taxi.Modules.Trips.Infrastructure.Migrations
                     b.Property<decimal?>("DistancePart")
                         .HasColumnType("numeric(18,2)")
                         .HasColumnName("distance_part");
+
+                    b.Property<string>("DriverFirstName")
+                        .HasColumnType("text")
+                        .HasColumnName("driver_first_name");
 
                     b.Property<Guid?>("DriverId")
                         .HasColumnType("uuid")
@@ -138,6 +237,11 @@ namespace Taxi.Modules.Trips.Infrastructure.Migrations
                     b.Property<decimal?>("FlagFallPart")
                         .HasColumnType("numeric(18,2)")
                         .HasColumnName("flag_fall_part");
+
+                    b.Property<long?>("InvoiceNumber")
+                        .ValueGeneratedOnUpdate()
+                        .HasColumnType("bigint")
+                        .HasColumnName("invoice_number");
 
                     b.Property<decimal?>("MinimumPart")
                         .HasColumnType("numeric(18,2)")
@@ -192,6 +296,12 @@ namespace Taxi.Modules.Trips.Infrastructure.Migrations
                     b.Property<int>("PlannedSeconds")
                         .HasColumnType("integer")
                         .HasColumnName("planned_seconds");
+
+                    b.Property<int>("RatingWindowHours")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(72)
+                        .HasColumnName("rating_window_hours");
 
                     b.Property<decimal?>("ReceivedAmount")
                         .HasColumnType("numeric(18,2)")
@@ -303,6 +413,10 @@ namespace Taxi.Modules.Trips.Infrastructure.Migrations
                         .IsUnique()
                         .HasDatabaseName("ix_trips_estimate_id");
 
+                    b.HasIndex("InvoiceNumber")
+                        .IsUnique()
+                        .HasDatabaseName("ix_trips_invoice_number");
+
                     b.HasIndex("Number")
                         .IsUnique()
                         .HasDatabaseName("ix_trips_number");
@@ -314,10 +428,92 @@ namespace Taxi.Modules.Trips.Infrastructure.Migrations
                         .HasDatabaseName("ix_trips_vehicle_id")
                         .HasFilter("vehicle_id IS NOT NULL");
 
+                    b.HasIndex("DriverId", "Id")
+                        .HasDatabaseName("ix_trips_driver_id_id")
+                        .HasFilter("state IN ('Completed', 'Cancelled')");
+
+                    b.HasIndex("RiderId", "Id")
+                        .HasDatabaseName("ix_trips_rider_id_id")
+                        .HasFilter("state IN ('Completed', 'Cancelled', 'NoDriverFound')");
+
                     b.HasIndex("RiderId", "RequestedAt")
                         .HasDatabaseName("ix_trips_rider_id_requested_at");
 
-                    b.ToTable("trips", "trips");
+                    b.ToTable("trips", "trips", t =>
+                        {
+                            t.HasCheckConstraint("ck_trips_invoice_number", "invoice_number IS NULL OR state = 'Completed'");
+                        });
+                });
+
+            modelBuilder.Entity("Taxi.Modules.Trips.Domain.TripCode", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<int>("AttemptsLeft")
+                        .HasColumnType("integer")
+                        .HasColumnName("attempts_left");
+
+                    b.Property<DateTimeOffset?>("EndedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("ended_at");
+
+                    b.Property<Guid?>("IssuedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("issued_by");
+
+                    b.Property<DateTimeOffset>("MadeAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("made_at");
+
+                    b.Property<long>("Number")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("number");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityAlwaysColumn(b.Property<long>("Number"));
+
+                    b.Property<string>("Sealed")
+                        .HasColumnType("text")
+                        .HasColumnName("sealed");
+
+                    b.Property<string>("Sms")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("sms");
+
+                    b.Property<DateTimeOffset?>("SmsAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("sms_at");
+
+                    b.Property<Guid>("TripId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("trip_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_trip_codes");
+
+                    b.HasIndex("Number")
+                        .HasDatabaseName("ix_trip_codes_number")
+                        .HasFilter("sealed IS NOT NULL");
+
+                    NpgsqlIndexBuilderExtensions.IncludeProperties(b.HasIndex("Number"), new[] { "Id" });
+
+                    b.HasIndex("Sms")
+                        .HasDatabaseName("ix_trip_codes_sms")
+                        .HasFilter("sms = 'Waiting'");
+
+                    b.HasIndex(new[] { "TripId" }, "ix_trip_codes_trip_id")
+                        .IsUnique()
+                        .HasDatabaseName("ix_trip_codes_trip_id")
+                        .HasFilter("ended_at IS NULL");
+
+                    b.HasIndex(new[] { "TripId" }, "ix_trip_codes_trip_id_sealed")
+                        .HasDatabaseName("ix_trip_codes_trip_id_sealed")
+                        .HasFilter("sealed IS NOT NULL");
+
+                    b.ToTable("trip_codes", "trips");
                 });
 
             modelBuilder.Entity("Taxi.Modules.Trips.Domain.TripEvent", b =>
@@ -388,6 +584,10 @@ namespace Taxi.Modules.Trips.Infrastructure.Migrations
                     b.HasIndex("VehicleId")
                         .HasDatabaseName("ix_trip_events_vehicle_id")
                         .HasFilter("vehicle_id IS NOT NULL");
+
+                    b.HasIndex("DriverId", "TripId")
+                        .HasDatabaseName("ix_trip_events_driver_id_trip_id")
+                        .HasFilter("step = 'GiveBack'");
 
                     b.HasIndex("TripId", "RowVersion")
                         .IsUnique()
@@ -533,6 +733,36 @@ namespace Taxi.Modules.Trips.Infrastructure.Migrations
                     b.ToTable("kept_answers", "trips");
                 });
 
+            modelBuilder.Entity("Taxi.Modules.Trips.Domain.Rating", b =>
+                {
+                    b.HasOne("Taxi.Modules.Trips.Domain.Trip", null)
+                        .WithMany()
+                        .HasForeignKey("TripId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_ratings_trips_trip_id");
+                });
+
+            modelBuilder.Entity("Taxi.Modules.Trips.Domain.RatingMark", b =>
+                {
+                    b.HasOne("Taxi.Modules.Trips.Domain.Rating", null)
+                        .WithMany("Marks")
+                        .HasForeignKey("RatingId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_rating_criteria_ratings_rating_id");
+                });
+
+            modelBuilder.Entity("Taxi.Modules.Trips.Domain.TripCode", b =>
+                {
+                    b.HasOne("Taxi.Modules.Trips.Domain.Trip", null)
+                        .WithMany()
+                        .HasForeignKey("TripId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_trip_codes_trips_trip_id");
+                });
+
             modelBuilder.Entity("Taxi.Modules.Trips.Domain.TripEvent", b =>
                 {
                     b.HasOne("Taxi.Modules.Trips.Domain.Trip", null)
@@ -541,6 +771,11 @@ namespace Taxi.Modules.Trips.Infrastructure.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_trip_events_trips_trip_id");
+                });
+
+            modelBuilder.Entity("Taxi.Modules.Trips.Domain.Rating", b =>
+                {
+                    b.Navigation("Marks");
                 });
 #pragma warning restore 612, 618
         }

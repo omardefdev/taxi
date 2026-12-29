@@ -21,11 +21,7 @@ public sealed class TripRideTests(IdentityServer server) : IClassFixture<Identit
     private readonly CapturedLog _log = new();
     private TripHost _host = null!;
 
-    public async ValueTask InitializeAsync() => _host = await StartAsync(server, builder =>
-    {
-        PlayedCodes.AddTo(builder);
-        _log.AddTo(builder);
-    });
+    public async ValueTask InitializeAsync() => _host = await StartAsync(server, _log.AddTo);
 
     public ValueTask DisposeAsync() => _host.DisposeAsync();
 
@@ -126,12 +122,13 @@ public sealed class TripRideTests(IdentityServer server) : IClassFixture<Identit
     {
         var (driver, id) = await HeldAsync(TripState.Accepted);
         var other = await _host.DriverAsync();
+        var code = await _host.CodeOfAsync(id);
         await _host.SendPlaceAsync(other, FromPickup(0));
 
         Assert.Equal(TooFar, AppUser.Short(await StepAsync(driver, id, "arrive")));
         foreach (var step in (string[])["arrive", "start", "end"])
         {
-            Assert.Equal((step, "404 common.not_found"), (step, AppUser.Short(await StepAsync(other, id, step, new { code = PlayedCodes.Right }))));
+            Assert.Equal((step, "404 common.not_found"), (step, AppUser.Short(await StepAsync(other, id, step, new { code }))));
         }
     }
 
@@ -144,27 +141,30 @@ public sealed class TripRideTests(IdentityServer server) : IClassFixture<Identit
 
         // C-05/AC-3.
         Assert.Equal(WrongState, AppUser.Short(await StepAsync(driver, id, "start", new { code = "0000" })));
-        Assert.Equal(WrongState, AppUser.Short(await StepAsync(driver, id, "start", new { code = PlayedCodes.Right })));
+        Assert.Equal(WrongState, AppUser.Short(await StepAsync(driver, id, "start", new { code = await _host.CodeOfAsync(id) })));
     }
 
     [Fact]
     public async Task Only_the_right_code_starts_the_ride_and_no_code_leaves_the_server()
     {
+        await _host.SetAsync("cfg.trip.code_length", "6");
         var (driver, id) = await HeldAsync(TripState.Arrived);
+        var opens = await _host.CodeOfAsync(id);
+        var opensNothing = ChosenDigits.OtherThan(opens);
 
-        var wrong = await StepAsync(driver, id, "start", new { code = PlayedCodes.Wrong });
-        Assert.Equal("422 trips.code_wrong", AppUser.Short(wrong));
+        var wrong = await StepAsync(driver, id, "start", new { code = opensNothing });
+        Assert.Equal(("422 trips.code_wrong", "4"), (AppUser.Short(wrong), wrong.Member("attemptsLeft")));
         Assert.Equal((TripState.Arrived, 4), await StateAsync(id));
-        var right = await StepAsync(driver, id, "start", new { code = PlayedCodes.Right });
+        var right = await StepAsync(driver, id, "start", new { code = opens });
         Assert.Equal((HttpStatusCode.OK, "InProgress"), (right.Status, right.Member("state")));
         Assert.Equal(_host.Clock.GetUtcNow(), right.Json.GetProperty("moments").GetProperty("startedAt").GetDateTimeOffset());
         Assert.Single(await _host.EventsAsync(id, "started"));
 
-        foreach (var code in (string[])[PlayedCodes.Right, PlayedCodes.Wrong])
+        foreach (var code in (string[])[opens, opensNothing])
         {
-            Assert.DoesNotContain(code, wrong.Text, StringComparison.Ordinal);
-            Assert.DoesNotContain(code, right.Text, StringComparison.Ordinal);
-            Assert.DoesNotContain(_log.Lines, line => line.Contains(code, StringComparison.Ordinal));
+            Assert.False(ChosenDigits.Says(wrong.Text, code), "The refusal says a code.");
+            Assert.False(ChosenDigits.Says(right.Text, code), "The answer says a code.");
+            Assert.DoesNotContain(_log.Lines, line => ChosenDigits.Says(line, code));
         }
     }
 
@@ -181,16 +181,20 @@ public sealed class TripRideTests(IdentityServer server) : IClassFixture<Identit
     }
 
     [Fact]
-    public async Task On_the_server_as_it_runs_no_code_is_right()
+    public async Task On_the_server_as_it_runs_only_the_code_of_the_trip_is_right()
     {
         var (driver, id) = await HeldAsync(TripState.Arrived);
+        var right = await _host.CodeOfAsync(id);
         await using var real = server.Start();
         driver.Host = real;
 
-        foreach (var code in (string[])["0000", "1234", PlayedCodes.Right])
+        var wrong = ChosenDigits.OtherThan(right);
+        foreach (var code in (string[])[wrong, ChosenDigits.OtherThan(wrong)])
         {
             Assert.Equal("422 trips.code_wrong", AppUser.Short(await StepAsync(driver, id, "start", new { code })));
         }
+
+        Assert.Equal("200", AppUser.Short(await StepAsync(driver, id, "start", new { code = right })));
     }
 
     // End
@@ -273,15 +277,4 @@ public sealed class TripRideTests(IdentityServer server) : IClassFixture<Identit
         var trip = await TripRows.ReadAsync(_host.Host, id);
         return (trip.State, trip.RowVersion);
     }
-}
-
-/// <summary>The codes of the tests alone: one code is right for every trip.</summary>
-internal sealed class PlayedCodes : ITripCodes
-{
-    public const string Right = "777123";
-    public const string Wrong = "777456";
-
-    public static void AddTo(IWebHostBuilder builder) => builder.ConfigureServices(services => services.AddSingleton<ITripCodes, PlayedCodes>());
-
-    public Task<bool> IsCodeOfAsync(Guid tripId, string code, CancellationToken cancellationToken) => Task.FromResult(code == Right);
 }

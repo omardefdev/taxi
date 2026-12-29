@@ -20,7 +20,8 @@ namespace Taxi.IntegrationTests.Messaging;
 public sealed class NotificationLeakTests(DispatchServer fixture) : IClassFixture<DispatchServer>
 {
     private const string RiderName = "Zqrider راكبة";
-    private const string DriverName = "Zqdriver سائق";
+    private const string DriverFirstName = "Zqdriver";
+    private const string DriverFamilyName = "Zqfamily سائق";
     private const string RiderToken = "zqphone-of-rider";
     private const string DriverToken = "zqphone-of-driver";
     private const string Written = "وصلت سيارة زقزوق إليك.";
@@ -51,7 +52,7 @@ public sealed class NotificationLeakTests(DispatchServer fixture) : IClassFixtur
         await host.DeliverAsync();
 
         var driver = await host.DriverAsync();
-        await host.Trips.QueryAsync<int>($"UPDATE identity.drivers SET name = '{DriverName}' WHERE id = '{driver.Account}' RETURNING 1");
+        await host.Trips.QueryAsync<int>($"UPDATE identity.drivers SET name = '{DriverFirstName} {DriverFamilyName}' WHERE id = '{driver.Account}' RETURNING 1");
         await NoticeHost.BringTokenAsync(driver.User, DriverToken);
 
         // A ride: its pushes are taken, then one finds no phone and becomes an SMS, and one gets no answer.
@@ -94,10 +95,10 @@ public sealed class NotificationLeakTests(DispatchServer fixture) : IClassFixtur
         await host.RoundAsync();
         await host.AssertNothingWaitsAsync();
 
-        // Every kind that has a row, and each way that a push can go. A new kind has to come here too.
+        // Every kind that has a row, and each way that a push can go. A new kind has to come here too. The trip code has none.
         var rows = (await host.RowsAsync(account)).Concat(await host.RowsAsync(driver.Account)).ToList();
         Assert.Equal(
-            NotificationKinds.All.Where(kind => kind.Reader is NotificationReader.Rider or NotificationReader.Driver).Select(kind => kind.Key).Order(StringComparer.Ordinal),
+            NotificationKinds.All.Where(kind => kind.Reader is NotificationReader.Rider or NotificationReader.Driver && kind != NotificationKinds.TripCode).Select(kind => kind.Key).Order(StringComparer.Ordinal),
             rows.Select(row => row.Kind).Distinct().Order(StringComparer.Ordinal));
         foreach (var state in (PushState?[])[PushState.Taken, PushState.Impossible, PushState.Failed, PushState.Received])
         {
@@ -107,9 +108,9 @@ public sealed class NotificationLeakTests(DispatchServer fixture) : IClassFixtur
         Assert.Contains(rows, row => row.SmsAt is not null);
         var alert = Assert.Single(await host.MessagesAsync("TripNeedsAttention"));
         Assert.Contains("تحتاج إلى متابعة", alert.GetRawText(), StringComparison.Ordinal);
-        Assert.Contains(read, text => text.Contains(DriverName, StringComparison.Ordinal));
+        Assert.Contains(read, text => text.Contains(DriverFirstName, StringComparison.Ordinal));
 
-        var persons = (string[])[RiderName, DriverName, rider.Phone[4..], driver.User.Phone[4..], RiderToken, DriverToken];
+        var persons = (string[])[RiderName, DriverFirstName, DriverFamilyName, rider.Phone[4..], driver.User.Phone[4..], RiderToken, DriverToken];
         var texts = rows.SelectMany(row => (string?[])[row.TextArabic, row.TextEnglish, row.PushArabic, row.PushEnglish]).OfType<string>()
             .Concat(rider.Messages()).Concat(driver.User.Messages()).Distinct().ToList();
         var keys = (string[])
@@ -141,7 +142,9 @@ public sealed class NotificationLeakTests(DispatchServer fixture) : IClassFixtur
         Assert.Equal(["identity.push_tokens.value"], await ColumnsAsync(DriverToken));
         Assert.Equal(["identity.riders.name"], await ColumnsAsync(RiderName));
         Assert.Equal(
-            ["identity.drivers.name", "messaging.notifications.text_arabic", "messaging.notifications.text_english"], await ColumnsAsync(DriverName));
+            ["identity.drivers.name", "messaging.notifications.text_arabic", "messaging.notifications.text_english", "trips.trips.driver_first_name"],
+            await ColumnsAsync(DriverFirstName));
+        Assert.Equal(["identity.drivers.name"], await ColumnsAsync(DriverFamilyName));
         Assert.All(
             (await ColumnsAsync(rider.Phone[4..])).Concat(await ColumnsAsync(driver.User.Phone[4..])),
             column => Assert.StartsWith("identity.", column, StringComparison.Ordinal));
@@ -153,7 +156,7 @@ public sealed class NotificationLeakTests(DispatchServer fixture) : IClassFixtur
         // Nobody whom the push service sees has a name.
         Assert.True(fcm.Pushes.Count > 6, "There are not enough pushes to read.");
         var pushes = fcm.Pushes.Select(push => System.Text.RegularExpressions.Regex.Unescape(push.Message.GetRawText())).ToList();
-        AssertWithout("pushes", pushes, [RiderName, DriverName, rider.Phone[4..], driver.User.Phone[4..], "33.05", "36.05"]);
+        AssertWithout("pushes", pushes, [RiderName, DriverFirstName, DriverFamilyName, rider.Phone[4..], driver.User.Phone[4..], "33.05", "36.05"]);
 
         async Task StepAsync(TripState state)
         {

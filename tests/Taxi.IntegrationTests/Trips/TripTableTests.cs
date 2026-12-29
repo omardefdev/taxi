@@ -51,6 +51,65 @@ public sealed class TripTableTests(TestDatabase database) : IClassFixture<TestDa
     }
 
     [Fact]
+    public async Task The_database_refuses_every_change_of_a_trip_that_has_ended()
+    {
+        var ended = new List<Guid>();
+        foreach (var state in (TripState[])[TripState.Completed, TripState.Cancelled, TripState.NoDriverFound])
+        {
+            ended.Add(await EndedAsync(state));
+        }
+
+        var open = await TripRows.SearchAsync(_host, _clock.GetUtcNow());
+        foreach (var id in ended)
+        {
+            foreach (var change in (string[])["row_version = row_version", "final_fare = 1", "invoice_number = 99", "state = 'Searching'", "driver_first_name = NULL"])
+            {
+                var refusal = await Assert.ThrowsAsync<PostgresException>(() => database.ExecuteAsync($"UPDATE trips.trips SET {change} WHERE id = '{id}'"));
+                Assert.Equal((change, PostgresErrorCodes.InsufficientPrivilege), (change, refusal.SqlState));
+            }
+        }
+
+        // The rule is for each row: a trip that goes on still changes, also beside one that has ended.
+        await database.ExecuteAsync($"UPDATE trips.trips SET arrival_radius_metres = 200 WHERE id = '{open}'");
+        await Assert.ThrowsAsync<PostgresException>(() => database.ExecuteAsync("UPDATE trips.trips SET arrival_radius_metres = 300"));
+        Assert.Equal([200], await database.QueryAsync<int>($"SELECT arrival_radius_metres FROM trips.trips WHERE id = '{open}'"));
+    }
+
+    [Fact]
+    public async Task The_database_gives_a_completed_trip_its_number_and_refuses_a_second_one()
+    {
+        var (first, second) = (await EndedAsync(TripState.Completed), await EndedAsync(TripState.Completed));
+        Assert.Equal((await TripRows.ReadAsync(_host, first)).InvoiceNumber + 1, (await TripRows.ReadAsync(_host, second)).InvoiceNumber);
+
+        var open = await TripRows.SearchAsync(_host, _clock.GetUtcNow());
+        // No other trip has one, whoever writes it.
+        await AssertSqlAsync(PostgresErrorCodes.CheckViolation, $"UPDATE trips.trips SET invoice_number = 1000 WHERE id = '{open}'");
+        // The index stands behind the turn of the numbers.
+        await database.ExecuteAsync(Copy(first));
+        await AssertSqlAsync(PostgresErrorCodes.UniqueViolation, Copy(first));
+    }
+
+    [Fact]
+    public async Task The_database_takes_one_code_that_counts_and_one_rating_of_a_party_with_one_to_five_stars()
+    {
+        var id = await TripRows.SearchAsync(_host, _clock.GetUtcNow());
+        await TripRows.TakeAsync(_host, id, TripRows.Accept(Guid.NewGuid(), _clock.GetUtcNow()));
+        const string Code = "INSERT INTO trips.trip_codes (id, trip_id, sealed, attempts_left, made_at, ended_at, sms) VALUES (gen_random_uuid(), '{0}', 'x', 5, now(), {1}, 'Waiting')";
+        await AssertSqlAsync(PostgresErrorCodes.UniqueViolation, Sql(Code, id, "NULL"));
+        await database.ExecuteAsync(Sql(Code, id, "now()"));
+
+        const string Rating = "INSERT INTO trips.ratings (id, trip_id, rater_kind, rater_id, driver_id, stars, created_at) VALUES (gen_random_uuid(), '{0}', '{1}', gen_random_uuid(), gen_random_uuid(), {2}, now())";
+        await AssertSqlAsync(PostgresErrorCodes.CheckViolation, Sql(Rating, id, "Rider", 0));
+        await AssertSqlAsync(PostgresErrorCodes.CheckViolation, Sql(Rating, id, "Rider", 6));
+        await database.ExecuteAsync(Sql(Rating, id, "Rider", 5));
+        await AssertSqlAsync(PostgresErrorCodes.UniqueViolation, Sql(Rating, id, "Rider", 1));
+        // The driver is another party, from F-28 on.
+        await database.ExecuteAsync(Sql(Rating, id, "Driver", 1));
+
+        static string Sql(string text, params object[] values) => string.Format(System.Globalization.CultureInfo.InvariantCulture, text, values);
+    }
+
+    [Fact]
     public async Task A_trip_comes_back_from_the_database_as_it_was()
     {
         var id = await TripRows.SearchAsync(_host, _clock.GetUtcNow());
@@ -176,6 +235,44 @@ public sealed class TripTableTests(TestDatabase database) : IClassFixture<TestDa
         Assert.Equal(1, await EventsAsync(id, "trips.trip.accepted.v1"));
         Assert.Equal([3L], await database.QueryAsync<long>($"SELECT count(*) FROM trips.trip_events WHERE trip_id = '{id}'"));
     }
+
+    /// <summary>A trip that was led to one of its ends.</summary>
+    private async Task<Guid> EndedAsync(TripState state)
+    {
+        var id = await TripRows.SearchAsync(_host, _clock.GetUtcNow());
+        var (driver, now) = (TripActor.Driver(Guid.NewGuid()), _clock.GetUtcNow());
+        TripAct[] acts = state switch
+        {
+            TripState.NoDriverFound => [new EndSearchAct { Actor = TripActor.System, At = now }],
+            TripState.Cancelled => [new CancelAct { Actor = TripActor.Staff(Guid.NewGuid()), At = now, Reason = CancellationReason.AdminSafety }],
+            _ =>
+            [
+                TripRows.Accept(driver.AccountId!.Value, now),
+                new ArriveAct { Actor = driver, At = now, Place = new(33.05, 36.05) },
+                new StartAct { Actor = driver, At = now, IsCodeRight = true },
+                new EndAct { Actor = driver, At = now, Fare = TripRows.Fare },
+                new CompleteAct { Actor = driver, At = now, Cash = new(TripRows.Fare.Total) },
+            ],
+        };
+        foreach (var act in acts)
+        {
+            await TripRows.TakeAsync(_host, id, act);
+        }
+
+        return id;
+    }
+
+    /// <summary>Stores a completed trip once more, with other keys and an invoice number that no trip has yet.</summary>
+    private static string Copy(Guid trip) =>
+        $"""
+        INSERT INTO trips.trips OVERRIDING SYSTEM VALUE
+        SELECT (jsonb_populate_record(trip, jsonb_build_object(
+            'id', gen_random_uuid(), 'estimate_id', gen_random_uuid(), 'number', (random() * 1e9)::bigint + 1000000, 'invoice_number', 5000))).*
+        FROM trips.trips AS trip WHERE id = '{trip}'
+        """;
+
+    private async Task AssertSqlAsync(string state, string sql) =>
+        Assert.Equal((sql, state), (sql, (await Assert.ThrowsAsync<PostgresException>(() => database.ExecuteAsync(sql))).SqlState));
 
     private async Task<long> EventsAsync(Guid trip, string name) => Assert.Single(await database.QueryAsync<long>(
         $"SELECT count(*) FROM trips.outbox_events WHERE ordering_key = '{trip}' AND type = '{name}'"));
