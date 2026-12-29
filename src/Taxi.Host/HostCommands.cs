@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Globalization;
 using System.Text;
 using Taxi.Host.Deployment;
@@ -19,6 +20,13 @@ internal static partial class HostCommands
 {
     /// <summary>Applies the pending migrations of all modules and ends.</summary>
     public const string Migrate = "migrate";
+
+    /// <summary>
+    /// Says how many migrations are pending, applies them when it reads the line <c>go</c>, and ends. A release starts it
+    /// while the server of before still runs, because on a small host the start of this program takes longer than the
+    /// migrations. When its input ends without the word, nothing has changed.
+    /// </summary>
+    public const string MigrateWhenTold = "migrate-when-told";
 
     /// <summary>
     /// Creates the account of a driver from a phone number and a name, and ends. It serves the time
@@ -67,23 +75,34 @@ internal static partial class HostCommands
 
     /// <summary>
     /// Asks the server that runs beside it in the same container whether it is ready, and ends. The image has
-    /// no shell and no other program that could ask.
+    /// no shell and no other program that could ask. It waits some seconds for a server that is not ready yet: a new
+    /// start of this program each second would take the processor from the server that starts.
     /// </summary>
     public const string Ready = "ready";
 
     /// <summary>In place of a plate it takes the vehicle of a driver away.</summary>
     private const string NoVehicle = "none";
 
+    /// <summary>The word that <c>migrate-when-told</c> waits for.</summary>
+    private const string Go = "go";
+
+    /// <summary>The engine ends a check after the 10 seconds of deploy/compose.yaml, and the start of this program takes its part.</summary>
+    private static readonly TimeSpan PatienceOfReady = TimeSpan.FromSeconds(5);
+
+    /// <summary>A release that was killed says nothing any more. Its program must not wait for ever.</summary>
+    private static readonly TimeSpan LongestWait = TimeSpan.FromMinutes(15);
+
     /// <summary>More wrong lines of a file are only counted.</summary>
     private const int MostProblems = 20;
 
     /// <summary>Every command.</summary>
     public static readonly string[] All =
-        [Migrate, AddDriver, SetVehicle, AddStaff, SendTestEvent, LocationReport, AddPlaces, ListPlaces, RemovePlace, Ready];
+        [Migrate, MigrateWhenTold, AddDriver, SetVehicle, AddStaff, SendTestEvent, LocationReport, AddPlaces, ListPlaces, RemovePlace, Ready];
 
     /// <summary>Returns the exit code of the process: 0 when the server says that it is ready.</summary>
     /// <param name="arguments">The command line: the command, and the port when it is not that of the image.</param>
-    public static async Task<int> AskReadyAsync(IReadOnlyList<string> arguments)
+    /// <param name="patience">How long it waits for a server that is not ready, when it is not the usual time.</param>
+    public static async Task<int> AskReadyAsync(IReadOnlyList<string> arguments, TimeSpan? patience = null)
     {
         if (!ushort.TryParse(WordsOf(arguments).ElementAtOrDefault(0) ?? "8080", NumberStyles.None, CultureInfo.InvariantCulture, out var port))
         {
@@ -91,24 +110,70 @@ internal static partial class HostCommands
         }
 
         using var client = new HttpClient { Timeout = TimeSpan.FromSeconds(5) };
+        var address = new Uri(string.Create(CultureInfo.InvariantCulture, $"http://127.0.0.1:{port}{HealthEndpoints.Ready}"));
+        var begun = Stopwatch.GetTimestamp();
+        while (!await IsReadyAsync(client, address))
+        {
+            if (Stopwatch.GetElapsedTime(begun) >= (patience ?? PatienceOfReady))
+            {
+                return 1;
+            }
+
+            await Task.Delay(TimeSpan.FromMilliseconds(250));
+        }
+
+        return 0;
+    }
+
+    private static async Task<bool> IsReadyAsync(HttpClient client, Uri address)
+    {
         try
         {
-            using var answer = await client.GetAsync(new Uri(string.Create(CultureInfo.InvariantCulture, $"http://127.0.0.1:{port}{HealthEndpoints.Ready}")));
-            return answer.IsSuccessStatusCode ? 0 : 1;
+            using var answer = await client.GetAsync(address);
+            return answer.IsSuccessStatusCode;
         }
         catch (Exception failure) when (failure is HttpRequestException or TaskCanceledException)
         {
-            return 1;
+            return false;
         }
     }
 
     /// <summary>Returns the exit code of the process: 0 when every module is up to date.</summary>
-    public static async Task<int> MigrateAsync(this WebApplication app)
+    public static Task<int> MigrateAsync(this WebApplication app) => MigrateAsync(app, async migrator =>
+    {
+        await migrator.MigrateAsync(CancellationToken.None);
+        return 0;
+    });
+
+    /// <summary>Returns the exit code of the process: 0 when every module is up to date.</summary>
+    /// <param name="app">The host. It does not serve requests.</param>
+    /// <param name="input">Where the word comes from.</param>
+    /// <param name="output">Where the number goes, in a line of its own.</param>
+    public static Task<int> MigrateWhenToldAsync(this WebApplication app, TextReader input, TextWriter output) => MigrateAsync(app, async migrator =>
+    {
+        var pending = await migrator.CountPendingAsync(CancellationToken.None);
+        await output.WriteLineAsync($"Pending migrations: {pending}");
+        if (pending == 0)
+        {
+            return 0;
+        }
+
+        // The console reads a line only as a whole, and nothing can end that.
+        if (await Task.Run(input.ReadLine).WaitAsync(LongestWait) != Go)
+        {
+            await output.WriteLineAsync("Nobody said go. Nothing was changed.");
+            return 1;
+        }
+
+        await migrator.MigrateAsync(CancellationToken.None);
+        return 0;
+    });
+
+    private static async Task<int> MigrateAsync(WebApplication app, Func<DatabaseMigrator, Task<int>> command)
     {
         try
         {
-            await app.Services.GetRequiredService<DatabaseMigrator>().MigrateAsync(CancellationToken.None);
-            return 0;
+            return await command(app.Services.GetRequiredService<DatabaseMigrator>());
         }
 #pragma warning disable CA1031 // The process ends here, and the exit code tells the caller.
         catch (Exception failure)

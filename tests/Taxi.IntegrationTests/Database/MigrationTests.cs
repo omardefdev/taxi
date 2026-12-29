@@ -28,9 +28,36 @@ public class MigrationTests(PostgresServer server, TestStore store) : IClassFixt
     }
 
     [Fact]
-    public void The_command_migrate_fails_with_an_exit_code_when_the_database_is_away()
+    public async Task The_command_that_waits_changes_nothing_before_the_word_and_needs_none_when_nothing_is_pending()
     {
-        Assert.Equal(1, RunHost("migrate", "--ConnectionStrings:Taxi=" + TaxiHost.NoDatabase));
+        var connection = await server.CreateDatabaseAsync();
+        var words = new[] { "migrate-when-told", "--ConnectionStrings:Taxi=" + connection };
+
+        // Its input ends without the word, or says another one.
+        foreach (var input in new[] { "", "no\n" })
+        {
+            var (refused, said, _) = await HostProcess.RunAsync(input, words);
+            Assert.Equal(1, refused);
+            Assert.Matches(@"(?m)^Pending migrations: [1-9]\d*\r?$", said);
+            Assert.Contains("Nothing was changed", said, StringComparison.Ordinal);
+            Assert.Empty(await TestDatabase.QueryAsync<string>(connection, Schemas));
+        }
+
+        var (told, _, errors) = await HostProcess.RunAsync("go\n", words);
+        Assert.Equal((0, ""), (told, errors));
+        Assert.Equal(9, (await TestDatabase.QueryAsync<string>(connection, Schemas)).Count);
+
+        var (exitCode, output, _) = await HostProcess.RunAsync("", words);
+        Assert.Equal(0, exitCode);
+        Assert.Matches(@"(?m)^Pending migrations: 0\r?$", output);
+    }
+
+    [Theory]
+    [InlineData("migrate")]
+    [InlineData("migrate-when-told")]
+    public void The_command_migrate_fails_with_an_exit_code_when_the_database_is_away(string command)
+    {
+        Assert.Equal(1, RunHost(command, "--ConnectionStrings:Taxi=" + TaxiHost.NoDatabase));
     }
 
     [Fact]

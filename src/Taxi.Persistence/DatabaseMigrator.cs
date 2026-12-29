@@ -12,6 +12,20 @@ public sealed partial class DatabaseMigrator(
     IEnumerable<ModuleContext> contexts,
     ILogger<DatabaseMigrator> logger)
 {
+    /// <summary>Counts what the database lacks, of all modules together. It changes nothing.</summary>
+    public async Task<int> CountPendingAsync(CancellationToken cancellationToken)
+    {
+        var pending = 0;
+        foreach (var registered in contexts)
+        {
+            await using var scope = scopes.CreateAsyncScope();
+            var context = (ModuleDbContext)scope.ServiceProvider.GetRequiredService(registered.ContextType);
+            pending += (await context.Database.GetPendingMigrationsAsync(cancellationToken)).Count();
+        }
+
+        return pending;
+    }
+
     /// <summary>One module after the other. A run without pending migrations changes nothing.</summary>
     public async Task MigrateAsync(CancellationToken cancellationToken)
     {

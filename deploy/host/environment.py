@@ -6,6 +6,7 @@
       tool/              these programs. Only the setup changes them
       registry/          the files of the registry
       releases/<version> the files of the repository at that version, and the digests of its images
+      database/<hash>    the files that the container of the database reads, once for all releases that have the same
       copies/            what a release copied from the database
       maps/              the builds of the map, the two styles, and which build is live
       files/             what a command of the team reads
@@ -106,8 +107,11 @@ def problem_with(words):
     return None
 
 
-def docker(*words, text=None, source=None, to=None, check=True, quiet=False):
-    """Runs Docker and returns what it said. A setting of the account cannot reach a compose file."""
+def docker(*words, text=None, source=None, to=None, check=True, quiet=False, begin=False):
+    """Runs Docker and returns what it said. A setting of the account cannot reach a compose file.
+
+    With `begin` it only starts, for a command that waits for a word, and returns the program. Its failures come with what it says.
+    """
     words = [str(word) for word in words]
     problem = problem_with(words)
     if problem:
@@ -115,6 +119,8 @@ def docker(*words, text=None, source=None, to=None, check=True, quiet=False):
     if not quiet:
         say("  $ docker " + " ".join(words))
     clean = {name: value for name, value in os.environ.items() if not name.startswith(("TAXI_", "COMPOSE_"))}
+    if begin:
+        return subprocess.Popen(["docker", *words], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, env=clean)
     given = {"stdin": source} if source else {"input": text or b""}
     done = subprocess.run(["docker", *words], stdout=to or subprocess.PIPE, stderr=subprocess.PIPE, env=clean, **given)
     if check and done.returncode != 0:
@@ -245,6 +251,12 @@ class Environment:
     def is_running(self, version, service):
         return bool(version) and bool(self.compose(version, "ps", "--quiet", "--status", "running", service, quiet=True))
 
+    def stays(self, version, service):
+        """A start of this version would leave the container as it is. Compose decides it by the same two hashes."""
+        runs = docker("ps", "--filter", "label=com.docker.compose.project=" + self.name, "--filter", "label=com.docker.compose.service=" + service,
+                      "--filter", "label=com.docker.compose.oneoff=False", "--format", '{{.Label "com.docker.compose.config-hash"}}', quiet=True)
+        return bool(runs) and self.compose(version, "config", "--hash", service, quiet=True).split() == [service, runs]
+
     def live_map(self):
         path = self.folder / "maps/live.env"
         return read_settings(path)["TAXI_MAPS_BUILD"] if path.is_file() else None
@@ -258,11 +270,9 @@ class Environment:
     def migrations(self, version):
         """The migrations that the database has, as <schema>/<name>."""
         schemas = self.sql(version, "select table_schema from information_schema.tables where table_name = '__ef_migrations_history' order by 1")
-        found = []
-        for schema in schemas.split():
-            names = self.sql(version, 'select "migration_id" from "{}"."__ef_migrations_history" order by 1'.format(schema))
-            found += ["{}/{}".format(schema, name) for name in names.split()]
-        return found
+        # One question for all of them: on a busy host each one takes a second.
+        asked = ["select '{0}/' || \"migration_id\" from \"{0}\".\"__ef_migrations_history\"".format(schema) for schema in schemas.split()]
+        return sorted(self.sql(version, " union all ".join(asked)).split()) if asked else []
 
     def copy_database(self, version):
         """Returns the name of the copy. Its file is on the host, where the account reads it."""

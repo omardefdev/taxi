@@ -14,10 +14,15 @@ public static class HostProcess
     private static readonly TimeSpan Patience = TimeSpan.FromSeconds(60);
 
     /// <summary>Runs the server with the arguments of its command line, and nothing of the machine's own settings.</summary>
-    public static async Task<(int ExitCode, string Output, string Errors)> RunAsync(params string[] arguments)
+    public static Task<(int ExitCode, string Output, string Errors)> RunAsync(params string[] arguments) => RunAsync("", arguments);
+
+    /// <summary>The same for a command that reads its input. The input ends after this text.</summary>
+    public static async Task<(int ExitCode, string Output, string Errors)> RunAsync(string input, string[] arguments)
     {
+        ArgumentNullException.ThrowIfNull(arguments);
         var start = new ProcessStartInfo("dotnet")
         {
+            RedirectStandardInput = true,
             RedirectStandardOutput = true,
             RedirectStandardError = true,
             // A command that prints names writes them so. The others print letters that every page of codes has.
@@ -40,6 +45,8 @@ public static class HostProcess
         {
             var output = process.StandardOutput.ReadToEndAsync(patience.Token);
             var errors = process.StandardError.ReadToEndAsync(patience.Token);
+            await process.StandardInput.WriteAsync(input.AsMemory(), patience.Token);
+            process.StandardInput.Close();
             await process.WaitForExitAsync(patience.Token);
             return (process.ExitCode, await output, await errors);
         }

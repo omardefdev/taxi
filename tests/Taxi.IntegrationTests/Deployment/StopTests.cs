@@ -117,10 +117,30 @@ public sealed class StopTests(PostgresServer server)
         with.StartServer();
 
         Assert.Equal(0, await HostCommands.AskReadyAsync(["ready", Port(with)]));
-        Assert.Equal(1, await HostCommands.AskReadyAsync(["ready", Port(without)]));
+        Assert.Equal(1, await HostCommands.AskReadyAsync(["ready", Port(without)], TimeSpan.Zero));
         // Nobody listens there.
-        Assert.Equal(1, await HostCommands.AskReadyAsync(["ready", "1"]));
+        Assert.Equal(1, await HostCommands.AskReadyAsync(["ready", "1"], TimeSpan.Zero));
         Assert.Equal((1, "Usage: ready [<port>]"), await FailureOfAsync("ready", "now"));
+    }
+
+    [Fact]
+    public async Task The_command_ready_waits_for_a_server_that_still_starts()
+    {
+        await using var elsewhere = new TaxiHost(TaxiHost.NoDatabase);
+        elsewhere.UseKestrel(0);
+        elsewhere.StartServer();
+        var port = AddressOf(elsewhere).Port;
+
+        // A server that answers and is not ready, and then a ready one in its place.
+        var asked = HostCommands.AskReadyAsync(["ready", Port(elsewhere)], TimeSpan.FromMinutes(1));
+        await Task.Delay(TimeSpan.FromMilliseconds(500), Cancellation);
+        Assert.False(asked.IsCompleted);
+        await elsewhere.DisposeAsync();
+        await using var ready = new TaxiHost(await server.CreateDatabaseAsync());
+        ready.UseKestrel(port);
+        ready.StartServer();
+
+        Assert.Equal(0, await asked);
     }
 
     private static async Task<(int ExitCode, string Errors)> FailureOfAsync(params string[] arguments)

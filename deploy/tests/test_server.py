@@ -3,6 +3,7 @@
 import base64
 import json
 import secrets
+import subprocess
 import tempfile
 import time
 import unittest
@@ -65,12 +66,18 @@ class ServerImage(unittest.TestCase):
                 "Maps__FirstView=36.2021,37.1343,11", "Store__Prefix=stage", "Realtime__OverStore=true") for word in ("--env", setting)))
         wait_until(lambda: "accepting" in docker("exec", cls.stage.full("database"), "pg_isready", "--host=127.0.0.1",
                                                  "--username=taxi_app", "--dbname=taxi", check=False), "the database")
-        code, said = cls.stage.once(cls.image, "migrate", options=cls.options)
-        assert code == 0, said
+        # As a release does it: the program waits for the word, and changes nothing when it does not come.
+        cls.refused, cls.told, cls.done = (cls.migrate_when_told(word) for word in (b"", b"go\n", b""))
         cls.stage.run("server", cls.image, options=("--network-alias", "server", *cls.options))
         cls.headers = [["Host", "server:8080"], ["X-Forwarded-For", "203.0.113.7"], ["X-Forwarded-Proto", "https"],
                        ["X-Forwarded-Host", "taxi.example.test"]]
         wait_until(cls.is_ready, "the server")
+
+    @classmethod
+    def migrate_when_told(cls, word):
+        done = subprocess.run(["docker", "run", "--rm", "--interactive", "--label", "taxi-stage=" + cls.stage.name, *cls.options, cls.image, "migrate-when-told"],
+                              input=word, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+        return done.returncode, [line for line in done.stdout.decode("utf-8", "replace").splitlines() if not line.startswith("{")]
 
     @classmethod
     def is_ready(cls):
@@ -94,6 +101,21 @@ class ServerImage(unittest.TestCase):
         for value in self.secrets.values():
             self.assertNotIn(value, json.dumps(found))
             self.assertNotIn(value, self.stage.log("server"))
+
+    def test_2_the_migrations_wait_for_the_word(self):
+        code, said = self.refused
+        self.assertEqual((code, said[1:]), (1, ["Nobody said go. Nothing was changed."]), said)
+        self.assertRegex(said[0], r"^Pending migrations: [1-9]\d*$")
+        # The second one found all of them pending again.
+        self.assertEqual(self.told, (0, said[:1]))
+        self.assertEqual(self.done, (0, ["Pending migrations: 0"]))
+
+    def test_3_it_is_compiled_ahead_of_time(self):
+        """Such a file has the header of its native code. Without it an environment waits longer for each start."""
+        with tempfile.TemporaryDirectory() as folder:
+            for name in ("Taxi.Host.dll", "Taxi.Modules.Trips.dll", "Microsoft.EntityFrameworkCore.dll"):
+                docker("cp", self.stage.full("server") + ":/app/" + name, folder)
+                self.assertIn(b"RTR\0", (Path(folder) / name).read_bytes(), name)
 
     def test_3_it_says_which_version_it_is(self):
         self.assertEqual(self.client.ask("GET", SERVER + "/health").json, {"status": "ok", "version": VERSION})
