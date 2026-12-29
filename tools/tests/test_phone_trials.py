@@ -125,7 +125,8 @@ class AnEnvironment(unittest.TestCase):
         self.assertEqual((it.number("0955000303"), it.number("0955000101")), ("0955000345", "0955000143"))
 
     def test_a_code_comes_from_the_page_behind_the_door(self):
-        page = "<table><tr><td>+963955000345</td><td>123456</td></tr><tr><td>+963955000345</td><td>654321</td></tr></table>"
+        row = '<tr><td>10:00:01</td><td>+963955000345</td><td>ntf.otp_code</td><td dir="auto">{} رمز</td></tr>'
+        page = "<table>" + row.format(123456) + row.format(654321) + "</table>"
         it = self.environment((200, {}, page))
         self.assertEqual(it.code_for("0955000345"), "123456")
         it.ask.assert_called_once_with("/dev/sms", {"Authorization": "Basic x"})

@@ -18,7 +18,11 @@ Usage, from any folder:
                                        cases, 1,000 requests for the time of each path, and what the
                                        app gets while a map service is stopped (AC-11-t). It needs the
                                        running map services: `python tools/maps.py start`
-  python tools/live_trial.py --environment <name> [apps] [sending] [notifications] [maps]
+  python tools/live_trial.py trip      a rider and a driver make one whole trip, from the estimate to the
+                                       rating, with one wrong code (AC-20-t). It makes the records of the
+                                       catalog that such a trip needs, and switches them off at the end.
+                                       It needs the map services too, and takes up to two minutes
+  python tools/live_trial.py --environment <name> [apps] [sending] [notifications] [maps] [trip]
                                        the same against an environment (docs/dev/README.md section 11):
                                        through its proxy, with the codes from the page behind the door of
                                        the team, and with a driver whom tools/deploy.py makes. Nothing
@@ -62,13 +66,14 @@ LOG = ROOT / "build" / "live_trial" / "server.log"
 DRIVER_PHONE = "0955000303"
 DRIVER_NAME = "سامر حداد"
 PORT_OF_SERVE = 5135
-# Without a name of one. The trial of the maps needs services that stand only where a build is.
+# Without a name of one. The other two need the map services, which stand only where a build is.
 USUAL = ["apps", "sending", "notifications"]
 # The folder of each trial, and its file there.
 TRIALS = {"apps": ("packages/core", "tool/live_trial.dart"),
           "sending": ("packages/driver_location", "tool/live_trial.dart"),
           "notifications": ("packages/core", "tool/live_trial_notifications.dart"),
-          "maps": ("packages/core", "tool/live_trial_maps.dart")}
+          "maps": ("packages/core", "tool/live_trial_maps.dart"),
+          "trip": ("packages/core", "tool/live_trial_trip.dart")}
 
 
 def program(name):
@@ -206,13 +211,18 @@ def search_log(texts):
         sys.exit("live_trial.py: a secret is in {}".format(LOG))
 
 
-def code_on(page, phone):
-    """The newest code of a phone number on the page of the codes."""
+def message_on(page, phone, kind):
+    """The text of the newest message of one kind to a phone number, on the page of the team."""
     for row in page.split("<tr>"):
-        code = re.search(r"\b\d{6}\b", row.split("<td")[-1])
-        if phone.lstrip("+0")[-9:] in row and code:
-            return code.group()
+        if phone.lstrip("+0")[-9:] in row and "<td>{}</td>".format(kind) in row:
+            return html.unescape(re.search(r'<td dir="auto">(.*?)</td>', row, flags=re.S).group(1))
     return None
+
+
+def code_on(page, phone):
+    """The newest verification code of a phone number. The page has the codes of the trips too, whose texts have plates."""
+    code = re.search(r"\b\d{6}\b", message_on(page, phone, "ntf.otp_code") or "")
+    return code and code.group()
 
 
 def pushes_on(page):
@@ -287,8 +297,10 @@ def control(server, maps=None):
                     "stop": lambda: server.stop(),
                     "search": lambda: server.search_log(words[1:]),
                     "code": lambda: server.code_for(words[1]),
+                    "message": lambda: message_on(server.page(), words[1], words[2]),
                     "pushes": lambda: json.dumps(pushes_on(server.page())),
                     "location-report": lambda: server.report(*words[1:]),
+                    "trial-catalog": lambda: server.read(*words),
                     "map-cases": lambda: maps.cases(),
                     "map-results": lambda: maps.results(words[1]),
                     "map-stop": lambda: maps.stop(words[1]),
@@ -387,17 +399,22 @@ def get_packages():
 def run_files(names, server, maps, *values):
     get_packages()
     address = control(server, maps)
-    for name in names:
-        folder, file = TRIALS[name]
-        run("flutter", "test", "--no-pub", "--reporter=expanded", file,
-            *("--dart-define=" + value for value in (
-                "TAXI_SERVER_URL=" + server.url, "TRIAL_CONTROL=" + address, "DRIVER_NAME=" + DRIVER_NAME, *values)),
-            cwd=str(ROOT / folder))
+    try:
+        for name in names:
+            folder, file = TRIALS[name]
+            run("flutter", "test", "--no-pub", "--reporter=expanded", file,
+                *("--dart-define=" + value for value in (
+                    "TAXI_SERVER_URL=" + server.url, "TRIAL_CONTROL=" + address, "DRIVER_NAME=" + DRIVER_NAME, *values)),
+                cwd=str(ROOT / folder))
+    finally:
+        # However it ended: no rider of an environment may meet the service type of the trial.
+        if "trip" in names:
+            server.run("trial-catalog", "off")
 
 
 def try_code(names):
     started = time.monotonic()
-    maps = Maps() if "maps" in names else None
+    maps = Maps() if {"maps", "trip"} & set(names) else None
     with server_on(free_port()) as server, services_again(maps):
         run_files(names, server, maps, "DRIVER_PHONE=" + DRIVER_PHONE)
         print("live_trial.py: passed in {:.0f} s".format(time.monotonic() - started))

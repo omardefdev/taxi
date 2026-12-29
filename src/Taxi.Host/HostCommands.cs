@@ -7,6 +7,7 @@ using Taxi.Shared.Errors;
 using Taxi.Shared.Identity;
 using Taxi.Shared.Maps;
 using Taxi.Shared.Panel;
+using Taxi.Shared.Primitives;
 using Taxi.Shared.Realtime;
 using Taxi.Shared.Requests;
 using Taxi.Shared.Staff;
@@ -38,6 +39,12 @@ internal static partial class HostCommands
     /// the drivers, so <c>Production</c> refuses it.
     /// </summary>
     public const string SetVehicle = "set-vehicle";
+
+    /// <summary>
+    /// Makes the records of the catalog that the trial of a whole trip needs, and gives a driver its vehicle, or switches
+    /// them off again, and ends. No company offers them, so <c>Production</c> refuses it.
+    /// </summary>
+    public const string TrialRecords = "trial-catalog";
 
     /// <summary>
     /// Creates the account of a staff member and prints the setup link, and ends. It brings the first
@@ -82,6 +89,9 @@ internal static partial class HostCommands
     /// <summary>In place of a plate it takes the vehicle of a driver away.</summary>
     private const string NoVehicle = "none";
 
+    /// <summary>In place of a driver it switches the records of the trial off.</summary>
+    private const string Off = "off";
+
     /// <summary>The word that <c>migrate-when-told</c> waits for.</summary>
     private const string Go = "go";
 
@@ -96,7 +106,10 @@ internal static partial class HostCommands
 
     /// <summary>Every command.</summary>
     public static readonly string[] All =
-        [Migrate, MigrateWhenTold, AddDriver, SetVehicle, AddStaff, SendTestEvent, LocationReport, AddPlaces, ListPlaces, RemovePlace, Ready];
+    [
+        Migrate, MigrateWhenTold, AddDriver, SetVehicle, TrialRecords, AddStaff, SendTestEvent, LocationReport, AddPlaces, ListPlaces,
+        RemovePlace, Ready,
+    ];
 
     /// <summary>Returns the exit code of the process: 0 when the server says that it is ready.</summary>
     /// <param name="arguments">The command line: the command, and the port when it is not that of the image.</param>
@@ -244,6 +257,51 @@ internal static partial class HostCommands
             Console.OutputEncoding = new UTF8Encoding(encoderShouldEmitUTF8Identifier: false);
             await Console.Out.WriteLineAsync(
                 vehicle is null ? $"The driver {driver} has no vehicle now." : $"The driver {driver} works with the vehicle {vehicle.Plate} now.");
+            return 0;
+        });
+    }
+
+    /// <summary>Returns the exit code of the process: 0 when the records are there, or switched off.</summary>
+    /// <param name="app">The host. It does not serve requests.</param>
+    /// <param name="arguments">The command line: the command, and the phone number and the pickup point or <c>off</c>.</param>
+    public static async Task<int> TrialCatalogAsync(this WebApplication app, IReadOnlyList<string> arguments)
+    {
+        if (app.Environment.IsProduction())
+        {
+            return await RefuseAsync($"{TrialRecords} is refused in Production.");
+        }
+
+        var words = WordsOf(arguments);
+        if (words is [Off])
+        {
+            return await RunAsync(app, async services =>
+            {
+                var count = await ActivatorUtilities.CreateInstance<TrialCatalog>(services).SwitchOffAsync(CancellationToken.None);
+                await Console.Out.WriteLineAsync($"Records of the trial that were on: {count}. All of them are off now.");
+                return 0;
+            });
+        }
+
+        if (words is not [var phone, var latitude, var longitude] || ReadPoint(latitude, longitude) is not { } pickup)
+        {
+            return await RefuseAsync(
+                $"""
+                Usage: {TrialRecords} <phone number of a driver> <latitude> <longitude>
+                   or: {TrialRecords} {Off}
+                The two numbers are the pickup point of the trial. {Off} hides its service type, its vehicle and its zone again.
+                """);
+        }
+
+        return await RunAsync(app, async services =>
+        {
+            if (await services.GetRequiredService<IAccountSearch>().FindAsync(AccountKind.Driver, phone, CancellationToken.None) is not { } driver)
+            {
+                return await RefuseAsync("No driver has this number.");
+            }
+
+            var records = await ActivatorUtilities.CreateInstance<TrialCatalog>(services).SwitchOnAsync(driver, pickup, CancellationToken.None);
+            await Console.Out.WriteLineAsync(
+                $"New or switched on records of the trial: {records.Made}. The fare rule counts from {records.CountsFrom.UtcDateTime:yyyy-MM-dd'T'HH:mm:ss'Z'} on.");
             return 0;
         });
     }
@@ -459,6 +517,15 @@ internal static partial class HostCommands
         CultureInfo.InvariantCulture,
         DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal,
         out time);
+
+    private static GeoPoint? ReadPoint(string latitude, string longitude)
+    {
+        const NumberStyles Decimal = NumberStyles.AllowLeadingSign | NumberStyles.AllowDecimalPoint;
+        return double.TryParse(latitude, Decimal, CultureInfo.InvariantCulture, out var lat) && GeoPoint.IsLatitude(lat)
+            && double.TryParse(longitude, Decimal, CultureInfo.InvariantCulture, out var lng) && GeoPoint.IsLongitude(lng)
+                ? new(lat, lng)
+                : null;
+    }
 
     private static bool TryReadSeconds(string? text, out TimeSpan? interval)
     {
