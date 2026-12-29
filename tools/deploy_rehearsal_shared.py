@@ -284,9 +284,9 @@ class SharedRehearsal(Rehearsal):
         """A person brings a key, one push goes out through the proxy to the played service, and the key goes again."""
         need("push:    no key" in self.tool("state", self.name), "a key is there before one came")
         pem = self.in_box("openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 2>/dev/null")
-        path = self.scratch / outside.PROJECT + "-key.json"
+        path = self.scratch / "key-of-a-person.json"
         path.write_text(outside.key_of(pem), encoding="utf-8")
-        begun, first = time.monotonic(), len(self.said)
+        begun, first, heard = time.monotonic(), len(self.said), len(self.authorities.pushes())
         self.tool("push-key", self.name, path)
         seconds = time.monotonic() - begun
         need("push:    a key is there" in self.tool("state", self.name), "the key is not there")
@@ -296,16 +296,16 @@ class SharedRehearsal(Rehearsal):
                    "Authorization": "Bearer " + self._sign_in(phone)}
         status, _, _ = self.trial.ask("/api/v1/devices/current/push-token", headers, json.dumps({"service": "Fcm", "token": token}).encode(), method="PUT")
         need(status == 204, "the push token got {}".format(status))
-        need(not self.authorities.pushes(), "somebody asked the push service before there was a push")
+        need(len(self.authorities.pushes()) == heard, "somebody asked the push service before there was a push")
         program = "e.compose(v, 'exec', '--no-TTY', 'database', 'psql', '--username=postgres', '--dbname=taxi', '--quiet', '--command', {!r}, quiet=True)"
         self.with_environment(program.format(outside.waiting(token)))
         end = time.monotonic() + 60
-        while len(self.authorities.pushes()) < 2:
+        while len(self.authorities.pushes()) < heard + 2:
             need(time.monotonic() < end, "no push came to the played service")
             time.sleep(1)
-        asked, push = self.authorities.pushes()
+        asked, push = self.authorities.pushes()[heard:]
         need((asked["path"], push["path"]) == ("/token", outside.PUSH), "the played service got other questions")
-        need(token in push["body"] and outside.TEXT in json.loads(push["body"])["message"]["data"].values(), "the push is another one")
+        need(token in push["body"] and json.loads(push["body"])["message"]["notification"] == {"body": outside.TEXT}, "the push is another one")
         self.tool("push-key", self.name, "none")
         need("push:    no key" in self.tool("state", self.name), "the key did not go")
         need(not self.in_box("ls {}/secrets/server | grep Push; true".format(self.box.home)).strip(), "a file of the key stayed")
