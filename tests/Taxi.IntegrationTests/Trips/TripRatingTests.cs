@@ -144,9 +144,9 @@ public sealed class TripRatingTests(IdentityServer server) : IClassFixture<Ident
         {
             Assert.Equal((number, ""), (number, await NextReadsAsync()));
             var (rider, id, _) = await CompletedAsync(driver);
-            // A completed trip says nothing of what others think.
-            Assert.Equal("", (await rider.AskAsync($"{Address}/{id}")).Json.GetProperty("driver").GetProperty("averageRating").ToString());
             Assert.Equal("200", AppUser.Short(await RateAsync(rider, id, new { stars = number < 5 ? 5 : 3, comment = "تعليق زقزوق" })));
+            // A completed trip says nothing of what others think, also after the fifth rating.
+            Assert.Equal("", (await rider.AskAsync($"{Address}/{id}")).Json.GetProperty("driver").GetProperty("averageRating").ToString());
             texts.Add((await chauffeur.AskAsync($"{Address}/{id}")).Text);
         }
 

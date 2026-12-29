@@ -130,7 +130,7 @@ public sealed class TripHistoryTests(IdentityServer server) : IClassFixture<Iden
 
         // The two sources come in one order, also over the edge of a part.
         var parts = new List<Guid>();
-        for (var cursor = ""; ;)
+        for (var cursor = ""; parts.Count < 5;)
         {
             var part = await chauffeur.AskAsync($"{Address}?limit=1{cursor}");
             parts.Add(Assert.Single(IdsOf(part)));

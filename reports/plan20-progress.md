@@ -86,3 +86,31 @@ Everything ran in scratch copies and in one more database in `C:\taxi-plan20`. T
 The last acceptance waited 380 to 490 ms, and each one holds the turn for some 5 ms. The fingerprint is the fastest and needs one more key that somebody has to keep and to change. Fifty acceptances at one moment are far more than this company will have, so it is not worth a key.
 
 **No fact of PLAN-20 section 2 was wrong.** One was missing: in which order a step stores its trip event and its trip (try 4).
+
+## P-15 The trials on this computer (AC-20-t)
+
+| What | Time |
+| --- | --- |
+| `python tools/maps.py start` | 49 s |
+| `python tools/live_trial.py trip`, the first run | Passed in 96 s. The estimate came after 45 s, when the fare rule counted |
+| The second run | Passed in 52 s. The records were there, and the estimate came after 10 s |
+| `python tools/live_trial.py`, the usual three | Passed in 177 s |
+
+The map services did not run before this plan, and they are stopped and removed.
+
+## P-16 What must not have changed
+
+- No file of `apps/` changed, no page of the panel, neither the list of the permissions nor the roles, no state and no way between two states. `python tools/db.py check` passed, and both migrations only add.
+- The version `2c13bfb` on the new tables was tried in P-2 (try 15).
+
+## Rules that were broken on purpose
+
+66 rules were broken in copies outside the repository, one at a time: 62 in the server, and four in the tools and on the host. The tests noticed 61 of them at once, and the other five after a change of the tests:
+
+| What the tests did not notice | What they do now |
+| --- | --- |
+| The search upwards for a free code loses the zeros in front, so `0007` becomes `7` | The only free code of `TripCodeTests` begins with zeros |
+| The first name of the driver stays in a trip that he gave back | `TripGuardTests` looks at it |
+| A completed trip shows the average of its driver | `TripRatingTests` reads the trip again after the fifth rating. Before that there was no average to see |
+| Two tests waited for ever: the one of the ten seconds for an SMS, and the one that reads the history in parts of one trip | Both have an end and fail |
+

@@ -50,8 +50,8 @@ public class TripGuardTests
         Assert.Equal((TripState.Searching, at), (trip.State, trip.SearchingAt));
         Assert.All(
             [
-                trip.DriverId, trip.VehicleId, trip.VehiclePlate, trip.VehicleTypeArabic, trip.VehicleTypeEnglish, trip.VehicleColour, trip.VehicleMark,
-                trip.AcceptedAt, trip.ArrivedAt, trip.NoShowReportedAt, trip.CancellationReason,
+                trip.DriverId, trip.DriverFirstName, trip.VehicleId, trip.VehiclePlate, trip.VehicleTypeArabic, trip.VehicleTypeEnglish,
+                trip.VehicleColour, trip.VehicleMark, trip.AcceptedAt, trip.ArrivedAt, trip.NoShowReportedAt, trip.CancellationReason,
             ],
             (object? value) => Assert.Null(value));
     }

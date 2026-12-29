@@ -258,7 +258,7 @@ public sealed class CodeMessageTests(DispatchServer fixture) : IClassFixture<Dis
             await Task.Delay(50, Cancellation);
             Assert.False(round.IsCompleted);
             _host.Clock.Advance(TimeSpan.FromSeconds(0.1));
-            await round;
+            await round.WaitAsync(TimeSpan.FromSeconds(30), Cancellation);
         }
         finally
         {

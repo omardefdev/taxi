@@ -106,16 +106,16 @@ public sealed class TripCodeTests(IdentityServer server) : IClassFixture<Identit
     public async Task With_every_code_taken_a_trip_gets_one_that_it_never_had()
     {
         var other = await AcceptedAsync();
-        await KeepAsync(other, Enumerable.Range(0, 10_000).Select(number => number.ToString("0000", CultureInfo.InvariantCulture)).Where(code => code != "7000"));
+        await KeepAsync(other, Enumerable.Range(0, 10_000).Select(number => number.ToString("0000", CultureInfo.InvariantCulture)).Where(code => code != "0007"));
 
-        // One is free, wherever the draw stands.
+        // One is free, wherever the draw stands, and it keeps its zeros.
         var first = await AcceptedAsync();
-        Assert.Equal("7000", await _host.CodeOfAsync(first));
+        Assert.Equal("0007", await _host.CodeOfAsync(first));
 
         // None is free. Two trips share one now, and still no trip gets its own old one.
         await GiveBackAsync(first);
         await AcceptAsync(first);
-        Assert.NotEqual("7000", await _host.CodeOfAsync(first));
+        Assert.NotEqual("0007", await _host.CodeOfAsync(first));
     }
 
     // When it ends
