@@ -120,6 +120,9 @@ The map services did not run before this plan, and they are stopped and removed.
 | --- | --- |
 | 1 | **Failed**, 2,486 of 2,488 tests in the culture `ar-SA`. The rule that one function sets the state of a trip allows no `ExecuteUpdate` in the module `Trips`, and four statements about the codes used it. They are plain SQL now, as the others in both files are, and the rule stays as it was. `06-settings.md` called the scope of the attempts `per trip code`, which the test of the settings does not know. It is `per code` now, as for the verification code. The four statements were broken once more in copies, and the tests noticed each |
 | 2 | **Failed** in the stage `apps`, after `server` had passed with 2,488 of 2,488 tests in each culture, in 823 s. The test that calls every operation of the client did not know the three new ones, and P-14 had not run this stage. It calls them now, and `apps` and `deploy` passed alone |
+| 3 | **Failed**, 2,487 of 2,488 tests in the culture `en-US`, after 2,488 of 2,488 in `ar-SA`. `EventServerTests.Two_servers_on_one_database_share_the_events_and_keep_the_order_of_each_key` is a test of PLAN-04. It found one server alone at work: on a busy computer the second one started half a second later, when nothing was left. No event goes on now before both servers have begun |
+
+Test 3 was tried in copies. With a second server that comes two seconds late the old form fails and the new one passes. With one server that does all the work the new one fails too.
 
 The integration tests of one culture had grown from 283 to 410 s, and the class with the seven races of the codes ran from the first second to the last. It is three classes now, which run side by side, with the same hundred races for each pair.
 
