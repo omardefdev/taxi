@@ -35,6 +35,7 @@ Run them in the root folder.
 | Start the local database and the local fast store | `docker compose -f compose.dev.yaml up -d --wait` |
 | Start the server | `dotnet run --project src/Taxi.Host`, then open `http://localhost:5135/health/ready` |
 | Apply the migrations and end | `dotnet run --project src/Taxi.Host -- migrate` |
+| Say how many migrations are pending, wait for a line with `go`, and apply them then. A release does it | `dotnet run --project src/Taxi.Host -- migrate-when-told` |
 | Create the account of a driver. Refused in `Production` | `dotnet run --project src/Taxi.Host -- add-driver 0944123456 "Samer Haddad"` |
 | Give a driver his vehicle, or take it away with `none` in place of the plate. The vehicle stands in the panel first. Refused in `Production` | `dotnet run --project src/Taxi.Host -- set-vehicle 0944123456 "123456"` |
 | Create the account of a staff member, and print the setup link once | `dotnet run --project src/Taxi.Host -- add-staff sara SystemAdmin "Sara Haddad"` |
@@ -1380,16 +1381,18 @@ python tools/deploy.py release test
 The three commands take the commit that you have checked out. `bring` sends only what the registry lacks. The seven steps run on the host, so a lost connection breaks none of them:
 
 1. The images come out of the registry, by their digests. When one of them or a secret is missing, the release is refused here, and nothing has changed.
-2. A copy of the database, beside the last two.
+2. The program of the migrations starts and says how many are pending. It changes nothing before step 4. When it does not start, the release is refused here. Then a copy of the database, beside the last two.
 3. The server stops. The clients see `common.temporarily_unavailable` now, and the apps try again.
-4. The migrations.
-5. The new containers start: the database and the fast store first, then the server, then the rest. The fast store begins empty.
+4. The migrations, when some are pending. The new fast store, proxy and maps start beside them. The fast store begins empty.
+5. The new server starts, as soon as the migrations and the fast store are there.
 6. The checks: the fast store, the readiness of the server, the version and a search from inside. Through the proxy the settings of the app, the sign-in page of the panel, the door of the team and two hidden paths, and when a map is live a style and the tile of the first view.
 7. The record.
 
-- The pause between step 3 and step 5 is about ten seconds.
-- **When a step fails,** the host brings the version of before back, and the database too when the migrations had begun. The command ends with an error and says what happened, and the record has a line. When the way back fails too, `back` tries it again. A map that does not answer stops a release, and never a way back.
+- The server is away from step 3 to the end of step 6. The command says for how many seconds, and the record keeps it as `pauseSeconds`. In the box of the rehearsal it is 8 to 10 seconds, with a migration or without one. A host with a small share of a processor needs several times as long.
+- **The database runs through a release.** Its container is made again only when `deploy/database/prepare.sh`, `db/bootstrap.sql`, its image or its part of `deploy/compose.yaml` changed. The host keeps those two files in `database/<hash>/`, one folder for all releases with the same ones. The first release after such a change, or after a change of the networks, takes longer, and so does the first one with this rule: the migrations start only after the stop.
+- **When a step fails,** the host brings the version of before back, and the database too when migrations had begun. A release without a pending migration keeps the database as it is. The command ends with an error and says what happened, and the record has a line. When the way back fails too, `back` tries it again. A map that does not answer stops a release, and never a way back.
 - One release runs at a time. A second one is refused.
+- **A change of `deploy/host/` needs `setup`** before the release, as above. A host with the older programs releases a newer version too, in the older way and with the longer pause.
 - **When the host stopped in the middle,** `python tools/deploy.py state test` says so, and `back` repairs it.
 - `python tools/deploy.py release test <version>` releases one that the registry still has. It keeps the five last ones.
 

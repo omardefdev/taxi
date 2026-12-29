@@ -374,9 +374,11 @@ class Rehearsal:
             self.tool("reset", "box", self.box.public_name)
         self._bring(second, folder)
         self.add_place("Before-the-second")
+        database = self._database()
         text = self.tool("release", "box", second.name)
         line = self.record()[-1]
         need(line["migrations"] == ["catalog/29990101000000_Rehearsal"] and line["copy"], "the record has {}".format(line))
+        need("  go: 1 migrations" in text and self._database() == database, "the database did not run through the release")
         self.times["pause of a release with a migration"] = line["pauseSeconds"]
         need("Before-the-second" in self.places() and self._has_table("rehearsal"), "the release lost something")
         self.say("a second version with a migration went over the first, with a pause of {} s".format(line["pauseSeconds"]))
@@ -394,7 +396,10 @@ class Rehearsal:
         self.add_place("After-the-second")
         self._back(first, "without the copy")
         need("After-the-second" in self.places() and self._has_table("rehearsal"), "the way back without the copy lost something")
-        self.tool("release", "box", second.name)
+        text = self.tool("release", "box", second.name)
+        line = self.record()[-1]
+        need(line["migrations"] == [] and "  go: " not in text and self._database() == database, "the release without a migration did {}".format(line))
+        self.times["pause of a release without a migration"] = line["pauseSeconds"]
         self.add_place("Lost-with-the-copy")
         self._back(first, "with the copy", "--with-copy")
         need("Lost-with-the-copy" not in self.places() and "After-the-second" in self.places(), "the copy is another one")
@@ -426,6 +431,11 @@ class Rehearsal:
         need(seconds < WAY_BACK and self.state()["current"] == version, "the way back took {} s, and {} runs".format(seconds, self.state()["current"]))
         self.times["way back " + how] = seconds
         self.say("the way back {} took {} s".format(how, seconds))
+
+    def _database(self):
+        """The container of the database and its last start."""
+        return self.in_box("docker inspect --format '{{.Id}} {{.State.StartedAt}}' "
+                           "$(docker ps --quiet --filter label=com.docker.compose.project=taxi-box --filter label=com.docker.compose.service=database)").strip()
 
     def _has_table(self, name):
         return self.with_environment("print(e.sql(v, \"select to_regclass('catalog.{}') is not null\"))".format(name)).strip() == "t"

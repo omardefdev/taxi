@@ -4,17 +4,22 @@
 
 import contextlib
 import gzip
+import hashlib
 import http.client
 import importlib.util
 import json
 import math
 import os
+import re
 import shutil
 import socket
 import ssl
+import subprocess
 import tarfile
+import threading
 import time
 import urllib.parse
+from concurrent.futures import ThreadPoolExecutor
 
 import certificate
 import facts
@@ -31,6 +36,8 @@ KEPT_RELEASES = 5
 KEPT_COPIES = 3
 # How long a container has to say that it is ready.
 PATIENCE = "180"
+# What the container of the database reads. `TAXI_DATABASE_FILES` in deploy/compose.yaml leads to them.
+DATABASE_FILES = ("deploy/database/prepare.sh", "db/bootstrap.sql")
 # A release ends within it, or it goes back. The way back has 15 minutes in all (N-33).
 CHECK_SECONDS = 90
 APP = {"X-App": "rider", "X-App-Version": "1.0.0", "X-App-Platform": "android", "Accept-Language": "ar"}
@@ -68,8 +75,9 @@ def take_release(environment, version):
         shutil.rmtree(str(draft))
     unpack(environment, RELEASES, manifest["layers"][0]["digest"], draft)
     address = "127.0.0.1:{}/".format(environment.settings["TAXI_REGISTRY_PORT"])
+    lasting = database_files(environment, draft)
     write_settings(draft / "images.env", {
-        "TAXI_REGISTRY": address,
+        "TAXI_REGISTRY": address, "TAXI_DATABASE_FILES": lasting.as_posix(),
         **{"TAXI_{}_IMAGE".format(name.upper()): "{}taxi/{}:{}@{}".format(address, name, version, image)
            for name, image in about["images"].items()}})
     try:
@@ -81,11 +89,23 @@ def take_release(environment, version):
     except FAILURES:
         shutil.rmtree(str(draft))
         raise
+    for name in DATABASE_FILES:
+        (lasting / name).parent.mkdir(parents=True, exist_ok=True)
+        write_file(lasting / name, (draft / name).read_bytes())
     if folder.is_dir():
         shutil.rmtree(str(folder))
     os.replace(str(draft), str(folder))
     environment.compose(version, "--profile", "maps", "pull", "--quiet")
     return about, digest
+
+
+def database_files(environment, release):
+    """Where the files of the database lie for every release that has the same ones. Compose makes a container again when the
+    path of a file changes, and the folder of a release has another name each time."""
+    found = hashlib.sha256()
+    for name in DATABASE_FILES:
+        found.update(name.encode() + b"\0" + hashlib.sha256((release / name).read_bytes()).digest())
+    return environment.folder / "database" / found.hexdigest()[:12]
 
 
 def named_images(about):
@@ -135,11 +155,107 @@ def unpack(environment, repository, digest, folder):
 
 # --- Starting and asking
 
-def start(environment, version):
-    """Everything of the version, in its order. A container that is right already stays as it is."""
-    stores = ["store"] if environment.has(version, "store") else []
-    for services in (["database", *stores], ["server"], ["proxy", *(["maps", "routes", "search"] if environment.live_map() else [])]):
+def up(environment, version, *services):
+    """Starts these containers side by side, and ends when each one is ready. One that is right already stays as it is."""
+    if services:
         environment.compose(version, "up", "--detach", "--wait", "--wait-timeout", PATIENCE, "--no-build", *services)
+
+
+def stores_of(environment, version):
+    return ["store"] if environment.has(version, "store") else []
+
+
+def front_of(environment):
+    """What does not wait for the server: the proxy answers for it while it is away, and the maps do not know it."""
+    return ["proxy", *(["maps", "routes", "search"] if environment.live_map() else [])]
+
+
+def start(environment, version):
+    """Everything of the version: first what the server asks, and then the rest."""
+    up(environment, version, "database", *stores_of(environment, version))
+    up(environment, version, "server", *front_of(environment))
+
+
+def together(*jobs):
+    """Runs the jobs side by side, and ends when the last one has ended. A failure of one is the failure of all."""
+    with ThreadPoolExecutor(len(jobs)) as threads:
+        running = [threads.submit(job) for job in jobs]
+    for one in running:
+        one.result()
+
+
+class Migrations:
+    """The migrations of a release (D-483). On a small host the start of their program takes longer than what it does.
+
+    So it starts while the server of before still runs. It says how many migrations are pending, and changes nothing before
+    it is told. Where the database or a network has to be made again first, or a version does not know that command, the
+    program starts after the stop of the server, as `migrate`.
+    """
+
+    PENDING = re.compile(rb"Pending migrations: (\d+)\r?\n")
+    UNKNOWN = 2
+
+    def __init__(self, environment, version, before):
+        self._environment, self._version, self._before = environment, version, before
+        self._program, self._said = None, []
+        # The number of them, or None while nobody knows it.
+        self.pending = None
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *_):
+        self.end()
+
+    def prepare(self):
+        """Before the server stops. A failure ends the release here, and nothing has changed."""
+        here = self._environment
+        if not (self._before and here.stays(self._version, "database") and here.same_networks(self._version, self._before)):
+            return
+        self._program = self._environment.compose(self._version, "run", "--rm", "--no-TTY", "command", "migrate-when-told", begin=True)
+        patience = threading.Timer(int(PATIENCE), self._program.kill)
+        patience.start()
+        try:
+            for line in self._program.stdout:
+                self._said.append(line)
+                found = self.PENDING.fullmatch(line)
+                if found:
+                    self.pending = int(found.group(1))
+                    return
+            code = self._program.wait()
+        finally:
+            patience.cancel()
+        self.end()
+        if code != self.UNKNOWN:
+            raise Trouble("the migrations of {} do not start: {}".format(self._version, self._words()))
+
+    def apply(self):
+        """After the stop of the server."""
+        if self._program is None:
+            up(self._environment, self._version, "database")
+            self._environment.compose(self._version, "run", "--rm", "--no-TTY", "command", "migrate")
+            return
+        program, self._program = self._program, None
+        if self.pending:
+            say("  go: {} migrations".format(self.pending))
+        said, _ = program.communicate(b"go\n" if self.pending else None)
+        self._said.append(said)
+        if program.returncode != 0:
+            raise Trouble("the migrations of {} ended with {}: {}".format(self._version, program.returncode, self._words()))
+
+    def end(self):
+        """A program that still waits sees the end of its input, and ends without a change."""
+        program, self._program = self._program, None
+        if program is None:
+            return
+        try:
+            program.communicate(timeout=30)
+        except subprocess.TimeoutExpired:
+            program.kill()
+            program.communicate()
+
+    def _words(self):
+        return "\n".join(b"".join(self._said)[-3000:].decode("utf-8", "replace").strip().splitlines()[-15:])
 
 
 def forget_places(environment, version):
@@ -300,44 +416,52 @@ def release(environment, version, by):
         if guard.is_shared(environment):
             line["load"] = facts.load()
 
-        say("2 of 7: a copy of the database")
-        copy = environment.copy_database(before) if before else None
-        known = environment.migrations(before) if before else []
-        running = {"what": "release", "version": version, "copy": copy, "migrated": False}
-        environment.write_state({**state, "running": running})
-
-        say("3 of 7: the server stops")
-        stopped = time.monotonic()
-        try:
-            if before:
-                environment.compose(before, "stop", "server")
-            say("4 of 7: the migrations")
-            environment.compose(version, "up", "--detach", "--wait", "--wait-timeout", PATIENCE, "--no-build", "database")
-            environment.write_state({**state, "running": {**running, "migrated": True}})
-            environment.compose(version, "run", "--rm", "--no-TTY", "command", "migrate")
-            line["migrations"] = [name for name in environment.migrations(version) if name not in known]
-            say("5 of 7: the new server")
-            renew_styles(environment, version)
-            start(environment, version)
-            say("6 of 7: the check")
-            check(environment, version)
-            check_map(environment, version)
-            guard.stop_on_difference(environment, "release-check")
-        except FAILURES as failure:
-            say("It failed: {}".format(failure))
-            failed = {**line, "copy": copy, "why": str(failure)[:500]}
+        with Migrations(environment, version, before) as migrations:
+            say("2 of 7: a copy of the database")
             try:
-                go_back(environment, state, version, copy)
-            except FAILURES as second:
-                environment.add_record({**failed, "end": "failed, and did not get back: " + str(second)[:500]})
-                raise Trouble("{} was not released, and {} does not run again. Run: python tools/deploy.py back <environment>\n{}\n{}".format(
-                    version, before or "nothing", failure, second))
-            environment.add_record({**failed, "pauseSeconds": round(time.monotonic() - stopped, 1) if before else None,
-                                    "end": "failed, and went back" if before else "failed"})
-            environment.write_state({**state, "running": None})
-            raise Trouble("{} was not released. {}\n{}".format(
-                version, "{} runs again, with its database".format(before) if before else "Nothing runs, as before", failure))
-        pause = round(time.monotonic() - stopped, 1) if before else None
+                migrations.prepare()
+            except FAILURES as failure:
+                environment.add_record({**line, "end": "refused", "why": str(failure)[:500]})
+                raise
+            known = environment.migrations(before) if before and migrations.pending != 0 else []
+            # The last thing before the stop: what the server writes after it is lost when this release goes back with its database.
+            copy = environment.copy_database(before) if before else None
+            running = {"what": "release", "version": version, "copy": copy, "migrated": False}
+            environment.write_state({**state, "running": running})
+
+            say("3 of 7: the server stops")
+            stopped = time.monotonic()
+            try:
+                if before:
+                    environment.compose(before, "stop", "server")
+                else:
+                    # It makes the network, and the jobs below would each make one.
+                    up(environment, version, "database")
+                if migrations.pending != 0:
+                    environment.write_state({**state, "running": {**running, "migrated": True}})
+                renew_styles(environment, version)
+                start_beside(environment, version, migrations)
+                say("6 of 7: the check")
+                check(environment, version)
+                check_map(environment, version)
+                guard.stop_on_difference(environment, "release-check")
+                pause = round(time.monotonic() - stopped, 1) if before else None
+                line["migrations"] = [name for name in environment.migrations(version) if name not in known] if migrations.pending != 0 else []
+            except FAILURES as failure:
+                say("It failed: {}".format(failure))
+                migrations.end()
+                failed = {**line, "copy": copy, "why": str(failure)[:500]}
+                try:
+                    go_back(environment, state, version, copy)
+                except FAILURES as second:
+                    environment.add_record({**failed, "end": "failed, and did not get back: " + str(second)[:500]})
+                    raise Trouble("{} was not released, and {} does not run again. Run: python tools/deploy.py back <environment>\n{}\n{}".format(
+                        version, before or "nothing", failure, second))
+                environment.add_record({**failed, "pauseSeconds": round(time.monotonic() - stopped, 1) if before else None,
+                                        "end": "failed, and went back" if before else "failed"})
+                environment.write_state({**state, "running": None})
+                raise Trouble("{} was not released. {}\n{}".format(
+                    version, "{} runs again, with its database".format(before) if before else "Nothing runs, as before", failure))
 
         say("7 of 7: the record")
         environment.write_state({
@@ -346,6 +470,18 @@ def release(environment, version, by):
         environment.add_record({**line, "copy": copy, "pauseSeconds": pause, "map": environment.live_map(), "end": "done"})
         clean(environment)
         say("{} runs. It took {:.0f} s, and the server was away for {} s.".format(version, time.monotonic() - begun, pause or 0))
+
+
+def start_beside(environment, version, migrations):
+    """Steps 4 and 5. Each second counts here, so nothing waits for what it does not need: the server waits for the migrations
+    and for the fast store, and the proxy and the maps wait for nobody."""
+    def server():
+        together(migrations.apply, lambda: up(environment, version, *stores_of(environment, version)))
+        say("5 of 7: the new server")
+        up(environment, version, "server")
+
+    say("4 of 7: the migrations, and beside them what the server does not wait for")
+    together(server, lambda: up(environment, version, *front_of(environment)))
 
 
 def refuse_unfinished(state):
@@ -620,13 +756,17 @@ def clean(environment):
     for path in (environment.folder / "releases").iterdir():
         if path.name not in kept:
             shutil.rmtree(str(path))
+    ours = [read_settings(environment.release_folder(version) / "images.env") for version in kept]
+    lasting = {os.path.basename(values.get("TAXI_DATABASE_FILES", "")) for values in ours}
+    for path in (environment.folder / "database").glob("*"):
+        if path.name not in lasting:
+            shutil.rmtree(str(path))
     copies = sorted((environment.folder / "copies").glob("*.dump*"))
     for path in copies[:-KEPT_COPIES]:
         path.unlink()
     if removed:
         say("  leaves the registry: " + ", ".join(removed))
         collect(environment)
-    ours = [read_settings(environment.release_folder(version) / "images.env") for version in kept]
     used = {values["TAXI_{}_IMAGE".format(name)].split("@")[1] for values in ours for name in ("SERVER", "PROXY")}
     used |= {digest for digests in others.values() for digest in digests}
     for name in room.our_images(environment):

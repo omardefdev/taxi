@@ -5,8 +5,10 @@ import io
 import json
 import os
 import re
+import subprocess
 import sys
 import tempfile
+import threading
 import time
 import unittest
 from pathlib import Path, PurePosixPath
@@ -17,6 +19,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import deploy_host  # noqa: E402  it finds the programs of a host
 import certificate  # noqa: E402
 import environment as here  # noqa: E402
+import guard  # noqa: E402
 import host as on_host  # noqa: E402
 import keys  # noqa: E402
 import release  # noqa: E402
@@ -59,7 +62,9 @@ class PlayedRegistry:
 
 def files_of_a_release(folder, *services):
     """As much of the files of a release as tells which containers it has."""
-    (folder / "deploy").mkdir(parents=True, exist_ok=True)
+    for name in release.DATABASE_FILES:
+        (folder / name).parent.mkdir(parents=True, exist_ok=True)
+        (folder / name).write_text("the same in every release", encoding="utf-8")
     (folder / "deploy/compose.yaml").write_text("\nservices:\n{}\nnetworks:\n  inner:\n".format(
         "".join("  {}:\n    image: x\n".format(name) for name in services)), encoding="utf-8")
 
@@ -439,8 +444,8 @@ class TheTeam(WithAFolder):
 
     def test_every_command_of_the_team_is_one_of_the_server_and_passes(self):
         commands = dict(re.findall(r'public const string (\w+) = "([a-z-]+)";', (ROOT / "src/Taxi.Host/HostCommands.cs").read_text(encoding="utf-8")))
-        # The two that a release runs by itself, and that nobody of the team needs.
-        self.assertEqual(set(commands.values()) - {commands["Migrate"], commands["Ready"]}, set(on_host.OF_THE_TEAM))
+        # The three that a release runs by itself, and that nobody of the team needs.
+        self.assertEqual(set(commands.values()) - {commands["Migrate"], commands["MigrateWhenTold"], commands["Ready"]}, set(on_host.OF_THE_TEAM))
         for word in on_host.OF_THE_TEAM:
             with mock.patch.object(sys, "stdin", io.StringIO(json.dumps({"words": [word]}))), \
                     mock.patch.object(on_host, "Environment", side_effect=LookupError(word)), self.assertRaises(LookupError):
@@ -613,7 +618,7 @@ class TheStore(WithAFolder):
             self.asked.clear()
             release.start(self.environment, version)
             started = [words[words.index("--no-build") + 1:] for words in self.asked]
-            self.assertEqual([list(words) for words in started], [first, ["server"], ["proxy"]])
+            self.assertEqual([list(words) for words in started], [first, ["server", "proxy"]])
 
     def test_a_way_back_before_it_leaves_no_store_running(self):
         self.environment.write_state({"current": "0123456789ab", "before": ["ba9876543210"]})
@@ -645,6 +650,185 @@ class TheStore(WithAFolder):
         (self.folder / "secrets/store/users.acl").write_text("x", encoding="utf-8")
         self.assertEqual(release.secret_problems(self.environment, folder), [])
         self.assertEqual(release.secret_problems(self.environment, self.folder / "releases/ba9876543210"), [])
+
+
+class TheWait(WithAFolder):
+    """What a release does while the server is away, and what it did before (D-483)."""
+
+    NEW = "0123456789ab"
+    BEFORE = "ba9876543210"
+    # The program of the migrations as the server has it. It says in a file whether it was told.
+    PROGRAM = """import sys
+from pathlib import Path
+print("a line of the log", flush=True)
+print("Pending migrations: {pending}", flush=True)
+told = sys.stdin.readline()
+if {pending} and told != "go\\n":
+    print("Nothing was changed.")
+    sys.exit(1)
+Path({mark!r}).write_text("told" if told else "nothing to do")
+sys.exit({code})
+"""
+
+    def setUp(self):
+        super().setUp()
+        (self.folder / "secrets/team").mkdir(parents=True)
+        (self.folder / "secrets/team/hash").write_text("x", encoding="utf-8")
+        self.environment.write_state({"current": self.BEFORE, "before": []})
+        self.steps, self.stays, self.same, self.fails = [], True, True, None
+        self.has = ["catalog/1"]
+        self.mark = self.folder / "mark"
+        self.played(pending=1)
+        about = {"version": self.NEW, "images": {}, "others": []}
+        for one in (mock.patch.object(release, "take_release", return_value=(about, A)), mock.patch.object(release, "wake_registry"),
+                    mock.patch.object(release, "renew_styles"), mock.patch.object(release, "check"), mock.patch.object(release, "check_map"),
+                    mock.patch.object(release, "check_of_before"), mock.patch.object(release, "clean"), mock.patch.object(guard, "is_shared", return_value=False),
+                    mock.patch.object(self.environment, "lock", contextlib.nullcontext),
+                    mock.patch.object(self.environment, "stays", lambda version, service: self.stays),
+                    mock.patch.object(self.environment, "same_networks", lambda *_: self.same),
+                    mock.patch.object(self.environment, "migrations", lambda _: sorted(self.has)),
+                    mock.patch.object(self.environment, "copy_database", lambda _: self.steps.append("copy") or "x.dump"),
+                    mock.patch.object(self.environment, "bring_back_database", lambda *_: self.steps.append("the copy comes back")),
+                    mock.patch.object(self.environment, "compose", self.compose)):
+            one.start()
+            self.addCleanup(one.stop)
+
+    def played(self, text=None, **known):
+        self.program = text or self.PROGRAM.format(**{"pending": 1, "code": 0, "mark": str(self.mark), **known})
+
+    def compose(self, version, *words, begin=False, **_):
+        step = " ".join([words[0], *words[words.index("--no-build") + 1:]] if words[0] == "up" else words)
+        self.steps.append(("before: " if version == self.BEFORE else "") + step + (", told" if self.mark.is_file() else ""))
+        if begin:
+            return subprocess.Popen([sys.executable, "-c", self.program], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+        if self.fails and step == self.fails:
+            raise here.Trouble("this is why")
+        return "there"
+
+    def release(self):
+        release.release(self.environment, self.NEW, "a person")
+        return self.environment.record()[-1]
+
+    WAITS = "run --rm --no-TTY command migrate-when-told"
+    PLAIN = "run --rm --no-TTY command migrate"
+
+    def test_the_program_starts_before_the_copy_and_is_told_after_the_stop(self):
+        stopped = []
+        with mock.patch.object(self.environment, "write_state", lambda state: stopped.append((state["running"] or {}).get("migrated"))):
+            line = self.release()
+        self.assertEqual(self.steps[:3], [self.WAITS, "copy", "before: stop server"])
+        self.assertEqual(self.mark.read_text(encoding="utf-8"), "told")
+        # The database runs on, and the server starts last, when the migrations are there.
+        self.assertEqual(sorted(step.partition(",")[0] for step in self.steps[3:]), ["up proxy", "up server", "up store"])
+        self.assertIn("up server, told", self.steps)
+        self.assertEqual((line["end"], stopped), ("done", [False, True, None]))
+
+    def test_the_proxy_waits_neither_for_the_migrations_nor_for_the_server(self):
+        """Each of the two jobs goes on only after the other one has begun."""
+        proxy, migrated = threading.Event(), threading.Event()
+        plain = self.compose
+
+        def compose(version, *words, **options):
+            if words[-1] == "proxy":
+                proxy.set()
+                self.assertTrue(migrated.wait(20), "the proxy came after the migrations")
+            if words[-1] == "server" and words[0] == "up":
+                self.assertTrue(proxy.wait(20), "the server came before the proxy")
+                migrated.set()
+            return plain(version, *words, **options)
+
+        with mock.patch.object(self.environment, "compose", compose):
+            self.assertEqual(self.release()["end"], "done")
+
+    def test_without_a_migration_nobody_is_told_and_a_failure_keeps_the_database(self):
+        self.played(pending=0)
+        line = self.release()
+        self.assertEqual((line["end"], line["migrations"], self.mark.read_text(encoding="utf-8")), ("done", [], "nothing to do"))
+        self.environment.write_state({"current": self.BEFORE, "before": []})
+        self.fails = "up server"
+        with self.assertRaises(here.Trouble):
+            self.release()
+        self.assertEqual(self.environment.record()[-1]["end"], "failed, and went back")
+        self.assertNotIn("the copy comes back", " ".join(self.steps))
+        self.assertIn("before: up server proxy", " ".join(self.steps))
+
+    def test_a_failure_with_a_migration_brings_the_copy_back(self):
+        for fails, code in (("up server", 0), ("up proxy", 0), ("up store", 0), (None, 1)):
+            self.steps.clear()
+            self.played(code=code)
+            self.fails = fails
+            with self.subTest(fails=fails, code=code), self.assertRaises(here.Trouble):
+                self.release()
+            self.assertIn("the copy comes back", self.steps)
+            self.assertEqual((self.environment.state()["current"], self.environment.state()["running"]), (self.BEFORE, None))
+            self.assertEqual("up server" in " ".join(step for step in self.steps if not step.startswith("before")), fails in ("up server", "up proxy"))
+
+    def test_a_failure_before_the_word_leaves_no_program_that_waits(self):
+        self.fails = "stop server"
+        with self.assertRaises(here.Trouble):
+            self.release()
+        self.assertFalse(self.mark.is_file())
+
+    def test_a_program_that_does_not_start_ends_the_release_before_the_stop(self):
+        self.played("import sys; print('the database is away'); sys.exit(1)")
+        with self.assertRaises(here.Trouble) as refused:
+            self.release()
+        self.assertIn("the database is away", str(refused.exception))
+        self.assertEqual(self.steps, [self.WAITS])
+        self.assertEqual((self.environment.record()[-1]["end"], self.environment.state()["running"]), ("refused", None))
+
+    def test_a_program_that_says_nothing_is_ended(self):
+        self.played("import time; time.sleep(60)")
+        begun = time.monotonic()
+        with mock.patch.object(release, "PATIENCE", "1"), self.assertRaises(here.Trouble):
+            self.release()
+        self.assertLess(time.monotonic() - begun, 30)
+        self.assertEqual(self.steps, [self.WAITS])
+
+    def test_a_version_from_before_and_another_database_migrate_after_the_stop(self):
+        self.played("import sys; print('Unknown command.'); sys.exit(2)")
+        self.release()
+        self.assertEqual(self.steps[:3], [self.WAITS, "copy", "before: stop server"])
+        self.assertLess(self.steps.index("up database"), self.steps.index(self.PLAIN))
+        self.assertLess(self.steps.index(self.PLAIN), self.steps.index("up server"))
+        for self.stays, self.same in ((False, True), (True, False)):
+            self.steps.clear()
+            self.environment.write_state({"current": self.BEFORE, "before": []})
+            self.release()
+            self.assertEqual(self.steps[:2], ["copy", "before: stop server"])
+            self.assertLess(self.steps.index("up database"), self.steps.index(self.PLAIN))
+
+    def test_a_first_release_has_its_database_before_anything_else(self):
+        self.stays = False
+        self.environment.write_state({"current": None, "before": []})
+        self.assertEqual(self.release()["pauseSeconds"], None)
+        self.assertEqual(self.steps[0], "up database")
+        self.assertIn(self.PLAIN, self.steps)
+
+
+class TheFilesOfTheDatabase(WithAFolder):
+    """They have one place for all releases that have the same ones, so the database runs through a release (D-483)."""
+
+    def test_the_place_changes_with_a_file_and_with_nothing_else(self):
+        first, second = (self.folder / "releases" / name for name in ("0123456789ab", "ba9876543210"))
+        places = {release.database_files(self.environment, folder) for folder in (first, second)}
+        self.assertEqual(len(places), 1)
+        for name in release.DATABASE_FILES:
+            (second / name).write_text("another one", encoding="utf-8")
+            places.add(release.database_files(self.environment, second))
+        self.assertEqual((len(places), {place.parent for place in places}), (3, {self.folder / "database"}))
+
+    def test_the_container_stays_when_both_hashes_are_the_same(self):
+        for running, told, stays in (("abc", "database abc", True), ("abc", "database abd", False), ("", "database abc", False), ("abc\nabc", "database abc", False)):
+            with mock.patch.object(here, "docker", side_effect=lambda *words, **_: running if words[0] == "ps" else told) as docker:
+                self.assertEqual(self.environment.stays("0123456789ab", "database"), stays, (running, told))
+            self.assertIn("label=com.docker.compose.project=taxi-test", docker.call_args_list[0].args)
+
+    def test_a_changed_network_is_seen(self):
+        told = {"0123456789ab": {"inner": {"internal": True}}, "ba9876543210": {"inner": {"internal": True}}, "000000000000": {"inner": {}}}
+        with mock.patch.object(self.environment, "compose", lambda version, *_, **__: json.dumps({"services": {"x": version}, "networks": told[version]})):
+            self.assertTrue(self.environment.same_networks("0123456789ab", "ba9876543210"))
+            self.assertFalse(self.environment.same_networks("0123456789ab", "000000000000"))
 
 
 class TheImages(WithAFolder):
@@ -697,7 +881,11 @@ class TheImages(WithAFolder):
         self.environment.write_state({"current": versions[7], "before": versions[6:2:-1], "copies": {}, "running": None})
         for version in versions:
             (self.folder / "releases" / version).mkdir()
-            here.write_settings(self.folder / "releases" / version / "images.env", {"TAXI_SERVER_IMAGE": "x/taxi/server@" + A, "TAXI_PROXY_IMAGE": "x/taxi/proxy@" + B})
+            # The third one is the last with other files of the database, and the fourth one is older than their place.
+            place = {} if version == versions[3] else {"TAXI_DATABASE_FILES": "/x/database/" + ("old" if version < versions[3] else "new")}
+            here.write_settings(self.folder / "releases" / version / "images.env", {"TAXI_SERVER_IMAGE": "x/taxi/server@" + A, "TAXI_PROXY_IMAGE": "x/taxi/proxy@" + B, **place})
+        for name in ("old", "new"):
+            (self.folder / "database" / name).mkdir(parents=True)
         for number in range(5):
             (self.folder / "copies" / "2027010{}-000000.dump".format(number)).touch()
         # The live build, one before it, and one that the pipeline has brought.
@@ -713,6 +901,7 @@ class TheImages(WithAFolder):
         collect.assert_called_once()
         self.assertEqual(sorted(path.name for path in (self.folder / "releases").iterdir()), versions[3:])
         self.assertEqual(len(list((self.folder / "copies").iterdir())), 3)
+        self.assertEqual([path.name for path in (self.folder / "database").iterdir()], ["new"])
         self.assertEqual(release.builds_on_host(self.environment), ["syria-2027-02-01"])
         removed = [call.args[2] for call in docker.call_args_list if call.args[:2] == ("image", "rm")]
         self.assertEqual(removed, ["127.0.0.1:5000/taxi/server@" + C])

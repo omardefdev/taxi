@@ -42,6 +42,11 @@ if (command == HostCommands.Migrate)
     return await app.MigrateAsync();
 }
 
+if (command == HostCommands.MigrateWhenTold)
+{
+    return await app.MigrateWhenToldAsync(Console.In, Console.Out);
+}
+
 if (app.Environment.IsDevelopment())
 {
     await app.Services.GetRequiredService<DatabaseMigrator>().MigrateAsync(CancellationToken.None);
