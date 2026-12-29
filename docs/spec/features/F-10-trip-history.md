@@ -47,13 +47,25 @@
 
 ## 6. Data
 
-- `Trip`: number, state, points, distance, duration, fares, time of each state.
-- `Payment`: method, amount. The invoice is a view of the trip and its payment. Its number is a field that BUILD-PLAN does not list.
+- `Trip`: number, state, points, distance, duration, fares, time of each state, method, received amount, and the number of its invoice, which BUILD-PLAN does not list.
+- `TripEvent`: that a driver gave a trip back, for the history of this driver.
+- The invoice is a view of its trip. It has no table of its own and does not wait for `Payment`, which has the same method and amount.
 - `LocationTrack`: the route of an older trip.
 
 ## 7. Interfaces
 
 - `GET /trips` with a cursor, `GET /trips/{id}`, `GET /trips/{id}/invoice`
+
+PLAN-20 built the three paths at the server. This completes AC-2, AC-3, AC-6 and AC-7, and the part of the server in AC-1 and AC-5. How it works:
+
+- **The history** has the past trips of the caller, the newest request first. `result` is `Completed`, `Cancelled`, `NoDriverFound` or `GivenBack`. The rider never gets the last one, and the driver never the third. `endedAt` is the moment at which the trip ended for the caller.
+- **A trip that the driver gave back** has its number, both moments and its service type in the list of this driver, and no places. The trip went on without him, so `GET /trips/{id}` does not know it for him.
+- **The number of an invoice** is given by the database in the transaction of T-08. The numbers begin with 1 and have no gap: completions of one moment wait for each other, and one that is refused or fails leaves none. An older version of the server gets the same numbers.
+- **The invoice** is open to both parties. It has the first name of the driver and the plate as they were at the acceptance, and no word in a language. A trip that is not completed has none: `common.not_found`.
+- **Nothing changes an invoice.** The database refuses every change of a trip that has ended.
+- **The name of the company** (BR-7) is no member of the invoice. The apps show the name that they carry.
+
+Still to come: PLAN-26 builds the history and the invoice in the rider app, with AC-1, AC-4, AC-5 and AC-8 on the screen, and PLAN-30 those of the driver app. The line that a past trip has is the planned one. PLAN-21 measures the way that was really driven.
 
 ## 8. Permissions
 

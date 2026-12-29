@@ -117,6 +117,8 @@ R-01 to R-20 come from the compliance table of BUILD-PLAN, in its order. R-21 to
 
 **Plans:** PLAN-20, PLAN-29, PLAN-37
 
+**Built so far:** PLAN-20 built the code at the server, from the acceptance to the start, with its SMS through the test provider. The screens and a real provider come with the other two plans.
+
 **Evidence expected:** One trip from the acceptance to the start, with the SMS and the confirmed code.
 
 **Company action:** None.

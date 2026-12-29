@@ -21,7 +21,7 @@ The five roles come from BUILD-PLAN. The administrator can create more roles fro
 | RL-1 | Rider | Sees only their own trips, invoices, ratings, saved addresses, complaints and notifications | BUILD-PLAN |
 | RL-2 | Driver | Sees only the offers sent to them, the trips assigned to them and their own cash records | proposed |
 | RL-3 | Driver | Sees the rider's phone number only during the trip: from `Accepted` until the trip leaves `AwaitingPayment`. It disappears at once when the trip is cancelled or goes back to the search | BUILD-PLAN, limits proposed |
-| RL-4 | Rider | Sees the driver's first name, phone number, average rating and the vehicle's plate, model, colour and distinguishing mark, in the same period as RL-3 | proposed |
+| RL-4 | Rider | Sees the driver's first name, phone number, average rating and the vehicle's plate, model, colour and distinguishing mark, in the same period as RL-3. The first name and the vehicle stay visible in a completed trip, because its invoice names both | proposed |
 | RL-5 | Rider | Sees the driver's location only in `Accepted`, `Arrived` and `InProgress` | proposed |
 | RL-6 | Everyone | A record outside these rules answers `common.not_found`, exactly like a record that does not exist | proposed |
 | RL-7 | Staff | Lists show masked phone numbers. The full number needs `perm.identity.contact.view` | proposed |

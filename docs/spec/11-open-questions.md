@@ -1,6 +1,6 @@
 # Open questions
 
-Every point that BUILD-PLAN leaves open and that somebody has to decide. Q-65 to Q-67 come from the reading of the regulation in PLAN-02, and Q-68 and Q-69 from the writing of its licensing file. Q-70 and Q-71 come from the first build of the apps in PLAN-03, Q-72 from the events of PLAN-04, Q-73 to Q-75 from the sign-in of PLAN-05, Q-76 to Q-81 from the staff accounts of PLAN-06, Q-82 to Q-84 from the apps of PLAN-07, Q-85 and Q-86 from the realtime channel of PLAN-08, Q-87 to Q-89 from the location of the driver in PLAN-09, Q-90 to Q-93 from the maps of PLAN-10, Q-94 to Q-97 from the routes and the search of PLAN-11, Q-98 to Q-100 from the map in the apps and in the panel of PLAN-12, Q-101 to Q-107 from the environments of PLAN-13, Q-108 to Q-113 from the records and the zones of PLAN-14, Q-114 to Q-120 from the fares of PLAN-15, Q-121 to Q-125 from the shared host of PLAN-13A, Q-126 to Q-133 from the trip of PLAN-16, Q-134 to Q-139 from the locations of PLAN-17, Q-140 to Q-146 from the dispatch of PLAN-18, and Q-147 to Q-154 from the notifications of PLAN-19. Each one has a proposed default, and the specs are written with it. If the answer differs, the setting or the spec changes before the named plan starts.
+Every point that BUILD-PLAN leaves open and that somebody has to decide. Q-65 to Q-67 come from the reading of the regulation in PLAN-02, and Q-68 and Q-69 from the writing of its licensing file. Q-70 and Q-71 come from the first build of the apps in PLAN-03, Q-72 from the events of PLAN-04, Q-73 to Q-75 from the sign-in of PLAN-05, Q-76 to Q-81 from the staff accounts of PLAN-06, Q-82 to Q-84 from the apps of PLAN-07, Q-85 and Q-86 from the realtime channel of PLAN-08, Q-87 to Q-89 from the location of the driver in PLAN-09, Q-90 to Q-93 from the maps of PLAN-10, Q-94 to Q-97 from the routes and the search of PLAN-11, Q-98 to Q-100 from the map in the apps and in the panel of PLAN-12, Q-101 to Q-107 from the environments of PLAN-13, Q-108 to Q-113 from the records and the zones of PLAN-14, Q-114 to Q-120 from the fares of PLAN-15, Q-121 to Q-125 from the shared host of PLAN-13A, Q-126 to Q-133 from the trip of PLAN-16, Q-134 to Q-139 from the locations of PLAN-17, Q-140 to Q-146 from the dispatch of PLAN-18, Q-147 to Q-154 from the notifications of PLAN-19, and Q-155 to Q-160 from the code, the invoice and the rating of PLAN-20. Each one has a proposed default, and the specs are written with it. If the answer differs, the setting or the spec changes before the named plan starts.
 
 - **Owner:** `Company` decides about business, `Team` about technology, `Authority` about the licensing rules.
 - **Needed before:** the plan that cannot be finished without the answer.
@@ -8,18 +8,18 @@ Every point that BUILD-PLAN leaves open and that somebody has to decide. Q-65 to
 
 ## 1. Overview
 
-154 questions: 42 for the company, 99 for the team, 13 for the authority. Eight are closed: Q-26, Q-40, Q-73, Q-74, Q-83, Q-86, Q-98 and Q-99.
+160 questions: 42 for the company, 105 for the team, 13 for the authority. Eight are closed: Q-26, Q-40, Q-73, Q-74, Q-83, Q-86, Q-98 and Q-99.
 
 | Owner | Questions |
 | --- | --- |
 | Company | Q-02, Q-03, Q-04, Q-05, Q-06, Q-07, Q-08, Q-09, Q-11, Q-12, Q-14, Q-16, Q-22, Q-23, Q-24, Q-27, Q-29, Q-30, Q-31, Q-32, Q-33, Q-36, Q-37, Q-41, Q-42, Q-43, Q-44, Q-45, Q-46, Q-47, Q-48, Q-49, Q-50, Q-52, Q-53, Q-54, Q-55, Q-56, Q-57, Q-61, Q-62, Q-64 |
-| Team | Q-01, Q-10, Q-13, Q-15, Q-25, Q-26, Q-28, Q-34, Q-35, Q-38, Q-39, Q-40, Q-51, Q-58, Q-59, Q-60, Q-63, Q-68, Q-70, Q-71, Q-72, Q-73, Q-74, Q-75, Q-76, Q-77, Q-78, Q-79, Q-80, Q-81, Q-83, Q-84, Q-85, Q-86, Q-87, Q-88, Q-89, Q-90, Q-91, Q-92, Q-93, Q-94, Q-95, Q-96, Q-97, Q-98, Q-99, Q-100, Q-101, Q-102, Q-103, Q-104, Q-105, Q-106, Q-107, Q-109, Q-110, Q-111, Q-112, Q-113, Q-114, Q-116, Q-117, Q-118, Q-119, Q-120, Q-121, Q-122, Q-123, Q-124, Q-125, Q-126, Q-127, Q-128, Q-129, Q-130, Q-131, Q-132, Q-133, Q-134, Q-135, Q-136, Q-137, Q-138, Q-139, Q-140, Q-141, Q-142, Q-143, Q-144, Q-145, Q-146, Q-147, Q-148, Q-149, Q-150, Q-151, Q-152, Q-153 |
+| Team | Q-01, Q-10, Q-13, Q-15, Q-25, Q-26, Q-28, Q-34, Q-35, Q-38, Q-39, Q-40, Q-51, Q-58, Q-59, Q-60, Q-63, Q-68, Q-70, Q-71, Q-72, Q-73, Q-74, Q-75, Q-76, Q-77, Q-78, Q-79, Q-80, Q-81, Q-83, Q-84, Q-85, Q-86, Q-87, Q-88, Q-89, Q-90, Q-91, Q-92, Q-93, Q-94, Q-95, Q-96, Q-97, Q-98, Q-99, Q-100, Q-101, Q-102, Q-103, Q-104, Q-105, Q-106, Q-107, Q-109, Q-110, Q-111, Q-112, Q-113, Q-114, Q-116, Q-117, Q-118, Q-119, Q-120, Q-121, Q-122, Q-123, Q-124, Q-125, Q-126, Q-127, Q-128, Q-129, Q-130, Q-131, Q-132, Q-133, Q-134, Q-135, Q-136, Q-137, Q-138, Q-139, Q-140, Q-141, Q-142, Q-143, Q-144, Q-145, Q-146, Q-147, Q-148, Q-149, Q-150, Q-151, Q-152, Q-153, Q-155, Q-156, Q-157, Q-158, Q-159, Q-160 |
 | Authority | Q-17, Q-18, Q-19, Q-20, Q-21, Q-65, Q-66, Q-67, Q-69, Q-82, Q-108, Q-115, Q-154 |
 
 | Needed for | Questions |
 | --- | --- |
 | Foundation (PLAN-01 to PLAN-13) | Q-01, Q-14, Q-15, Q-26, Q-34, Q-35, Q-39, Q-40, Q-43, Q-45, Q-73, Q-74, Q-83, Q-86, Q-93, Q-98, Q-99 |
-| Release 1 (PLAN-14 to PLAN-45) | Q-02, Q-03, Q-04, Q-05, Q-06, Q-08, Q-09, Q-10, Q-12, Q-16, Q-17, Q-18, Q-19, Q-20, Q-21, Q-22, Q-23, Q-25, Q-27, Q-28, Q-29, Q-30, Q-31, Q-32, Q-33, Q-36, Q-37, Q-38, Q-41, Q-42, Q-44, Q-59, Q-62, Q-63, Q-64, Q-65, Q-66, Q-67, Q-68, Q-69, Q-70, Q-71, Q-72, Q-75, Q-76, Q-77, Q-78, Q-79, Q-80, Q-81, Q-82, Q-84, Q-85, Q-87, Q-88, Q-89, Q-90, Q-91, Q-92, Q-94, Q-95, Q-96, Q-97, Q-100, Q-101, Q-102, Q-103, Q-104, Q-105, Q-106, Q-107, Q-108, Q-109, Q-110, Q-111, Q-112, Q-113, Q-114, Q-115, Q-116, Q-117, Q-118, Q-119, Q-120, Q-121, Q-122, Q-123, Q-124, Q-125, Q-126, Q-127, Q-128, Q-129, Q-130, Q-131, Q-132, Q-133, Q-134, Q-135, Q-136, Q-137, Q-138, Q-139, Q-140, Q-141, Q-142, Q-143, Q-144, Q-145, Q-146, Q-147, Q-148, Q-149, Q-150, Q-151, Q-152, Q-153, Q-154 |
+| Release 1 (PLAN-14 to PLAN-45) | Q-02, Q-03, Q-04, Q-05, Q-06, Q-08, Q-09, Q-10, Q-12, Q-16, Q-17, Q-18, Q-19, Q-20, Q-21, Q-22, Q-23, Q-25, Q-27, Q-28, Q-29, Q-30, Q-31, Q-32, Q-33, Q-36, Q-37, Q-38, Q-41, Q-42, Q-44, Q-59, Q-62, Q-63, Q-64, Q-65, Q-66, Q-67, Q-68, Q-69, Q-70, Q-71, Q-72, Q-75, Q-76, Q-77, Q-78, Q-79, Q-80, Q-81, Q-82, Q-84, Q-85, Q-87, Q-88, Q-89, Q-90, Q-91, Q-92, Q-94, Q-95, Q-96, Q-97, Q-100, Q-101, Q-102, Q-103, Q-104, Q-105, Q-106, Q-107, Q-108, Q-109, Q-110, Q-111, Q-112, Q-113, Q-114, Q-115, Q-116, Q-117, Q-118, Q-119, Q-120, Q-121, Q-122, Q-123, Q-124, Q-125, Q-126, Q-127, Q-128, Q-129, Q-130, Q-131, Q-132, Q-133, Q-134, Q-135, Q-136, Q-137, Q-138, Q-139, Q-140, Q-141, Q-142, Q-143, Q-144, Q-145, Q-146, Q-147, Q-148, Q-149, Q-150, Q-151, Q-152, Q-153, Q-154, Q-155, Q-156, Q-157, Q-158, Q-159, Q-160 |
 | Release 2 (PLAN-46 to PLAN-59) | Q-07, Q-24, Q-46, Q-47, Q-48, Q-49 |
 | Release 3 (PLAN-60 to PLAN-74) | Q-11, Q-13, Q-50, Q-51, Q-52, Q-53, Q-54, Q-55, Q-56, Q-57, Q-58, Q-60, Q-61 |
 
@@ -159,6 +159,8 @@ Every point that BUILD-PLAN leaves open and that somebody has to decide. Q-65 to
 **Why it matters:** The matrix says "defined criteria" and names none.
 
 **Proposed default:** Safe driving, good treatment, clean vehicle, punctuality.
+
+**Built on the default:** PLAN-20. The four criteria have the names `SafeDriving`, `GoodTreatment`, `CleanVehicle` and `Punctuality`, and each is good or not good. A rating stores the names. So another criterion can be added at any time, and one that was used can get another text and cannot go.
 
 **Owner:** Company
 
@@ -506,6 +508,8 @@ Every point that BUILD-PLAN leaves open and that somebody has to decide. Q-65 to
 
 **Proposed default:** 4 digits, different from every other open trip, 5 attempts. Staff can read the code to the rider or issue a new one.
 
+**Built on the default:** PLAN-20. The length and the attempts are settings, 4 to 6 digits and 3 to 10 attempts, and a trip keeps both from its request. Staff read a code or issue a new one with `perm.trips.trip_code.view`. Another answer changes the settings, and no code.
+
 **Owner:** Company
 
 **Needed before:** PLAN-20
@@ -661,6 +665,8 @@ Every point that BUILD-PLAN leaves open and that somebody has to decide. Q-65 to
 **Why it matters:** The app identity cannot easily change after the first release.
 
 **Proposed default:** A neutral working name and a neutral theme until the company delivers them. The help button stays hidden without a number.
+
+**Built on the default:** PLAN-20. The invoice of the server has no name of the company. The apps show the name that they carry beside it, so the answer changes the apps alone.
 
 **Owner:** Company
 
@@ -1842,6 +1848,8 @@ Every point that BUILD-PLAN leaves open and that somebody has to decide. Q-65 to
 
 **Proposed default:** A number that grows, with gaps. It is short, and staff find a trip by it.
 
+**Built on the default:** PLAN-20 gives each invoice a number that grows by one without a gap. It says as much as the number of a trip: how many trips were completed. The rider and the driver see it.
+
 **Owner:** Team
 
 **Needed before:** PLAN-24
@@ -1915,6 +1923,8 @@ Every point that BUILD-PLAN leaves open and that somebody has to decide. Q-65 to
 **Why it matters:** The first answer has the pickup point, the destination and the way between them. It is kept for `cfg.security.idempotency_ttl_h`, 24 hours at first, beside the trip that keeps the same places.
 
 **Proposed default:** Yes. It is deleted with the answer, and no log has it.
+
+**Built on the default:** Since PLAN-20 the kept answer of a completion also holds the first name of the rider, because the driver gets the trip with it. It goes with the answer. No kept answer holds a trip code.
 
 **Owner:** Team
 
@@ -2243,5 +2253,89 @@ Every point that BUILD-PLAN leaves open and that somebody has to decide. Q-65 to
 **Owner:** Authority
 
 **Needed before:** PLAN-39
+
+**Status:** Open
+
+### Q-155 — The row of the invoice numbers
+
+**Question:** Do the numbers of the invoices begin again each year, or have a sign before them?
+
+**Why it matters:** Some companies write `2027-000123`. The numbers have no gap, and a number that was given never changes, so another form can only count for new invoices.
+
+**Proposed default:** One row of numbers from 1 on, without a sign.
+
+**Owner:** Team
+
+**Needed before:** PLAN-26
+
+**Status:** Open
+
+### Q-156 — What else an invoice says
+
+**Question:** What does an invoice have to say beside F-10/BR-7, for example for the tax administration?
+
+**Why it matters:** A tax number of the company, a tax amount or an address can be a duty. An invoice is a view of its trip, so what it lacks today cannot be added to an old one without a rule.
+
+**Proposed default:** What F-10/BR-7 lists, and nothing more.
+
+**Owner:** Team
+
+**Needed before:** PLAN-26
+
+**Status:** Open
+
+### Q-157 — A field for the first name
+
+**Question:** Does a person get a field of its own for the first name?
+
+**Why it matters:** The first name follows from the whole one by a rule for the usual cases. A rare name can come out too short, and nobody can correct it.
+
+**Proposed default:** No. The rule of PLAN-20 decides.
+
+**Owner:** Team
+
+**Needed before:** PLAN-33
+
+**Status:** Open
+
+### Q-158 — A new code from staff
+
+**Question:** May staff issue a new trip code while the old one still counts, and with the permission that also reads one?
+
+**Why it matters:** Whoever may read a code can already start a ride with a driver, so a second permission protects little. A new code while the old one counts can confuse a driver who types at this moment.
+
+**Proposed default:** Yes to both. Each act has its entry in the audit log.
+
+**Owner:** Team
+
+**Needed before:** PLAN-32
+
+**Status:** Open
+
+### Q-159 — The comment of a rating
+
+**Question:** How long is the comment of a rating kept, and may staff take one away?
+
+**Why it matters:** A comment is a free text about a person, and it can name somebody or insult. The trip and its rating stay for ever.
+
+**Proposed default:** As long as the trip, and nobody takes one away.
+
+**Owner:** Team
+
+**Needed before:** PLAN-40
+
+**Status:** Open
+
+### Q-160 — A trip that a driver gave back
+
+**Question:** What does a driver see in his history of a trip that he gave back?
+
+**Why it matters:** F-10/BR-4 shows him the trip. Its places are those of a rider whom somebody else drove.
+
+**Proposed default:** Its number, both moments and the service type, and no place.
+
+**Owner:** Team
+
+**Needed before:** PLAN-30
 
 **Status:** Open

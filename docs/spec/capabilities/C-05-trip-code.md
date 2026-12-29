@@ -22,8 +22,8 @@ Each accepted trip has a code. The rider gets it by SMS and sees it in the app, 
 
 ## 3. Main flow
 
-1. T-03 creates the code. The server sends `ntf.trip_code_rider` by SMS and through the realtime channel.
-2. The rider app shows the code with the driver's name and the plate.
+1. T-03 creates the code. The server sends `ntf.trip_code_rider` by SMS. The channel tells the app that the trip has changed, without the code.
+2. The rider app reads the trip and shows the code with the driver's first name and the plate.
 3. The driver arrives (T-05) and asks for the code.
 4. The driver types the code. The server compares it, the trip starts (T-06), and the rider gets `ntf.trip_started_rider`.
 
@@ -41,15 +41,16 @@ Each accepted trip has a code. The rider gets it by SMS and sees it in the app, 
 - **BR-2** [proposed] — The code has `cfg.trip.code_length` random digits and is different from the code of every other open trip.
 - **BR-3** — The trip starts only after the driver confirmed the code in `Arrived`.
 - **BR-4** — The driver app never receives the code from the server. Only the rider can give it.
-- **BR-5** [proposed] — After `cfg.trip.code_max_attempts` wrong attempts, the confirmation is locked until staff issue a new code.
-- **BR-6** — The code becomes invalid at T-06 and at T-09.
+- **BR-5** [proposed] — After `cfg.trip.code_max_attempts` wrong attempts, the confirmation is locked until staff issue a new code. The attempts count for one code, so a new one has all of them.
+- **BR-6** — The code becomes invalid at T-06 and at T-09, and when staff issue a new one.
 - **BR-7** [proposed] — The driver may ask for the code before the rider sits in the vehicle, but the server accepts it only after T-05.
 - **BR-8** [proposed] — When staff open or issue a code, the audit log records it without the code itself.
 - **BR-9** — The code never appears in a push text or a log.
 
 ## 6. Data
 
-- `Trip`: trip code. The number of wrong attempts is a field that BUILD-PLAN does not list.
+- `Trip`: how many digits its code has and how many attempts each code gets, from the settings at the request.
+- `TripCode`: a row for each code of a trip, with the encrypted digits, the attempts that are left, when it was made and by which staff member, when it ended, and the state of its SMS. BUILD-PLAN lists the code as a field of the trip.
 
 ## 7. Interfaces
 
@@ -57,7 +58,17 @@ Each accepted trip has a code. The rider gets it by SMS and sees it in the app, 
 - `GET /trips/{id}` returns the code to the rider only
 - `/admin/trips/{id}` shows the code to staff with the permission, after a click
 
-PLAN-16 built the first path with its place for the code. The state is checked before the code, which serves AC-3, and a wrong code is `trips.code_wrong`. One question inside the module Trips, `ITripCodes`, asks whether a code is the one of the trip. It says no to every code until PLAN-20 builds the codes, with the attempts and the lock.
+PLAN-16 built the first path, and PLAN-20 the codes behind it, at the server. This completes AC-2 to AC-6, AC-8 and AC-9 there, and AC-1 up to the screen. How it works:
+
+- **The code.** It is made in the transaction of T-03, and it differs from the code of every other open trip and from every earlier code of its own trip. It counts in `Accepted` and `Arrived`. The state is checked before the code, which serves AC-3.
+- **Where it stands.** `trips.trip_codes` holds it encrypted with the key ring of the server, and the trip is a part of the key. A copy of the database alone shows no code. When the trip has ended, the encrypted digits are gone too. What stays is when the code was made, who issued it, how many attempts were left, and what became of its SMS.
+- **The rider** reads `code` in `GET /trips/{id}` while it counts. The driver gets `codeEntry` in `Arrived`, with `length` and `attemptsLeft`, and never the digits.
+- **An attempt.** Digits count in both forms, and spaces around them do not count. A text that can be no code of the trip is `common.validation_failed` and costs nothing. A wrong code is `trips.code_wrong` with `attemptsLeft`. The attempt is stored although the request is refused, and requests of one moment are compared one after the other.
+- **The lock.** After the last attempt every code is refused with `trips.code_locked`. Staff hear of it once, through `trips.trip.attention_needed.v1` with the reason `CodeLocked`. A trip whose code is not there or cannot be opened counts as locked too.
+- **The SMS** goes out once for each code, right after the transaction, and it is noted before. The code itself says what became of it: `Waiting`, `Sending`, `Taken`, `Impossible` or `Failed`. A provider that fails or needs more than 10 seconds holds nothing back.
+- **Staff** have two acts in `IStaffTrips`, both with the permission of section 8: to read the code, and to issue a new one. The entries are `trips.trip_code.opened` and `trips.trip_code.renewed`, and none holds a code. A new code can be issued whether the old one is locked or not. Both apps hear `TripCodeRenewed` and read the trip again.
+
+Still to come: PLAN-25 shows the code to the rider, PLAN-29 takes it from the driver, PLAN-32 builds the page of staff with AC-7, and PLAN-37 brings the provider and a second one behind it.
 
 ## 8. Permissions
 

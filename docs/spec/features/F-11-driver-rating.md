@@ -24,7 +24,7 @@ After a completed trip the rider gives stars, marks criteria and may write a com
 1. After T-08 the app opens the rating screen.
 2. The rider chooses 1 to 5 stars.
 3. The rider marks any of the criteria and may write a comment.
-4. The server stores the rating and updates the driver's average.
+4. The server stores the rating. It counts in the driver's average from then on.
 
 ## 4. Alternate and failure flows
 
@@ -46,13 +46,23 @@ After a completed trip the rider gives stars, marks criteria and may write a com
 
 ## 6. Data
 
-- `Rating`: trip, rater, stars, criteria, comment.
-- `Driver`: average rating. The number of ratings is a field that BUILD-PLAN does not list.
+- `Rating`: trip, rater with its kind, driver, stars, criteria, comment, moment.
+- The average of a driver is calculated from the ratings when somebody asks, and stored nowhere. So it never differs from them. BUILD-PLAN lists it as a field of the driver.
 
 ## 7. Interfaces
 
-- `POST /trips/{id}/rating`
-- `GET /trips/{id}` says whether a rating is possible.
+- `POST /trips/{id}/rating` with `stars`, `criteria` and `comment`. The answer is the trip with its rating.
+- `GET /trips/{id}` has the own `rating`, or `ratingOpenUntil` while one is possible. `GET /trips` has `canBeRated`.
+
+PLAN-20 built this at the server, which completes AC-1 to AC-6 there. How it works:
+
+- **The four criteria** have the names `SafeDriving`, `GoodTreatment`, `CleanVehicle` and `Punctuality`. Each comes with `isGood`, at most once.
+- **The checks** run in this order: the fields, the trip and its rider, its state, a rating that is there already, the window. The window has ended after its last moment and not at it. The trip keeps the hours of the window from its request.
+- **A comment** is one line, cleaned as the text of a reason. An empty one is none.
+- **The average** goes to the rider while a driver holds the trip, as `averageRating` of `driver`. It is null before the fifth rating, and a half goes up: 4.65 is 4.7. The driver gets neither a rating nor the average.
+- **No event** tells of a rating, because no module needs one yet.
+
+Still to come: PLAN-25 builds the screen with AC-7, PLAN-32 shows the ratings on the page of a trip, and PLAN-33 on the page of a driver.
 
 ## 8. Permissions
 

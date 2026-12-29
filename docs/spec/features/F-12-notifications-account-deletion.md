@@ -76,7 +76,7 @@ The notification service of F-12.1 also serves the driver app and the staff. The
 - `PUT /devices/current/push-token` and `DELETE /devices/current/push-token`, for both apps
 - RiderHub and DriverHub `NotificationCreated`
 - `/admin/messages/texts` for the texts
-- PLAN-19 built the server of F-12.1: BR-1 to BR-6, with AC-1 to AC-4 at the server, tried against a played push service. No push has reached a phone. The removal of BR-4 is built too. PLAN-20 brings the trip code with its SMS (AC-5), PLAN-22 the whole of F-12.2, and PLAN-26 the lists on the screens of both apps, the first real push, and the rest of AC-1 to AC-4
+- PLAN-19 built the server of F-12.1: BR-1 to BR-6, with AC-1 to AC-4 at the server, tried against a played push service. No push has reached a phone. The removal of BR-4 is built too. PLAN-20 built the trip code with its SMS, which completes AC-5 at the server. PLAN-22 brings the whole of F-12.2, and PLAN-26 the lists on the screens of both apps, the first real push, and the rest of AC-1 to AC-4
 
 ## 8. Permissions
 

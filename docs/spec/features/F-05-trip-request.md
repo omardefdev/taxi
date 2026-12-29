@@ -65,7 +65,7 @@ The rider requests a trip for now. The system offers it to the nearest drivers t
 - `POST /trips` with an idempotency key, `GET /trips/{id}`, `GET /trips/current`, `POST /trips/{id}/cancel`
 - RiderHub `TripStatusChanged`. DriverHub `OfferCreated`, `OfferWithdrawn`
 - For the dispatch: `ITripDispatch` says what a search needs, gives a trip its driver, and ends a search
-- PLAN-16 built the request, the reading, the cancellation and that interface. This completes AC-5, AC-6, AC-7 and AC-9. PLAN-18 built the search and the offers: BR-4 to BR-7, with AC-1, AC-2 and AC-8, and AC-3 and AC-4 up to their notifications. PLAN-19 built these at the server. PLAN-24 brings the screens of the rider and PLAN-28 those of the driver.
+- PLAN-16 built the request, the reading, the cancellation and that interface. This completes AC-5, AC-6, AC-7 and AC-9. PLAN-18 built the search and the offers: BR-4 to BR-7, with AC-1, AC-2 and AC-8, and AC-3 and AC-4 up to their notifications. PLAN-19 built these at the server. PLAN-20 built the trip code of step 6, with the first name of the driver and his average. PLAN-24 brings the screens of the rider and PLAN-28 those of the driver.
 
 ## 8. Permissions
 
