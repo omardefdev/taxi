@@ -14,7 +14,7 @@
 | P-1 | Done |
 | P-2 | Done |
 | P-3 | |
-| P-4 | |
+| P-4 | Done. The rule, the question for a name, and the notification of an acceptance. The name in the trip came with P-3 |
 | P-5 | |
 | P-6 | |
 | P-7 | |

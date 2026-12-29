@@ -223,8 +223,8 @@ public sealed class PushTokenTests(IdentityServer server) : IClassFixture<Identi
         var rider = await server.Rider(language: "en").EnterAsync();
         var driver = await (await server.DriverAsync()).EnterAsync();
 
-        Assert.Equal(("ليلى حداد", rider.Phone, Language.English), await ContactAsync(rider));
-        Assert.Equal(("سامر حداد", driver.Phone, Language.Arabic), await ContactAsync(driver));
+        Assert.Equal(("ليلى", rider.Phone, Language.English), await ContactAsync(rider));
+        Assert.Equal(("سامر", driver.Phone, Language.Arabic), await ContactAsync(driver));
         // The number of a rider is none of a driver, and nobody has an invented one.
         var account = await server.AccountOfAsync(rider);
         Assert.Null(await AskAsync(contacts => contacts.FindAsync(AccountKind.Driver, account, Cancellation)));
@@ -266,7 +266,7 @@ public sealed class PushTokenTests(IdentityServer server) : IClassFixture<Identi
     {
         var account = await server.AccountOfAsync(user);
         var contact = await AskAsync(contacts => contacts.FindAsync(KindOf(user), account, Cancellation));
-        return (contact!.Name, contact.Phone.Value, contact.Language);
+        return (contact!.FirstName, contact.Phone.Value, contact.Language);
     }
 
     private static AccountKind KindOf(AppUser user) => user.IsRider ? AccountKind.Rider : AccountKind.Driver;

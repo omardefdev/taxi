@@ -28,7 +28,7 @@ internal sealed class TripNotifications(NotificationStart start, Questions quest
                 envelope,
                 envelope.Data.RiderId,
                 trip,
-                (NotificationKinds.DriverName, contact.Value?.Name is { Length: > 0 and <= NotificationKinds.LongestName } name
+                (NotificationKinds.DriverName, contact.Value?.FirstName is { Length: > 0 and <= NotificationKinds.LongestName } name
                     ? TextForms.Same(name)
                     : null),
                 (NotificationKinds.MinutesLeft, arrival.Value is int seconds ? TextForms.Arrival(seconds) : null)),

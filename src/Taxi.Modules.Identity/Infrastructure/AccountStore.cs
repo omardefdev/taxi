@@ -48,10 +48,24 @@ internal sealed class AccountStore(IdentityDbContext context) : IAccountStore
     {
         var found = kind == AccountKind.Rider
             ? context.Riders.Where(rider => rider.Id == id)
-                .Select(rider => new AccountContact { Name = rider.Name, Phone = rider.Phone, Language = rider.Language })
+                .Select(rider => new AccountContact
+                {
+                    FirstName = rider.Name == null ? null : FirstName.Of(rider.Name),
+                    Phone = rider.Phone,
+                    Language = rider.Language,
+                })
             : context.Drivers.Where(driver => driver.Id == id)
-                .Select(driver => new AccountContact { Name = driver.Name, Phone = driver.Phone, Language = driver.Language });
+                .Select(driver => new AccountContact { FirstName = FirstName.Of(driver.Name), Phone = driver.Phone, Language = driver.Language });
         return found.SingleOrDefaultAsync(cancellationToken);
+    }
+
+    public async Task<IReadOnlyDictionary<Guid, string>> FindNamesAsync(
+        AccountKind kind, IReadOnlyCollection<Guid> accounts, CancellationToken cancellationToken)
+    {
+        var found = kind == AccountKind.Rider
+            ? context.Riders.Where(rider => accounts.Contains(rider.Id) && rider.Name != null).Select(rider => new { rider.Id, Name = rider.Name! })
+            : context.Drivers.Where(driver => accounts.Contains(driver.Id)).Select(driver => new { driver.Id, driver.Name });
+        return await found.ToDictionaryAsync(account => account.Id, account => account.Name, cancellationToken);
     }
 
     public async Task<Guid?> FindAsync(AccountKind kind, PhoneNumber phone, CancellationToken cancellationToken)

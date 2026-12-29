@@ -60,6 +60,7 @@ public sealed class IdentityModule : IModule
         services.AddScoped<ILiveSessions, LiveSessions>();
         services.AddScoped<PushTokens>();
         services.AddScoped<IAccountContacts, AccountContacts>();
+        services.AddScoped<IFirstNames, FirstNames>();
         AddStaff(services);
     }
 

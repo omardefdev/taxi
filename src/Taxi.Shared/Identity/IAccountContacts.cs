@@ -9,7 +9,7 @@ namespace Taxi.Shared.Identity;
 /// </summary>
 public interface IAccountContacts
 {
-    /// <summary>The name, the number and the language of an account, or null when nobody has the identifier.</summary>
+    /// <summary>The first name, the number and the language of an account, or null when nobody has the identifier.</summary>
     Task<AccountContact?> FindAsync(AccountKind kind, Guid accountId, CancellationToken cancellationToken);
 
     /// <summary>The push token of every phone of the account that has one and a live session. Mostly none or one.</summary>
@@ -22,8 +22,8 @@ public interface IAccountContacts
 /// <summary>It is no record, because a record writes its values into every text that names it.</summary>
 public sealed class AccountContact
 {
-    /// <summary>Null for a rider who has not said it.</summary>
-    public required string? Name { get; init; }
+    /// <summary>What a message may call the person (PLAN-20 section 3.6). Null for a rider who has not said a name.</summary>
+    public required string? FirstName { get; init; }
 
     public required PhoneNumber Phone { get; init; }
 
