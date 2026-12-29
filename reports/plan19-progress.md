@@ -29,6 +29,7 @@
 | P-16 | Done. The descriptions and the client. AC-19-v |
 | P-17 | Done. The trial of the notifications. AC-19-t begins |
 | P-18 | Done. The test that reads the log, the comparisons, and the faults planted on purpose. AC-19-u |
+| P-19 | Done. The stage `deploy` and both rehearsals. AC-19-s, AC-19-t |
 | P-20 | Done before P-19, because the rehearsals run at the commit that holds everything else. AC-19-x |
 
 ## P-0 (AC-19-a)
@@ -152,3 +153,16 @@ Every new rule was broken once in a copy outside the repository, 110 faults in t
 After that each of them was seen. The new tests are in the commits of P-18.
 
 The way out has eleven rules in the proxy: the address, the method, the path, the question, the length, the name outside, the certificate of that name, the removed headers, the time and the log. Each was broken for itself, and exactly one test saw each.
+
+## P-19 The tools and the rehearsals (AC-19-t)
+
+The stage `deploy` alone passed in 146 s. The rehearsals ran in a new copy outside the repository, each from nothing.
+
+| Rehearsal | Result | Time |
+| --- | --- | --- |
+| A host of its own, at `b796548` | Passed, with every part: setup, images, release, maps, team, trials, limit, drills, exchange, containers, logs, secrets, scan, off | 1,123 s |
+| A host with a neighbour, at `e7d70fb` | Passed, with every part, the new one `push` among them. The neighbour was asked 933 times in 932 s and answered each time. It was as before after each part | 956 s |
+
+- The trial of the notifications passed in both.
+- `push`: `push-key` with a made-up key took 8 s with the new start of the server. One push went out through the proxy to the played service. No log and no output of the tool had a part of the key, the push token or the text. Then the key went.
+- The first start ended at the part `maps`, because a new copy has no map. The first run of the shared one ended in the part `push`, which had never run before and had three mistakes of its own: how it put a path together, where it looked for the text of a push, and a file name that its own check found again. Nothing outside this part changed between the two commits.

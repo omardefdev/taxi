@@ -1514,7 +1514,7 @@ Without the port 80 or without the terms, write `"certificate": "files"` and lea
 
 ### The rehearsal
 
-`python tools/deploy.py rehearse` does all of the above on your computer, in a box: first on a host of its own, then on a shared one. Together they take about half an hour, and `rehearse own` or `rehearse shared` does one of the two. It needs a build of the map from section 10, and a second one for the exchange. The box is a container with an engine and an SSH server of its own. It runs with the rights that an engine needs, its ports listen on this computer alone, and nothing inside reaches the outside.
+`python tools/deploy.py rehearse` does all of the above on your computer, in a box: first on a host of its own, then on a shared one. Together they take about half an hour, and `rehearse own` or `rehearse shared` does one of the two. It needs a build of the map from section 10, and a second one for the exchange. A new copy of the repository has none: `TAXI_MAPS_OUT` names the folder of another one. The box is a container with an engine and an SSH server of its own. It runs with the rights that an engine needs, its ports listen on this computer alone, and nothing inside reaches the outside.
 
 | Part | What it proves |
 | --- | --- |
