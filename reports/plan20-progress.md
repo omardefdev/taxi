@@ -27,11 +27,11 @@
 | P-14 | Done. No tool had to learn anything |
 | P-15 | Done. The trial passed twice (below) |
 | P-16 | Done. The test that reads the log came with P-13, because it plays the parts of the new module (below) |
-| P-17 | |
+| P-17 | Done. 278 tests of the tools, and the stage `deploy`. Under `deploy/` only a name in a list and a reader of a test changed, so no rehearsal was needed |
 | P-18 | Done. 24 of 24. D-484 to D-510, Q-155 to Q-160 |
-| P-19 | |
-| P-20 | |
-| P-21 | |
+| P-19 | Done. The pipeline passed here at the fourth try (below), and the scan for secrets found nothing in the whole history. The request is [omardefdev/taxi#36](https://github.com/omardefdev/taxi/pull/36) |
+| P-20 | The final report is written. The merge follows the checks of its commit |
+| P-21 | Not yet: the message that started this plan did not name the test environment |
 
 ## P-0 (AC-20-a)
 
@@ -94,6 +94,7 @@ The last acceptance waited 380 to 490 ms, and each one holds the turn for some 5
 | `python tools/maps.py start` | 49 s |
 | `python tools/live_trial.py trip`, the first run | Passed in 96 s. The estimate came after 45 s, when the fare rule counted |
 | The second run | Passed in 52 s. The records were there, and the estimate came after 10 s |
+| A third one after the last change of the server | Passed in 52 s |
 | `python tools/live_trial.py`, the usual three | Passed in 177 s |
 
 The map services did not run before this plan, and they are stopped and removed.
@@ -121,8 +122,16 @@ The map services did not run before this plan, and they are stopped and removed.
 | 1 | **Failed**, 2,486 of 2,488 tests in the culture `ar-SA`. The rule that one function sets the state of a trip allows no `ExecuteUpdate` in the module `Trips`, and four statements about the codes used it. They are plain SQL now, as the others in both files are, and the rule stays as it was. `06-settings.md` called the scope of the attempts `per trip code`, which the test of the settings does not know. It is `per code` now, as for the verification code. The four statements were broken once more in copies, and the tests noticed each |
 | 2 | **Failed** in the stage `apps`, after `server` had passed with 2,488 of 2,488 tests in each culture, in 823 s. The test that calls every operation of the client did not know the three new ones, and P-14 had not run this stage. It calls them now, and `apps` and `deploy` passed alone |
 | 3 | **Failed**, 2,487 of 2,488 tests in the culture `en-US`, after 2,488 of 2,488 in `ar-SA`. `EventServerTests.Two_servers_on_one_database_share_the_events_and_keep_the_order_of_each_key` is a test of PLAN-04. It found one server alone at work: on a busy computer the second one started half a second later, when nothing was left. No event goes on now before both servers have begun |
+| 4 | **Passed**: 2,488 of 2,488 tests in each culture. `spec` 1 s, `server` 833 s, `apps` 71 s, `deploy` 131 s |
 
 Test 3 was tried in copies. With a second server that comes two seconds late the old form fails and the new one passes. With one server that does all the work the new one fails too.
 
 The integration tests of one culture had grown from 283 to 410 s, and the class with the seven races of the codes ran from the first second to the last. It is three classes now, which run side by side, with the same hundred races for each pair.
 
+| Free ports of 16,384 | At the end of the stage `server` | The fewest during the pipeline |
+| --- | --- | --- |
+| Before the plan | 14,943 | 12,536 |
+| Try 2 | 15,400 | 13,099 |
+| Try 4 | 15,509 | 13,130 |
+
+What the request holds: 120 files of source, tests, tools and descriptions beside the documents. The largest new files are the two that EF Core writes beside the migrations, with 786 lines each.
