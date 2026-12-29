@@ -82,10 +82,10 @@ public sealed class DescriptionTests(PostgresServer server)
         Assert.Equal(
             [
                 "delete /devices/current/push-token",
-                "get /driver/notifications", "get /driver/offers/current", "get /driver/profile", "get /driver/state", "get /maps/reverse", "get /maps/route", "get /maps/search", "get /rider/notifications", "get /rider/profile", "get /trips/current", "get /trips/{id}",
+                "get /driver/notifications", "get /driver/offers/current", "get /driver/profile", "get /driver/state", "get /maps/reverse", "get /maps/route", "get /maps/search", "get /rider/notifications", "get /rider/profile", "get /trips", "get /trips/current", "get /trips/{id}", "get /trips/{id}/invoice",
                 "patch /driver/profile", "patch /rider/profile",
                 "post /auth/sign-out", "post /catalog/estimates", "post /driver/locations", "post /driver/notifications/read", "post /driver/offers/{id}/accept", "post /driver/offers/{id}/reject", "post /driver/offline", "post /driver/online", "post /rider/notifications/read", "post /rider/registration", "post /trips",
-                "post /trips/{id}/arrive", "post /trips/{id}/cancel", "post /trips/{id}/cash-payment", "post /trips/{id}/end", "post /trips/{id}/no-show",
+                "post /trips/{id}/arrive", "post /trips/{id}/cancel", "post /trips/{id}/cash-payment", "post /trips/{id}/end", "post /trips/{id}/no-show", "post /trips/{id}/rating",
                 "post /trips/{id}/start",
                 "put /devices/current/push-token",
             ],

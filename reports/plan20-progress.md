@@ -24,7 +24,7 @@
 | P-11 | Done, with P-3 and P-5 to P-13 in one commit: the tables, the steps and the answers of the module `Trips` do not build without each other |
 | P-12 | Done, with P-3 and P-5 to P-13 in one commit: the tables, the steps and the answers of the module `Trips` do not build without each other |
 | P-13 | Done, with P-3 and P-5 to P-13 in one commit: the tables, the steps and the answers of the module `Trips` do not build without each other |
-| P-14 | |
+| P-14 | Done. No tool had to learn anything |
 | P-15 | |
 | P-16 | |
 | P-17 | |

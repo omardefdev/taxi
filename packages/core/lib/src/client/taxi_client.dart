@@ -90,6 +90,12 @@ abstract final class Operations {
     '/api/v1/driver/state',
     needsSession: true,
   );
+  static const getInvoice = ApiOperation(
+    'GetInvoice',
+    'GET',
+    '/api/v1/trips/{id}/invoice',
+    needsSession: true,
+  );
   static const getRiderProfile = ApiOperation(
     'GetRiderProfile',
     'GET',
@@ -130,6 +136,18 @@ abstract final class Operations {
     'ListRiderNotifications',
     'GET',
     '/api/v1/rider/notifications',
+    needsSession: true,
+  );
+  static const listTrips = ApiOperation(
+    'ListTrips',
+    'GET',
+    '/api/v1/trips',
+    needsSession: true,
+  );
+  static const rateTrip = ApiOperation(
+    'RateTrip',
+    'POST',
+    '/api/v1/trips/{id}/rating',
     needsSession: true,
   );
   static const readDriverNotifications = ApiOperation(
@@ -237,6 +255,7 @@ abstract final class Operations {
     getCurrentOffer,
     getDriverProfile,
     getDriverState,
+    getInvoice,
     getRiderProfile,
     getTrip,
     goOffline,
@@ -244,6 +263,8 @@ abstract final class Operations {
     listCurrentTrips,
     listDriverNotifications,
     listRiderNotifications,
+    listTrips,
+    rateTrip,
     readDriverNotifications,
     readRiderNotifications,
     refreshTokens,
@@ -377,6 +398,13 @@ final class TaxiClient {
   Future<DriverStateAnswer> getDriverState() =>
       _sender.send(Operations.getDriverState, DriverStateAnswer.fromJson);
 
+  /// The invoice of a completed trip. A trip in another state has none.
+  Future<InvoiceAnswer> getInvoice({required String id}) => _sender.send(
+    Operations.getInvoice,
+    InvoiceAnswer.fromJson,
+    path: {'id': id},
+  );
+
   /// The name, the language and the state of the own account.
   Future<RiderProfile> getRiderProfile() =>
       _sender.send(Operations.getRiderProfile, RiderProfile.fromJson);
@@ -416,6 +444,23 @@ final class TaxiClient {
     NotificationListAnswer.fromJson,
     query: {'limit': ?limit, 'cursor': ?cursor},
   );
+
+  /// The past trips of the caller, the newest request first. An open trip is not among them.
+  Future<TripHistoryAnswer> listTrips({int? limit, String? cursor}) =>
+      _sender.send(
+        Operations.listTrips,
+        TripHistoryAnswer.fromJson,
+        query: {'limit': ?limit, 'cursor': ?cursor},
+      );
+
+  /// Rates a completed trip, once and only for some time. Nobody can change the rating.
+  Future<TripAnswer> rateTrip(RateTripBody body, {required String id}) =>
+      _sender.send(
+        Operations.rateTrip,
+        TripAnswer.fromJson,
+        path: {'id': id},
+        body: body.toJson(),
+      );
 
   /// The driver has read every notification up to this one.
   Future<UnreadAnswer> readDriverNotifications(ReadNotificationsBody body) =>
@@ -775,6 +820,29 @@ final class ChangeRiderProfileBody {
   };
 }
 
+final class CodeEntryAnswer {
+  const CodeEntryAnswer({required this.length, required this.attemptsLeft});
+
+  factory CodeEntryAnswer.fromJson(
+    Object? json, [
+    String place = 'CodeEntryAnswer',
+  ]) {
+    final object = JsonObject(json, place);
+    return CodeEntryAnswer(
+      length: object.required('length', readInteger),
+      attemptsLeft: object.required('attemptsLeft', readInteger),
+    );
+  }
+
+  final int length;
+  final int attemptsLeft;
+
+  Map<String, Object?> toJson() => {
+    'length': length,
+    'attemptsLeft': attemptsLeft,
+  };
+}
+
 final class CodeSent {
   const CodeSent({
     required this.codeEndsInSeconds,
@@ -844,6 +912,29 @@ final class ConfirmCashBody {
   Map<String, Object?> toJson() => {
     'received': received.toJson(),
     'lowerAmountReason': ?lowerAmountReason,
+  };
+}
+
+final class CriterionMark {
+  const CriterionMark({required this.criterion, required this.isGood});
+
+  factory CriterionMark.fromJson(
+    Object? json, [
+    String place = 'CriterionMark',
+  ]) {
+    final object = JsonObject(json, place);
+    return CriterionMark(
+      criterion: object.required('criterion', RatingCriterion.fromJson),
+      isGood: object.required('isGood', readFlag),
+    );
+  }
+
+  final RatingCriterion criterion;
+  final bool isGood;
+
+  Map<String, Object?> toJson() => {
+    'criterion': criterion.toJson(),
+    'isGood': isGood,
   };
 }
 
@@ -1188,6 +1279,92 @@ final class GeoPoint {
   final double lng;
 
   Map<String, Object?> toJson() => {'lat': lat, 'lng': lng};
+}
+
+final class InvoiceAnswer {
+  const InvoiceAnswer({
+    required this.number,
+    required this.tripNumber,
+    required this.issuedAt,
+    required this.driverFirstName,
+    required this.plate,
+    required this.pickup,
+    required this.dropoff,
+    required this.distanceMetres,
+    required this.durationSeconds,
+    required this.flagFall,
+    required this.distance,
+    required this.time,
+    required this.minimum,
+    required this.rounding,
+    required this.total,
+    required this.paymentMethod,
+    required this.received,
+  });
+
+  factory InvoiceAnswer.fromJson(
+    Object? json, [
+    String place = 'InvoiceAnswer',
+  ]) {
+    final object = JsonObject(json, place);
+    return InvoiceAnswer(
+      number: object.required('number', readInteger),
+      tripNumber: object.required('tripNumber', readInteger),
+      issuedAt: object.required('issuedAt', readTime),
+      driverFirstName: object.nullable('driverFirstName', readText),
+      plate: object.required('plate', readText),
+      pickup: object.required('pickup', GeoPoint.fromJson),
+      dropoff: object.required('dropoff', GeoPoint.fromJson),
+      distanceMetres: object.required('distanceMetres', readInteger),
+      durationSeconds: object.required('durationSeconds', readInteger),
+      flagFall: object.required('flagFall', Money.fromJson),
+      distance: object.required('distance', Money.fromJson),
+      time: object.required('time', Money.fromJson),
+      minimum: object.required('minimum', Money.fromJson),
+      rounding: object.required('rounding', Money.fromJson),
+      total: object.required('total', Money.fromJson),
+      paymentMethod: object.required('paymentMethod', PaymentMethod.fromJson),
+      received: object.required('received', Money.fromJson),
+    );
+  }
+
+  final int number;
+  final int tripNumber;
+  final DateTime issuedAt;
+  final String? driverFirstName;
+  final String plate;
+  final GeoPoint pickup;
+  final GeoPoint dropoff;
+  final int distanceMetres;
+  final int durationSeconds;
+  final Money flagFall;
+  final Money distance;
+  final Money time;
+  final Money minimum;
+  final Money rounding;
+  final Money total;
+  final PaymentMethod paymentMethod;
+  final Money received;
+
+  Map<String, Object?> toJson() => {
+    'number': number,
+    'tripNumber': tripNumber,
+    'issuedAt': issuedAt.toUtc().toIso8601String(),
+    'driverFirstName': driverFirstName,
+    'plate': plate,
+    'pickup': pickup.toJson(),
+    'dropoff': dropoff.toJson(),
+    'distanceMetres': distanceMetres,
+    'durationSeconds': durationSeconds,
+    'flagFall': flagFall.toJson(),
+    'distance': distance.toJson(),
+    'time': time.toJson(),
+    'minimum': minimum.toJson(),
+    'rounding': rounding.toJson(),
+    'total': total.toJson(),
+    'paymentMethod': paymentMethod.toJson(),
+    'received': received.toJson(),
+  };
 }
 
 enum Language {
@@ -1561,6 +1738,64 @@ final class OfferRouteAnswer {
   };
 }
 
+final class PastTripAnswer {
+  const PastTripAnswer({
+    required this.id,
+    required this.number,
+    required this.result,
+    required this.requestedAt,
+    required this.endedAt,
+    required this.serviceTypeName,
+    required this.pickup,
+    required this.dropoff,
+    required this.finalFare,
+    required this.canBeRated,
+  });
+
+  factory PastTripAnswer.fromJson(
+    Object? json, [
+    String place = 'PastTripAnswer',
+  ]) {
+    final object = JsonObject(json, place);
+    return PastTripAnswer(
+      id: object.required('id', readText),
+      number: object.required('number', readInteger),
+      result: object.required('result', TripResult.fromJson),
+      requestedAt: object.required('requestedAt', readTime),
+      endedAt: object.required('endedAt', readTime),
+      serviceTypeName: object.required('serviceTypeName', readText),
+      pickup: object.nullable('pickup', GeoPoint.fromJson),
+      dropoff: object.nullable('dropoff', GeoPoint.fromJson),
+      finalFare: object.nullable('finalFare', Money.fromJson),
+      canBeRated: object.nullable('canBeRated', readFlag),
+    );
+  }
+
+  final String id;
+  final int number;
+  final TripResult result;
+  final DateTime requestedAt;
+  final DateTime endedAt;
+  final String serviceTypeName;
+  final GeoPoint? pickup;
+  final GeoPoint? dropoff;
+  final Money? finalFare;
+  final bool? canBeRated;
+
+  Map<String, Object?> toJson() => {
+    'id': id,
+    'number': number,
+    'result': result.toJson(),
+    'requestedAt': requestedAt.toUtc().toIso8601String(),
+    'endedAt': endedAt.toUtc().toIso8601String(),
+    'serviceTypeName': serviceTypeName,
+    'pickup': pickup?.toJson(),
+    'dropoff': dropoff?.toJson(),
+    'finalFare': finalFare?.toJson(),
+    'canBeRated': canBeRated,
+  };
+}
+
 enum PaymentMethod {
   cash('Cash'),
 
@@ -1795,6 +2030,88 @@ final class PushTokenBody {
     'service': service.toJson(),
     'token': token,
   };
+}
+
+final class RateTripBody {
+  const RateTripBody({required this.stars, this.criteria, this.comment});
+
+  factory RateTripBody.fromJson(Object? json, [String place = 'RateTripBody']) {
+    final object = JsonObject(json, place);
+    return RateTripBody(
+      stars: object.required('stars', readInteger),
+      criteria: object.optional('criteria', readList(CriterionMark.fromJson)),
+      comment: object.optional('comment', readText),
+    );
+  }
+
+  final int stars;
+  final List<CriterionMark>? criteria;
+  final String? comment;
+
+  Map<String, Object?> toJson() => {
+    'stars': stars,
+    'criteria': ?switch (criteria) {
+      null => null,
+      final all => [for (final value in all) value.toJson()],
+    },
+    'comment': ?comment,
+  };
+}
+
+final class RatingAnswer {
+  const RatingAnswer({
+    required this.stars,
+    required this.criteria,
+    required this.comment,
+  });
+
+  factory RatingAnswer.fromJson(Object? json, [String place = 'RatingAnswer']) {
+    final object = JsonObject(json, place);
+    return RatingAnswer(
+      stars: object.required('stars', readInteger),
+      criteria: object.required('criteria', readList(CriterionMark.fromJson)),
+      comment: object.nullable('comment', readText),
+    );
+  }
+
+  final int stars;
+  final List<CriterionMark> criteria;
+  final String? comment;
+
+  Map<String, Object?> toJson() => {
+    'stars': stars,
+    'criteria': [for (final value in criteria) value.toJson()],
+    'comment': comment,
+  };
+}
+
+enum RatingCriterion {
+  safeDriving('SafeDriving'),
+  goodTreatment('GoodTreatment'),
+  cleanVehicle('CleanVehicle'),
+  punctuality('Punctuality'),
+
+  /// A value that this version of the app does not know. It is never sent.
+  unknown('');
+
+  const RatingCriterion(this.value);
+  factory RatingCriterion.fromJson(
+    Object? json, [
+    String place = 'RatingCriterion',
+  ]) {
+    final value = readText(json, place);
+    return values.firstWhere(
+      (known) => known.value == value,
+      orElse: () => unknown,
+    );
+  }
+
+  /// As it stands in JSON.
+  final String value;
+
+  String toJson() => this == unknown
+      ? throw StateError('An unknown RatingCriterion is never sent.')
+      : value;
 }
 
 final class ReadNotificationsBody {
@@ -2067,9 +2384,16 @@ final class TripAnswer {
     required this.estimatedFare,
     required this.paymentMethod,
     this.vehicle,
+    this.driver,
+    this.rider,
+    this.code,
+    this.codeEntry,
     this.driverPlace,
     this.finalFare,
     this.collectedCash,
+    this.invoiceNumber,
+    this.rating,
+    this.ratingOpenUntil,
     this.cancellation,
     this.noShow,
   });
@@ -2095,12 +2419,19 @@ final class TripAnswer {
       estimatedFare: object.required('estimatedFare', Money.fromJson),
       paymentMethod: object.required('paymentMethod', PaymentMethod.fromJson),
       vehicle: object.optional('vehicle', TripVehicleAnswer.fromJson),
+      driver: object.optional('driver', TripDriverAnswer.fromJson),
+      rider: object.optional('rider', TripRiderAnswer.fromJson),
+      code: object.optional('code', readText),
+      codeEntry: object.optional('codeEntry', CodeEntryAnswer.fromJson),
       driverPlace: object.optional('driverPlace', DriverPlaceAnswer.fromJson),
       finalFare: object.optional('finalFare', FinalFareAnswer.fromJson),
       collectedCash: object.optional(
         'collectedCash',
         CollectedCashAnswer.fromJson,
       ),
+      invoiceNumber: object.optional('invoiceNumber', readInteger),
+      rating: object.optional('rating', RatingAnswer.fromJson),
+      ratingOpenUntil: object.optional('ratingOpenUntil', readTime),
       cancellation: object.optional(
         'cancellation',
         CancellationAnswer.fromJson,
@@ -2121,9 +2452,16 @@ final class TripAnswer {
   final Money estimatedFare;
   final PaymentMethod paymentMethod;
   final TripVehicleAnswer? vehicle;
+  final TripDriverAnswer? driver;
+  final TripRiderAnswer? rider;
+  final String? code;
+  final CodeEntryAnswer? codeEntry;
   final DriverPlaceAnswer? driverPlace;
   final FinalFareAnswer? finalFare;
   final CollectedCashAnswer? collectedCash;
+  final int? invoiceNumber;
+  final RatingAnswer? rating;
+  final DateTime? ratingOpenUntil;
   final CancellationAnswer? cancellation;
   final NoShowAnswer? noShow;
 
@@ -2140,11 +2478,67 @@ final class TripAnswer {
     'estimatedFare': estimatedFare.toJson(),
     'paymentMethod': paymentMethod.toJson(),
     'vehicle': ?vehicle?.toJson(),
+    'driver': ?driver?.toJson(),
+    'rider': ?rider?.toJson(),
+    'code': ?code,
+    'codeEntry': ?codeEntry?.toJson(),
     'driverPlace': ?driverPlace?.toJson(),
     'finalFare': ?finalFare?.toJson(),
     'collectedCash': ?collectedCash?.toJson(),
+    'invoiceNumber': ?invoiceNumber,
+    'rating': ?rating?.toJson(),
+    'ratingOpenUntil': ?ratingOpenUntil?.toUtc().toIso8601String(),
     'cancellation': ?cancellation?.toJson(),
     'noShow': ?noShow?.toJson(),
+  };
+}
+
+final class TripDriverAnswer {
+  const TripDriverAnswer({
+    required this.firstName,
+    required this.averageRating,
+  });
+
+  factory TripDriverAnswer.fromJson(
+    Object? json, [
+    String place = 'TripDriverAnswer',
+  ]) {
+    final object = JsonObject(json, place);
+    return TripDriverAnswer(
+      firstName: object.nullable('firstName', readText),
+      averageRating: object.nullable('averageRating', readNumber),
+    );
+  }
+
+  final String? firstName;
+  final double? averageRating;
+
+  Map<String, Object?> toJson() => {
+    'firstName': firstName,
+    'averageRating': averageRating,
+  };
+}
+
+final class TripHistoryAnswer {
+  const TripHistoryAnswer({required this.items, required this.nextCursor});
+
+  factory TripHistoryAnswer.fromJson(
+    Object? json, [
+    String place = 'TripHistoryAnswer',
+  ]) {
+    final object = JsonObject(json, place);
+    return TripHistoryAnswer(
+      items: object.required('items', readList(PastTripAnswer.fromJson)),
+      nextCursor: object.nullable('nextCursor', readText),
+    );
+  }
+
+  final List<PastTripAnswer> items;
+  final String? nextCursor;
+
+  Map<String, Object?> toJson() => {
+    'items': [for (final value in items) value.toJson()],
+    'nextCursor': nextCursor,
   };
 }
 
@@ -2197,6 +2591,48 @@ final class TripMoments {
     'cancelledAt': cancelledAt?.toUtc().toIso8601String(),
     'noDriverFoundAt': noDriverFoundAt?.toUtc().toIso8601String(),
   };
+}
+
+enum TripResult {
+  completed('Completed'),
+  cancelled('Cancelled'),
+  noDriverFound('NoDriverFound'),
+  givenBack('GivenBack'),
+
+  /// A value that this version of the app does not know. It is never sent.
+  unknown('');
+
+  const TripResult(this.value);
+  factory TripResult.fromJson(Object? json, [String place = 'TripResult']) {
+    final value = readText(json, place);
+    return values.firstWhere(
+      (known) => known.value == value,
+      orElse: () => unknown,
+    );
+  }
+
+  /// As it stands in JSON.
+  final String value;
+
+  String toJson() => this == unknown
+      ? throw StateError('An unknown TripResult is never sent.')
+      : value;
+}
+
+final class TripRiderAnswer {
+  const TripRiderAnswer({required this.firstName});
+
+  factory TripRiderAnswer.fromJson(
+    Object? json, [
+    String place = 'TripRiderAnswer',
+  ]) {
+    final object = JsonObject(json, place);
+    return TripRiderAnswer(firstName: object.nullable('firstName', readText));
+  }
+
+  final String? firstName;
+
+  Map<String, Object?> toJson() => {'firstName': firstName};
 }
 
 final class TripServiceTypeAnswer {

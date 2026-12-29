@@ -33,7 +33,7 @@ public sealed class RealtimeDescriptionTests
             ["""ChannelOpened 1 ["rider","driver","admin"]""", """ChannelTested 1 ["rider","driver","admin"]""",
                 """DriverLocationUpdated 1 ["rider"]""", """DriverStateChanged 1 ["driver"]""",
                 """NotificationCreated 1 ["rider","driver"]""", """OfferCreated 1 ["driver"]""", """OfferWithdrawn 1 ["driver"]""",
-                """TripNeedsAttention 1 ["admin"]""", """TripStatusChanged 1 ["rider","driver"]"""],
+                """TripCodeRenewed 1 ["rider","driver"]""", """TripNeedsAttention 1 ["admin"]""", """TripStatusChanged 1 ["rider","driver"]"""],
             described["events"]!.AsArray().Select(known => $"{known!["type"]} {known["version"]} {known["hubs"]!.ToJsonString()}"));
         Assert.Equal("""{"rider":"/hubs/rider","driver":"/hubs/driver","admin":"/admin/hub"}""", described["hubs"]!.ToJsonString());
     }
@@ -46,7 +46,7 @@ public sealed class RealtimeDescriptionTests
         var described = JsonNode.Parse(Describe(host))!;
         var schemas = described["components"]!["schemas"]!;
 
-        Assert.Equal(["ChannelOpened", "ChannelTested", "DriverLocationUpdated", "DriverStateChanged", "DriverWish", "GeoPoint", "LocalizedText", "NotificationCreated", "OfferCreated", "OfferResult", "OfferWithdrawn", "ProbeForms", "ProbeItem", "ProbeState", "RealtimeEnvelope", "TripAlertReason", "TripNeedsAttention", "TripState", "TripStatusChanged"], schemas.AsObject().Select(schema => schema.Key));
+        Assert.Equal(["ChannelOpened", "ChannelTested", "DriverLocationUpdated", "DriverStateChanged", "DriverWish", "GeoPoint", "LocalizedText", "NotificationCreated", "OfferCreated", "OfferResult", "OfferWithdrawn", "ProbeForms", "ProbeItem", "ProbeState", "RealtimeEnvelope", "TripAlertReason", "TripCodeRenewed", "TripNeedsAttention", "TripState", "TripStatusChanged"], schemas.AsObject().Select(schema => schema.Key));
         Assert.Equal("""{"enum":["First","Second"],"type":"string"}""", schemas["ProbeState"]!.ToJsonString());
         var probe = schemas["ProbeForms"]!;
         Assert.Equal("""["id","state","before","items","counts","note","at","share"]""", probe["required"]!.ToJsonString());
