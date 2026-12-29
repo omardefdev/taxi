@@ -28,6 +28,7 @@ abstract final class Realtime {
     ('NotificationCreated', 1): NotificationCreated.fromJson,
     ('OfferCreated', 1): OfferCreated.fromJson,
     ('OfferWithdrawn', 1): OfferWithdrawn.fromJson,
+    ('TripCodeRenewed', 1): TripCodeRenewed.fromJson,
     ('TripStatusChanged', 1): TripStatusChanged.fromJson,
   };
 }
@@ -270,6 +271,20 @@ final class RealtimeEnvelope {
     'sequence': sequence,
     'data': data,
   };
+}
+
+final class TripCodeRenewed {
+  const TripCodeRenewed();
+
+  factory TripCodeRenewed.fromJson(
+    Object? json, [
+    String place = 'TripCodeRenewed',
+  ]) {
+    JsonObject(json, place);
+    return const TripCodeRenewed();
+  }
+
+  Map<String, Object?> toJson() => const {};
 }
 
 final class TripStatusChanged {

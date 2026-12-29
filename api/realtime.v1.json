@@ -99,6 +99,18 @@
       }
     },
     {
+      "type": "TripCodeRenewed",
+      "version": 1,
+      "module": "Trips",
+      "hubs": [
+        "rider",
+        "driver"
+      ],
+      "data": {
+        "$ref": "#/components/schemas/TripCodeRenewed"
+      }
+    },
+    {
       "type": "TripNeedsAttention",
       "version": 1,
       "module": "Messaging",
@@ -338,9 +350,15 @@
           "AssignmentNeeded",
           "RiderNoShow",
           "PaymentNotConfirmed",
-          "SignalLost"
+          "SignalLost",
+          "CodeLocked"
         ],
         "type": "string"
+      },
+      "TripCodeRenewed": {
+        "required": [],
+        "type": "object",
+        "properties": {}
       },
       "TripNeedsAttention": {
         "required": [

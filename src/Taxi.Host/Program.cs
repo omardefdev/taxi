@@ -62,6 +62,11 @@ if (command == HostCommands.SetVehicle)
     return await app.SetVehicleAsync(args);
 }
 
+if (command == HostCommands.TrialRecords)
+{
+    return await app.TrialCatalogAsync(args);
+}
+
 if (command == HostCommands.AddStaff)
 {
     return await app.AddStaffAsync(args);

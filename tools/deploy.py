@@ -39,7 +39,7 @@ The pipeline, which releases `main` by itself in the test environment:
 
 The team, in the test environment:
   password <name>                a new password for the page of the codes. It goes into a file, and the path is shown
-  server <name> <command> ...    add-driver, set-vehicle, add-staff, send-test-event, location-report,
+  server <name> <command> ...    add-driver, set-vehicle, trial-catalog, add-staff, send-test-event, location-report,
                                  add-places <file>, list-places or remove-place, as docs/dev/README.md shows them
   reset <name> <public name>     empties the database and makes it new
 

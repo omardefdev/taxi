@@ -1,5 +1,6 @@
 using Taxi.Modules.Trips.Domain;
 using Taxi.Shared.Catalog;
+using Taxi.Shared.Errors;
 using Taxi.Shared.Staff;
 using Taxi.Shared.Tracking;
 using Taxi.Shared.Trips;
@@ -10,7 +11,8 @@ namespace Taxi.Modules.Trips.Application;
 /// The ride from the way to the rider to the cash (F-08, F-09, PLAN-16 sections 3.9 and 3.10). Each step asks the state first, then
 /// the module that knows the fact of the guard, and takes the step at last. The state is asked again there.
 /// </summary>
-internal sealed class TripRide(TripSteps steps, IDriverPlaces places, ITripCodes codes, IFares fares, TimeProvider clock)
+internal sealed class TripRide(
+    ITripStore store, TripSteps steps, IDriverPlaces places, ITripCodes codes, TripNews news, IFares fares, TimeProvider clock)
 {
     /// <summary>The driver is at the pickup point. Only his newest place decides, and nothing that he says.</summary>
     public async Task<Trip> ArriveAsync(TripActor driver, Guid tripId, CancellationToken cancellationToken)
@@ -21,11 +23,47 @@ internal sealed class TripRide(TripSteps steps, IDriverPlaces places, ITripCodes
     }
 
     /// <summary>The rider sits in the vehicle and told the driver the code.</summary>
-    public async Task<Trip> StartAsync(TripActor driver, Guid tripId, string code, CancellationToken cancellationToken)
+    /// <remarks>
+    /// The refusal of a wrong code comes after the transaction, which keeps the attempt. So this step is never a part of a
+    /// larger transaction.
+    /// </remarks>
+    public async Task<Trip> StartAsync(TripActor driver, Guid tripId, string typed, CancellationToken cancellationToken)
     {
-        await steps.CheckAsync(tripId, TripStep.Start, driver, cancellationToken);
-        var isRight = await codes.IsCodeOfAsync(tripId, code, cancellationToken);
-        return await steps.TakeAsync(tripId, new StartAct { Actor = driver, At = clock.GetUtcNow(), IsCodeRight = isRight }, cancellationToken);
+        var (trip, verdict) = await store.InTransactionAsync(() => TypeCodeAsync(driver, tripId, typed, cancellationToken), cancellationToken);
+        return verdict.Result switch
+        {
+            CodeResult.Right => trip,
+            CodeResult.Wrong => throw new AppException(TripErrors.CodeWrong) { AttemptsLeft = verdict.AttemptsLeft },
+            _ => throw new AppException(TripErrors.CodeLocked),
+        };
+    }
+
+    /// <summary>
+    /// Whoever types a code holds the trip meanwhile, so the codes of one moment are compared one after the other, and none
+    /// of them meets a new code of staff in the middle.
+    /// </summary>
+    private async Task<(Trip Trip, CodeVerdict Verdict)> TypeCodeAsync(
+        TripActor driver, Guid tripId, string typed, CancellationToken cancellationToken)
+    {
+        var trip = await store.LockAsync(tripId, cancellationToken) ?? throw new AppException(CommonErrors.NotFound);
+        trip.Check(TripStep.Start, driver);
+        var digits = TripCode.Read(typed, trip.CodeLength)
+            ?? throw Validation.Failure("code", TripErrors.NotACodeOf(trip.CodeLength));
+        var now = clock.GetUtcNow();
+        var verdict = await codes.CompareAsync(trip, digits, cancellationToken);
+        if (verdict.Result == CodeResult.Right)
+        {
+            var started = new StartAct { Actor = driver, At = now, IsCodeRight = true };
+            return (await steps.TakeAsync(tripId, started, cancellationToken), verdict);
+        }
+
+        if (verdict.AttemptsLeft == 0 && trip.NoteLockedCode(now))
+        {
+            news.TellLockedCode(trip);
+            await store.SaveHeldAsync(cancellationToken);
+        }
+
+        return (trip, verdict);
     }
 
     /// <summary>The ride is over, and its final fare is calculated once, with the version of the estimate.</summary>

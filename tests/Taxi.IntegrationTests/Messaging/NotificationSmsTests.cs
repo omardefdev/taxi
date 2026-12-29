@@ -1,6 +1,4 @@
-using System.Collections.Concurrent;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.DependencyInjection.Extensions;
 using Taxi.IntegrationTests.Dispatch;
 using Taxi.IntegrationTests.Identity;
 using Taxi.IntegrationTests.Support;
@@ -33,16 +31,7 @@ public sealed class NotificationSmsTests(DispatchServer fixture) : IClassFixture
         _host = await NoticeHost.StartAsync(fixture, configure: builder =>
         {
             _log.AddWithSettingsTo(builder);
-            builder.ConfigureServices(services =>
-            {
-                // The codes go on to the provider that the sign-in of the tests reads.
-                services.RemoveAll<ISmsProvider>();
-                services.AddSingleton<ISmsProvider>(provider =>
-                {
-                    _sms.Codes = provider.GetRequiredService<ISentMessages>() as ISmsProvider;
-                    return _sms;
-                });
-            });
+            _sms.AddTo(builder);
         });
         _rider = await _host.RiderAsync();
         _driver = await _host.DriverAsync();
@@ -271,28 +260,5 @@ public sealed class NotificationSmsTests(DispatchServer fixture) : IClassFixture
     {
         var row = Assert.Single(await _host.RowsAsync(await _host.AccountOfAsync(_rider)), row => row.Kind == Arrived);
         Assert.Equal((state, hasSms, null), (row.PushState, row.SmsAt is not null, row.DueAt));
-    }
-
-    /// <summary>Keeps what is no code, or fails with it.</summary>
-    private sealed class PlayedSms : ISmsProvider
-    {
-        private readonly ConcurrentQueue<ReadySms> _got = new();
-
-        public ISmsProvider? Codes { get; set; }
-
-        public bool IsBroken { get; set; }
-
-        public IReadOnlyList<ReadySms> Got => [.. _got];
-
-        public Task DeliverAsync(ReadySms message, CancellationToken cancellationToken)
-        {
-            if (message.Kind == "ntf.otp_code")
-            {
-                return Codes!.DeliverAsync(message, cancellationToken);
-            }
-
-            _got.Enqueue(message);
-            return IsBroken ? throw new InvalidOperationException("The secret of a played failure") : Task.CompletedTask;
-        }
     }
 }

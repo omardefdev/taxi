@@ -58,7 +58,7 @@ At the end of the trip both apps show the final fare. The rider pays the driver 
 - `GET /trips/{id}`
 - `TripStatusChanged` on RiderHub and DriverHub
 - For staff: `IStaffTrips` confirms the cash for a driver, with a reason
-- PLAN-16 built the confirmation, the payment and the round that notes a payment which nobody confirms. This completes AC-1 to AC-4 and AC-6. AC-5 has its event, and since PLAN-19 the alert for the staff who assign trips, which PLAN-31 and PLAN-32 show. PLAN-20 issues the invoice, PLAN-25 shows AC-7, PLAN-30 builds the screen of the driver, and PLAN-32 the page of staff.
+- PLAN-16 built the confirmation, the payment and the round that notes a payment which nobody confirms. This completes AC-1 to AC-4 and AC-6. AC-5 has its event, and since PLAN-19 the alert for the staff who assign trips, which PLAN-31 and PLAN-32 show. PLAN-20 built the invoice at the server, with the final fare and the received amount for BR-5. PLAN-25 shows AC-7, PLAN-30 builds the screen of the driver, and PLAN-32 the page of staff.
 
 ## 8. Permissions
 

@@ -57,8 +57,8 @@ public sealed class NotificationListTests(DispatchServer fixture) : IClassFixtur
         rider.Language = "en";
         var english = Assert.Single((await NoticeHost.ListAsync(rider)).GetProperty("items").EnumerateArray());
 
-        Assert.Equal("قبِل السائق سامر حداد رحلتك، ويصل خلال 4 دقائق.", arabic.GetProperty("text").GetString());
-        Assert.Equal("Your driver سامر حداد accepted your trip and arrives in 4 minutes.", english.GetProperty("text").GetString());
+        Assert.Equal("قبِل السائق سامر رحلتك، ويصل خلال 4 دقائق.", arabic.GetProperty("text").GetString());
+        Assert.Equal("Your driver سامر accepted your trip and arrives in 4 minutes.", english.GetProperty("text").GetString());
         Assert.Equal(["id", "isRead", "kind", "occurredAt", "text", "tripId"], english.EnumerateObject().Select(member => member.Name).Order(StringComparer.Ordinal));
         Assert.Equal(
             (row.Id, "ntf.trip_accepted_rider", trip, _host.Now, false),

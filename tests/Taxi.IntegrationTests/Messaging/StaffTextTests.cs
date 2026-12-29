@@ -12,7 +12,7 @@ namespace Taxi.IntegrationTests.Messaging;
 public sealed class StaffTextTests(DispatchServer fixture) : IClassFixture<DispatchServer>, IAsyncLifetime
 {
     private const string Accepted = "ntf.trip_accepted_rider";
-    private const string Default = "قبِل السائق سامر حداد رحلتك، ويصل خلال 4 دقائق.";
+    private const string Default = "قبِل السائق سامر رحلتك، ويصل خلال 4 دقائق.";
 
     private readonly CapturedLog _log = new();
     private NoticeHost _host = null!;
@@ -42,7 +42,7 @@ public sealed class StaffTextTests(DispatchServer fixture) : IClassFixture<Dispa
         await AcceptAsync();
 
         Assert.Equal(
-            [Default, "السائق <b>سامر حداد</b> قادم خلال 4 دقائق & معه سيارته.", Default],
+            [Default, "السائق <b>سامر</b> قادم خلال 4 دقائق & معه سيارته.", Default],
             await NoticeHost.TextsAsync(_rider));
         // The part with the name is left out of the push.
         await _host.RoundAfterAsync(5);

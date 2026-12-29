@@ -26,6 +26,18 @@ internal static class TripSettings
     /// <summary>After so long without a point of its driver staff should look at a trip. A trip keeps it.</summary>
     public static Setting<int> SignalAttentionMinutes { get; } = Setting.Number("cfg.trip.attention_no_signal_min", 5, from: 1, to: 60);
 
+    /// <summary>So many digits a trip code has. A trip keeps it.</summary>
+    public static Setting<int> CodeLength { get; } = Setting.Number("cfg.trip.code_length", 4, from: 4, to: 6);
+
+    /// <summary>So many wrong codes a driver may type before the code is locked. A trip keeps it.</summary>
+    public static Setting<int> CodeMostAttempts { get; } = Setting.Number("cfg.trip.code_max_attempts", 5, from: 3, to: 10);
+
+    /// <summary>So long after its completion a rider may rate a trip. A trip keeps it.</summary>
+    public static Setting<int> RatingWindowHours { get; } = Setting.Number("cfg.trip.rating_window_h", 72, from: 1, to: 720);
+
     public static IReadOnlyList<Setting> All { get; } =
-        [MostOpen, MostInAnHour, ArrivalRadiusMetres, NoShowWaitMinutes, PaymentAttentionMinutes, SignalAttentionMinutes];
+    [
+        MostOpen, MostInAnHour, ArrivalRadiusMetres, NoShowWaitMinutes, PaymentAttentionMinutes, SignalAttentionMinutes,
+        CodeLength, CodeMostAttempts, RatingWindowHours,
+    ];
 }

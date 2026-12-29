@@ -34,7 +34,8 @@ abstract final class LiveServer {
   }
 
   /// Asks the tool for what only it can do: `stop` and `start` the server, `search` its log for texts
-  /// that may not be there, or run a command of the server. Returns what a `location-report` printed.
+  /// that may not be there, or run a command of the server. Returns what a `location-report` or a
+  /// `trial-catalog` printed.
   static Future<String> ask(List<String> words) async {
     final body = utf8.encode(jsonEncode(words));
     final (status, text) = await _answer(
@@ -47,8 +48,9 @@ abstract final class LiveServer {
         : throw StateError('The tool failed at ${words[0]}');
   }
 
-  /// The newest code of a number, from the page of the server. At an environment the page is behind
-  /// the door of the team, and the tool reads it.
+  /// The newest verification code of a number, from the page of the server. At an environment the page
+  /// is behind the door of the team, and the tool reads it. The page has the codes of the trips too,
+  /// so only the messages of its own kind count.
   static Future<String> codeFor(PhoneNumber phone) async {
     if (isEnvironment) {
       return ask(['code', phone.e164]);
@@ -58,11 +60,19 @@ abstract final class LiveServer {
     );
     for (final row in page.split('<tr>')) {
       final code = RegExp(r'\b\d{6}\b').firstMatch(row.split('<td').last);
-      if (row.contains(phone.e164) && code != null) {
+      if (row.contains(phone.e164) &&
+          row.contains('<td>ntf.otp_code</td>') &&
+          code != null) {
         return code[0]!;
       }
     }
     throw StateError('The page of the messages has no code');
+  }
+
+  /// The text of the newest SMS of one kind to a number, or null when there is none.
+  static Future<String?> messageFor(PhoneNumber phone, String kind) async {
+    final text = await ask(['message', phone.e164, kind]);
+    return text.isEmpty ? null : text;
   }
 
   /// The pushes of the test provider, the newest first: one row of the page of the team for each, with

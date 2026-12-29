@@ -29,7 +29,7 @@ internal static class TripRows
 
     public static Trip New(
         DateTimeOffset now, Guid? estimate = null, Guid? serviceType = null, Guid? rider = null, Guid? fareRule = null,
-        DispatchMode mode = DispatchMode.Sequential) => Trip.Request(
+        DispatchMode mode = DispatchMode.Sequential, RecordNames? name = null) => Trip.Request(
         rider ?? Guid.NewGuid(),
         new()
         {
@@ -45,8 +45,15 @@ internal static class TripRows
             FareRuleNumber = 3,
             EndsAt = now.AddMinutes(10),
         },
-        new(serviceType ?? Vehicle.ServiceTypeId, new("عادي", "Standard"), 4, mode, true),
-        new(ArrivalRadiusMetres: 150, NoShowWaitMinutes: 10, PaymentAttentionMinutes: 15, SignalAttentionMinutes: 5),
+        new(serviceType ?? Vehicle.ServiceTypeId, name ?? new("عادي", "Standard"), 4, mode, true),
+        new(
+            ArrivalRadiusMetres: 150,
+            NoShowWaitMinutes: 10,
+            PaymentAttentionMinutes: 15,
+            SignalAttentionMinutes: 5,
+            CodeLength: 4,
+            CodeMostAttempts: 5,
+            RatingWindowHours: 72),
         now);
 
     /// <summary>A trip that stays in <see cref="TripState.Requested"/>, which no request leaves behind.</summary>
@@ -62,11 +69,11 @@ internal static class TripRows
     /// <summary>A trip that searches, with its first two rows.</summary>
     public static async Task<Guid> SearchAsync(
         TaxiHost host, DateTimeOffset now, Guid? estimate = null, Guid? serviceType = null, Guid? rider = null, Guid? fareRule = null,
-        DispatchMode mode = DispatchMode.Sequential)
+        DispatchMode mode = DispatchMode.Sequential, RecordNames? name = null)
     {
         await using var scope = host.Services.CreateAsyncScope();
         var store = scope.ServiceProvider.GetRequiredService<ITripStore>();
-        var trip = New(now, estimate, serviceType, rider, fareRule, mode);
+        var trip = New(now, estimate, serviceType, rider, fareRule, mode, name);
         return await store.InTransactionAsync(
             async () =>
             {
@@ -100,5 +107,6 @@ internal static class TripRows
         Vehicle = vehicle ?? Vehicle,
         HoldsAnotherTrip = false,
         GaveItBack = false,
+        DriverFirstName = "أحمد",
     };
 }

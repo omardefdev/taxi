@@ -60,8 +60,8 @@ public sealed partial class SettingDeclarationTests : IDisposable
     private static string DefaultIn(string cell) =>
         cell.StartsWith("empty,", StringComparison.Ordinal) ? "" : cell.Trim('`');
 
-    /// <summary>"per code", "per number", "per account" and "per rider" say what a limit counts. The limit itself is one value for the whole system.</summary>
-    private static string ScopeIn(string cell) => cell is "per code" or "per number" or "per account" or "per rider" ? "global" : cell;
+    /// <summary>"per code", "per number", "per account", "per rider" and "per trip" say what a limit counts. The limit itself is one value for the whole system.</summary>
+    private static string ScopeIn(string cell) => cell is "per code" or "per number" or "per account" or "per rider" or "per trip" ? "global" : cell;
 
     [GeneratedRegex(
         @"^\| `(?<key>cfg\.[a-z0-9_.]+)` \| (?<default>[^|]+) \| [^|]+ \| (?<scope>[^|]+) \|",

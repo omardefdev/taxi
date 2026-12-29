@@ -52,6 +52,8 @@ The system writes down who changed what in the panel, when, and what the value w
 
 - `/admin/audit`, and the tab "Changes" on the pages of drivers, riders, trips, fare rules and settings
 
+PLAN-20 writes the first entries of BR-4: `trips.trip_code.opened` for each reading of a trip code, with `readable`, and `trips.trip_code.renewed` for a new one, with `was_locked`. Neither holds a code, and without its entry nobody gets the code. AC-5 needs the page of the log too.
+
 ## 8. Permissions
 
 - `perm.support.audit.view`

@@ -215,3 +215,112 @@ VALUES ('20261227232956_SilentDrivers', '10.0.16');
 
 COMMIT;
 
+START TRANSACTION;
+ALTER TABLE trips.trips ADD code_length integer NOT NULL DEFAULT 4;
+
+ALTER TABLE trips.trips ADD code_locked_at timestamp with time zone;
+
+ALTER TABLE trips.trips ADD code_most_attempts integer NOT NULL DEFAULT 5;
+
+ALTER TABLE trips.trips ADD code_renewed_at timestamp with time zone;
+
+ALTER TABLE trips.trips ADD driver_first_name text;
+
+ALTER TABLE trips.trips ADD invoice_number bigint;
+
+ALTER TABLE trips.trips ADD rating_window_hours integer NOT NULL DEFAULT 72;
+
+CREATE TABLE trips.ratings (
+    id uuid NOT NULL,
+    trip_id uuid NOT NULL,
+    rater_kind text NOT NULL,
+    rater_id uuid NOT NULL,
+    driver_id uuid NOT NULL,
+    stars smallint NOT NULL,
+    comment character varying(500),
+    created_at timestamp with time zone NOT NULL,
+    CONSTRAINT pk_ratings PRIMARY KEY (id),
+    CONSTRAINT ck_ratings_stars CHECK (stars BETWEEN 1 AND 5),
+    CONSTRAINT fk_ratings_trips_trip_id FOREIGN KEY (trip_id) REFERENCES trips.trips (id) ON DELETE RESTRICT
+);
+
+CREATE TABLE trips.trip_codes (
+    id uuid NOT NULL,
+    trip_id uuid NOT NULL,
+    number bigint GENERATED ALWAYS AS IDENTITY,
+    sealed text,
+    attempts_left integer NOT NULL,
+    made_at timestamp with time zone NOT NULL,
+    issued_by uuid,
+    ended_at timestamp with time zone,
+    sms text NOT NULL,
+    sms_at timestamp with time zone,
+    CONSTRAINT pk_trip_codes PRIMARY KEY (id),
+    CONSTRAINT fk_trip_codes_trips_trip_id FOREIGN KEY (trip_id) REFERENCES trips.trips (id) ON DELETE RESTRICT
+);
+
+CREATE TABLE trips.rating_criteria (
+    rating_id uuid NOT NULL,
+    criterion text NOT NULL,
+    is_good boolean NOT NULL,
+    CONSTRAINT pk_rating_criteria PRIMARY KEY (rating_id, criterion),
+    CONSTRAINT fk_rating_criteria_ratings_rating_id FOREIGN KEY (rating_id) REFERENCES trips.ratings (id) ON DELETE RESTRICT
+);
+
+CREATE INDEX ix_trips_driver_id_id ON trips.trips (driver_id, id) WHERE state IN ('Completed', 'Cancelled');
+
+CREATE UNIQUE INDEX ix_trips_invoice_number ON trips.trips (invoice_number);
+
+CREATE INDEX ix_trips_rider_id_id ON trips.trips (rider_id, id) WHERE state IN ('Completed', 'Cancelled', 'NoDriverFound');
+
+ALTER TABLE trips.trips ADD CONSTRAINT ck_trips_invoice_number CHECK (invoice_number IS NULL OR state = 'Completed');
+
+CREATE INDEX ix_trip_events_driver_id_trip_id ON trips.trip_events (driver_id, trip_id) WHERE step = 'GiveBack';
+
+CREATE INDEX ix_ratings_driver_id ON trips.ratings (driver_id) INCLUDE (stars) WHERE rater_kind = 'Rider';
+
+CREATE UNIQUE INDEX ix_ratings_trip_id_rater_kind ON trips.ratings (trip_id, rater_kind);
+
+CREATE INDEX ix_trip_codes_number ON trips.trip_codes (number) INCLUDE (id) WHERE sealed IS NOT NULL;
+
+CREATE INDEX ix_trip_codes_sms ON trips.trip_codes (sms) WHERE sms = 'Waiting';
+
+CREATE UNIQUE INDEX ix_trip_codes_trip_id ON trips.trip_codes (trip_id) WHERE ended_at IS NULL;
+
+CREATE INDEX ix_trip_codes_trip_id_sealed ON trips.trip_codes (trip_id) WHERE sealed IS NOT NULL;
+
+INSERT INTO trips.__ef_migrations_history (migration_id, product_version)
+VALUES ('20261229164118_CodesInvoicesAndRatings', '10.0.16');
+
+COMMIT;
+
+START TRANSACTION;
+CREATE FUNCTION trips.refuse_ended_trip_change() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+    RAISE EXCEPTION 'A trip that has ended is never changed.' USING ERRCODE = 'insufficient_privilege';
+END
+$$;
+
+CREATE TRIGGER ended_trips_never_change
+    BEFORE UPDATE ON trips.trips
+    FOR EACH ROW WHEN (OLD.state IN ('Completed', 'Cancelled', 'NoDriverFound'))
+    EXECUTE FUNCTION trips.refuse_ended_trip_change();
+
+CREATE FUNCTION trips.give_invoice_number() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+    PERFORM pg_advisory_xact_lock(hashtextextended('trips.invoice_numbers', 0));
+    NEW.invoice_number := (SELECT coalesce(max(invoice_number), 0) + 1 FROM trips.trips);
+    RETURN NEW;
+END
+$$;
+
+CREATE TRIGGER completed_trips_get_their_number
+    BEFORE UPDATE ON trips.trips
+    FOR EACH ROW WHEN (NEW.state = 'Completed' AND OLD.state <> 'Completed')
+    EXECUTE FUNCTION trips.give_invoice_number();
+
+INSERT INTO trips.__ef_migrations_history (migration_id, product_version)
+VALUES ('20261229164125_EndedTripsStay', '10.0.16');
+
+COMMIT;
+

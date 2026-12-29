@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using Taxi.IntegrationTests.Support;
+using Taxi.Persistence.Events;
 
 namespace Taxi.IntegrationTests.Events;
 
@@ -39,7 +40,20 @@ public sealed class EventServerTests(TestDatabase database) : EventTestBase(data
     {
         // The plain handler, because the inbox would hide an event that both servers take.
         string[] keys = [.. Enumerable.Range(0, 12).Select(number => "key" + number)];
-        Recorder.Behaviour = (_, cancellationToken) => Task.Delay(25, cancellationToken);
+        // Each worker of a server waits with one event. One more than the workers of one server says that both have begun.
+        // Without that a server that starts late on a busy computer finds nothing to do.
+        var waiting = 0;
+        var bothBegan = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        Recorder.Behaviour = async (_, cancellationToken) =>
+        {
+            if (Interlocked.Increment(ref waiting) > new EventOptions().Workers)
+            {
+                bothBegan.TrySetResult();
+            }
+
+            await bothBegan.Task.WaitAsync(cancellationToken);
+            await Task.Delay(25, cancellationToken);
+        };
         await using (var sender = await StartAsync("sender", options: EventHost.NoDelivery))
         {
             await Task.WhenAll(keys.Select(key => sender.PublishAsync(key, 20)));

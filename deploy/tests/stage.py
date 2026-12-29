@@ -211,7 +211,8 @@ def sign_in(client, server, phone, headers=(), door=()):
     assert asked.status == 200, asked
     page = client.ask("GET", server + "/dev/sms", [*headers, *door])
     assert page.status == 200, page
-    code = re.search(re.escape(phone) + r".*?(?<!\d)(\d{6})(?!\d)", page.text, flags=re.S).group(1)
+    # The page has the codes of the trips too, and a plate can look like a verification code.
+    code = re.search(re.escape(phone) + r"</td><td>ntf\.otp_code</td>.*?(?<!\d)(\d{6})(?!\d)", page.text, flags=re.S).group(1)
     device = str(uuid.uuid4())
     answer = client.ask("POST", server + "/api/v1/auth/otp/verify", ours,
                         body=json.dumps({"phone": phone, "code": code, "deviceId": device}))

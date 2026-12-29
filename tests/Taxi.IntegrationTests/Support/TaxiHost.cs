@@ -90,6 +90,8 @@ public class TaxiHost(string connection, Action<IWebHostBuilder>? configure = nu
         // And for the notifications.
         builder.ConfigureServices(services => services.Configure<NotificationWatchOptions>(watch =>
             (watch.IsOn, watch.RemovalInterval) = (false, Timeout.InfiniteTimeSpan)));
+        // And for the SMS of the trip codes.
+        builder.ConfigureServices(services => services.Configure<CodeMessageOptions>(messages => messages.IsOn = false));
         // A batch of locations waits for no other one. LocationWriterTests switches the wait on.
         builder.ConfigureServices(services => services.Configure<LocationWriterOptions>(writer => writer.Waits = false));
         // The practice of the search would be among the calls that a test counts. SearchPracticeTests switches it on.

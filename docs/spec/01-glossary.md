@@ -105,14 +105,25 @@ The identifier is the name to use in code. The Arabic term is the one to use on 
 | `Pickup` | Pickup point | نقطة الانطلاق | Where the rider is picked up |
 | `Dropoff` | Destination | نقطة الوصول | Where the trip ends |
 | `TripCode` | Trip code | رمز الرحلة | The code the rider gives to the driver before the trip starts |
+| `CodeLocked` | Locked code | الرمز المقفل | A trip code that takes no attempt any more, until staff issue a new one |
+| `FirstName` | First name | الاسم الأول | The part of a name that the other party of a trip sees |
 | `TripEvent` | Trip event | حدث الرحلة | The record of one state change |
 | — | Open trip | رحلة مفتوحة | A trip in a state from `Requested` to `AwaitingPayment` |
 | — | Party of a trip | طرف الرحلة | Its rider, or the driver who holds it |
 | — | Trip number | رقم الرحلة | The number of a trip that people see |
+| — | Invoice number | رقم الفاتورة | The number of an invoice that people see. It grows by one, without a gap |
+| — | Trip history | سجل الرحلات | The trips of a person that have ended |
 | `GiveBack` | Give back | إعادة الرحلة إلى البحث | The cancellation by the driver, after which the trip looks for another one |
+| `GivenBack` | Given back | أُعيدت إلى البحث | How a trip stands in the history of the driver who gave it back |
 | `ReportNoShow` | No-show report | بلاغ عدم حضور الزبون | The word of the driver that the rider did not come |
 | `Rating` | Rating | التقييم | Stars, criteria and an optional comment after a completed trip |
 | `RatingCriteria` | Rating criteria | معايير التقييم | The defined points a rider can mark in a rating |
+| `SafeDriving` | Safe driving | القيادة الآمنة | A criterion of a rating |
+| `GoodTreatment` | Good treatment | حسن التعامل | A criterion of a rating |
+| `CleanVehicle` | Clean vehicle | نظافة المركبة | A criterion of a rating |
+| `Punctuality` | Punctuality | الالتزام بالموعد | A criterion of a rating |
+| `AverageRating` | Average rating | متوسط التقييم | The mean of all stars of a driver, with one decimal |
+| `Comment` | Comment | التعليق | What a rider writes beside the stars |
 | `ServiceType` | Service type | نوع الخدمة | A class of trip with a vehicle capacity and its own fare rules |
 | `Vehicle` | Vehicle | المركبة | A car of the company |
 | `VehicleType` | Vehicle type | نوع المركبة | A model with its number of seats |

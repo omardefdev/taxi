@@ -81,6 +81,14 @@ internal static class TripStates
     /// <summary>The rider sees where the driver is (F-07 BR-4), and a silent driver is noticed.</summary>
     public static IReadOnlyList<TripState> Followed { get; } = [TripState.Accepted, TripState.Arrived, TripState.InProgress];
 
+    /// <summary>The trip has ended, and nobody changes it any more. The database refuses it.</summary>
+    public static IReadOnlyList<TripState> Ended { get; } = [TripState.Completed, TripState.Cancelled, TripState.NoDriverFound];
+
+    /// <summary>The code of the trip counts: the rider sees it, and staff may issue a new one.</summary>
+    public static bool TakesCode(this TripState state) => state is TripState.Accepted or TripState.Arrived;
+
+    public static bool IsEnded(this TripState state) => Ended.Contains(state);
+
     public static bool IsOpen(this TripState state) => Open.Contains(state);
 
     public static bool IsHeld(this TripState state) => Held.Contains(state);

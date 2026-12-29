@@ -41,7 +41,7 @@ public sealed partial class NotificationTextTests
         Assert.Equal(
             rows,
             NotificationKinds.All.Select(kind => (kind.Key, ReaderOf(kind), WaysOf(kind), kind.Default.Arabic, kind.Default.English)));
-        Assert.Equal(13, rows.Count);
+        Assert.Equal(14, rows.Count);
     }
 
     [Fact]
@@ -99,6 +99,10 @@ public sealed partial class NotificationTextTests
         var examples = new[]
         {
             ("ntf.otp_code", "", "رمز التحقق: 123456. صالح لمدة 5 دقائق. لا تشاركه مع أحد.", "Verification code: 123456. Valid for 5 minutes. Do not share it."),
+            ("ntf.trip_code_rider", "", "رمز رحلتك 1234. أعطه للسائق أحمد عند الركوب. المركبة 123456.", "Your trip code: 1234. Give it to the driver Ahmad at pickup. Vehicle 123456."),
+            ("ntf.trip_code_rider", "driverName", "رمز رحلتك 1234. أعطه للسائق عند الركوب. المركبة 123456.", "Your trip code: 1234. Give it to the driver at pickup. Vehicle 123456."),
+            ("ntf.trip_code_rider", "plate", "رمز رحلتك 1234. أعطه للسائق أحمد عند الركوب.", "Your trip code: 1234. Give it to the driver Ahmad at pickup."),
+            ("ntf.trip_code_rider", "driverName,plate", "رمز رحلتك 1234. أعطه للسائق عند الركوب.", "Your trip code: 1234. Give it to the driver at pickup."),
             ("ntf.trip_accepted_rider", "", "قبِل السائق أحمد رحلتك، ويصل خلال 5 دقائق.", "Your driver Ahmad accepted your trip and arrives in 5 minutes."),
             ("ntf.trip_accepted_rider", "driverName", "قبِل السائق رحلتك، ويصل خلال 5 دقائق.", "Your driver accepted your trip and arrives in 5 minutes."),
             ("ntf.trip_accepted_rider", "minutes", "قبِل السائق أحمد رحلتك.", "Your driver Ahmad accepted your trip."),
@@ -157,6 +161,24 @@ public sealed partial class NotificationTextTests
 
         Assert.All(Enum.GetValues<Language>(), language =>
             Assert.InRange(SmsLength.Of(NotificationTexts.DefaultOf(kind, language).Fill(kind.LongestValues, language)), 1, most));
+    }
+
+    [Theory]
+    [InlineData(4, 20, 1)]
+    [InlineData(4, 21, 2)]
+    [InlineData(6, 18, 1)]
+    [InlineData(6, 19, 2)]
+    public void The_code_of_a_trip_needs_one_sms_with_a_usual_name_and_plate(int digits, int nameAndPlate, int messages)
+    {
+        // The name stands for both: the text gives each of them one sign more, the space before it.
+        var values = new Dictionary<string, LocalizedText>(StringComparer.Ordinal)
+        {
+            [NotificationKinds.Code] = TextForms.Same(new string('1', digits)),
+            [NotificationKinds.DriverName] = TextForms.Same(new string('س', nameAndPlate - 6)),
+            [NotificationKinds.Plate] = TextForms.Same("123456"),
+        };
+
+        Assert.Equal(messages, SmsLength.Of(NotificationTexts.DefaultOf(NotificationKinds.TripCode, Language.Arabic).Fill(values, Language.Arabic)));
     }
 
     [Theory]

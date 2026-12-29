@@ -8,6 +8,7 @@ using Taxi.IntegrationTests.Identity;
 using Taxi.IntegrationTests.Support;
 using Taxi.IntegrationTests.Tracking;
 using Taxi.Modules.Admin.Application;
+using Taxi.Modules.Trips.Application;
 using Taxi.Modules.Trips.Domain;
 using Taxi.Shared.Catalog;
 using Taxi.Shared.Primitives;
@@ -26,14 +27,17 @@ internal sealed class TripHost : IAsyncDisposable
 
     private readonly IdentityServer _server;
 
-    private TripHost(IdentityServer server, EstimateHost catalog, Guid type, Guid rule) =>
-        (_server, Catalog, Type, Rule) = (server, catalog, type, rule);
+    private TripHost(IdentityServer server, EstimateHost catalog, ChosenDigits digits, Guid type, Guid rule) =>
+        (_server, Catalog, Digits, Type, Rule) = (server, catalog, digits, type, rule);
 
     public EstimateHost Catalog { get; }
 
     public TaxiHost Host => Catalog.Host;
 
     public TestClock Clock => Catalog.Clock;
+
+    /// <summary>Where the digits of the trip codes come from.</summary>
+    public ChosenDigits Digits { get; }
 
     /// <summary>The service type of every trip.</summary>
     public Guid Type { get; }
@@ -49,13 +53,15 @@ internal sealed class TripHost : IAsyncDisposable
     public static async Task<TripHost> StartAsync(
         IdentityServer server, Action<IWebHostBuilder>? configure = null, Action<TaxiHost>? prepare = null)
     {
+        var digits = new ChosenDigits();
         var catalog = await EstimateHost.StartAsync(server, prepare, builder =>
         {
+            builder.ConfigureServices(services => services.AddSingleton<ICodeDigits>(digits));
             builder.ConfigureServices(services => services.Remove(services.Single(service => service.ImplementationInstance == server.Trips)));
             configure?.Invoke(builder);
         });
         var type = await catalog.AddTypeAsync(CatalogCalls.TypeForm("اقتصادي", "Economy", mode: DispatchMode.Sequential));
-        return new(server, catalog, type, await catalog.AddRuleAsync(type));
+        return new(server, catalog, digits, type, await catalog.AddRuleAsync(type));
     }
 
     public Task<AppUser> RiderAsync(string language = "ar") => Catalog.RiderAsync(language);
@@ -96,6 +102,15 @@ internal sealed class TripHost : IAsyncDisposable
         At = Clock.GetUtcNow(),
         Reason = CancellationReason.DriverVehicleProblem,
     });
+
+    /// <summary>The code of a trip, as its rider hears it. Null when the trip has none that can be read.</summary>
+    public async Task<string?> FindCodeAsync(Guid trip)
+    {
+        var held = await TripRows.ReadAsync(Host, trip);
+        return (await Catalog.CallAsync<ITripCodes, OpenCode?>(codes => codes.FindAsync(held, Cancellation)))?.Digits;
+    }
+
+    public async Task<string> CodeOfAsync(Guid trip) => Assert.IsType<string>(await FindCodeAsync(trip));
 
     /// <summary>The app of a driver sends one point.</summary>
     /// <param name="driver">The driver.</param>

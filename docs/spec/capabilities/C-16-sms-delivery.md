@@ -38,7 +38,7 @@ The verification code and the trip code depend on SMS. The system sends them thr
 ## 5. Business rules
 
 - **BR-1** — Every module sends SMS only through `ISmsSender`. A change of the provider changes nothing else.
-- **BR-2** — By default only the events in `cfg.messaging.sms_events` use SMS, because every message has a cost. The verification code is always among them. A code goes out at once. Any other kind goes by SMS once, and only when no push could be handed over at its first try.
+- **BR-2** — By default only the events in `cfg.messaging.sms_events` use SMS, because every message has a cost. The verification code is always among them. A code goes out at once. A trip code goes out once too, and it has no push. Any other kind goes by SMS once, and only when no push could be handed over at its first try.
 - **BR-3** — The providers are set with `cfg.messaging.sms_primary` and `cfg.messaging.sms_fallback`.
 - **BR-4** [proposed] — One message is tried at most twice. A second try with the same verification code does not count against the limit of the user.
 - **BR-5** [proposed] — The delivery page shows the masked number, the kind, the provider, the state and the times. It never shows the text or a code.
@@ -56,7 +56,7 @@ The verification code and the trip code depend on SMS. The system sends them thr
 - The internal interface `ISmsSender`
 - `POST /webhooks/sms/{provider}` for delivery reports
 - `/admin/messages` for the delivery, `/admin/messages/texts` for the texts
-- PLAN-19 built the texts with their page, the setting of BR-2, the third step of a notification, and BR-1 and BR-7. AC-7 stands at the server for the verification code, and the trip code comes with PLAN-20. The provider is the test provider. PLAN-37 brings the real ones with the delivery page: BR-3 to BR-6, BR-8 and BR-9, with AC-1 to AC-6 and AC-8
+- PLAN-19 built the texts with their page, the setting of BR-2, the third step of a notification, and BR-1 and BR-7. AC-7 stands at the server for the verification code. PLAN-20 built the SMS of a trip code, with AC-7 for it: it goes out once for each code, right after the transaction that made the code, and the code stands beside the result and never in the message to another module. `ISmsSender` answers whether the kind goes by SMS at all. The provider is the test provider. PLAN-37 brings the real ones with the delivery page: BR-3 to BR-6, BR-8 and BR-9, with AC-1 to AC-6 and AC-8
 
 ## 8. Permissions
 

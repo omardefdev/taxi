@@ -1551,6 +1551,106 @@
             "session": [ ]
           }
         ]
+      },
+      "get": {
+        "tags": [
+          "trips"
+        ],
+        "summary": "The past trips of the caller, the newest request first. An open trip is not among them.",
+        "operationId": "ListTrips",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Accept-Language",
+            "in": "header",
+            "description": "The language of the texts for people. Another value means ar.",
+            "schema": {
+              "enum": [
+                "ar",
+                "en"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-App",
+            "in": "header",
+            "description": "The app that asks.",
+            "required": true,
+            "schema": {
+              "enum": [
+                "rider",
+                "driver"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-App-Version",
+            "in": "header",
+            "description": "The version of the app, for example 1.2.0.",
+            "required": true,
+            "schema": {
+              "pattern": "^(0|[1-9][0-9]{0,5})\\.(0|[1-9][0-9]{0,5})\\.(0|[1-9][0-9]{0,5})$",
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-App-Platform",
+            "in": "header",
+            "description": "Where the app runs.",
+            "required": true,
+            "schema": {
+              "enum": [
+                "android",
+                "ios",
+                "web"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TripHistoryAnswer"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Every answer that is not a success. The app decides by the code.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [ ]
+          }
+        ]
       }
     },
     "/api/v1/trips/current": {
@@ -1707,6 +1807,208 @@
             }
           }
         ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TripAnswer"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Every answer that is not a success. The app decides by the code.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/trips/{id}/invoice": {
+      "get": {
+        "tags": [
+          "trips"
+        ],
+        "summary": "The invoice of a completed trip. A trip in another state has none.",
+        "operationId": "GetInvoice",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Accept-Language",
+            "in": "header",
+            "description": "The language of the texts for people. Another value means ar.",
+            "schema": {
+              "enum": [
+                "ar",
+                "en"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-App",
+            "in": "header",
+            "description": "The app that asks.",
+            "required": true,
+            "schema": {
+              "enum": [
+                "rider",
+                "driver"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-App-Version",
+            "in": "header",
+            "description": "The version of the app, for example 1.2.0.",
+            "required": true,
+            "schema": {
+              "pattern": "^(0|[1-9][0-9]{0,5})\\.(0|[1-9][0-9]{0,5})\\.(0|[1-9][0-9]{0,5})$",
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-App-Platform",
+            "in": "header",
+            "description": "Where the app runs.",
+            "required": true,
+            "schema": {
+              "enum": [
+                "android",
+                "ios",
+                "web"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvoiceAnswer"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Every answer that is not a success. The app decides by the code.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/trips/{id}/rating": {
+      "post": {
+        "tags": [
+          "trips"
+        ],
+        "summary": "Rates a completed trip, once and only for some time. Nobody can change the rating.",
+        "operationId": "RateTrip",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Accept-Language",
+            "in": "header",
+            "description": "The language of the texts for people. Another value means ar.",
+            "schema": {
+              "enum": [
+                "ar",
+                "en"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-App",
+            "in": "header",
+            "description": "The app that asks.",
+            "required": true,
+            "schema": {
+              "enum": [
+                "rider",
+                "driver"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-App-Version",
+            "in": "header",
+            "description": "The version of the app, for example 1.2.0.",
+            "required": true,
+            "schema": {
+              "pattern": "^(0|[1-9][0-9]{0,5})\\.(0|[1-9][0-9]{0,5})\\.(0|[1-9][0-9]{0,5})$",
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-App-Platform",
+            "in": "header",
+            "description": "Where the app runs.",
+            "required": true,
+            "schema": {
+              "enum": [
+                "android",
+                "ios",
+                "web"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RateTripBody"
+              }
+            }
+          },
+          "required": true
+        },
         "responses": {
           "200": {
             "description": "OK",
@@ -3646,6 +3948,23 @@
           }
         }
       },
+      "CodeEntryAnswer": {
+        "required": [
+          "length",
+          "attemptsLeft"
+        ],
+        "type": "object",
+        "properties": {
+          "length": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "attemptsLeft": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
       "CodeSent": {
         "required": [
           "codeEndsInSeconds",
@@ -3690,6 +4009,21 @@
           "lowerAmountReason": {
             "type": "string",
             "nullable": true
+          }
+        }
+      },
+      "CriterionMark": {
+        "required": [
+          "criterion",
+          "isGood"
+        ],
+        "type": "object",
+        "properties": {
+          "criterion": {
+            "$ref": "#/components/schemas/RatingCriterion"
+          },
+          "isGood": {
+            "type": "boolean"
           }
         }
       },
@@ -3939,6 +4273,87 @@
           }
         },
         "description": "A place in WGS84, in degrees with six decimals."
+      },
+      "InvoiceAnswer": {
+        "required": [
+          "number",
+          "tripNumber",
+          "issuedAt",
+          "driverFirstName",
+          "plate",
+          "pickup",
+          "dropoff",
+          "distanceMetres",
+          "durationSeconds",
+          "flagFall",
+          "distance",
+          "time",
+          "minimum",
+          "rounding",
+          "total",
+          "paymentMethod",
+          "received"
+        ],
+        "type": "object",
+        "properties": {
+          "number": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "tripNumber": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "issuedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "driverFirstName": {
+            "type": "string",
+            "nullable": true
+          },
+          "plate": {
+            "type": "string"
+          },
+          "pickup": {
+            "$ref": "#/components/schemas/GeoPoint"
+          },
+          "dropoff": {
+            "$ref": "#/components/schemas/GeoPoint"
+          },
+          "distanceMetres": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "durationSeconds": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "flagFall": {
+            "$ref": "#/components/schemas/Money"
+          },
+          "distance": {
+            "$ref": "#/components/schemas/Money"
+          },
+          "time": {
+            "$ref": "#/components/schemas/Money"
+          },
+          "minimum": {
+            "$ref": "#/components/schemas/Money"
+          },
+          "rounding": {
+            "$ref": "#/components/schemas/Money"
+          },
+          "total": {
+            "$ref": "#/components/schemas/Money"
+          },
+          "paymentMethod": {
+            "$ref": "#/components/schemas/PaymentMethod"
+          },
+          "received": {
+            "$ref": "#/components/schemas/Money"
+          }
+        }
       },
       "Language": {
         "enum": [
@@ -4227,6 +4642,73 @@
           }
         }
       },
+      "PastTripAnswer": {
+        "required": [
+          "id",
+          "number",
+          "result",
+          "requestedAt",
+          "endedAt",
+          "serviceTypeName",
+          "pickup",
+          "dropoff",
+          "finalFare",
+          "canBeRated"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "number": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "result": {
+            "$ref": "#/components/schemas/TripResult"
+          },
+          "requestedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "endedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "serviceTypeName": {
+            "type": "string"
+          },
+          "pickup": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/GeoPoint"
+              }
+            ],
+            "nullable": true
+          },
+          "dropoff": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/GeoPoint"
+              }
+            ],
+            "nullable": true
+          },
+          "finalFare": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Money"
+              }
+            ],
+            "nullable": true
+          },
+          "canBeRated": {
+            "type": "boolean",
+            "nullable": true
+          }
+        }
+      },
       "PaymentMethod": {
         "enum": [
           "Cash"
@@ -4386,6 +4868,62 @@
             "type": "string"
           }
         }
+      },
+      "RateTripBody": {
+        "required": [
+          "stars"
+        ],
+        "type": "object",
+        "properties": {
+          "stars": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "criteria": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CriterionMark"
+            },
+            "nullable": true
+          },
+          "comment": {
+            "type": "string",
+            "nullable": true
+          }
+        }
+      },
+      "RatingAnswer": {
+        "required": [
+          "stars",
+          "criteria",
+          "comment"
+        ],
+        "type": "object",
+        "properties": {
+          "stars": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "criteria": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CriterionMark"
+            }
+          },
+          "comment": {
+            "type": "string",
+            "nullable": true
+          }
+        }
+      },
+      "RatingCriterion": {
+        "enum": [
+          "SafeDriving",
+          "GoodTreatment",
+          "CleanVehicle",
+          "Punctuality"
+        ],
+        "type": "string"
       },
       "ReadNotificationsBody": {
         "required": [
@@ -4614,6 +5152,34 @@
             ],
             "nullable": true
           },
+          "driver": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TripDriverAnswer"
+              }
+            ],
+            "nullable": true
+          },
+          "rider": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TripRiderAnswer"
+              }
+            ],
+            "nullable": true
+          },
+          "code": {
+            "type": "string",
+            "nullable": true
+          },
+          "codeEntry": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CodeEntryAnswer"
+              }
+            ],
+            "nullable": true
+          },
           "driverPlace": {
             "allOf": [
               {
@@ -4638,6 +5204,24 @@
             ],
             "nullable": true
           },
+          "invoiceNumber": {
+            "type": "integer",
+            "format": "int64",
+            "nullable": true
+          },
+          "rating": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RatingAnswer"
+              }
+            ],
+            "nullable": true
+          },
+          "ratingOpenUntil": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
           "cancellation": {
             "allOf": [
               {
@@ -4652,6 +5236,43 @@
                 "$ref": "#/components/schemas/NoShowAnswer"
               }
             ],
+            "nullable": true
+          }
+        }
+      },
+      "TripDriverAnswer": {
+        "required": [
+          "firstName",
+          "averageRating"
+        ],
+        "type": "object",
+        "properties": {
+          "firstName": {
+            "type": "string",
+            "nullable": true
+          },
+          "averageRating": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          }
+        }
+      },
+      "TripHistoryAnswer": {
+        "required": [
+          "items",
+          "nextCursor"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PastTripAnswer"
+            }
+          },
+          "nextCursor": {
+            "type": "string",
             "nullable": true
           }
         }
@@ -4712,6 +5333,27 @@
           "noDriverFoundAt": {
             "type": "string",
             "format": "date-time",
+            "nullable": true
+          }
+        }
+      },
+      "TripResult": {
+        "enum": [
+          "Completed",
+          "Cancelled",
+          "NoDriverFound",
+          "GivenBack"
+        ],
+        "type": "string"
+      },
+      "TripRiderAnswer": {
+        "required": [
+          "firstName"
+        ],
+        "type": "object",
+        "properties": {
+          "firstName": {
+            "type": "string",
             "nullable": true
           }
         }

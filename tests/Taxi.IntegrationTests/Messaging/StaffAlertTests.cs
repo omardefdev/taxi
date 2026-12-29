@@ -7,10 +7,12 @@ using Taxi.IntegrationTests.Staff;
 using Taxi.IntegrationTests.Support;
 using Taxi.IntegrationTests.Trips;
 using Taxi.Modules.Dispatch.Application;
+using Taxi.Modules.Identity.Application;
 using Taxi.Modules.Trips.Application;
 using Taxi.Modules.Trips.Domain;
 using Taxi.Modules.Trips.Infrastructure;
 using Taxi.Shared.Catalog;
+using Taxi.Shared.Errors;
 using Taxi.Shared.Events;
 using Taxi.Shared.Messaging;
 using Taxi.Shared.Staff;
@@ -27,10 +29,13 @@ public sealed class StaffAlertTests(StaffServer server) : IClassFixture<StaffSer
 
     private TaxiHost Host => server.Host;
 
-    /// <summary>C-02/AC-6 and F-09/AC-5 at the message, and the other two reasons.</summary>
+    /// <summary>C-02/AC-6 and F-09/AC-5 at the message, and the other three reasons.</summary>
     [Fact]
     public async Task Each_reason_reaches_the_two_roles_that_assign_trips_once_and_nobody_else()
     {
+        // The clock moves by 32 minutes here. After 30 without a request the server ends a session, and its look, which comes
+        // every ten seconds of real time, closes the connection: on a slow computer before the last alert.
+        await server.ChangeSettingAsync(AuthSettings.StaffIdleMinutes, "120");
         var channels = new Dictionary<string, ChannelClient>(StringComparer.Ordinal);
         try
         {
@@ -49,6 +54,7 @@ public sealed class StaffAlertTests(StaffServer server) : IClassFixture<StaffSer
                 await TellAsync(await NoShowAsync(), TripAlertReason.RiderNoShow, "أبلغ السائق أن الزبون لم يحضر", "the driver reported that the rider did not show up"),
                 await TellAsync(await UnpaidAsync(), TripAlertReason.PaymentNotConfirmed, "لم يؤكد السائق استلام النقد", "the driver did not confirm the cash"),
                 await TellAsync(await SilentAsync(), TripAlertReason.SignalLost, "انقطع موقع السائق", "the location of the driver is lost"),
+                await TellAsync(await LockedAsync(), TripAlertReason.CodeLocked, "رمز الرحلة مقفل ويلزم رمز جديد", "the trip code is locked and a new one is needed"),
             };
             await EventHost.WaitUntilAsync(() => may.TrueForAll(role => AlertsOf(channels[role]).Count >= expected.Count));
 
@@ -61,12 +67,14 @@ public sealed class StaffAlertTests(StaffServer server) : IClassFixture<StaffSer
 
             foreach (var (role, channel) in channels)
             {
+                // A connection that is closed would hear nothing either.
+                Assert.True(channel.IsOpen);
                 Assert.Equal(may.Contains(role) ? expected : [], AlertsOf(channel).Select(Write));
             }
 
             // Nothing of it is kept but the messages that went out.
             Assert.Equal([0L], await server.QueryAsync<long>("SELECT count(*) FROM messaging.notifications WHERE kind LIKE '%attention%'"));
-            Assert.Equal([4L], await server.QueryAsync<long>(
+            Assert.Equal([5L], await server.QueryAsync<long>(
                 $"SELECT count(*) FROM messaging.outbox_events JOIN trips.trips trip ON trip.id::text = body -> 'data' ->> 'tripId' WHERE body ->> 'type' = '{Alert}'"));
         }
         finally
@@ -144,6 +152,15 @@ public sealed class StaffAlertTests(StaffServer server) : IClassFixture<StaffSer
         var (trip, _) = await TripAsync(TripState.Accepted);
         server.Clock.Advance(TimeSpan.FromMinutes(6));
         await server.CallAsync<LostSignals>(round => round.RunAsync(Cancellation));
+        return trip;
+    }
+
+    private async Task<Guid> LockedAsync()
+    {
+        var (trip, driver) = await TripAsync(TripState.Arrived);
+        // A code that nobody can read is locked for the first who types one.
+        await server.QueryAsync<int>($"UPDATE trips.trip_codes SET sealed = 'Q2ZESjg' WHERE trip_id = '{trip}' RETURNING 1");
+        await Assert.ThrowsAsync<AppException>(() => server.CallAsync<TripRide>(ride => ride.StartAsync(TripActor.Driver(driver), trip, "1234", Cancellation)));
         return trip;
     }
 

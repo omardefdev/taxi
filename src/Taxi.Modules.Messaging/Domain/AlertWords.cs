@@ -13,7 +13,8 @@ internal static class AlertWords
         TripAlertReason.RiderNoShow => new("أبلغ السائق أن الزبون لم يحضر", "the driver reported that the rider did not show up"),
         TripAlertReason.PaymentNotConfirmed => new("لم يؤكد السائق استلام النقد", "the driver did not confirm the cash"),
         TripAlertReason.SignalLost => new("انقطع موقع السائق", "the location of the driver is lost"),
-        _ => throw new ArgumentOutOfRangeException(nameof(reason), reason, "An alert has one of the four reasons."),
+        TripAlertReason.CodeLocked => new("رمز الرحلة مقفل ويلزم رمز جديد", "the trip code is locked and a new one is needed"),
+        _ => throw new ArgumentOutOfRangeException(nameof(reason), reason, "An alert has one of the five reasons."),
     };
 
     public static TripAlertReason Of(TripAttention attention) => attention switch
@@ -21,6 +22,7 @@ internal static class AlertWords
         TripAttention.RiderNoShow => TripAlertReason.RiderNoShow,
         TripAttention.PaymentNotConfirmed => TripAlertReason.PaymentNotConfirmed,
         TripAttention.SignalLost => TripAlertReason.SignalLost,
-        _ => throw new ArgumentOutOfRangeException(nameof(attention), attention, "A trip asks for attention for one of three reasons."),
+        TripAttention.CodeLocked => TripAlertReason.CodeLocked,
+        _ => throw new ArgumentOutOfRangeException(nameof(attention), attention, "A trip asks for attention for one of four reasons."),
     };
 }

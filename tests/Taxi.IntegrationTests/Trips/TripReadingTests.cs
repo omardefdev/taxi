@@ -1,5 +1,6 @@
 using System.Net;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using Taxi.IntegrationTests.Catalog;
 using Taxi.IntegrationTests.Identity;
 using Taxi.IntegrationTests.Support;
@@ -21,12 +22,14 @@ public sealed class TripReadingTests(IdentityServer server) : IClassFixture<Iden
     public ValueTask DisposeAsync() => _host.DisposeAsync();
 
     [Theory]
-    [InlineData(TripState.Accepted, "vehicle", "vehicle", "requestedAt searchingAt acceptedAt")]
-    [InlineData(TripState.Arrived, "vehicle", "vehicle noShow", "requestedAt searchingAt acceptedAt arrivedAt")]
-    [InlineData(TripState.InProgress, "vehicle", "vehicle", "requestedAt searchingAt acceptedAt arrivedAt startedAt")]
-    [InlineData(TripState.AwaitingPayment, "vehicle finalFare", "vehicle finalFare", "requestedAt searchingAt acceptedAt arrivedAt startedAt endedAt")]
+    [InlineData(TripState.Accepted, "vehicle driver code", "vehicle rider", "requestedAt searchingAt acceptedAt")]
+    [InlineData(TripState.Arrived, "vehicle driver code", "vehicle rider noShow codeEntry", "requestedAt searchingAt acceptedAt arrivedAt")]
+    [InlineData(TripState.InProgress, "vehicle driver", "vehicle rider", "requestedAt searchingAt acceptedAt arrivedAt startedAt")]
     [InlineData(
-        TripState.Completed, "finalFare collectedCash", "vehicle finalFare collectedCash",
+        TripState.AwaitingPayment, "vehicle driver finalFare", "vehicle rider finalFare",
+        "requestedAt searchingAt acceptedAt arrivedAt startedAt endedAt")]
+    [InlineData(
+        TripState.Completed, "vehicle driver finalFare collectedCash invoiceNumber ratingOpenUntil", "vehicle rider finalFare collectedCash invoiceNumber",
         "requestedAt searchingAt acceptedAt arrivedAt startedAt endedAt completedAt")]
     public async Task Each_party_reads_what_the_table_gives_it(TripState state, string rider, string driver, string moments)
     {
@@ -61,7 +64,7 @@ public sealed class TripReadingTests(IdentityServer server) : IClassFixture<Iden
         await _host.MoveAsync(id, TripState.Cancelled, Guid.Empty);
 
         await AssertReadsAsync(person, id, TripState.Cancelled, "cancellation", "requestedAt searchingAt acceptedAt cancelledAt");
-        await AssertReadsAsync(chauffeur, id, TripState.Cancelled, "cancellation vehicle", "requestedAt searchingAt acceptedAt cancelledAt");
+        await AssertReadsAsync(chauffeur, id, TripState.Cancelled, "cancellation vehicle rider", "requestedAt searchingAt acceptedAt cancelledAt");
     }
 
     [Fact]
@@ -88,6 +91,96 @@ public sealed class TripReadingTests(IdentityServer server) : IClassFixture<Iden
             string.Join(' ', "total flagFall distance time minimum rounding".Split(' ').Select(part => Text(arabic, "finalFare", part, "amount"))));
         Assert.Equal(("10000", "0", "Planned"), (Text(arabic, "finalFare", "distanceMetres"), Text(arabic, "finalFare", "durationSeconds"), Text(arabic, "finalFare", "distanceMethod")));
         Assert.Equal(("380.00", "0.00"), (Text(arabic, "collectedCash", "received", "amount"), Text(arabic, "collectedCash", "uncollected", "amount")));
+    }
+
+    /// <summary>F-10/AC-3 and F-10/BR-3: the first name alone, and never a phone number.</summary>
+    [Fact]
+    public async Task Each_party_reads_the_first_name_of_the_other_one_and_no_number()
+    {
+        var (person, chauffeur) = (await _host.RiderAsync(), await _host.DriverAsync());
+        var driver = await _host.AccountOfAsync(chauffeur);
+        await _host.QueryAsync<int>($"UPDATE identity.drivers SET name = 'عبد الرحمن الحمصي' WHERE id = '{driver}' RETURNING 1");
+        var id = await _host.SearchAsync(person);
+        // Through the dispatch, which asks for the name.
+        Assert.Equal(AcceptOutcome.Done, await _host.AcceptAsync(id, driver, await _host.AddVehicleAsync()));
+        var texts = new List<string>();
+        foreach (var state in (TripState[])[TripState.Accepted, TripState.Arrived, TripState.InProgress, TripState.AwaitingPayment, TripState.Completed])
+        {
+            await _host.MoveAsync(id, state, driver);
+            var (rider, holder) = (await person.AskAsync($"{Address}/{id}"), await chauffeur.AskAsync($"{Address}/{id}"));
+            Assert.Equal("""{"firstName":"عبد الرحمن","averageRating":null}""", Unescaped(rider, "driver"));
+            Assert.Equal("""{"firstName":"ليلى"}""", Unescaped(holder, "rider"));
+            texts.AddRange([rider.Text, holder.Text, (await person.AskAsync($"{Address}/current")).Text, (await chauffeur.AskAsync($"{Address}/current")).Text]);
+        }
+
+        // A driver has the name in the trip as it was at the acceptance. A rider has the one of the account.
+        await _host.QueryAsync<int>($"UPDATE identity.drivers SET name = 'سامر الحمصي' WHERE id = '{driver}' RETURNING 1");
+        await _host.QueryAsync<int>($"UPDATE identity.riders SET name = 'أم خالد الحلبي' WHERE id = '{await _host.AccountOfAsync(person)}' RETURNING 1");
+        var (after, later) = (await person.AskAsync($"{Address}/{id}"), await chauffeur.AskAsync($"{Address}/{id}"));
+        Assert.Equal(("عبد الرحمن", "أم خالد"), (Text(after, "driver", "firstName"), Text(later, "rider", "firstName")));
+        texts.AddRange([after.Text, later.Text]);
+
+        Assert.All(
+            (string[])["الحمصي", "الحلبي", "حداد", person.Phone[4..], chauffeur.Phone[4..], (await _host.AccountOfAsync(person)).ToString(), driver.ToString()],
+            part => Assert.DoesNotContain(texts, text => Regex.Unescape(text).Contains(part, StringComparison.Ordinal)));
+    }
+
+    [Fact]
+    public async Task A_trip_that_came_back_has_the_name_and_the_vehicle_of_its_next_driver()
+    {
+        var person = await _host.RiderAsync();
+        var (first, second) = (await _host.AccountOfAsync(await _host.DriverAsync()), await _host.AccountOfAsync(await _host.DriverAsync()));
+        await _host.QueryAsync<int>($"UPDATE identity.drivers SET name = 'نور' WHERE id = '{second}' RETURNING 1");
+        var vehicle = await _host.AddVehicleAsync();
+        var id = await _host.SearchAsync(person);
+        await _host.AcceptAsync(id, first, vehicle);
+        Assert.Equal("سامر", Text(await person.AskAsync($"{Address}/{id}"), "driver", "firstName"));
+
+        await _host.GiveBackAsync(id, first);
+        await AssertReadsAsync(person, id, TripState.Searching, "", "requestedAt searchingAt");
+        await _host.AcceptAsync(id, second, vehicle);
+
+        Assert.Equal("نور", Text(await person.AskAsync($"{Address}/{id}"), "driver", "firstName"));
+    }
+
+    /// <summary>A driver whom nobody knows takes the trip all the same.</summary>
+    [Fact]
+    public async Task A_name_that_nobody_knows_is_null_and_holds_up_nothing()
+    {
+        var (person, id) = (await _host.RiderAsync(), Guid.Empty);
+        id = await _host.SearchAsync(person);
+
+        Assert.Equal(AcceptOutcome.Done, await _host.AcceptAsync(id, Guid.NewGuid(), await _host.AddVehicleAsync()));
+
+        Assert.Equal("""{"firstName":null,"averageRating":null}""", Text(await person.AskAsync($"{Address}/{id}"), "driver"));
+    }
+
+    /// <summary>The path of one trip, the list of the open ones and the answer to a step say the same.</summary>
+    [Fact]
+    public async Task Every_answer_with_a_trip_has_the_same_members()
+    {
+        var (person, chauffeur) = (await _host.RiderAsync(), await _host.DriverAsync());
+        var id = await _host.SearchAsync(person);
+        await _host.MoveAsync(id, TripState.Accepted, await _host.AccountOfAsync(chauffeur));
+        await AssertSameAsync(person, null);
+        await _host.SendPlaceAsync(chauffeur, FromPickup(10));
+
+        await AssertSameAsync(chauffeur, await StepAsync(chauffeur, id, "arrive"));
+        await AssertSameAsync(chauffeur, await StepAsync(chauffeur, id, "start", new { code = await _host.CodeOfAsync(id) }));
+        var ended = await StepAsync(chauffeur, id, "end");
+        await AssertSameAsync(chauffeur, ended);
+        await AssertSameAsync(person, null);
+        var fare = Text(ended, "finalFare", "total", "amount");
+        var paid = await chauffeur.PostOnceAsync(
+            $"{Address}/{id}/cash-payment", Guid.NewGuid(), new { received = new { amount = fare, currency = "SYP" } });
+        Assert.Equal((await chauffeur.AskAsync($"{Address}/{id}")).Text, paid.Text);
+
+        async Task AssertSameAsync(AppUser reader, Answer? step)
+        {
+            var one = await reader.AskAsync($"{Address}/{id}");
+            Assert.Equal($$"""{"items":[{{one.Text}}]}""", (await reader.AskAsync($"{Address}/current")).Text);
+            Assert.Equal(one.Text, step?.Text ?? one.Text);
+        }
     }
 
     [Fact]
@@ -171,6 +264,8 @@ public sealed class TripReadingTests(IdentityServer server) : IClassFixture<Iden
 
     private static IEnumerable<string> Known(JsonElement members) =>
         members.EnumerateObject().Where(member => member.Value.ValueKind != JsonValueKind.Null).Select(member => member.Name).Order(StringComparer.Ordinal);
+
+    private static string Unescaped(Answer answer, string member) => Regex.Unescape(Text(answer, member));
 
     private static string Text(Answer answer, params string[] path) =>
         path.Aggregate(answer.Json, (value, name) => value.GetProperty(name)).ToString();

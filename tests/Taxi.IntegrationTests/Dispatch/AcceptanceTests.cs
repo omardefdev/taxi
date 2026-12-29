@@ -44,6 +44,9 @@ public sealed class AcceptanceTests(DispatchServer fixture) : IClassFixture<Disp
         Assert.Equal((TripState.Accepted, driver.Account, vehicle), (taken.State, taken.DriverId, taken.VehicleId));
         Assert.Equal("Accepted", (await driver.User.AskAsync($"{TripHost.Address}/{trip}")).Json.GetProperty("state").GetString());
 
+        // The rider has the code of the trip from this moment on.
+        Assert.Equal(4, (await _host.Trips.CodeOfAsync(trip)).Length);
+
         // The search is over at once, and not only when the event of the trip came.
         Assert.Equal("1 Accepted, 2 Withdrawn", await _host.TellAsync(trip, driver, other));
         Assert.Equal((SearchEnd.Accepted, _host.Now), await _host.SearchOfAsync(trip) is var search ? (search.Outcome, search.EndedAt) : default);

@@ -79,6 +79,10 @@ internal interface IAccountStore
     /// <summary>How somebody reaches the person of an account, or null when nobody has the identifier.</summary>
     Task<AccountContact?> FindContactAsync(AccountKind kind, Guid id, CancellationToken cancellationToken);
 
+    /// <summary>The whole name of each of these accounts. Who has none is not in the answer.</summary>
+    Task<IReadOnlyDictionary<Guid, string>> FindNamesAsync(
+        AccountKind kind, IReadOnlyCollection<Guid> accounts, CancellationToken cancellationToken);
+
     /// <summary>The identifier of the account that has a number, or null.</summary>
     Task<Guid?> FindAsync(AccountKind kind, PhoneNumber phone, CancellationToken cancellationToken);
 

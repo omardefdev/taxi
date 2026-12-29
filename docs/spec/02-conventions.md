@@ -34,17 +34,33 @@ These rules hold for every interface of the system. What BUILD-PLAN decides is m
 | Path | Caller | What it does |
 | --- | --- | --- |
 | `POST /trips` | Rider | Requests a trip with `estimateId` and `paymentMethod`. 201 with the trip, which searches already |
+| `GET /trips` | Rider or driver | A part of the caller's past trips, as section 9 says. An item has `id`, `number`, `result`, `requestedAt`, `endedAt`, `serviceTypeName`, `pickup`, `dropoff`, `finalFare` and `canBeRated` |
 | `GET /trips/current` | Rider or driver | `items` with the open trips of the caller, the newest first. A driver gets the one that he holds |
 | `GET /trips/{id}` | A party | The trip |
+| `GET /trips/{id}/invoice` | A party | The invoice of a completed trip. Every other trip has none: `common.not_found` |
 | `POST /trips/{id}/arrive` | Its driver | The driver is at the pickup point. No body |
 | `POST /trips/{id}/start` | Its driver | Starts the ride with `code` |
 | `POST /trips/{id}/end` | Its driver | Ends the ride. The answer has the final fare |
 | `POST /trips/{id}/cash-payment` | Its driver | Confirms the cash with `received`, and `lowerAmountReason` for less than the fare |
 | `POST /trips/{id}/cancel` | A party | Ends the trip for a rider, and gives it back for a driver, with `reason`, and `text` for "another reason". 204, because a driver may not read the trip any more |
 | `POST /trips/{id}/no-show` | Its driver | Reports that the rider did not come |
+| `POST /trips/{id}/rating` | Its rider | Rates a completed trip with `stars`, `criteria` and `comment`. Each criterion has `criterion` and `isGood` |
 
 - `[proposed]` Every step that keeps its caller as a party answers 200 with the trip as it is after the step. A member that has nothing to say yet is null. The answer never has the text of a reason.
 - `[proposed]` In `Accepted`, `Arrived` and `InProgress` the answer of a trip has `driverPlace` for its rider: the newest location of the driver that counts, as `place`, and its moment, `at`, however old it is. In every other case it is null.
+- `[proposed]` These members of a trip belong to one party, or come late. For everybody else, and at every other time, they are null:
+
+| Member | For | When it is there |
+| --- | --- | --- |
+| `code` | The rider | In `Accepted` and `Arrived`. Null there too when nobody can read it, and staff issue a new one |
+| `codeEntry` with `length` and `attemptsLeft` | The driver | In `Arrived`. 0 attempts say that the code is locked |
+| `vehicle`, `driver` with `firstName` and `averageRating` | The rider | While a driver holds the trip, and in `Completed`. There the average is null |
+| `rider` with `firstName` | The driver | Always |
+| `invoiceNumber` | Both | In `Completed` |
+| `rating` with `stars`, `criteria` and `comment` | The rider | After the rating |
+| `ratingOpenUntil` | The rider | In `Completed`, while a rating is possible. This moment still counts |
+
+- `[proposed]` `result` of a past trip is `Completed`, `Cancelled`, `NoDriverFound` for its rider alone, or `GivenBack` for the driver who gave it back. The last one has no places.
 - `[proposed]` The paths of a driver:
 
 | Path | What it does |
@@ -106,13 +122,15 @@ These rules hold for every interface of the system. What BUILD-PLAN decides is m
 | Hub | Events of release 1 | Added later |
 | --- | --- | --- |
 | All three | `ChannelOpened` | |
-| DriverHub | `OfferCreated`, `OfferWithdrawn`, `TripStatusChanged`, `DriverStateChanged`, `NotificationCreated` | `ChatMessageReceived`, `TripStopsChanged` |
-| RiderHub | `TripStatusChanged`, `DriverLocationUpdated`, `NotificationCreated` | `ChatMessageReceived`, `PaymentStatusChanged`, `SosStatusChanged` |
+| DriverHub | `OfferCreated`, `OfferWithdrawn`, `TripStatusChanged`, `TripCodeRenewed`, `DriverStateChanged`, `NotificationCreated` | `ChatMessageReceived`, `TripStopsChanged` |
+| RiderHub | `TripStatusChanged`, `TripCodeRenewed`, `DriverLocationUpdated`, `NotificationCreated` | `ChatMessageReceived`, `PaymentStatusChanged`, `SosStatusChanged` |
 | AdminHub | `DriversSnapshot`, `ComplaintCreated`, `TripNeedsAttention`, `StaffAlertCreated` | `SosAlertCreated` |
 
 `ChannelTested` goes to every hub. It proves the way, and a client does nothing with it.
 
 `TripStatusChanged` holds the new state of a trip in `data.state` and nothing else. The envelope has the trip, and its `sequence` is the one that `GET /trips/{id}` answers. It goes to the parties that the trip has after the step: always to the rider, and to the driver when the trip has one. A driver who gave a trip back hears nothing of it any more. A report of a no-show changes no state and sends nothing.
+
+`TripCodeRenewed` goes to the rider and to the driver when staff issued a new code. It holds nothing, because no message holds a code: the app reads the trip again. The envelope has the trip, and its `sequence` is the one that `GET /trips/{id}` answers then. An app that does not know the event sees the new code at its next reading.
 
 `DriverLocationUpdated` goes at once to the rider of a trip in `Accepted`, `Arrived` or `InProgress`, and to nobody else. It holds `place`, `directionDegrees`, which may be null, and `at`, the moment that counts. Its `sequence` is that moment in microseconds and not a version of the trip, so an app compares it only with another `DriverLocationUpdated`.
 
@@ -122,7 +140,7 @@ These rules hold for every interface of the system. What BUILD-PLAN decides is m
 
 `NotificationCreated` goes to a rider or a driver with each new notification of the list. It holds `notificationId`, `kind` and `tripId`, which may be null. It holds no text, because the app reads the list when it hears it, and by that the server learns that the notification arrived.
 
-`TripNeedsAttention` goes to every staff member who holds `perm.dispatch.trip.assign`. It holds `tripId`, `tripNumber`, which may be null, `reason`, and `text` with `arabic` and `english`. The reason is `AssignmentNeeded`, `RiderNoShow`, `PaymentNotConfirmed` or `SignalLost`. Nobody keeps it: a page that is not open hears nothing, and reads the state of the trip later.
+`TripNeedsAttention` goes to every staff member who holds `perm.dispatch.trip.assign`. It holds `tripId`, `tripNumber`, which may be null, `reason`, and `text` with `arabic` and `english`. The reason is `AssignmentNeeded`, `RiderNoShow`, `PaymentNotConfirmed`, `SignalLost` or `CodeLocked`. Nobody keeps it: a page that is not open hears nothing, and reads the state of the trip later.
 
 The `sequence` of both is 1, because neither changes, and `tripId` of the envelope is null.
 
@@ -146,7 +164,7 @@ The `sequence` of both is 1, because neither changes, and `tripId` of the envelo
 | `trips.trip.completed.v1` | The rider, the driver, the method, the due amount, the received amount, what is uncollected, and who confirmed |
 | `trips.trip.cancelled.v1` | The rider, the driver when one held the trip, who cancelled, the code of the reason, the state before |
 | `trips.trip.returned_to_search.v1` | The rider, the driver who gave it back, the code of the reason |
-| `trips.trip.attention_needed.v1` | The reason: `RiderNoShow`, `PaymentNotConfirmed` or `SignalLost` |
+| `trips.trip.attention_needed.v1` | The reason: `RiderNoShow`, `PaymentNotConfirmed`, `SignalLost` or `CodeLocked` |
 
 - `[proposed]` The module Dispatch tells three events:
 
@@ -174,6 +192,7 @@ The `sequence` of both is 1, because neither changes, and `tripId` of the envelo
 | Phone | E.164. Rider and driver numbers are Syrian mobile numbers that start with `cfg.auth.phone_prefix` | decided |
 | Coordinates | WGS84 decimal degrees in the named properties `lat` and `lng`, with six decimals | decided, names proposed |
 | Distance and duration | Metres and seconds, as integers | proposed |
+| Average rating | A JSON number with one decimal, or null before the fifth rating. A half goes up | proposed |
 | Language | `ar` or `en` | decided |
 | Digits | Western digits (0-9) in both languages, and digits typed in Arabic-Indic form are accepted in input | proposed |
 
@@ -191,7 +210,7 @@ The `sequence` of both is 1, because neither changes, and `tripId` of the envelo
 | `unknown_value` | The value is not one of the known ones |
 | `out_of_range` | The value is outside its limits. The message names both |
 
-- `[proposed]` `identity.code_wrong` also has `attemptsLeft`. `common.rate_limited` has the header `Retry-After` in seconds. A 401 has the header `WWW-Authenticate: Bearer`.
+- `[proposed]` `identity.code_wrong` and `trips.code_wrong` also have `attemptsLeft`. `common.rate_limited` has the header `Retry-After` in seconds. A 401 has the header `WWW-Authenticate: Bearer`.
 - `[proposed]` `common.app_update_required` also has `minimumVersion`, and `downloadUrl` when the address is set.
 - `[proposed]` `trips.not_at_pickup` also has `distanceMetres`, a whole number, when a fresh place of the driver is known. `trips.no_show_too_early` has the header `Retry-After` in seconds.
 - `[proposed]` An error never says whether another person's record exists: a record that the caller may not see returns 404.
@@ -214,6 +233,7 @@ The `sequence` of both is 1, because neither changes, and `tripId` of the envelo
 | 409 | `trips.invalid_transition` | The state of the trip does not allow the action |
 | 409 | `trips.active_trip_exists` | The rider has as many open trips as `cfg.trip.max_active_per_rider` allows |
 | 409 | `trips.estimate_used` | The estimate started a trip already. The app asks for a new one |
+| 409 | `trips.code_locked` | No code of the trip opens anything. The company issues a new one |
 | 409 | `trips.already_rated` | The trip has a rating from this party |
 | 409 | `trips.rating_closed` | The time for a rating has ended |
 | 409 | `trips.not_at_pickup` | The driver is too far from the pickup point. `distanceMetres` says how far, when a fresh place of the driver is known |
@@ -249,7 +269,7 @@ The `sequence` of both is 1, because neither changes, and `tripId` of the envelo
 | 413 | `common.payload_too_large` | The body is larger than the limit |
 | 415 | `common.unsupported_media_type` | The body is not JSON |
 | 422 | `common.idempotency_key_reused` | The same key came with another body |
-| 422 | `trips.code_wrong` | The code is not the code of this trip |
+| 422 | `trips.code_wrong` | The code is not the code of this trip. `attemptsLeft` says how many attempts are left |
 | 422 | `identity.code_wrong` | The verification code is wrong. `attemptsLeft` says how many attempts are left |
 | 422 | `catalog.outside_service_area` | The pickup point is outside the service area |
 | 422 | `catalog.route_not_found` | No road connects the points |
@@ -327,6 +347,9 @@ The checker reads these three forms. Areas, modules, resources, names and events
 - `[proposed]` An estimate holds two places of a person and the way between them. None of them is in a log, in the text of an error, in an event or in the audit log. The server deletes an estimate 60 minutes after its end.
 - `[proposed]` The module Dispatch stores no place and no name. It asks the module Trips for the two points each time that it needs them, and a driver sees them only while his offer is open and in time, or while he holds the trip.
 - `[proposed]` A trip holds two places of a person and the way between them, and its first answer is kept with them for the hours of `cfg.security.idempotency_ttl_h`. No place, no line and no trip code is in a log, in the text of an error, in an event or in the audit log. The text of a reason stands in the trip event, and for an act of staff in the entry of the audit log too. It stands nowhere else.
+- `[proposed]` A trip code stands encrypted in one table until its trip has ended, and nowhere as a text that somebody can read. It is in the answer of a trip for its rider, in the SMS, and in what a staff member with the permission opens. No answer for a driver, no kept answer, no push and no list of notifications holds one.
+- `[proposed]` The other party of a trip sees a first name and never a whole one. The first name of a driver stands in the trip and in its invoice, and the one of a rider is asked at each reading. Both are in the answers of a trip and in the text of a notification, and nowhere else.
+- `[proposed]` The comment of a rating stands in its row and in the answer to its rider.
 - `[proposed]` A location of a driver is where a person is. It stands in the table of the locations, in the fast store, in the answer of a trip for its rider, and in `DriverLocationUpdated`, which is stored nowhere. It is in no log, in no text of an error, in no event of section 3 and in no entry of the audit log. The fast store writes no command into its log and nothing to a disk.
 - `[proposed]` The text of a notification says what a person does and when. It stands in the table of the notifications, in the list of its person, in the push and in an SMS. It is in no log, in no text of an error, in no event, in no message of the channel and in no entry of the audit log. Two things are allowed: the text of `TripNeedsAttention`, because it names nobody, and the texts that staff write, in their audit entry. A text with a code is stored nowhere.
 - `[proposed]` A push passes through a service outside Syria, and a locked phone shows it to everybody. It holds no name, no phone number, no place and no code. A name that stands in the text of the list is left out there.

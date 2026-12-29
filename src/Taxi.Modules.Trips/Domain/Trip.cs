@@ -25,7 +25,14 @@ internal enum SignalNews
 }
 
 /// <summary>What a trip keeps of the settings at its request.</summary>
-internal sealed record TripTerms(int ArrivalRadiusMetres, int NoShowWaitMinutes, int PaymentAttentionMinutes, int SignalAttentionMinutes);
+internal sealed record TripTerms(
+    int ArrivalRadiusMetres,
+    int NoShowWaitMinutes,
+    int PaymentAttentionMinutes,
+    int SignalAttentionMinutes,
+    int CodeLength,
+    int CodeMostAttempts,
+    int RatingWindowHours);
 
 /// <summary>
 /// A trip with everything that must stay as it was (PLAN-16 section 3.1). It is no record, because it holds two
@@ -87,12 +94,21 @@ internal sealed class Trip : IRowVersioned
 
     public required int SignalAttentionMinutes { get; init; }
 
+    public required int CodeLength { get; init; }
+
+    public required int CodeMostAttempts { get; init; }
+
+    public required int RatingWindowHours { get; init; }
+
     public required PaymentMethod PaymentMethod { get; init; }
 
     public TripState State { get; private set; }
 
     /// <summary>Who holds the trip, or held it when it ended. Null while it searches.</summary>
     public Guid? DriverId { get; private set; }
+
+    /// <summary>As it was at the acceptance, or null when nobody knew it. The whole name stands in the module Identity alone.</summary>
+    public string? DriverFirstName { get; private set; }
 
     public Guid? VehicleId { get; private set; }
 
@@ -134,6 +150,12 @@ internal sealed class Trip : IRowVersioned
     /// <summary>When staff were told that the driver is silent, until a place of him comes.</summary>
     public DateTimeOffset? SignalLostAt { get; private set; }
 
+    /// <summary>When staff were told that the code of the trip is locked, until they issue a new one.</summary>
+    public DateTimeOffset? CodeLockedAt { get; private set; }
+
+    /// <summary>When staff issued a new code for this driver. It gives the trip a new version, by which the apps know the news.</summary>
+    public DateTimeOffset? CodeRenewedAt { get; private set; }
+
     public int? FinalMetres { get; private set; }
 
     public int? FinalSeconds { get; private set; }
@@ -156,6 +178,12 @@ internal sealed class Trip : IRowVersioned
 
     /// <summary>The final fare less the received amount.</summary>
     public decimal? UncollectedAmount { get; private set; }
+
+    /// <summary>
+    /// The number of the invoice, from the completion on. The database gives it with the change of the state, one after
+    /// the other and without a gap.
+    /// </summary>
+    public long? InvoiceNumber { get; private set; }
 
     public TripActorKind? ConfirmedByKind { get; private set; }
 
@@ -199,6 +227,9 @@ internal sealed class Trip : IRowVersioned
         NoShowWaitMinutes = terms.NoShowWaitMinutes,
         PaymentAttentionMinutes = terms.PaymentAttentionMinutes,
         SignalAttentionMinutes = terms.SignalAttentionMinutes,
+        CodeLength = terms.CodeLength,
+        CodeMostAttempts = terms.CodeMostAttempts,
+        RatingWindowHours = terms.RatingWindowHours,
         PaymentMethod = PaymentMethod.Cash,
         RequestedAt = now,
     };
@@ -334,6 +365,38 @@ internal sealed class Trip : IRowVersioned
         return isSilent ? SignalNews.Lost : SignalNews.Back;
     }
 
+    /// <summary>
+    /// Notes once for a code that it is locked, and that staff have to issue a new one. The state stays. False says that
+    /// they know it already.
+    /// </summary>
+    public bool NoteLockedCode(DateTimeOffset now)
+    {
+        if (!State.TakesCode() || CodeLockedAt is not null)
+        {
+            return false;
+        }
+
+        CodeLockedAt = now;
+        return true;
+    }
+
+    /// <summary>Notes that staff issued a new code. A state in which no code counts refuses it.</summary>
+    public void NoteNewCode(DateTimeOffset now)
+    {
+        if (!State.TakesCode())
+        {
+            throw new AppException(TripErrors.InvalidTransition);
+        }
+
+        (CodeLockedAt, CodeRenewedAt) = (null, now);
+    }
+
+    /// <summary>Until when the rider may rate the trip, this moment included. Null before the completion.</summary>
+    public DateTimeOffset? RatingEndsAt => CompletedAt?.AddHours(RatingWindowHours);
+
+    /// <summary>Whether the time for a rating goes on. A trip that has one takes no second one all the same.</summary>
+    public bool CanBeRated(DateTimeOffset now) => now <= RatingEndsAt;
+
     /// <summary>An amount of the trip with its currency.</summary>
     public Money MoneyOf(decimal amount) => new(amount, Currency);
 
@@ -396,7 +459,7 @@ internal sealed class Trip : IRowVersioned
         }
 
         SetVehicle(act.Vehicle);
-        (DriverId, AcceptedAt) = (act.Actor.AccountId, act.At);
+        (DriverId, DriverFirstName, AcceptedAt) = (act.Actor.AccountId, act.DriverFirstName, act.At);
     }
 
     private void Arrive(ArriveAct act)
@@ -451,7 +514,8 @@ internal sealed class Trip : IRowVersioned
     {
         var text = CheckReason(act.Reason, act.Text, act.Actor.Kind);
         SetVehicle(null);
-        (DriverId, AcceptedAt, ArrivedAt, NoShowReportedAt, SignalLostAt) = (null, null, null, null, null);
+        (DriverId, DriverFirstName, AcceptedAt, ArrivedAt) = (null, null, null, null);
+        (NoShowReportedAt, SignalLostAt, CodeLockedAt, CodeRenewedAt) = (null, null, null, null);
         // The total search time starts from zero.
         SearchingAt = act.At;
         return text;
