@@ -46,7 +46,7 @@
 | AC-19-v | Pass | Progress log, P-16. The stage `apps` |
 | AC-19-w | Pass | Progress log, P-18 and P-21. Section 11. 15,722 ports free |
 | AC-19-x | Pass | 24 of 24, job `spec` |
-| AC-19-y | Open | The request waits for the word of the owner about the scan for secrets. Section 5 |
+| AC-19-y | Pass once merged | The run on `main` and the state of the tree come after this file, and are in the answer to the owner |
 | AC-19-z | Not yet | Section 10 |
 
 121 rules were broken on purpose in copies outside the repository: 110 in the server and 11 in the proxy. The tests did not notice 14 of them at the first try. Thirteen have a test now, and one repeated what the library does and is gone. **Not proven:** a played service shows that we do what the documentation says, and neither that Google does, nor that a phone in Syria gets anything.
@@ -73,11 +73,11 @@ The request is [omardefdev/taxi#34](https://github.com/omardefdev/taxi/pull/34).
 | --- | --- | --- |
 | `server (ar-SA)`, `server (en-US)` | Passed, 2,293 tests each | 13:07, 11:00. In [the first run](https://github.com/omardefdev/taxi/actions/runs/52424699758) 10:03 and 7:46 |
 | `deploy`, `apps`, `spec` | Passed | 3:16, 2:05, 7 s |
-| `secrets` | **Red, and waits for the owner** | 6 s |
+| `secrets` | Red. Repaired since, with the word of the owner | 6 s |
 
-**The scan for secrets names two lines of one commit, `c2d1845`, and neither is a secret:** the marks of a private key around bytes that a test makes from one repeated value, and the text `assertion=planted-assertion`. Both are written in another way since `db2e1fd`, but the scan reads the whole history. An exception for exactly these two lines satisfies it, tried here with the same version. The prompt lets the agent weaken no check and rewrite no pushed history, so the owner decides. In the first run `deploy` was red too: a test changed the rights of files that belong to another user on Linux. That is repaired.
+**The scan for secrets names two lines of one commit, `c2d1845`, and neither is a secret:** the marks of a private key around bytes that a test makes from one repeated value, and the text `assertion=planted-assertion`. Both are written in another way since `db2e1fd`, but the scan reads the whole history. The prompt lets the agent weaken no check and rewrite no pushed history, so it asked. **The owner allowed an exception for exactly these two lines on 2026-12-29.** It stands in `.gitleaksignore` with their fingerprints (D-482), and with them the same version of the scan here found nothing up to `db2e1fd`. In the first run `deploy` was red too: a test changed the rights of files that belong to another user on Linux. That is repaired.
 
-No job took more than 14 minutes. The jobs of the server took 7:18 and 6:41 at PLAN-18, and this plan added 311 tests to each. On this computer `ci.py all` passed at the second try, after the order of the imports of one file: `spec` 1 s, `server` 847 s, `apps` 123 s, `deploy` 142 s. The stage `server` took 643 s before the plan.
+No job took more than 14 minutes. The runs after this file are in the answer to the owner. The jobs of the server took 7:18 and 6:41 at PLAN-18, and this plan added 311 tests to each. On this computer `ci.py all` passed at the second try, after the order of the imports of one file: `spec` 1 s, `server` 847 s, `apps` 123 s, `deploy` 142 s. The stage `server` took 643 s before the plan.
 
 The rehearsals ran before the last commits, which change the order of the imports of one file, the progress log and one sentence of the guide. Tests of earlier plans changed where a decision of this plan changed the rule, where their list of names had to grow, and in three that failed by chance (sections 7 and 9). The progress log names each one.
 
@@ -100,7 +100,7 @@ The rehearsals ran before the last commits, which change the order of the import
 | 15, 16 | D-472, D-473 the page of the texts, D-468, D-476 the page of the team and the trial |
 | 17 | D-481. No proposed limit moved |
 
-Beside them: D-441 and D-442 who hears and who never waits, D-450 what counts as received, D-458 the push of an offer, D-467 a server without a push service, D-469 the SMS as the third step, D-477 the played push service, D-478 the removal, D-479 the tests, D-480 a release of the neighbour.
+Beside them: D-441 and D-442 who hears and who never waits, D-450 what counts as received, D-458 the push of an offer, D-467 a server without a push service, D-469 the SMS as the third step, D-477 the played push service, D-478 the removal, D-479 the tests, D-480 a release of the neighbour, D-482 the exception of the scan.
 
 ## 7. Where this plan left its prompt or PLAN-19 section 3
 
@@ -196,4 +196,4 @@ Nothing that the plan started still runs, nothing was installed, no new package 
 
 ## 16. Timing
 
-Start 2026-12-28 23:55 Damascus time. This file: 2026-12-29 05:00. No time was spent waiting for an answer of the owner until then. The two runs above used 62 minutes of the pipeline, each job rounded up. The whole number is in the answer to the owner.
+Start 2026-12-28 23:55 Damascus time. The first form of this file: 2026-12-29 05:00. After that the work waited for the one answer of the owner about the scan. The two runs above used 62 minutes of the pipeline, each job rounded up. The whole number is in the answer to the owner.
