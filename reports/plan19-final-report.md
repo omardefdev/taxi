@@ -49,9 +49,7 @@
 | AC-19-y | Open | The request waits for the word of the owner about the scan for secrets. Section 5 |
 | AC-19-z | Not yet | Section 10 |
 
-121 rules were broken on purpose in copies outside the repository: 110 in the server and 11 in the proxy. The tests did not notice 14 of them at the first try. Thirteen have a test now, and one repeated what the library does and is gone.
-
-What is not proven: a played service shows that we do what the documentation says, and neither that Google does, nor that a phone in Syria gets anything.
+121 rules were broken on purpose in copies outside the repository: 110 in the server and 11 in the proxy. The tests did not notice 14 of them at the first try. Thirteen have a test now, and one repeated what the library does and is gone. **Not proven:** a played service shows that we do what the documentation says, and neither that Google does, nor that a phone in Syria gets anything.
 
 ## 4. Criteria of the features
 
@@ -176,8 +174,9 @@ This plan stands on the defaults of three open questions: **Q-20** the channels 
 | What | How it goes |
 | --- | --- |
 | The store of Docker for builds, also of other projects, and small folders of the .NET SDK for temporary files | `docker builder prune`, and "Disk Cleanup" of Windows |
+| `C:\taxi-plan19`, about 14 MB: scratch scripts, logs and drafts of this plan. A safety check of the agent's program did not let it remove the folder | `Remove-Item -Recurse -Force C:\taxi-plan19` |
 
-Nothing that the plan started still runs, nothing was installed, no new package came, and no setting of Windows changed. Its boxes, its databases, its images and its one folder `C:\taxi-plan19` are gone. **The four folders of PLAN-18,** `C:\taxi-faults-0`, `-1`, `-2` and `C:\taxi-rehearsal-18`, were copies of the repository that nobody had changed since that plan, and are gone too. What stood there before is as it was: the stopped database of a developer, six images `taxi/server` and `taxi/proxy` with the tag `38d8c99cf5c7-changed-…`, and the containers of the owner's other projects.
+Nothing that the plan started still runs, nothing was installed, no new package came, and no setting of Windows changed. Its boxes, its databases, its images and its copies of the repository are gone. **The four folders of PLAN-18,** `C:\taxi-faults-0`, `-1`, `-2` and `C:\taxi-rehearsal-18`, were copies of the repository that nobody had changed since that plan, and are gone too. What stood there before is as it was: the stopped database of a developer, six images `taxi/server` and `taxi/proxy` with the tag `38d8c99cf5c7-changed-…`, and the containers of the owner's other projects.
 
 ## 14. What a later plan must know
 
