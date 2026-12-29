@@ -84,7 +84,7 @@ The request is [omardefdev/taxi#36](https://github.com/omardefdev/taxi/pull/36).
 
 **One job took more than 14 minutes,** `server (en-US)`. The same two jobs took 12:34 and 7:34 on `main` before the plan, so they differ much from run to run. This plan added 192 tests to each of them, 110 of them at a running server. No job took more than 17.
 
-**[The second run](https://github.com/omardefdev/taxi/actions/runs/52596107724), at `52f0b8f`, failed** in `server (ar-SA)` with 2,487 of 2,488. `StaffAlertTests`, a test of PLAN-19, moves its clock by 32 minutes, and after 30 the server closes the idle connections of staff, as it should. On a slow computer that came before the last alert, and the fifth reason of this plan gave it more time. The sessions of the test last longer now, and it looks that every connection is open. The runs after this file are in the answer to the owner.
+**[The second run](https://github.com/omardefdev/taxi/actions/runs/52596107724), at `52f0b8f`, failed** in `server (ar-SA)` with 2,487 of 2,488. `StaffAlertTests`, a test of PLAN-19, moves its clock by 32 minutes, and after 30 the server closes the idle connections of staff, as it should. On a slow computer that came before the last alert, and the fifth reason of this plan gave it more time. The sessions of the test last longer now, and it looks that every connection is open. **[The third run](https://github.com/omardefdev/taxi/actions/runs/52599444084), at `c28b429`, failed** in `deploy`, and both server jobs passed in 12:48 and 11:12. A test of PLAN-19 starts the server anew and waited for a push alone, while the proxy sends requests to a new server only after its next look, up to two seconds later. It waits for both now. The server and the proxy were right each time, and nothing of them changed. The runs after this file are in the answer to the owner.
 
 On this computer `ci.py all` passed at the fourth try. The first three each found one thing, and the progress log has them: a rule of the architecture that four statements broke, a list of the operations of the client, and `EventServerTests`, a test of PLAN-04 that failed by chance on a busy computer. No rule was changed for it, and no test became weaker.
 
@@ -154,7 +154,7 @@ Windows has 16,384 ports for connections, and keeps the one of a closed connecti
 | When | Free ports at the end of the stage | The fewest during the pipeline | Time of the stage, both cultures |
 | --- | --- | --- | --- |
 | Before the plan | 14,943 | 12,536 | 601 s |
-| At the end, two runs | 15,400 and 15,509 | 13,099 and 13,130 | 823 and 833 s |
+| At the end, three runs | 15,393 to 15,509 | 13,099 to 13,172 | 823 to 836 s |
 
 ## 12. Questions
 

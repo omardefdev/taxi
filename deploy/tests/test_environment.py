@@ -152,6 +152,8 @@ class Environment(unittest.TestCase):
         key.chmod(0o644)
         self.compose("restart", "server")
         wait_until(lambda: "The pushes go out through FCM" in docker("logs", self.container("server")), "the server with its key")
+        # The proxy looks every two seconds whether the server is there, and the next test needs both. A push can be faster.
+        wait_until(lambda: self.world.ask("GET", SITE + "/admin/sign-in", root=ROOT_FILE).status == 200, "the server behind the proxy")
         number = docker("exec", self.container("database"), "psql", "--username=postgres", "--dbname=taxi", "--tuples-only", "--no-align", "--quiet",
                         "--command", outside.waiting("planted-phone"))
 

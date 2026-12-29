@@ -130,6 +130,8 @@ At GitHub the first run of the request passed. The second one, after a commit wi
 
 It was tried in copies, with a pause of 11 seconds after the last move of the clock. The old form fails at the same line as at GitHub, also in the version before this plan. The new one passes. Without the longer idle time the look at the connections fails.
 
+The third run **failed** in `deploy`, after both server jobs had passed: `test_a_rider_signs_in_with_the_code_of_the_page_of_the_team` got 503 from the proxy. The test before it, of PLAN-19, starts the server anew and waited until a push was out. The proxy looks every two seconds whether the server is there. Over 12 new starts in a copy the push was out 4 times while the proxy still refused. The test waits for the server behind the proxy too now, as its neighbour does, and then 12 of 12 were right.
+
 The integration tests of one culture had grown from 283 to 410 s, and the class with the seven races of the codes ran from the first second to the last. It is three classes now, which run side by side, with the same hundred races for each pair.
 
 | Free ports of 16,384 | At the end of the stage `server` | The fewest during the pipeline |
@@ -137,5 +139,6 @@ The integration tests of one culture had grown from 283 to 410 s, and the class 
 | Before the plan | 14,943 | 12,536 |
 | Try 2 | 15,400 | 13,099 |
 | Try 4 | 15,509 | 13,130 |
+| The stage `server` alone, on `c28b429`: 2,488 of 2,488 in each culture, 836 s | 15,393 | 13,172 |
 
 What the request holds: 120 files of source, tests, tools and descriptions beside the documents. The largest new files are the two that EF Core writes beside the migrations, with 786 lines each.
