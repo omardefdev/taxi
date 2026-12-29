@@ -31,7 +31,7 @@
 | P-18 | Done. The test that reads the log, the comparisons, and the faults planted on purpose. AC-19-u |
 | P-19 | Done. The stage `deploy` and both rehearsals. AC-19-s, AC-19-t |
 | P-20 | Done before P-19, because the rehearsals run at the commit that holds everything else. AC-19-x |
-| P-21 | The pipeline and the ports are done. AC-19-w. The request follows |
+| P-21 | The pipeline and the ports are done. AC-19-w. The request is open, and its job `secrets` waits for the owner |
 
 ## P-0 (AC-19-a)
 
@@ -180,3 +180,10 @@ The stage `deploy` alone passed in 146 s. The rehearsals ran in a new copy outsi
 | `deploy` | 142 s |
 
 The stage `server` ran once more alone and passed in 828 s. **15,722 of 16,384 ports were free** right after it, and 15,211 before the plan. AC-19-w asks for 5,000.
+
+The request is [omardefdev/taxi#34](https://github.com/omardefdev/taxi/pull/34). [Its first run](https://github.com/omardefdev/taxi/actions/runs/52424699758), at `24d781c`, had two red jobs:
+
+| Job | Cause | State |
+| --- | --- | --- |
+| `deploy` | `test_environment` changed the rights of files that a container had made. On Linux they belong to another user | Repaired in `db2e1fd` |
+| `secrets` | The scan of the whole history names two lines of `c2d1845`. **Neither is a secret:** the marks of a private key around bytes that the test makes from one repeated value, and the text `assertion=planted-assertion`. `db2e1fd` writes both in another way, but the commit stays in the history, so the job stays red | Waits for the owner. Every other job is green in [the second run](https://github.com/omardefdev/taxi/actions/runs/52427222584). The same version of the scan on this computer finds these two and nothing else. An exception for exactly these two lines would satisfy it. Rule 21 of the prompt lets the agent weaken no check, and rule 20 lets it rewrite no pushed history, so the agent does not decide this |
