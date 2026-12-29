@@ -52,6 +52,7 @@ void main() {
       client.getCurrentOffer,
       client.getDriverProfile,
       client.getDriverState,
+      () => client.getInvoice(id: 't'),
       client.getRiderProfile,
       () => client.getTrip(id: 't'),
       client.goOffline,
@@ -59,6 +60,8 @@ void main() {
       client.listCurrentTrips,
       client.listDriverNotifications,
       client.listRiderNotifications,
+      client.listTrips,
+      () => client.rateTrip(const RateTripBody(stars: 5), id: 't'),
       () => client.readDriverNotifications(
         const ReadNotificationsBody(upTo: 'n'),
       ),
