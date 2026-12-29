@@ -214,13 +214,21 @@ One container with three tenths of the usual share of a processor, on this compu
 
 The rehearsal of a host of its own:
 
-| | Before | Now |
-| --- | --- | --- |
-| Pause of a release with a migration | 24.5 s | 8.1 s |
-| Pause of a release without a migration | Not measured | 7.7 s |
-| A release that fails and goes back | 32.6 s | 15.7 s |
+| | Before | Now, first run | Now, second run |
+| --- | --- | --- | --- |
+| Pause of a release with a migration | 24.5 s | 8.1 s | 7.8 s |
+| Pause of a release without a migration | Not measured | 7.7 s | 9.6 s |
+| A release that fails and goes back | 32.6 s | 15.7 s | 20.4 s |
 
-- The new numbers come from a run beside the shared rehearsal.
+- The first run stood beside the shared rehearsal, and the second one beside the stage `server`. The second one has the guard for a changed network, which came after a review.
+- **The step from the older programs was tried in the box with a neighbour**, because no rehearsal has it. It ran at `8840e2d`:
+
+| Step | The server was away |
+| --- | --- |
+| The new version, released by the programs of PLAN-19 | 16.2 s |
+| After `setup`, the first release with the new programs. The container of the database is made again | 11.8 s |
+| A release after the way back to a version from before. The container is made again too | 10.8 s |
+
 - The rehearsal compares the container of the database and its last start before and after two releases. Both stayed the same.
 - A release that is killed while the program waits leaves no container behind and changes nothing: tried once by hand with the real image. The container was gone after half a second.
 - 16 rules of the release and two of the server were broken once in a copy. Four of the first ones were not seen at first, and have a test now.
