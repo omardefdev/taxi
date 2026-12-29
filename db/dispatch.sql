@@ -215,3 +215,15 @@ VALUES ('20261228134835_OffersStay', '10.0.16');
 
 COMMIT;
 
+START TRANSACTION;
+CREATE TABLE dispatch.offer_receipts (
+    offer_id uuid NOT NULL,
+    received_at timestamp with time zone NOT NULL,
+    CONSTRAINT pk_offer_receipts PRIMARY KEY (offer_id)
+);
+
+INSERT INTO dispatch.__ef_migrations_history (migration_id, product_version)
+VALUES ('20261228220426_OfferReceipts', '10.0.16');
+
+COMMIT;
+

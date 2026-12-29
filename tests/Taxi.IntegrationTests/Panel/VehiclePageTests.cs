@@ -23,6 +23,8 @@ public sealed class VehiclePageTests(PanelServer server) : IClassFixture<PanelSe
     public async Task A_vehicle_type_is_added_changed_and_deleted()
     {
         var number = CatalogCalls.NewNumber();
+        // The list says at the end that nothing matches the filter, which it says only while it holds another record.
+        await server.Staff.AddAsync(CatalogCalls.SeatsForm());
         var (_, browser) = await server.SignInAsync("OperationsSupervisor");
         using (browser)
         {

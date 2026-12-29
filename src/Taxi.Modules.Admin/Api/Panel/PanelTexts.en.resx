@@ -552,4 +552,118 @@
   <data name="NothingToFollow" xml:space="preserve">
     <value>No version is in force before it to compare with.</value>
   </data>
+  <data name="NotificationTexts" xml:space="preserve">
+    <value>Notification texts</value>
+  </data>
+  <data name="NotificationText" xml:space="preserve">
+    <value>Notification text</value>
+  </data>
+  <data name="NotificationEvent" xml:space="preserve">
+    <value>Event</value>
+  </data>
+  <data name="NotificationReader" xml:space="preserve">
+    <value>For</value>
+  </data>
+  <data name="NotificationWays" xml:space="preserve">
+    <value>How it arrives</value>
+  </data>
+  <data name="ReaderNumberOwner" xml:space="preserve">
+    <value>The owner of the number</value>
+  </data>
+  <data name="ReaderRider" xml:space="preserve">
+    <value>Rider</value>
+  </data>
+  <data name="ReaderDriver" xml:space="preserve">
+    <value>Driver</value>
+  </data>
+  <data name="ReaderStaff" xml:space="preserve">
+    <value>Staff who assign trips</value>
+  </data>
+  <data name="WayOpenApp" xml:space="preserve">
+    <value>Open app</value>
+  </data>
+  <data name="WayOpenPage" xml:space="preserve">
+    <value>Open page</value>
+  </data>
+  <data name="WayPush" xml:space="preserve">
+    <value>Push</value>
+  </data>
+  <data name="WaySms" xml:space="preserve">
+    <value>SMS</value>
+  </data>
+  <data name="TextArabic" xml:space="preserve">
+    <value>Arabic text</value>
+  </data>
+  <data name="TextEnglish" xml:space="preserve">
+    <value>English text</value>
+  </data>
+  <data name="TextArabicDefault" xml:space="preserve">
+    <value>Default Arabic text</value>
+  </data>
+  <data name="TextEnglishDefault" xml:space="preserve">
+    <value>Default English text</value>
+  </data>
+  <data name="TextDefault" xml:space="preserve">
+    <value>Default</value>
+  </data>
+  <data name="TextChanged" xml:space="preserve">
+    <value>Changed</value>
+  </data>
+  <data name="TextPassedOver" xml:space="preserve">
+    <value>Changed, not in use</value>
+  </data>
+  <data name="TextPassedOverHint" xml:space="preserve">
+    <value>A stored text does not fit the new version of the system. The default is in use until you correct it.</value>
+  </data>
+  <data name="TextHint" xml:space="preserve">
+    <value>One line, at most {0} characters. A value stands in {{ }}, and a part that goes with its value in [ ].</value>
+  </data>
+  <data name="TextValues" xml:space="preserve">
+    <value>Values that the text can hold</value>
+  </data>
+  <data name="TextNoValues" xml:space="preserve">
+    <value>This notification has no values.</value>
+  </data>
+  <data name="TextValue" xml:space="preserve">
+    <value>Value</value>
+  </data>
+  <data name="TextValueExample" xml:space="preserve">
+    <value>Example</value>
+  </data>
+  <data name="TextValueUse" xml:space="preserve">
+    <value>In the text</value>
+  </data>
+  <data name="TextValueNeeded" xml:space="preserve">
+    <value>Needed</value>
+  </data>
+  <data name="TextValueCanBeMissing" xml:space="preserve">
+    <value>Optional, in [ ]</value>
+  </data>
+  <data name="TextExamples" xml:space="preserve">
+    <value>How the text in use looks</value>
+  </data>
+  <data name="ExampleInList" xml:space="preserve">
+    <value>In the notification list</value>
+  </data>
+  <data name="ExampleAlone" xml:space="preserve">
+    <value>Text</value>
+  </data>
+  <data name="ExampleAsPush" xml:space="preserve">
+    <value>As a push</value>
+  </data>
+  <data name="ExampleSmsCount" xml:space="preserve">
+    <value>Number of SMS</value>
+  </data>
+  <data name="TextGoBack" xml:space="preserve">
+    <value>Back to the default</value>
+  </data>
+  <data name="TextGoBackQuestion" xml:space="preserve">
+    <value>Go back to the default? The next notification has it.</value>
+  </data>
+  <data name="TextUseDefault" xml:space="preserve">
+    <value>Use the default</value>
+  </data>
+  <data name="TextIsDefaultAgain" xml:space="preserve">
+    <value>The default is back.</value>
+  </data>
 </root>

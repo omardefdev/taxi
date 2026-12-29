@@ -9,9 +9,9 @@
     }
 
     await Html.RenderPartialAsync("_Values", Model.Fields);
-    if (Model.Table is not null)
+    foreach (var table in Model.Tables)
     {
-        await Html.RenderPartialAsync("_Table", Model.Table);
+        await Html.RenderPartialAsync("_Table", table);
     }
 
     await Html.RenderPartialAsync("_Links", Model);

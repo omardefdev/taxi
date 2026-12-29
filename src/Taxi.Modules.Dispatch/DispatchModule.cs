@@ -43,6 +43,8 @@ public sealed class DispatchModule : IModule
         services.AddScoped<Candidates>();
         services.AddScoped<Offers>();
         services.AddScoped<OfferAnswers>();
+        services.AddScoped<OfferReceipts>();
+        services.AddScoped<IOfferFacts, OfferFacts>();
         services.AddScoped<IStaffDispatch, StaffDispatch>();
         services.AddScoped<ICatalogUse, OfferUse>();
         services.AddSingleton<ITripTurns, TripTurns>();

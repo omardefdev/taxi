@@ -28,8 +28,8 @@ The notification service of F-12.1 also serves the driver app and the staff. The
 **Notifications**
 
 1. An event of a trip is written to the Outbox with the change itself.
-2. The service sends it on the realtime channel, then as a push message, by the rules of the event.
-3. The app shows it and adds it to the notification list with a counter of unread items.
+2. The service writes the notification into the list of its person and tells the open apps on the realtime channel. When no app has read it after a short time, a push message follows, by the rules of the event.
+3. The app reads its list, shows the notification, and has the counter of the unread items from the server.
 
 **Account deletion**
 
@@ -51,10 +51,10 @@ The notification service of F-12.1 also serves the driver app and the staff. The
 
 - **BR-1** (F-12.1) — The order of channels is realtime, push, SMS. SMS is used only for the events in `cfg.messaging.sms_events`.
 - **BR-2** (F-12.1) — An event is never lost when the server restarts, because it is in the Outbox.
-- **BR-3** (F-12.1) [proposed] — Push is sent when the app does not confirm the realtime event within `cfg.messaging.push_delay_s`, and only while `cfg.feature.push` is on.
+- **BR-3** (F-12.1) [proposed] — Push is sent when no app of the person has read the notification from the server within `cfg.messaging.push_delay_s`, and only while `cfg.feature.push` is on. It goes to every phone of the person with a session and a push token.
 - **BR-4** (F-12.1) [proposed] — The list keeps notifications for `cfg.messaging.inbox_days`.
-- **BR-5** (F-12.1) [proposed] — The same event is shown once, even when it arrives on two channels.
-- **BR-6** (F-12.1) — Texts exist in Arabic and English and follow the language of the account.
+- **BR-5** (F-12.1) [proposed] — The same event is shown once, even when it arrives on two channels. It makes one notification, whose identifier stands in the list, in the realtime event and in the push.
+- **BR-6** (F-12.1) — Texts exist in Arabic and English and follow the language of the account. The list keeps both and follows the language of the request.
 - **BR-7** (F-12.2) — The deletion replaces the name and the phone number with values that identify nobody. Trips and financial records stay.
 - **BR-8** (F-12.2) [proposed] — Saved addresses, devices, push tokens, sessions and the notification list are deleted at once.
 - **BR-9** (F-12.2) [proposed] — The deletion cannot be undone. The same number can register again as a new account without the old history.
@@ -64,7 +64,8 @@ The notification service of F-12.1 also serves the driver app and the staff. The
 
 - `Rider`: phone, name, language, status. `Device`: push token.
 - `Trip`, `Payment`, `Complaint` keep the anonymised rider.
-- The notification list is a new entity.
+- `Notification`: its person, the kind, the event, the trip, both texts, when it was received and read, what became of its push, and when an SMS went out. It is a new entity.
+- `NotificationText`: what staff wrote in place of the two texts of a kind.
 
 ## 7. Interfaces
 
@@ -72,7 +73,10 @@ The notification service of F-12.1 also serves the driver app and the staff. The
 - `GET /driver/notifications` and `POST /driver/notifications/read`, the same for the driver app
 - `POST /rider/account/deletion` with the verification code
 - `POST /auth/account-deletion` with the phone number and the verification code, for a blocked rider
-- RiderHub `NotificationCreated`
+- `PUT /devices/current/push-token` and `DELETE /devices/current/push-token`, for both apps
+- RiderHub and DriverHub `NotificationCreated`
+- `/admin/messages/texts` for the texts
+- PLAN-19 built the server of F-12.1: BR-1 to BR-6, with AC-1 to AC-4 at the server, tried against a played push service. No push has reached a phone. The removal of BR-4 is built too. PLAN-20 brings the trip code with its SMS (AC-5), PLAN-22 the whole of F-12.2, and PLAN-26 the lists on the screens of both apps, the first real push, and the rest of AC-1 to AC-4
 
 ## 8. Permissions
 

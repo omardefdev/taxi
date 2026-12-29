@@ -57,11 +57,19 @@ void main() {
       client.goOffline,
       client.goOnline,
       client.listCurrentTrips,
+      client.listDriverNotifications,
+      client.listRiderNotifications,
+      () => client.readDriverNotifications(
+        const ReadNotificationsBody(upTo: 'n'),
+      ),
+      () =>
+          client.readRiderNotifications(const ReadNotificationsBody(upTo: 'n')),
       () => client.refreshTokens(
         const RefreshTokensBody(refreshToken: 'r', deviceId: 'd'),
       ),
       () => client.registerRider(const RegisterRiderBody(name: 'x')),
       () => client.rejectOffer(id: 'o'),
+      client.removePushToken,
       () => client.reportNoShow(id: 't'),
       () => client.requestCode(const RequestCodeBody(phone: 'x')),
       () => client.requestTrip(
@@ -77,6 +85,9 @@ void main() {
       ),
       client.signOut,
       () => client.startTrip(const StartTripBody(code: '0000'), id: 't'),
+      () => client.storePushToken(
+        const PushTokenBody(service: PushServiceName.fcm, token: 'x'),
+      ),
       () => client.verifyCode(
         const VerifyCodeBody(phone: 'x', code: 'x', deviceId: 'd'),
       ),
@@ -194,10 +205,11 @@ void main() {
   test('no type writes a token or a code into a text', () {
     const body = VerifyCodeBody(phone: 'p7', code: 'c7', deviceId: 'd7');
     const start = StartTripBody(code: 'c7');
+    const push = PushTokenBody(service: PushServiceName.fcm, token: 't7');
 
     expect(
-      '$_tokens $body $start',
-      isNot(matches(RegExp('p7|c7|d7|accessToken'))),
+      '$_tokens $body $start $push',
+      isNot(matches(RegExp('p7|c7|d7|t7|accessToken'))),
     );
   });
 }

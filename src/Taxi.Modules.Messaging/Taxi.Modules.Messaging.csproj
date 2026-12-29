@@ -15,6 +15,7 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="Taxi.IntegrationTests" />
+    <InternalsVisibleTo Include="Taxi.UnitTests" />
   </ItemGroup>
 
 </Project>

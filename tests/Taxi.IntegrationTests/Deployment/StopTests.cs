@@ -44,7 +44,10 @@ public sealed class StopTests(PostgresServer server)
         lifetime.StopApplication();
         await WaitAsync(async () =>
         {
-            using var second = new HttpClient { BaseAddress = client.BaseAddress };
+            // A connection that arrives while the port closes can stay without an answer for many seconds, and the
+            // open request has only twenty. So such a question ends, and the next one is asked. Windows needs two
+            // seconds to say that nobody listens, and the limit is above that.
+            using var second = new HttpClient { BaseAddress = client.BaseAddress, Timeout = TimeSpan.FromSeconds(5) };
             return await Record.ExceptionAsync(() => AskAsync(second, "/health")) is HttpRequestException;
         });
         Assert.False(open.IsCompleted);

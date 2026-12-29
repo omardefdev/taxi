@@ -19,18 +19,12 @@ namespace Taxi.Modules.Admin.Api.Panel;
 /// this class does what is the same for all.
 /// </summary>
 /// <typeparam name="TRecord">The record as the service gives it to staff.</typeparam>
-internal abstract class RecordPages<TRecord>(IRequestContext request, ISettings settings, RecordWords words) : PanelPages
+internal abstract class RecordPages<TRecord>(IRequestContext request, ISettings settings, RecordWords words) : FormPages(request)
 {
     /// <summary>The filter for a part of a name.</summary>
     protected const string Text = "text";
 
     private const int LongestFilter = 100;
-
-    protected Actor Actor => request.Actor;
-
-    protected Language Language => request.Language;
-
-    protected CancellationToken Cancellation => HttpContext.RequestAborted;
 
     /// <summary>The address of the list.</summary>
     protected abstract string Address { get; }
@@ -93,9 +87,6 @@ internal abstract class RecordPages<TRecord>(IRequestContext request, ISettings 
     /// <summary>The page of the list that the address asks for. A number that is none means the first page.</summary>
     protected async Task<PageRequest> PageAsync() => new(
         Query(PanelList.Page) is { } page ? TypedForm.NumberOf(page) ?? 1 : 1, await settings.GetAsync(PanelSettings.PageSize, Cancellation));
-
-    /// <summary>One value of the filter, or null.</summary>
-    protected string? Query(string name) => Request.Query[name] is [{ Length: > 0 } value] ? value : null;
 
     protected bool? ActiveQuery() => Query(PanelForm.Active) switch
     {
@@ -276,23 +267,11 @@ internal abstract class RecordPages<TRecord>(IRequestContext request, ISettings 
         return Finish(step.Name);
     }
 
-    protected string Say(PanelText text) => PanelTexts.Read(text, Language);
-
-    protected string Say(PanelText text, params object[] values) =>
-        string.Format(CultureInfo.InvariantCulture, Say(text), values);
-
     private const string Added = "added";
     private const string Changed = "changed";
     private const string Removed = "removed";
 
-    /// <summary>A form without a version, or with a wrong one, is as old as a form can be.</summary>
-    private long TypedVersion => TypedForm.NumberOf(Field(PanelForm.Version) ?? "") ?? 0;
-
     private IActionResult Finish(string done) => SeeOther($"{Address}?{PanelList.Done}={done}");
-
-    /// <summary>A refusal that a person can answer on the same page. Every other one has a page of its own.</summary>
-    private static bool ComesBack(AppException refusal) =>
-        refusal.Error.Status is StatusCodes.Status400BadRequest or StatusCodes.Status409Conflict or StatusCodes.Status422UnprocessableEntity;
 
     /// <summary>The record as it is stored now, with what was refused: its form, or its values as a text.</summary>
     private async Task<IActionResult> StoredAsync(TRecord record, AppException? refusal)
@@ -306,7 +285,7 @@ internal abstract class RecordPages<TRecord>(IRequestContext request, ISettings 
                 {
                     Map = await MapAsync(values.Read, Id, refusal: null, isForm: false),
                     Links = LinksOf(record),
-                    Table = await TableAsync(record),
+                    Tables = await TablesAsync(record),
                 },
                 refusal);
     }
@@ -328,7 +307,7 @@ internal abstract class RecordPages<TRecord>(IRequestContext request, ISettings 
                 DeleteAddress = record is null ? null : OwnAddress + "/delete",
                 Map = await MapAsync(values, id, refusal, isForm: true),
                 Links = record is null ? [] : LinksOf(record),
-                Table = record is null ? null : await TableAsync(record),
+                Tables = record is null ? [] : await TablesAsync(record),
             },
             refusal);
     }
@@ -346,7 +325,7 @@ internal abstract class RecordPages<TRecord>(IRequestContext request, ISettings 
                 Shown = Marked([.. (await ShownAsync(record)).Where(field => !asked.Contains(field.Name))], refusal),
                 Question = step.Question,
                 Button = step.Button,
-                Table = await TableAsync(record),
+                Tables = await TablesAsync(record),
                 Links = [new(OwnAddress, words.One)],
             },
             refusal);
@@ -371,6 +350,8 @@ internal abstract class RecordPages<TRecord>(IRequestContext request, ISettings 
             refusal);
     }
 
+    private async Task<IReadOnlyList<PanelTable>> TablesAsync(TRecord record) => await TableAsync(record) is { } table ? [table] : [];
+
     private PanelForm PageOf(PanelText title, string address, IReadOnlyList<PanelField> fields, AppException? refusal) => new()
     {
         Title = title,
@@ -380,35 +361,6 @@ internal abstract class RecordPages<TRecord>(IRequestContext request, ISettings 
         Fields = Marked(fields, refusal),
         Refusal = refusal is null ? null : WordsOf(refusal),
     };
-
-    /// <summary>The fields with what is wrong with each of them.</summary>
-    private static IReadOnlyList<PanelField> Marked(IReadOnlyList<PanelField> fields, AppException? refusal) => refusal?.Fields is not { } wrong
-        ? fields
-        : [.. fields.Select(field => wrong.GetValueOrDefault(field.Name) is [var error, ..] ? field with { Error = error.Message } : field)];
-
-    /// <summary>
-    /// Conventions section 8 asks more of a stale save than the words of its code: they say what the page
-    /// shows now. A wrong field has its own mark, and the words above it say that there is one.
-    /// </summary>
-    private PanelRefusal WordsOf(AppException refusal) => refusal.Error == CommonErrors.VersionConflict
-        ? new(refusal.Error.Title.In(Language), Say(PanelText.NewerValues))
-        : new(
-            refusal.Error.Title.In(Language),
-            refusal.Error.Detail.In(Language),
-            refusal.InTheWay,
-            Reason: refusal.Reason?.In(Language));
-
-    private ViewResult Answer(string view, PanelForm page, AppException? refusal)
-    {
-        if (refusal is not null)
-        {
-            FormShownAgain.Say(HttpContext);
-            // Whatever is wrong with a form is 400. Only a state that somebody else can change is 409.
-            Response.StatusCode = refusal.Error.Status == StatusCodes.Status409Conflict ? StatusCodes.Status409Conflict : StatusCodes.Status400BadRequest;
-        }
-
-        return View(view, page);
-    }
 }
 
 /// <summary>The titles of the pages of one kind of record.</summary>

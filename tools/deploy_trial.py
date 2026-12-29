@@ -51,21 +51,25 @@ class Environment:
 
     # --- As a client
 
-    def ask(self, path, headers=None, body=None, seconds=30):
+    def ask(self, path, headers=None, body=None, seconds=30, method=None):
         """The status, the headers and the text."""
-        request = urllib.request.Request(self.url + path, data=body, headers=headers or {})
+        request = urllib.request.Request(self.url + path, data=body, headers=headers or {}, method=method)
         try:
             with urllib.request.urlopen(request, timeout=seconds, context=self._context) as answer:
                 return answer.status, answer.headers, answer.read().decode("utf-8", "replace")
         except urllib.error.HTTPError as refusal:
             return refusal.code, refusal.headers, refusal.read().decode("utf-8", "replace")
 
-    def code_for(self, phone):
-        """The newest code of a phone number, as a person of the team reads it."""
+    def page(self):
+        """The page of the team, as a person with its password reads it."""
         status, _, page = self.ask("/dev/sms", {"Authorization": self._password})
         if status != 200:
             raise LookupError("the page of the codes answers {}".format(status))
-        code = live_trial.code_on(page, phone)
+        return page
+
+    def code_for(self, phone):
+        """The newest code of a phone number, as a person of the team reads it."""
+        code = live_trial.code_on(self.page(), phone)
         if code is None:
             raise LookupError("the server sent no code")
         return code

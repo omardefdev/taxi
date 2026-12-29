@@ -71,6 +71,22 @@ namespace Taxi.Modules.Dispatch.Infrastructure.Migrations
                     b.ToTable("driver_states", "dispatch");
                 });
 
+            modelBuilder.Entity("Taxi.Modules.Dispatch.Domain.OfferReceipt", b =>
+                {
+                    b.Property<Guid>("OfferId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("offer_id");
+
+                    b.Property<DateTimeOffset>("ReceivedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("received_at");
+
+                    b.HasKey("OfferId")
+                        .HasName("pk_offer_receipts");
+
+                    b.ToTable("offer_receipts", "dispatch");
+                });
+
             modelBuilder.Entity("Taxi.Modules.Dispatch.Domain.Search", b =>
                 {
                     b.Property<Guid>("Id")
@@ -84,10 +100,6 @@ namespace Taxi.Modules.Dispatch.Infrastructure.Migrations
                     b.Property<DateTimeOffset>("DueAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("due_at");
-
-                    b.Property<string>("Outcome")
-                        .HasColumnType("text")
-                        .HasColumnName("outcome");
 
                     b.Property<DateTimeOffset?>("EndedAt")
                         .HasColumnType("timestamp with time zone")
@@ -109,6 +121,10 @@ namespace Taxi.Modules.Dispatch.Infrastructure.Migrations
                     b.Property<int>("OfferSeconds")
                         .HasColumnType("integer")
                         .HasColumnName("offer_seconds");
+
+                    b.Property<string>("Outcome")
+                        .HasColumnType("text")
+                        .HasColumnName("outcome");
 
                     b.Property<int>("RadiusFactor")
                         .HasColumnType("integer")

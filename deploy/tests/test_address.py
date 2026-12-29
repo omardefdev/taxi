@@ -32,7 +32,7 @@ class Address(unittest.TestCase):
         net = "10.{}.{}.".format(random.randrange(64, 255), random.randrange(255))
         # The clients and the authorities get other addresses than the proxies, which ask for their own.
         cls.outer = cls.stage.network("outer", "--subnet", net + "0/24", "--ip-range", net + "128/25")
-        cls.inner = cls.stage.network("inner", "--internal")
+        cls.inner = cls.stage.inner()
         for name, port in (("server", "8080"), ("maps", "3200")):
             cls.stage.python(name, "/tests/played.py", name, port, options=("--network", cls.inner, "--network-alias", name))
         cls.client = cls.stage.client("client", options=("--network", cls.outer))

@@ -25,6 +25,7 @@ abstract final class Realtime {
     ('ChannelTested', 1): ChannelTested.fromJson,
     ('DriverLocationUpdated', 1): DriverLocationUpdated.fromJson,
     ('DriverStateChanged', 1): DriverStateChanged.fromJson,
+    ('NotificationCreated', 1): NotificationCreated.fromJson,
     ('OfferCreated', 1): OfferCreated.fromJson,
     ('OfferWithdrawn', 1): OfferWithdrawn.fromJson,
     ('TripStatusChanged', 1): TripStatusChanged.fromJson,
@@ -122,6 +123,36 @@ final class DriverStateChanged {
     'offlineAfterTrip': offlineAfterTrip,
     'isPresent': isPresent,
     'holdsTrip': holdsTrip,
+  };
+}
+
+final class NotificationCreated {
+  const NotificationCreated({
+    required this.notificationId,
+    required this.kind,
+    required this.tripId,
+  });
+
+  factory NotificationCreated.fromJson(
+    Object? json, [
+    String place = 'NotificationCreated',
+  ]) {
+    final object = JsonObject(json, place);
+    return NotificationCreated(
+      notificationId: object.required('notificationId', readText),
+      kind: object.required('kind', readText),
+      tripId: object.nullable('tripId', readText),
+    );
+  }
+
+  final String notificationId;
+  final String kind;
+  final String? tripId;
+
+  Map<String, Object?> toJson() => {
+    'notificationId': notificationId,
+    'kind': kind,
+    'tripId': tripId,
   };
 }
 

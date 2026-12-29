@@ -35,7 +35,7 @@ internal sealed record PanelField(string Name, PanelText Label, PanelFieldKind K
     public string? Shown => Kind == PanelFieldKind.Choice ? Options.FirstOrDefault(option => option.Value == Value)?.Text : Value;
 
     /// <summary>A number, a day and a list of corners run from left to right on every page. A name keeps its own direction.</summary>
-    public string Direction => Kind is PanelFieldKind.Text ? "auto" : "ltr";
+    public string Direction => Kind is PanelFieldKind.Text or PanelFieldKind.Paragraph ? "auto" : "ltr";
 
     /// <summary>
     /// The keyboard of a phone. A number is a field for a text: a field for a number refuses the Arabic-Indic
@@ -103,6 +103,9 @@ internal enum PanelFieldKind
 
     /// <summary>Several lines.</summary>
     Lines,
+
+    /// <summary>One line that is too long for a field of one line.</summary>
+    Paragraph,
 
     /// <summary>One of a list.</summary>
     Choice,

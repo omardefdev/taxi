@@ -1,0 +1,38 @@
+@model NotificationTextList
+@{
+    Panel.Title = Panel[PanelText.NotificationTexts];
+    // An address that somebody keeps says nothing of what was done.
+    Panel.ReturnTo = PanelRoutes.NotificationTexts;
+}
+@if (Model.Notice is { } notice)
+{
+    <p class="notice" role="status">@Panel[notice]</p>
+}
+<div class="table">
+    <table>
+        <thead>
+            <tr>
+                <th scope="col">@Panel[PanelText.NotificationEvent]</th>
+                <th scope="col">@Panel[PanelText.NotificationReader]</th>
+                <th scope="col">@Panel[PanelText.NotificationWays]</th>
+                <th scope="col">@Panel[PanelText.TextArabic]</th>
+                <th scope="col">@Panel[PanelText.TextEnglish]</th>
+                <th scope="col">@Panel[PanelText.State]</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var text in Model.Texts)
+            {
+                var (words, mark) = NotificationTextPages.StateOf(text);
+                <tr>
+                    <td><a href="@NotificationTextPages.AddressOf(text.Kind)">@text.Event.In(Panel.Language)</a></td>
+                    <td>@Panel[NotificationTextPages.WordsOf(text.Reader)]</td>
+                    <td class="lines">@string.Join('\n', NotificationTextPages.WaysOf(text).Select(way => Panel[way]))</td>
+                    <td><bdi>@text.Arabic.Counting</bdi></td>
+                    <td><bdi>@text.English.Counting</bdi></td>
+                    <td><span class="state" data-state="@mark">@Panel[words]</span></td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>

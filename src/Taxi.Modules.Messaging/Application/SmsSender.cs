@@ -1,10 +1,34 @@
+using System.Globalization;
+using Microsoft.Extensions.DependencyInjection;
+using Taxi.Modules.Messaging.Application.Notifications;
+using Taxi.Modules.Messaging.Domain;
+using Taxi.Shared.Errors;
 using Taxi.Shared.Messaging;
 
 namespace Taxi.Modules.Messaging.Application;
 
-/// <summary>Builds the text of a message in the language of the recipient and gives it to the provider (C-16).</summary>
-internal sealed class SmsSender(ISmsProvider provider) : ISmsSender
+/// <summary>
+/// Builds the text of a message in the language of the recipient and gives it to the provider (C-16). The text comes from
+/// the same place as the one of a notification.
+/// </summary>
+internal sealed class SmsSender(IServiceScopeFactory scopes, ISmsProvider provider) : ISmsSender
 {
-    public Task SendAsync(SmsMessage message, CancellationToken cancellationToken) =>
-        provider.DeliverAsync(new(message.Kind, message.To, SmsTexts.Build(message)), cancellationToken);
+    public async Task SendAsync(SmsMessage message, CancellationToken cancellationToken)
+    {
+        // A failure names a place and never a value, because a value can be a code.
+        var kind = NotificationKinds.Find(message.Kind) is { } known && known.Ways.HasFlag(NotificationWays.Sms)
+            ? known
+            : throw new InvalidOperationException($"No text for a message of the kind '{message.Kind}'.");
+        var values = kind.Values.ToDictionary(value => value.Name, value => Read(message, value.Name), StringComparer.Ordinal);
+        await using var scope = scopes.CreateAsyncScope();
+        var texts = await scope.ServiceProvider.GetRequiredService<NotificationTexts>().ReadAsync(kind, cancellationToken);
+        var text = texts.Fill(values, message.Language);
+        await provider.DeliverAsync(new(message.Kind, message.To, text), cancellationToken);
+    }
+
+    private static LocalizedText Read(SmsMessage message, string name) => !message.Values.TryGetValue(name, out var value)
+        ? throw new InvalidOperationException($"The message '{message.Kind}' came without '{name}'.")
+        : name == NotificationKinds.MinutesLeft
+            ? TextForms.Minutes(int.Parse(value, NumberStyles.None, CultureInfo.InvariantCulture))
+            : TextForms.Same(value);
 }

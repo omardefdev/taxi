@@ -823,6 +823,174 @@
         ]
       }
     },
+    "/api/v1/devices/current/push-token": {
+      "put": {
+        "tags": [
+          "devices"
+        ],
+        "summary": "The app brings its push token, after a sign-in and at each start. It belongs to this device alone, and goes with the session.",
+        "operationId": "StorePushToken",
+        "parameters": [
+          {
+            "name": "Accept-Language",
+            "in": "header",
+            "description": "The language of the texts for people. Another value means ar.",
+            "schema": {
+              "enum": [
+                "ar",
+                "en"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-App",
+            "in": "header",
+            "description": "The app that asks.",
+            "required": true,
+            "schema": {
+              "enum": [
+                "rider",
+                "driver"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-App-Version",
+            "in": "header",
+            "description": "The version of the app, for example 1.2.0.",
+            "required": true,
+            "schema": {
+              "pattern": "^(0|[1-9][0-9]{0,5})\\.(0|[1-9][0-9]{0,5})\\.(0|[1-9][0-9]{0,5})$",
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-App-Platform",
+            "in": "header",
+            "description": "Where the app runs.",
+            "required": true,
+            "schema": {
+              "enum": [
+                "android",
+                "ios",
+                "web"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PushTokenBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "description": "Every answer that is not a success. The app decides by the code.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [ ]
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "devices"
+        ],
+        "summary": "This device gets no push any more. A second time changes nothing.",
+        "operationId": "RemovePushToken",
+        "parameters": [
+          {
+            "name": "Accept-Language",
+            "in": "header",
+            "description": "The language of the texts for people. Another value means ar.",
+            "schema": {
+              "enum": [
+                "ar",
+                "en"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-App",
+            "in": "header",
+            "description": "The app that asks.",
+            "required": true,
+            "schema": {
+              "enum": [
+                "rider",
+                "driver"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-App-Version",
+            "in": "header",
+            "description": "The version of the app, for example 1.2.0.",
+            "required": true,
+            "schema": {
+              "pattern": "^(0|[1-9][0-9]{0,5})\\.(0|[1-9][0-9]{0,5})\\.(0|[1-9][0-9]{0,5})$",
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-App-Platform",
+            "in": "header",
+            "description": "Where the app runs.",
+            "required": true,
+            "schema": {
+              "enum": [
+                "android",
+                "ios",
+                "web"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "description": "Every answer that is not a success. The app decides by the code.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [ ]
+          }
+        ]
+      }
+    },
     "/api/v1/maps/search": {
       "get": {
         "tags": [
@@ -2817,6 +2985,404 @@
         ]
       }
     },
+    "/api/v1/rider/notifications": {
+      "get": {
+        "tags": [
+          "rider"
+        ],
+        "summary": "The notifications of the rider, the newest first. What is read here counts as received, so it gets no push any more.",
+        "operationId": "ListRiderNotifications",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Accept-Language",
+            "in": "header",
+            "description": "The language of the texts for people. Another value means ar.",
+            "schema": {
+              "enum": [
+                "ar",
+                "en"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-App",
+            "in": "header",
+            "description": "The app that asks.",
+            "required": true,
+            "schema": {
+              "enum": [
+                "rider",
+                "driver"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-App-Version",
+            "in": "header",
+            "description": "The version of the app, for example 1.2.0.",
+            "required": true,
+            "schema": {
+              "pattern": "^(0|[1-9][0-9]{0,5})\\.(0|[1-9][0-9]{0,5})\\.(0|[1-9][0-9]{0,5})$",
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-App-Platform",
+            "in": "header",
+            "description": "Where the app runs.",
+            "required": true,
+            "schema": {
+              "enum": [
+                "android",
+                "ios",
+                "web"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationListAnswer"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Every answer that is not a success. The app decides by the code.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/rider/notifications/read": {
+      "post": {
+        "tags": [
+          "rider"
+        ],
+        "summary": "The rider has read every notification up to this one.",
+        "operationId": "ReadRiderNotifications",
+        "parameters": [
+          {
+            "name": "Accept-Language",
+            "in": "header",
+            "description": "The language of the texts for people. Another value means ar.",
+            "schema": {
+              "enum": [
+                "ar",
+                "en"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-App",
+            "in": "header",
+            "description": "The app that asks.",
+            "required": true,
+            "schema": {
+              "enum": [
+                "rider",
+                "driver"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-App-Version",
+            "in": "header",
+            "description": "The version of the app, for example 1.2.0.",
+            "required": true,
+            "schema": {
+              "pattern": "^(0|[1-9][0-9]{0,5})\\.(0|[1-9][0-9]{0,5})\\.(0|[1-9][0-9]{0,5})$",
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-App-Platform",
+            "in": "header",
+            "description": "Where the app runs.",
+            "required": true,
+            "schema": {
+              "enum": [
+                "android",
+                "ios",
+                "web"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReadNotificationsBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnreadAnswer"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Every answer that is not a success. The app decides by the code.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/driver/notifications": {
+      "get": {
+        "tags": [
+          "driver"
+        ],
+        "summary": "The notifications of the driver, the newest first. What is read here counts as received, so it gets no push any more.",
+        "operationId": "ListDriverNotifications",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Accept-Language",
+            "in": "header",
+            "description": "The language of the texts for people. Another value means ar.",
+            "schema": {
+              "enum": [
+                "ar",
+                "en"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-App",
+            "in": "header",
+            "description": "The app that asks.",
+            "required": true,
+            "schema": {
+              "enum": [
+                "rider",
+                "driver"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-App-Version",
+            "in": "header",
+            "description": "The version of the app, for example 1.2.0.",
+            "required": true,
+            "schema": {
+              "pattern": "^(0|[1-9][0-9]{0,5})\\.(0|[1-9][0-9]{0,5})\\.(0|[1-9][0-9]{0,5})$",
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-App-Platform",
+            "in": "header",
+            "description": "Where the app runs.",
+            "required": true,
+            "schema": {
+              "enum": [
+                "android",
+                "ios",
+                "web"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationListAnswer"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Every answer that is not a success. The app decides by the code.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/driver/notifications/read": {
+      "post": {
+        "tags": [
+          "driver"
+        ],
+        "summary": "The driver has read every notification up to this one.",
+        "operationId": "ReadDriverNotifications",
+        "parameters": [
+          {
+            "name": "Accept-Language",
+            "in": "header",
+            "description": "The language of the texts for people. Another value means ar.",
+            "schema": {
+              "enum": [
+                "ar",
+                "en"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-App",
+            "in": "header",
+            "description": "The app that asks.",
+            "required": true,
+            "schema": {
+              "enum": [
+                "rider",
+                "driver"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-App-Version",
+            "in": "header",
+            "description": "The version of the app, for example 1.2.0.",
+            "required": true,
+            "schema": {
+              "pattern": "^(0|[1-9][0-9]{0,5})\\.(0|[1-9][0-9]{0,5})\\.(0|[1-9][0-9]{0,5})$",
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-App-Platform",
+            "in": "header",
+            "description": "Where the app runs.",
+            "required": true,
+            "schema": {
+              "enum": [
+                "android",
+                "ios",
+                "web"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReadNotificationsBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnreadAnswer"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Every answer that is not a success. The app decides by the code.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [ ]
+          }
+        ]
+      }
+    },
     "/api/v1/public/app-config": {
       "get": {
         "tags": [
@@ -3506,6 +4072,65 @@
           }
         }
       },
+      "NotificationAnswer": {
+        "required": [
+          "id",
+          "kind",
+          "text",
+          "tripId",
+          "occurredAt",
+          "isRead"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          },
+          "tripId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "occurredAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "isRead": {
+            "type": "boolean"
+          }
+        }
+      },
+      "NotificationListAnswer": {
+        "required": [
+          "items",
+          "nextCursor",
+          "unreadCount"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NotificationAnswer"
+            }
+          },
+          "nextCursor": {
+            "type": "string",
+            "nullable": true
+          },
+          "unreadCount": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
       "OfferAnswer": {
         "required": [
           "id",
@@ -3738,6 +4363,39 @@
           },
           "message": {
             "type": "string"
+          }
+        }
+      },
+      "PushServiceName": {
+        "enum": [
+          "Fcm"
+        ],
+        "type": "string"
+      },
+      "PushTokenBody": {
+        "required": [
+          "service",
+          "token"
+        ],
+        "type": "object",
+        "properties": {
+          "service": {
+            "$ref": "#/components/schemas/PushServiceName"
+          },
+          "token": {
+            "type": "string"
+          }
+        }
+      },
+      "ReadNotificationsBody": {
+        "required": [
+          "upTo"
+        ],
+        "type": "object",
+        "properties": {
+          "upTo": {
+            "type": "string",
+            "format": "uuid"
           }
         }
       },
@@ -4121,6 +4779,18 @@
           }
         }
       },
+      "UnreadAnswer": {
+        "required": [
+          "unreadCount"
+        ],
+        "type": "object",
+        "properties": {
+          "unreadCount": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
       "VehicleColour": {
         "enum": [
           "White",
@@ -4174,6 +4844,9 @@
     },
     {
       "name": "catalog"
+    },
+    {
+      "name": "devices"
     },
     {
       "name": "driver"

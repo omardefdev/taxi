@@ -24,6 +24,8 @@ internal sealed class DispatchDbContext(DbContextOptions<DispatchDbContext> opti
 
     public DbSet<TripOffer> TripOffers => Set<TripOffer>();
 
+    public DbSet<OfferReceipt> OfferReceipts => Set<OfferReceipt>();
+
     /// <inheritdoc />
     protected override void ConfigureModel(ModelBuilder modelBuilder)
     {
@@ -52,6 +54,8 @@ internal sealed class DispatchDbContext(DbContextOptions<DispatchDbContext> opti
             // For the question of the catalog whether an offer names a vehicle.
             offers.HasIndex(offer => offer.VehicleId);
         });
+        // No foreign key to the offer: its check would touch the row that an acceptance changes at the same moment.
+        modelBuilder.Entity<OfferReceipt>(receipts => receipts.HasKey(receipt => receipt.OfferId));
         modelBuilder.MapEvents();
         modelBuilder.MapKeptAnswers();
     }

@@ -50,6 +50,9 @@ public static class PanelRoutes
     /// <summary>The places of the company, S-A-14.</summary>
     public const string Places = Prefix + "/places";
 
+    /// <summary>The texts of the notifications, one half of S-A-24.</summary>
+    public const string NotificationTexts = Prefix + "/messages/texts";
+
     public static bool Contains(PathString path) => path.StartsWithSegments(Prefix, StringComparison.OrdinalIgnoreCase);
 }
 

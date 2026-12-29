@@ -11,6 +11,9 @@
 #   TAXI_AUTHORITY        the address of the authority, for the protocol ACME. Only with "authority"
 #   TAXI_CONTACT          the address of contact that the authority gets. Only with "authority"
 #   TAXI_LIMIT_<name> and TAXI_WINDOW_<name>, for CODES, HUBS, STAFF and TEAM
+#   TAXI_INNER_PROXY      the address of the proxy on the network inside. The way out listens there and nowhere else
+#   TAXI_PUSH_SIGN_IN     the name outside that gives an access token for the push service
+#   TAXI_PUSH_SERVICE     the name outside that takes a push
 # A setting that is missing stops the start.
 
 # A client that opens an address names nobody in its first words, so the proxy has to know whom it means.
@@ -62,6 +65,9 @@
 			read_body 5s
 			idle 5s
 		}
+	}
+	servers {$TAXI_INNER_PROXY}:8090 {
+		protocols h1
 	}
 	servers :443 {
 		# Without HTTP/3: an environment has no port over UDP.
@@ -168,6 +174,28 @@ import answers.caddy
 	@ofOurPage header Origin {$TAXI_PUBLIC_ADDRESS}
 	request_header @ofOurPage Origin https://{$TAXI_SERVER_NAME}
 	request_header @named Host {$TAXI_SERVER_NAME}
+}
+
+# One question of the server to one name outside (PLAN-19 section 3.11): the name, and the whole path. What the server
+# wrote in its place does not leave. The proxy looks whether the other side is who it says.
+(way-out) {
+	rewrite * {args[1]}
+	reverse_proxy https://{args[0]} {
+		header_up Host {args[0]}
+		# Nobody outside learns that a proxy is between, and what stands behind it.
+		header_up -Forwarded
+		header_up -X-Forwarded-For
+		header_up -X-Forwarded-Proto
+		header_up -X-Forwarded-Host
+		header_up -Via
+		# Its certificate has to be for the name of `args[0]`, and from an authority that the proxy trusts.
+		transport http {
+			dial_timeout 3s
+			# The server waits 10 seconds in all.
+			response_header_timeout 10s
+			versions 1.1 2
+		}
+	}
 }
 
 # The plain port. The proof of an authority is answered before this. On a shared host nothing else gets an answer.
@@ -311,4 +339,38 @@ https://{$TAXI_PUBLIC_NAME} {
 https:// {
 	import others-{$TAXI_CERTIFICATE}
 	respond 404
+}
+
+# The way out. The containers inside have none of their own, and this one takes two questions of the server, each to its
+# one name. It listens on the network inside alone, and it writes no line about a question.
+http://:8090 {
+	bind {$TAXI_INNER_PROXY}
+	header {
+		-Server
+		-Via
+	}
+	route {
+		request_body {
+			max_size 16KiB
+		}
+		@signIn {
+			method POST
+			host {$TAXI_INNER_PROXY}
+			path_regexp ^/token$
+			expression {query} == ""
+		}
+		handle @signIn {
+			import way-out {$TAXI_PUSH_SIGN_IN} /token
+		}
+		@push {
+			method POST
+			host {$TAXI_INNER_PROXY}
+			path_regexp push ^/v1/projects/([a-z0-9-]+)/messages:send$
+			expression {query} == ""
+		}
+		handle @push {
+			import way-out {$TAXI_PUSH_SERVICE} /v1/projects/{re.push.1}/messages:send
+		}
+		respond 404
+	}
 }

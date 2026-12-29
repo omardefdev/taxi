@@ -20,6 +20,7 @@ internal sealed class HomeLinks(EndpointDataSource endpoints, IRequestContext re
         (PanelRoutes.Zones, PanelText.Zones),
         (PanelRoutes.FareRules, PanelText.FareRules),
         (PanelRoutes.Places, PanelText.Places),
+        (PanelRoutes.NotificationTexts, PanelText.NotificationTexts),
     ];
 
     /// <summary>The ones that the signed-in staff member may open.</summary>

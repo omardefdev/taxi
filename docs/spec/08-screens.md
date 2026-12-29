@@ -151,6 +151,16 @@ Every table page also has the states "no permission" and "too many rows for an e
 | `/admin/fare-rules/new`, also with the amounts of another version, and `/admin/fare-rules/{id}` | S-A-13 | A draft is a form with the comparison of three sample trips. Every other version is a text, and offers a new draft from it |
 | `/admin/fare-rules/{id}/publish`, `/withdraw` and `/delete`, each a page before its step | S-A-13 | A refusal marks the field, or names the other zone. When the state does not allow the step, the page of the version opens |
 
+**Built by PLAN-19:**
+
+| Addresses | Screen | States as they are built |
+| --- | --- | --- |
+| `/admin/messages/texts`, the list of the notification texts that are built | S-A-24, the half with the texts | Each text has one of three words: the default, changed by staff, or a changed text that counts no more after a new version |
+| `/admin/messages/texts/{kind}`, the form of one text in both languages, with its values, its examples and the number of SMS | S-A-24 | A refusal marks the field and says why. A stale save shows what is stored now |
+| `/admin/messages/texts/{kind}/default`, a page before its step | S-A-24 | The default counts already: the page of the text opens |
+
+The other half of S-A-24, the delivery of the SMS, comes with PLAN-37.
+
 The server sends each of these pages whole, so the state "loading" has no page. A failure is the page of the panel for a failure. Until the shell of PLAN-31 the home page has a link to each page that the signed-in person may open.
 
 ### Release 2

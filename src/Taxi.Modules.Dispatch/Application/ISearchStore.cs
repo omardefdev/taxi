@@ -78,6 +78,12 @@ internal interface ISearchStore
     /// </summary>
     Task<IReadOnlySet<Guid>> FindReadyAsync(IReadOnlyCollection<Guid> drivers, DateTimeOffset asked, CancellationToken cancellationToken);
 
+    /// <summary>Notes at once that the card of an offer was read. The first note of an offer stays.</summary>
+    Task NoteReceiptAsync(OfferReceipt receipt, CancellationToken cancellationToken);
+
+    /// <summary>Whether the card of an offer was read.</summary>
+    Task<bool> HasReceiptAsync(Guid offerId, CancellationToken cancellationToken);
+
     /// <summary>Whether an offer names a vehicle.</summary>
     Task<bool> NamesVehicleAsync(Guid vehicleId, CancellationToken cancellationToken);
 

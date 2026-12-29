@@ -1,3 +1,4 @@
+import base64
 import contextlib
 import http.client
 import io
@@ -228,6 +229,158 @@ class TheSecrets(WithAFolder):
         for value in ("a b", "$HOME", 'a"b', "a\nB=c", "a'b", "a#b"):
             with self.assertRaises(here.Trouble):
                 here.write_settings(self.folder / "x.env", {"NAME": value})
+
+
+def in_marks(body):
+    """A text between the marks of a private key."""
+    return "-----BEGIN {0}-----\n{1}\n-----END {0}-----\n".format("PRIVATE KEY", body)
+
+
+def a_push_key(**changed):
+    """As Google writes one, with a body that has the form of a key and is none."""
+    body = bytes.fromhex("308204bd020100300d06092a864886f70d0101010500048204a7") + b"\x07" * 1191
+    lines = base64.b64encode(body).decode()
+    pem = in_marks("\n".join(lines[at:at + 64] for at in range(0, len(lines), 64)))
+    return {"type": "service_account", "project_id": "planted-project", "private_key_id": "planted-id", "private_key": pem,
+            "client_email": "planted@example.test", "client_id": "planted-client", "token_uri": "https://planted.example.test/token", **changed}
+
+
+class TheKeyOfThePushes(WithAFolder):
+    """AC-19-s: the command push-key, on the computer of a person and on the host."""
+
+    def setUp(self):
+        super().setUp()
+        (self.folder / "secrets/server").mkdir(parents=True)
+        self.path = self.folder / "secrets/server/Push__ServiceAccount"
+        self.file = self.folder / "planted-project-7.json"
+
+    def bring(self, *words):
+        """Runs the command as a person does. Returns how it ended, what a person saw, and what went to the host."""
+        import deploy
+        sent, shown = [], io.StringIO()
+
+        def shell(host, command, given=None, quiet=False):
+            host.say("test $ " + command)
+            sent.append((command, given))
+            return ""
+
+        with mock.patch.object(deploy_host, "description", return_value=deploy_host.describe("test", KNOWN)), \
+                mock.patch.object(deploy_host.Host, "shell", shell), mock.patch("sys.stdout", shown), mock.patch("sys.stderr", shown):
+            try:
+                deploy.main(["push-key", "test", *words])
+                ended = None
+            except SystemExit as end:
+                ended = str(end.code)
+        return ended, shown.getvalue(), sent
+
+    def refusal(self, content):
+        self.file.write_bytes(content if isinstance(content, bytes) else json.dumps(content).encode())
+        ended, shown, sent = self.bring(str(self.file))
+        self.assertEqual(sent, [])
+        self.assertNotIn("planted", ended + shown)
+        return ended
+
+    def test_what_the_server_reads_goes_through_the_input_alone(self):
+        for before in (b"", b"\xef\xbb\xbf"):  # An editor of Windows writes such a mark.
+            self.file.write_bytes(before + json.dumps(a_push_key(), indent=2).encode())
+            ended, shown, ((command, given),) = self.bring(str(self.file))
+            self.assertIsNone(ended)
+            self.assertEqual(command, "python3 taxi-test/tool/host.py push-key")
+            key = json.loads(json.loads(given)["key"])
+            self.assertEqual(key, {name: a_push_key()[name] for name in ("type", "project_id", "private_key_id", "client_email", "private_key")})
+            self.assertNotIn("planted", shown)
+
+    def test_none_takes_it_away(self):
+        ended, _, ((command, given),) = self.bring("none")
+        self.assertEqual((ended, json.loads(given)), (None, {"key": None}))
+
+    def test_what_is_no_such_key_does_not_leave_the_computer(self):
+        pem = a_push_key()["private_key"]
+        curve = in_marks(base64.b64encode(bytes.fromhex("308187020100301306072a8648ce3d020106082a8648ce3d030107046d") + b"\x07" * 1300).decode())
+        short = in_marks(base64.b64encode(bytes.fromhex("30820277020100300d06092a864886f70d010101050004820261") + b"\x07" * 609).decode())
+        for content in (b"", b"planted", b"[]", b'"planted"', b"{", b"\xff\xfe\x00planted", {}, {"project_info": {"project_id": "planted"}},
+                        a_push_key(type="authorized_user"), a_push_key(type=None), pem.encode()):
+            self.assertIn("no key of a service account", self.refusal(content), content)
+        for name in ("project_id", "private_key_id", "client_email", "private_key"):
+            for value in (None, "", 7, ["planted"]):
+                self.assertIn("no right " + name, self.refusal(a_push_key(**{name: value})), (name, value))
+        for project in ("planted project", "planted/../other", "Planted", "p" * 101, "planted\n"):
+            self.assertIn("no right project_id", self.refusal(a_push_key(project_id=project)), project)
+        for text in ("planted", pem.replace("PRIVATE", "PUBLIC"), pem.replace("PRIVATE", "RSA PRIVATE"), pem.replace("PRIVATE", "ENCRYPTED PRIVATE"),
+                     pem[:-20], pem[:400] + "\n-----END PRIVATE KEY-----\n", pem.replace("MII", "!!!", 1), pem + pem, curve, short):
+            self.assertIn("no right private_key", self.refusal(a_push_key(private_key=text)), text[:60])
+
+    def test_a_file_that_is_missing_is_said_without_its_name(self):
+        for path in (self.file, self.folder):  # A folder is no file either.
+            ended, shown, sent = self.bring(str(path))
+            self.assertIn("The file of the key is not there", ended)
+            self.assertNotIn("planted", ended + shown)
+            self.assertEqual(sent, [])
+
+    def test_the_command_names_a_host_and_a_file(self):
+        for words in ((), ("one", "two")):
+            ended, _, sent = self.bring(*words)
+            self.assertIn("Usage", ended)
+            self.assertEqual(sent, [])
+
+    # --- On the host
+
+    def on_host(self, key, is_running=True):
+        """What the host does with it. Returns what it said and what Compose ran."""
+        said, ran = [], []
+        state = {"current": "0123456789ab"}
+        with mock.patch.object(on_host, "FOLDER", self.folder), mock.patch("sys.stdin", io.StringIO(json.dumps({"key": key}))), \
+                mock.patch.object(on_host, "say", said.append), mock.patch("sys.stdout", io.StringIO()) as shown, \
+                mock.patch.object(here.Environment, "lock", lambda _: contextlib.nullcontext()), \
+                mock.patch.object(here.Environment, "state", lambda _: state), \
+                mock.patch.object(here.Environment, "is_running", lambda _, version, service: is_running), \
+                mock.patch.object(here.Environment, "compose", lambda _, version, *words, **__: ran.append(words)), \
+                mock.patch.object(release, "wait_for", lambda *words: ran.append(("wait", words[2]))):
+            on_host.put_push_key()
+        self.assertNotIn("planted", "".join(said) + shown.getvalue())
+        return " ".join(said), ran
+
+    def test_the_host_writes_it_for_the_server_and_starts_the_server_again(self):
+        key = json.dumps(a_push_key())
+        again = [("restart", "server"), ("wait", "/api/v1/public/app-config")]
+        self.assertEqual(self.on_host(key), ("The key is there.", again))
+        self.assertEqual(self.path.read_text(encoding="utf-8"), key)
+        if os.name == "posix":
+            self.assertEqual(self.path.stat().st_mode & 0o777, 0o444)
+        self.path.chmod(0o644)  # Windows replaces and removes no file that nobody may write.
+        self.assertEqual(self.on_host(None), ("The key is gone.", again))
+        self.assertFalse(self.path.exists())
+        self.assertEqual([path.name for path in self.path.parent.iterdir()], [])
+
+    def test_nothing_starts_again_when_nothing_changed_or_nothing_runs(self):
+        self.assertEqual(self.on_host(None), ("There was no key, so nothing changed.", []))
+        self.assertEqual(self.on_host("{}", is_running=False), ("The key is there.", []))
+
+    def test_the_state_says_whether_there_is_one(self):
+        import deploy
+        told = {"name": "taxi-test", "address": "https://taxi.example.test", "release": {"current": None, "before": [], "running": None}, "map": None, "maps": [],
+                "services": [], "certificate": None, "containers": [], "disk": {"folder": 0, "volumes": 0, "images": 0}, "free": 0, "load": [], "cores": 2,
+                "available": 0, "shared": False}
+        for known, words in (({"pushKey": True}, "push:    a key is there"), ({"pushKey": False}, "push:    no key"), ({}, "push:    unknown")):
+            shown = io.StringIO()
+            with mock.patch.object(deploy, "Host", return_value=mock.Mock(tool=lambda *_, **__: json.dumps({**told, **known}))), mock.patch("sys.stdout", shown):
+                deploy.state("test")
+            self.assertIn(words, shown.getvalue())
+
+    def test_a_release_asks_for_no_new_secret(self):
+        """A host that was set up before this plan takes a release without another setup. Only the fast store asks for more."""
+        for name in ("server/ConnectionStrings__Store", "store/users.acl"):
+            (self.folder / "secrets" / name).parent.mkdir(parents=True, exist_ok=True)
+            (self.folder / "secrets" / name).write_text("x", encoding="utf-8")
+        self.assertEqual(release.secret_problems(self.environment, self.folder / "releases/0123456789ab"), [])
+
+    def test_the_rehearsal_names_no_push_service(self):
+        for more, names in (({"rehearsal": True}, ["sign-in.invalid", "push.invalid"]), ({}, [None, None]),
+                            ({"rehearsal": True, "playedPush": "192.0.2.7:14002"}, ["192.0.2.7:14002"] * 2)):
+            settings = deploy_host.Host("box", deploy_host.describe("box", {**KNOWN, "certificate": "own", **more})).settings()
+            self.assertEqual([settings.get(name) for name in ("TAXI_PUSH_SIGN_IN", "TAXI_PUSH_SERVICE")], names)
+        with self.assertRaisesRegex(deploy_host.HostError, "a played push service belongs to the rehearsal"):
+            deploy_host.describe("test", {**KNOWN, "playedPush": "192.0.2.7:14002"})
 
 
 class TheKeyOfThePipeline(WithAFolder):

@@ -31,6 +31,8 @@ import room  # noqa: E402
 from environment import Environment, Trouble, docker, helper, read_settings, say, users_of_store, write_file, write_settings  # noqa: E402
 
 FOLDER = Path(__file__).resolve().parent.parent
+# The name of a file is the name of a setting of the server.
+PUSH_KEY = "secrets/server/Push__ServiceAccount"
 # What the key of the pipeline may ask, with the number of the arguments.
 OF_THE_PIPELINE = {"missing": 0, "bring": 0, "release": 1, "record": 0}
 # The commands of the server that a person of the team runs (PLAN-13 section 3.11).
@@ -135,6 +137,25 @@ def put_certificate():
         environment.compose(version, "restart", "proxy")
 
 
+def put_push_key():
+    """The key for the push service, or none (PLAN-19 section 3.11). The server reads it at its start, so it starts again."""
+    key = json.loads(sys.stdin.read())["key"]
+    environment, path = Environment(FOLDER), FOLDER / PUSH_KEY
+    with environment.lock():
+        if key is None and not path.is_file():
+            say("There was no key, so nothing changed.")
+            return
+        if key is None:
+            path.unlink()
+        else:
+            write_file(path, key, 0o444)
+        version = environment.state()["current"]
+        if environment.is_running(version, "server"):
+            environment.compose(version, "restart", "server")
+            release.wait_for(environment, version, "/api/v1/public/app-config", "the environment")
+    say("The key is there." if key else "The key is gone.")
+
+
 def allow_key():
     """The line of the account that limits the key of the pipeline. An older one of ours goes."""
     keys.allow(FOLDER)
@@ -202,6 +223,7 @@ def state():
             services.append({"service": one["Service"], "state": one["State"], "health": one.get("Health", ""), "status": one["Status"]})
     print(json.dumps({"name": environment.name, "address": environment.address, "release": known, "map": environment.live_map(),
                       "maps": release.builds_on_host(environment), "services": services, "certificate": certificate_now(environment, version),
+                      "pushKey": (FOLDER / PUSH_KEY).is_file(),
                       **usage(environment)}))
 
 
@@ -356,7 +378,7 @@ def changes(step, command):
 
 # The setup and the way off have pictures of their own.
 CHANGES = {
-    "password": (password, 0, 0), "certificate": (put_certificate, 0, 0), "ask-directory": (ask_directory, 1, 1), "allow-key": (allow_key, 0, 0),
+    "password": (password, 0, 0), "certificate": (put_certificate, 0, 0), "push-key": (put_push_key, 0, 0), "ask-directory": (ask_directory, 1, 1), "allow-key": (allow_key, 0, 0),
     "bring": (bring, 0, 0), "release": (the_release, 1, 1), "back": (back, 0, 1), "server": (server, 0, 0),
     "reset": (lambda name: release.reset(Environment(FOLDER), name, "a person"), 1, 1),
     "use-map": (lambda build: release.use_map(Environment(FOLDER), build, "a person"), 1, 1), "clean": (one(release.clean), 0, 0)}

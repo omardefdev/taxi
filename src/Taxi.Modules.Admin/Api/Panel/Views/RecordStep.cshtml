@@ -4,9 +4,9 @@
     Panel.ReturnTo = Model.Address;
     await Html.RenderPartialAsync("_Refusal", Model);
     await Html.RenderPartialAsync("_Values", Model.Shown);
-    if (Model.Table is not null)
+    foreach (var table in Model.Tables)
     {
-        await Html.RenderPartialAsync("_Table", Model.Table);
+        await Html.RenderPartialAsync("_Table", table);
     }
 }
 <form method="post" action="@Model.Address">

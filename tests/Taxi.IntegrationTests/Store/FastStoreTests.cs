@@ -82,10 +82,13 @@ public sealed class FastStoreTests(TestDatabase database, TestStore store, Store
         });
         using var client = host.CreateClient();
         await using var connection = await own.ConnectAsync();
-        // What a connection needs counts too, so a little room can come back while the test looks.
+        // What a connection needs counts too, so a little room can come back while the test looks. The next filling
+        // goes on where the last one ended: a small value in the place of a large one would make room itself.
+        var filled = 0;
         await UntilAsync(async () =>
         {
-            Assert.StartsWith("OOM", await FillAsync(connection.GetDatabase()), StringComparison.Ordinal);
+            (filled, var refused) = await FillAsync(connection.GetDatabase(), filled);
+            Assert.StartsWith("OOM", refused, StringComparison.Ordinal);
             return await WriteAsync(host, "more", "1") is null
                 && !host.Services.GetRequiredService<FastStore>().IsThere
                 && await ReadyAsync(client) == HttpStatusCode.ServiceUnavailable;
@@ -221,9 +224,11 @@ public sealed class FastStoreTests(TestDatabase database, TestStore store, Store
         return read is null ? null : (string?)read[0];
     }
 
-    private static async Task<string> FillAsync(IDatabase keys)
+    /// <summary>Writes values until the store takes none. The first one gets this number.</summary>
+    /// <returns>The number after the last one, and the words with which the store refused.</returns>
+    private static async Task<(int Next, string Refused)> FillAsync(IDatabase keys, int number)
     {
-        var (number, refused) = (0, "");
+        var refused = "";
         // A value counts already while it comes in, so a smaller one still fits where a large one did not.
         foreach (var size in (int[])[50_000, 5_000, 500, 1])
         {
@@ -242,7 +247,7 @@ public sealed class FastStoreTests(TestDatabase database, TestStore store, Store
             }
         }
 
-        return refused;
+        return (number, refused);
     }
 
     private static async Task<HttpStatusCode> ReadyAsync(HttpClient client)

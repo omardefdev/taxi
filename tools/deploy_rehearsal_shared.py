@@ -21,7 +21,7 @@ import deploy_host
 import deploy_images
 import deploy_scan
 from deploy_images import ROOT, images
-from deploy_neighbour import Authorities, Neighbour
+from deploy_neighbour import Authorities, Neighbour, outside
 from deploy_rehearsal import Failed, Rehearsal, docker, need
 
 SMALL, PIPELINE = "box-shared-small", "box-shared-pipeline"
@@ -61,7 +61,8 @@ def furnish(box=deploy_box.SHARED):
     neighbour.start()
     docker("exec", "--detach", box.container, "sh", "-c", SMALL_DISK)
     # `acceptedTerms` is said here of an authority that nobody has terms with.
-    known = {"certificate": "authority", "httpPort": 80, "acceptedTerms": True, "contact": "somebody@example.test", "playedAuthority": played}
+    known = {"certificate": "authority", "httpPort": 80, "acceptedTerms": True, "contact": "somebody@example.test", "playedAuthority": played,
+             "playedPush": authorities.push_address}
     box.describe(box.name, **known)
     small, = (here for here, there in box.ports.items() if there == 2222)
     box.describe(SMALL, port=small, **known)
@@ -70,7 +71,7 @@ def furnish(box=deploy_box.SHARED):
 
 class SharedRehearsal(Rehearsal):
     box = deploy_box.SHARED
-    PARTS = ("look", "setup", "release", "authority", "maps", "outside", "trials", "limits", "plain", "keys", "guard", "fence", "pipeline", "scan", "back", "reset", "off")
+    PARTS = ("look", "setup", "release", "authority", "maps", "outside", "trials", "push", "limits", "plain", "keys", "guard", "fence", "pipeline", "scan", "back", "reset", "off")
 
     def __init__(self):
         super().__init__()
@@ -265,7 +266,7 @@ class SharedRehearsal(Rehearsal):
 
     def trials(self):
         with ThreadPoolExecutor(2) as together:
-            code = together.submit(self.run, "tools/live_trial.py", "--environment", self.name, "apps", "sending", "maps")
+            code = together.submit(self.run, "tools/live_trial.py", "--environment", self.name, "apps", "sending", "notifications", "maps")
             try:
                 shown = self.run("tools/browser_trial.py", "--environment", self.name, "--slow")
                 self.say("in a browser: " + re.search(r"requests: .*", shown).group())
@@ -274,8 +275,45 @@ class SharedRehearsal(Rehearsal):
                     raise
                 self.say("NOT PROVEN: no browser is on this computer")
             text = code.result()
-        need(text.count("All tests passed!") == 3, "not every trial passed")
-        self.say("with the code of the apps, at an address of IPv4 with a port: the sign-ins, the channel, the locations and the maps")
+        need(text.count("All tests passed!") == 4, "not every trial passed")
+        self.say("with the code of the apps, at an address of IPv4 with a port: the sign-ins, the channel, the locations, a notification and the maps")
+
+    # --- The key of the push service
+
+    def push(self):
+        """A person brings a key, one push goes out through the proxy to the played service, and the key goes again."""
+        need("push:    no key" in self.tool("state", self.name), "a key is there before one came")
+        pem = self.in_box("openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 2>/dev/null")
+        path = self.scratch / "key-of-a-person.json"
+        path.write_text(outside.key_of(pem), encoding="utf-8")
+        begun, first, heard = time.monotonic(), len(self.said), len(self.authorities.pushes())
+        self.tool("push-key", self.name, path)
+        seconds = time.monotonic() - begun
+        need("push:    a key is there" in self.tool("state", self.name), "the key is not there")
+        # A person whose phone has a push token. It is made up, like the key.
+        phone, token = self.trial.number("0955000303"), "played-phone-" + os.urandom(8).hex()
+        headers = {"X-App": "rider", "X-App-Version": "1.0.0", "X-App-Platform": "android", "Content-Type": "application/json",
+                   "Authorization": "Bearer " + self._sign_in(phone)}
+        status, _, _ = self.trial.ask("/api/v1/devices/current/push-token", headers, json.dumps({"service": "Fcm", "token": token}).encode(), method="PUT")
+        need(status == 204, "the push token got {}".format(status))
+        need(len(self.authorities.pushes()) == heard, "somebody asked the push service before there was a push")
+        program = "e.compose(v, 'exec', '--no-TTY', 'database', 'psql', '--username=postgres', '--dbname=taxi', '--quiet', '--command', {!r}, quiet=True)"
+        self.with_environment(program.format(outside.waiting(token)))
+        end = time.monotonic() + 60
+        while len(self.authorities.pushes()) < heard + 2:
+            need(time.monotonic() < end, "no push came to the played service")
+            time.sleep(1)
+        asked, push = self.authorities.pushes()[heard:]
+        need((asked["path"], push["path"]) == ("/token", outside.PUSH), "the played service got other questions")
+        need(token in push["body"] and json.loads(push["body"])["message"]["notification"] == {"body": outside.TEXT}, "the push is another one")
+        self.tool("push-key", self.name, "none")
+        need("push:    no key" in self.tool("state", self.name), "the key did not go")
+        need(not self.in_box("ls {}/secrets/server | grep Push; true".format(self.box.home)).strip(), "a file of the key stayed")
+        logs = "".join(self.tool("log", self.name, service, "100000", is_secret=True) for service in ("proxy", "server"))
+        for word in (outside.PROJECT, "played-key", token, phone[1:], outside.TEXT, pem.splitlines()[1], pem.splitlines()[9]):
+            need(word not in logs, "a log has something of the key or of the push")
+            need(word not in "".join(self.said[first:]), "the tool printed something of the key or of the push")
+        self.say("push-key took {:.0f} s with the start of the server, one push went through the proxy to the played service, and the key is gone".format(seconds))
 
     # --- The limits
 

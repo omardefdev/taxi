@@ -5,6 +5,7 @@ deploy/<name>.local.json, and docs/dev/README.md section 11 shows one. In the pi
 variables and the secrets of the repository.
 """
 
+import base64
 import gzip
 import io
 import ipaddress
@@ -36,7 +37,7 @@ MANIFEST = "application/vnd.oci.image.manifest.v1+json"
 
 DEFAULTS = {"port": 22, "key": None, "knownHosts": None, "folder": None, "kind": "test", "listen": "0.0.0.0", "httpPort": None, "httpsPort": None, "publicPort": None,
             "registryPort": 5000, "certificate": "authority", "contact": "", "acceptedTerms": False, "mayStandBeside": False, "rehearsal": False,
-            "passwordFile": None, "playedAuthority": None}
+            "passwordFile": None, "playedAuthority": None, "playedPush": None}
 # A shared host has no plain port until its description names one, because its owner gives it.
 PORTS = {False: {"httpPort": 80, "httpsPort": 443}, True: {"httpPort": None, "httpsPort": 8443}}
 # The server refuses an address in the place of its name. The proxy gives it this one, which leads nowhere outside.
@@ -107,6 +108,8 @@ def problems_of_description(known):
             found.append("the authority is asked only when the owner read and accepted its terms himself. Then `acceptedTerms` is true")
     if bool(known["playedAuthority"]) != bool(asks and known["rehearsal"]):
         found.append("a played authority belongs to the rehearsal, and to nothing else")
+    if known["playedPush"] and not known["rehearsal"]:
+        found.append("a played push service belongs to the rehearsal, and to nothing else")
     return found
 
 
@@ -239,6 +242,9 @@ class Host:
                 "TAXI_TERMS": "accepted" if known["acceptedTerms"] is True else "no", "TAXI_PLAIN": plain,
                 **({"TAXI_PLAYED_TRIALS": played["trials"], "TAXI_PLAYED_REAL": played["real"],
                     "TAXI_AUTHORITY_ROOTS": "/run/secrets/certificate/authority.pem"} if played else {}),
+                # A rehearsal asks no real push service, whatever key it tries. Without a played one the names lead nowhere.
+                **({"TAXI_PUSH_SIGN_IN": known["playedPush"] or "sign-in.invalid", "TAXI_PUSH_SERVICE": known["playedPush"] or "push.invalid"}
+                   if known["rehearsal"] else {}),
                 "TAXI_CONTACT": known["contact"], "TAXI_LISTEN": known["listen"], "TAXI_HTTP_PORT": known["httpPort"] or 0,
                 "TAXI_HTTPS_PORT": known["httpsPort"],
                 "TAXI_REGISTRY_PORT": known["registryPort"], "TAXI_REGISTRY_IMAGE": REGISTRY_IMAGE}
@@ -512,6 +518,46 @@ def map_entry(build, store):
     layers = [{"mediaType": "application/octet-stream", "digest": store.point(path), "size": path.stat().st_size,
                "annotations": {"org.opencontainers.image.title": path.relative_to(maps.OUT).as_posix()}} for path in files]
     return entry_of("taxi/map", build, {"build": build, "program": program.name}, layers, store)
+
+
+# What the server reads of the file that Google gives for a service account.
+OF_A_PUSH_KEY = ("type", "project_id", "private_key_id", "client_email", "private_key")
+# The sign of RSA in a private key of the form PKCS #8, and the least length of one with 2048 bits.
+RSA_SIGN, LEAST_KEY = bytes.fromhex("06092a864886f70d010101"), 1150
+
+
+def push_key(path):
+    """Reads the key of a service account and returns what the server needs of it, as JSON.
+
+    No failure has a part of the file or its name: Google writes the name of the project into both.
+    """
+    try:
+        found = json.loads(Path(path).read_text(encoding="utf-8-sig"))
+    except OSError:
+        raise HostError("The file of the key is not there, or nobody may read it") from None
+    except ValueError:
+        found = None
+    if not isinstance(found, dict) or found.get("type") != "service_account":
+        raise HostError("The file is no key of a service account. Google gives one as a file of JSON with the type `service_account`")
+    key = {name: found.get(name) for name in OF_A_PUSH_KEY}
+    wrong = [name for name, value in key.items() if not isinstance(value, str) or not value]
+    if not wrong and not re.fullmatch(r"[a-z0-9-]{1,100}", key["project_id"]):
+        wrong = ["project_id"]
+    if not wrong and not is_rsa_key(key["private_key"]):
+        wrong = ["private_key"]
+    if wrong:
+        raise HostError("The key of the service account has no right {}. Nothing was sent".format(", ".join(wrong)))
+    return json.dumps(key)
+
+
+def is_rsa_key(text):
+    """By its form. Only the server can use it, and it says at its start when it cannot."""
+    match = re.fullmatch(r"\s*-----BEGIN PRIVATE KEY-----([A-Za-z0-9+/=\s]+)-----END PRIVATE KEY-----\s*", text)
+    try:
+        content = base64.b64decode("".join(match.group(1).split()), validate=True) if match else b""
+    except ValueError:
+        return False
+    return content[:1] == b"\x30" and RSA_SIGN in content[:40] and len(content) >= LEAST_KEY
 
 
 def private_key(path):

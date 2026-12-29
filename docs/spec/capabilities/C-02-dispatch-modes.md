@@ -67,7 +67,7 @@ Each service type has one of three dispatch modes: `Broadcast`, `Sequential` or 
 - The events `dispatch.offer.sent.v1` and `dispatch.trip.assignment_needed.v1` for the notifications
 - `/admin/service-types` for the mode, `/admin/settings/dispatch` for the values, `/admin/trips/{id}` for the list of offers
 
-- PLAN-18 built the search in all three modes: BR-1 to BR-8, BR-10 and BR-11, with AC-1 to AC-5, AC-7 and AC-9. BR-9 and AC-6 have the search and their event, and PLAN-19 brings the alert. PLAN-31 brings the page of the values with AC-8, and PLAN-32 the list of the offers and the warning while the route service is away
+- PLAN-18 built the search in all three modes: BR-1 to BR-8, BR-10 and BR-11, with AC-1 to AC-5, AC-7 and AC-9. BR-9 and AC-6 have the search and their event since then, and the alert since PLAN-19: `TripNeedsAttention` reaches every open page of who may assign a trip. PLAN-31 and PLAN-32 show it. PLAN-31 brings the page of the values with AC-8, and PLAN-32 the list of the offers and the warning while the route service is away
 
 ## 8. Permissions
 

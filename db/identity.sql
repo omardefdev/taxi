@@ -349,3 +349,20 @@ VALUES ('20261228134840_VehicleOfADriver', '10.0.16');
 
 COMMIT;
 
+START TRANSACTION;
+CREATE TABLE identity.push_tokens (
+    device_id uuid NOT NULL,
+    service text NOT NULL,
+    value text NOT NULL,
+    stored_at timestamp with time zone NOT NULL,
+    CONSTRAINT pk_push_tokens PRIMARY KEY (device_id),
+    CONSTRAINT fk_push_tokens_devices_device_id FOREIGN KEY (device_id) REFERENCES identity.devices (id) ON DELETE RESTRICT
+);
+
+CREATE UNIQUE INDEX ix_push_tokens_service_value ON identity.push_tokens (service, value);
+
+INSERT INTO identity.__ef_migrations_history (migration_id, product_version)
+VALUES ('20261228214210_PushTokens', '10.0.16');
+
+COMMIT;
+

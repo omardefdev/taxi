@@ -120,6 +120,30 @@ abstract final class Operations {
     '/api/v1/trips/current',
     needsSession: true,
   );
+  static const listDriverNotifications = ApiOperation(
+    'ListDriverNotifications',
+    'GET',
+    '/api/v1/driver/notifications',
+    needsSession: true,
+  );
+  static const listRiderNotifications = ApiOperation(
+    'ListRiderNotifications',
+    'GET',
+    '/api/v1/rider/notifications',
+    needsSession: true,
+  );
+  static const readDriverNotifications = ApiOperation(
+    'ReadDriverNotifications',
+    'POST',
+    '/api/v1/driver/notifications/read',
+    needsSession: true,
+  );
+  static const readRiderNotifications = ApiOperation(
+    'ReadRiderNotifications',
+    'POST',
+    '/api/v1/rider/notifications/read',
+    needsSession: true,
+  );
   static const refreshTokens = ApiOperation(
     'RefreshTokens',
     'POST',
@@ -136,6 +160,12 @@ abstract final class Operations {
     'RejectOffer',
     'POST',
     '/api/v1/driver/offers/{id}/reject',
+    needsSession: true,
+  );
+  static const removePushToken = ApiOperation(
+    'RemovePushToken',
+    'DELETE',
+    '/api/v1/devices/current/push-token',
     needsSession: true,
   );
   static const reportNoShow = ApiOperation(
@@ -180,6 +210,12 @@ abstract final class Operations {
     '/api/v1/trips/{id}/start',
     needsSession: true,
   );
+  static const storePushToken = ApiOperation(
+    'StorePushToken',
+    'PUT',
+    '/api/v1/devices/current/push-token',
+    needsSession: true,
+  );
   static const verifyCode = ApiOperation(
     'VerifyCode',
     'POST',
@@ -206,9 +242,14 @@ abstract final class Operations {
     goOffline,
     goOnline,
     listCurrentTrips,
+    listDriverNotifications,
+    listRiderNotifications,
+    readDriverNotifications,
+    readRiderNotifications,
     refreshTokens,
     registerRider,
     rejectOffer,
+    removePushToken,
     reportNoShow,
     requestCode,
     requestTrip,
@@ -216,6 +257,7 @@ abstract final class Operations {
     sendLocations,
     signOut,
     startTrip,
+    storePushToken,
     verifyCode,
   ];
 }
@@ -355,6 +397,42 @@ final class TaxiClient {
   Future<CurrentTripsAnswer> listCurrentTrips() =>
       _sender.send(Operations.listCurrentTrips, CurrentTripsAnswer.fromJson);
 
+  /// The notifications of the driver, the newest first. What is read here counts as received, so it gets no push any more.
+  Future<NotificationListAnswer> listDriverNotifications({
+    int? limit,
+    String? cursor,
+  }) => _sender.send(
+    Operations.listDriverNotifications,
+    NotificationListAnswer.fromJson,
+    query: {'limit': ?limit, 'cursor': ?cursor},
+  );
+
+  /// The notifications of the rider, the newest first. What is read here counts as received, so it gets no push any more.
+  Future<NotificationListAnswer> listRiderNotifications({
+    int? limit,
+    String? cursor,
+  }) => _sender.send(
+    Operations.listRiderNotifications,
+    NotificationListAnswer.fromJson,
+    query: {'limit': ?limit, 'cursor': ?cursor},
+  );
+
+  /// The driver has read every notification up to this one.
+  Future<UnreadAnswer> readDriverNotifications(ReadNotificationsBody body) =>
+      _sender.send(
+        Operations.readDriverNotifications,
+        UnreadAnswer.fromJson,
+        body: body.toJson(),
+      );
+
+  /// The rider has read every notification up to this one.
+  Future<UnreadAnswer> readRiderNotifications(ReadNotificationsBody body) =>
+      _sender.send(
+        Operations.readRiderNotifications,
+        UnreadAnswer.fromJson,
+        body: body.toJson(),
+      );
+
   /// Replaces both tokens. An old refresh token ends the session, except a repetition within 60 seconds.
   Future<SessionTokens> refreshTokens(RefreshTokensBody body) => _sender.send(
     Operations.refreshTokens,
@@ -372,6 +450,10 @@ final class TaxiClient {
   /// The driver says no, without a reason. He never gets this trip from a search again.
   Future<void> rejectOffer({required String id}) =>
       _sender.send(Operations.rejectOffer, readNothing, path: {'id': id});
+
+  /// This device gets no push any more. A second time changes nothing.
+  Future<void> removePushToken() =>
+      _sender.send(Operations.removePushToken, readNothing);
 
   /// The rider does not come to the pickup point. The state stays, and staff call the rider.
   Future<TripAnswer> reportNoShow({required String id}) => _sender.send(
@@ -428,6 +510,10 @@ final class TaxiClient {
         path: {'id': id},
         body: body.toJson(),
       );
+
+  /// The app brings its push token, after a sign-in and at each start. It belongs to this device alone, and goes with the session.
+  Future<void> storePushToken(PushTokenBody body) =>
+      _sender.send(Operations.storePushToken, readNothing, body: body.toJson());
 
   /// Opens a session on this device with the code of the SMS. A new number in the rider app gets an account.
   Future<SignedIn> verifyCode(VerifyCodeBody body) => _sender.send(
@@ -1265,6 +1351,78 @@ final class NoShowAnswer {
   };
 }
 
+final class NotificationAnswer {
+  const NotificationAnswer({
+    required this.id,
+    required this.kind,
+    required this.text,
+    required this.tripId,
+    required this.occurredAt,
+    required this.isRead,
+  });
+
+  factory NotificationAnswer.fromJson(
+    Object? json, [
+    String place = 'NotificationAnswer',
+  ]) {
+    final object = JsonObject(json, place);
+    return NotificationAnswer(
+      id: object.required('id', readText),
+      kind: object.required('kind', readText),
+      text: object.required('text', readText),
+      tripId: object.nullable('tripId', readText),
+      occurredAt: object.required('occurredAt', readTime),
+      isRead: object.required('isRead', readFlag),
+    );
+  }
+
+  final String id;
+  final String kind;
+  final String text;
+  final String? tripId;
+  final DateTime occurredAt;
+  final bool isRead;
+
+  Map<String, Object?> toJson() => {
+    'id': id,
+    'kind': kind,
+    'text': text,
+    'tripId': tripId,
+    'occurredAt': occurredAt.toUtc().toIso8601String(),
+    'isRead': isRead,
+  };
+}
+
+final class NotificationListAnswer {
+  const NotificationListAnswer({
+    required this.items,
+    required this.nextCursor,
+    required this.unreadCount,
+  });
+
+  factory NotificationListAnswer.fromJson(
+    Object? json, [
+    String place = 'NotificationListAnswer',
+  ]) {
+    final object = JsonObject(json, place);
+    return NotificationListAnswer(
+      items: object.required('items', readList(NotificationAnswer.fromJson)),
+      nextCursor: object.nullable('nextCursor', readText),
+      unreadCount: object.required('unreadCount', readInteger),
+    );
+  }
+
+  final List<NotificationAnswer> items;
+  final String? nextCursor;
+  final int unreadCount;
+
+  Map<String, Object?> toJson() => {
+    'items': [for (final value in items) value.toJson()],
+    'nextCursor': nextCursor,
+    'unreadCount': unreadCount,
+  };
+}
+
 final class OfferAnswer {
   const OfferAnswer({
     required this.id,
@@ -1588,6 +1746,71 @@ final class ProblemField {
   final String message;
 
   Map<String, Object?> toJson() => {'code': code, 'message': message};
+}
+
+enum PushServiceName {
+  fcm('Fcm'),
+
+  /// A value that this version of the app does not know. It is never sent.
+  unknown('');
+
+  const PushServiceName(this.value);
+  factory PushServiceName.fromJson(
+    Object? json, [
+    String place = 'PushServiceName',
+  ]) {
+    final value = readText(json, place);
+    return values.firstWhere(
+      (known) => known.value == value,
+      orElse: () => unknown,
+    );
+  }
+
+  /// As it stands in JSON.
+  final String value;
+
+  String toJson() => this == unknown
+      ? throw StateError('An unknown PushServiceName is never sent.')
+      : value;
+}
+
+final class PushTokenBody {
+  const PushTokenBody({required this.service, required this.token});
+
+  factory PushTokenBody.fromJson(
+    Object? json, [
+    String place = 'PushTokenBody',
+  ]) {
+    final object = JsonObject(json, place);
+    return PushTokenBody(
+      service: object.required('service', PushServiceName.fromJson),
+      token: object.required('token', readText),
+    );
+  }
+
+  final PushServiceName service;
+  final String token;
+
+  Map<String, Object?> toJson() => {
+    'service': service.toJson(),
+    'token': token,
+  };
+}
+
+final class ReadNotificationsBody {
+  const ReadNotificationsBody({required this.upTo});
+
+  factory ReadNotificationsBody.fromJson(
+    Object? json, [
+    String place = 'ReadNotificationsBody',
+  ]) {
+    final object = JsonObject(json, place);
+    return ReadNotificationsBody(upTo: object.required('upTo', readText));
+  }
+
+  final String upTo;
+
+  Map<String, Object?> toJson() => {'upTo': upTo};
 }
 
 final class RefreshTokensBody {
@@ -2073,6 +2296,21 @@ final class TripVehicleAnswer {
     'colourName': colourName,
     'mark': mark,
   };
+}
+
+final class UnreadAnswer {
+  const UnreadAnswer({required this.unreadCount});
+
+  factory UnreadAnswer.fromJson(Object? json, [String place = 'UnreadAnswer']) {
+    final object = JsonObject(json, place);
+    return UnreadAnswer(
+      unreadCount: object.required('unreadCount', readInteger),
+    );
+  }
+
+  final int unreadCount;
+
+  Map<String, Object?> toJson() => {'unreadCount': unreadCount};
 }
 
 enum VehicleColour {

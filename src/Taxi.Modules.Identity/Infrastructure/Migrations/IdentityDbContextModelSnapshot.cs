@@ -170,6 +170,36 @@ namespace Taxi.Modules.Identity.Infrastructure.Migrations
                     b.ToTable("panel_keys", "identity");
                 });
 
+            modelBuilder.Entity("Taxi.Modules.Identity.Domain.PushToken", b =>
+                {
+                    b.Property<Guid>("DeviceId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("device_id");
+
+                    b.Property<string>("Service")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("service");
+
+                    b.Property<DateTimeOffset>("StoredAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("stored_at");
+
+                    b.Property<string>("Value")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("value");
+
+                    b.HasKey("DeviceId")
+                        .HasName("pk_push_tokens");
+
+                    b.HasIndex("Service", "Value")
+                        .IsUnique()
+                        .HasDatabaseName("ix_push_tokens_service_value");
+
+                    b.ToTable("push_tokens", "identity");
+                });
+
             modelBuilder.Entity("Taxi.Modules.Identity.Domain.Rider", b =>
                 {
                     b.Property<Guid>("Id")
@@ -628,6 +658,16 @@ namespace Taxi.Modules.Identity.Infrastructure.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_staff_account_roles_staff_roles_role_id");
+                });
+
+            modelBuilder.Entity("Taxi.Modules.Identity.Domain.PushToken", b =>
+                {
+                    b.HasOne("Taxi.Modules.Identity.Domain.Device", null)
+                        .WithOne()
+                        .HasForeignKey("Taxi.Modules.Identity.Domain.PushToken", "DeviceId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_push_tokens_devices_device_id");
                 });
 
             modelBuilder.Entity("Taxi.Modules.Identity.Domain.Session", b =>

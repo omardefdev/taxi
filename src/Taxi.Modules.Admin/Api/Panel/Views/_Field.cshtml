@@ -22,6 +22,11 @@ else
     <textarea id="@Model.Name" name="@Model.Name" rows="8" dir="@Model.Direction" required="@Model.IsRequired" autocomplete="off" spellcheck="false"
               aria-invalid="@Model.Invalid" aria-describedby="@Model.DescribedBy">@Model.Value</textarea>
 }
+@if (Model.Kind == PanelFieldKind.Paragraph)
+{
+    <textarea id="@Model.Name" name="@Model.Name" rows="3" dir="@Model.Direction" maxlength="@Model.Longest" required="@Model.IsRequired" autocomplete="off"
+              aria-invalid="@Model.Invalid" aria-describedby="@Model.DescribedBy">@Model.Value</textarea>
+}
 @if (Model.Kind == PanelFieldKind.Choice)
 {
     <select id="@Model.Name" name="@Model.Name" required="@Model.IsRequired" aria-invalid="@Model.Invalid" aria-describedby="@Model.DescribedBy">

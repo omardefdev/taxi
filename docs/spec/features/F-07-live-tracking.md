@@ -65,7 +65,7 @@
 - `POST /driver/locations`, `GET /trips/{id}`
 - RiderHub `DriverLocationUpdated`, `TripStatusChanged`
 - One entry inside the server takes locations, `ILocationIngest`. The path of the driver app is its only caller today, so a device in a vehicle can become a second one
-- PLAN-17 built the checks, the storing in groups, the message to the rider, `driverPlace` in the answer of a trip and the alert for a silent driver: BR-2 to BR-4 and BR-9 to BR-12, AC-3 and AC-5 on the server. AC-6 stands since PLAN-16. PLAN-19 tells staff, PLAN-25 shows the vehicle and its age (AC-4) with the time that is left (BR-5), PLAN-28 and PLAN-29 bring the call. PLAN-44 measures AC-1 and AC-2 on real phones
+- PLAN-17 built the checks, the storing in groups, the message to the rider, `driverPlace` in the answer of a trip and the alert for a silent driver: BR-2 to BR-4 and BR-9 to BR-12, AC-3 and AC-5 on the server. AC-6 stands since PLAN-16. PLAN-19 tells staff with `TripNeedsAttention` and the reason `SignalLost`. PLAN-25 shows the vehicle and its age (AC-4) with the time that is left (BR-5), PLAN-28 and PLAN-29 bring the call. PLAN-44 measures AC-1 and AC-2 on real phones
 
 ## 8. Permissions
 

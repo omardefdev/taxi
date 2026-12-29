@@ -8,7 +8,7 @@ These rules hold for every interface of the system. What BUILD-PLAN decides is m
 - `[proposed]` Every path starts with `/api/v1`. BUILD-PLAN writes `POST /driver/locations`; the full path is `POST /api/v1/driver/locations`. The specs write paths without the prefix.
 - `[proposed]` Operational paths stand outside `/api/v1`, because they serve the operation and no app. The first one is `GET /health`: 200 with `{"status":"ok","version":"<version>"}` while the server runs. The version is the commit of the build, or `none`. The proxy of an environment hides these paths from the world.
 - `[proposed]` `GET /health/ready` answers 200 with the same body when the database and the fast store can be reached, and 503 with the status `unavailable` otherwise. A server that names no fast store asks the database alone. The description of the interface, `/openapi/v1.json`, is served only in development.
-- `[proposed]` `GET /dev/sms` shows the messages that the test provider kept instead of sending them, so that a developer can read a verification code. The page also exists in the test environment, where the proxy asks for the password of the team before it (D-232). Elsewhere the path is unknown.
+- `[proposed]` `GET /dev/sms` shows the messages that the test provider kept instead of sending them, so that a developer can read a verification code. Below them it shows the pushes that the test provider kept, without a phone number. The page also exists in the test environment, where the proxy asks for the password of the team before it (D-232). Elsewhere the path is unknown.
 - `[proposed]` Path groups:
 
 | Group | Caller | Example |
@@ -18,6 +18,7 @@ These rules hold for every interface of the system. What BUILD-PLAN decides is m
 | `/driver` | The signed-in driver | `GET /driver/offers/current` |
 | `/trips` | A party of the trip. The rider alone creates one | `GET /trips/{id}` |
 | `/complaints` | The signed-in rider or driver who sent the complaint | `POST /complaints` |
+| `/devices` | The signed-in rider or driver, for the device of the session | `PUT /devices/current/push-token` |
 | `/catalog` | The signed-in rider | `POST /catalog/estimates`, the one path of the group |
 | `/maps` | Signed-in apps | `GET /maps/search`, `GET /maps/reverse`, `GET /maps/route` |
 | `/public` | Anyone, without a session | `GET /public/prices` |
@@ -60,6 +61,17 @@ These rules hold for every interface of the system. What BUILD-PLAN decides is m
 - `[proposed]` The card of an offer has `id`, `deadline`, `secondsLeft` by the clock of the server, `arrival` with `durationSeconds`, `distanceMetres` and `foundBy`, `pickup`, `dropoff`, `plannedRoute`, `estimatedFare`, `serviceType` in the language of the request, and `paymentMethod`. `foundBy` is `Road`, or `StraightLine` while the route service is away, and `durationSeconds` is null then. The card has no name and no phone number of the rider. It is there only while the offer is open and in time and its trip searches.
 - `[proposed]` An offer that is unknown or belongs to another driver answers `common.not_found`. One that has ended answers an acceptance with `dispatch.offer_no_longer_open`, unless this driver won the trip with it: then the answer is the one of the first time. The winner reads his trip with `GET /trips/{id}`.
 - `[proposed]` The answer of a batch has `newPoints`, `knownPoints`, `refusedPoints` and `clockAheadSeconds`. `refusedPoints` counts the new points that do not count. `clockAheadSeconds` says by how many whole seconds the phone sent the batch ahead of the server, and a negative number says that the phone is behind. It is null up to 30 seconds. A batch is never refused for what its points are, and 200 says that every point is stored.
+- `[proposed]` The paths of the notifications, for both apps:
+
+| Path | What it does |
+| --- | --- |
+| `GET /rider/notifications`, `GET /driver/notifications` | A part of the caller's own list, as section 9 says, with `unreadCount` for the whole list. An item has `id`, `kind`, `text`, `tripId`, `occurredAt` and `isRead`. The text is in the language of the request |
+| `POST /rider/notifications/read`, `POST /driver/notifications/read` | The person has seen every notification up to `upTo`, the newest one that the app showed. One that came after it stays unread. The answer has `unreadCount` |
+| `PUT /devices/current/push-token` | The app brings its push token, as `service` and `token`. The only service is `Fcm`, and its token is the Firebase Installation ID. 204 |
+| `DELETE /devices/current/push-token` | This device gets no push any more. 204, also the second time |
+
+- `[proposed]` What an app reads in its list, or as the card of an offer, counts as received. It gets no push any more. So an app reads its list when it hears `NotificationCreated`, and not only when a person opens it.
+- `[proposed]` An app brings its push token after a sign-in and at each start. The token belongs to one device: whoever brings it takes it from every other one. It goes with the session. No answer has it.
 - `[decided]` The admin panel consists of server-rendered MVC pages. They have no public REST interface. The specs name them by area, for example `/admin/trips`.
 
 ## 2. Realtime
@@ -107,6 +119,12 @@ These rules hold for every interface of the system. What BUILD-PLAN decides is m
 `DriverStateChanged` goes to a driver with every change of the wish and of the presence. It holds what `GET /driver/state` answers, and its `sequence` is the one of that answer.
 
 `OfferCreated` goes to a driver with each new offer. It holds `offerId` and `deadline`, and the app reads the card with `GET /driver/offers/current`. `OfferWithdrawn` goes to him when his open offer ends without his answer. It holds `offerId` and `result`: `Expired` for the end of its time, and `Withdrawn` for every other end. The `sequence` of both is the version of the offer, and `tripId` is null, because the driver may not read the trip yet. A driver hears nothing of his own answer.
+
+`NotificationCreated` goes to a rider or a driver with each new notification of the list. It holds `notificationId`, `kind` and `tripId`, which may be null. It holds no text, because the app reads the list when it hears it, and by that the server learns that the notification arrived.
+
+`TripNeedsAttention` goes to every staff member who holds `perm.dispatch.trip.assign`. It holds `tripId`, `tripNumber`, which may be null, `reason`, and `text` with `arabic` and `english`. The reason is `AssignmentNeeded`, `RiderNoShow`, `PaymentNotConfirmed` or `SignalLost`. Nobody keeps it: a page that is not open hears nothing, and reads the state of the trip later.
+
+The `sequence` of both is 1, because neither changes, and `tripId` of the envelope is null.
 
 `ChannelOpened` holds nothing, and its `sequence` is 0.
 
@@ -264,7 +282,8 @@ These rules hold for every interface of the system. What BUILD-PLAN decides is m
 
 ## 9. Pagination and filtering
 
-- `[proposed]` App lists use a cursor: `limit` (default 20, maximum 100) and `cursor`. The answer has `items` and `nextCursor`.
+- `[proposed]` App lists use a cursor: `limit` (default 20, maximum 100) and `cursor`. The answer has `items` and `nextCursor`, which is null at the end of the list.
+- `[proposed]` An app sends a cursor back as it came and does not look into it. It names the last item of the part before, and the list is ordered by identifiers that grow with the time. So an item that comes between two questions moves nothing. A `limit` outside its bounds and a cursor in another form are `common.validation_failed`.
 - `[decided]` Panel tables are paged and filtered on the server. `[proposed]` The page size is `cfg.admin.page_size`, 10 to 100 rows. No page holds more rows than that. A map that shows every record of a kind is the exception, and the page of the zones has the only one.
 - `[proposed]` The address of a list holds its page and its filters, `?page=2&text=…`, so it can be kept and sent. Pages are counted from 1. A number above the last page shows the last one, and what is no number shows the first. A filter with a value that the page does not offer filters nothing.
 - `[proposed]` A text in a filter is a part of the name or of the plate. It is compared as section 14 says for names, and none of its signs is a pattern.
@@ -309,6 +328,9 @@ The checker reads these three forms. Areas, modules, resources, names and events
 - `[proposed]` The module Dispatch stores no place and no name. It asks the module Trips for the two points each time that it needs them, and a driver sees them only while his offer is open and in time, or while he holds the trip.
 - `[proposed]` A trip holds two places of a person and the way between them, and its first answer is kept with them for the hours of `cfg.security.idempotency_ttl_h`. No place, no line and no trip code is in a log, in the text of an error, in an event or in the audit log. The text of a reason stands in the trip event, and for an act of staff in the entry of the audit log too. It stands nowhere else.
 - `[proposed]` A location of a driver is where a person is. It stands in the table of the locations, in the fast store, in the answer of a trip for its rider, and in `DriverLocationUpdated`, which is stored nowhere. It is in no log, in no text of an error, in no event of section 3 and in no entry of the audit log. The fast store writes no command into its log and nothing to a disk.
+- `[proposed]` The text of a notification says what a person does and when. It stands in the table of the notifications, in the list of its person, in the push and in an SMS. It is in no log, in no text of an error, in no event, in no message of the channel and in no entry of the audit log. Two things are allowed: the text of `TripNeedsAttention`, because it names nobody, and the texts that staff write, in their audit entry. A text with a code is stored nowhere.
+- `[proposed]` A push passes through a service outside Syria, and a locked phone shows it to everybody. It holds no name, no phone number, no place and no code. A name that stands in the text of the list is left out there.
+- `[proposed]` A push token stands in one table of the module Identity and in the question to its push service, and nowhere else. The server writes no line about that question.
 - `[proposed]` The reverse proxy writes no line for a request (section 18). So no log joins the address of a client with what the client asked.
 - `[proposed]` Every request has a `traceId` that connects the error, the log lines and the audit record.
 
@@ -419,4 +441,6 @@ A rider gets a route with the fares of it from one path. Its two places stand in
 - `[proposed]` The version of the server is the start of the hash of its commit. `/health` has it, inside the environment only.
 - `[proposed]` The fast store holds the newest places of the drivers and carries the messages of the channel. It holds nothing that cannot be built again from the database, and has no volume. Its password is made on the host by `setup`. The server reads it from a file, and the store gets its hash alone. Each environment has names of its own in it.
 - `[proposed]` A server in the test environment or in production does not start without the address of a fast store. It starts and works while the store is away, and says 503 at `/health/ready` until it is back.
-- `[proposed]` The route service, the search service, the database, the fast store and the registry of the images have no way in from outside, and none of the services has a way out. The proxy has one, for its certificate.
+- `[proposed]` The route service, the search service, the database, the fast store and the registry of the images have no way in from outside, and none of the services has a way out. The proxy has one, for its certificate and for the two questions below.
+- `[proposed]` The server asks the push service through the proxy, at an address inside the environment. The proxy passes two questions on, each to its one name outside: the one for an access token, and the one that hands a push over. It refuses every other path, method and name there, looks whether the other side has a certificate for that name, and writes no line about a question.
+- `[proposed]` The key of the push service is a secret of the host. A person brings it with a command (D-475). Without a key the test environment keeps the pushes in its test provider, and production sends none. Everything else works.

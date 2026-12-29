@@ -1,5 +1,5 @@
 """What the rehearsal of a shared host plays (PLAN-13A section 3.14): a neighbour that was there first, somebody who
-asks its port every second, and two authorities of certificates.
+asks its port every second, two authorities of certificates, and a push service.
 
 The neighbour is a small shop: a proxy on port 443, a database with a volume behind it, a job that has ended, two
 networks beside the range of ours, and things that nobody uses now, which a command that cleans everything would take.
@@ -15,6 +15,7 @@ from deploy_images import ROOT
 
 sys.path.insert(0, str(ROOT / "deploy/tests"))
 import authority  # noqa: E402
+import outside  # noqa: E402, F401  the rehearsal has its words from there
 
 # The image of the tests, under a name of the neighbour's own.
 PYTHON = "python:3.14-alpine@sha256:9d944bbbe74e157fd2489f44c5217fdf29c5edde90a11f1a99626570ae0ce193"
@@ -201,6 +202,8 @@ class Authorities:
     asks for its proof at the address that the certificate is for."""
 
     PORTS = {"trials": (14000, 15000), "real": (14001, 15001)}
+    # The played push service stands there too, with the certificate of their interface: (its port, the one of what it heard).
+    PUSH = (14002, 15002)
 
     def __init__(self, box):
         self.box = box
@@ -221,10 +224,21 @@ class Authorities:
             (folder / (directory + ".json")).write_text(authority.settings(port=port, management=management, certificate="/conf"), encoding="utf-8")
             docker("run", "--detach", "--name", self.name(directory), "--label", "taxi-beside=" + self.box.container, "--network", "container:" + self.box.container,
                    "--volume", "{}:/conf:ro".format(folder), *authority.CALM, authority.IMAGE, "-config", "/conf/{}.json".format(directory), "-strict")
+        docker("run", "--detach", "--init", "--name", self.name("push"), "--label", "taxi-beside=" + self.box.container, "--network", "container:" + self.box.container,
+               "--volume", "{}:/tests:ro".format(ROOT / "deploy/tests"), "--volume", "{}:/made:ro".format(folder), PYTHON,
+               "python3", "/tests/outside.py", "serve", "/made", *self.PUSH)
         real = docker("exec", self.box.container, "python3", "-c", ROOT_OF.format(self.PORTS["real"][1]))
         roots = folder / "roots.pem"
         roots.write_text((folder / "ca.pem").read_text(encoding="ascii") + real + "\n", encoding="ascii", newline="\n")
         return {"trials": "https://{}:{}/dir".format(address, self.PORTS["trials"][0]), "real": "https://{}:{}/dir".format(address, self.PORTS["real"][0]), "roots": str(roots)}
+
+    @property
+    def push_address(self):
+        return "{}:{}".format(self.box.address, self.PUSH[0])
+
+    def pushes(self):
+        """What the played push service heard so far."""
+        return json.loads(docker("exec", self.box.container, "python3", "-c", HEARD.format(self.PUSH[1])))
 
     def log(self, directory):
         import subprocess
@@ -237,6 +251,7 @@ printf 'subjectAltName=IP:{}' > names &&
 openssl req -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -nodes -subj /CN=played-directory -keyout key.pem -out ask.pem 2>/dev/null &&
 openssl x509 -req -days 2 -in ask.pem -CA ca.pem -CAkey ca.key -CAcreateserial -extfile names -out cert.pem 2>/dev/null &&
 rm ca.key && chmod 644 key.pem'''
+HEARD = "import urllib.request; print(urllib.request.urlopen('http://127.0.0.1:{}/', timeout=5).read().decode())"
 ROOT_OF = '''
 import ssl, time, urllib.request
 for _ in range(100):

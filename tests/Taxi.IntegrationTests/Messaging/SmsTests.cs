@@ -1,4 +1,3 @@
-using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
@@ -12,29 +11,28 @@ using Taxi.Shared.Requests;
 namespace Taxi.IntegrationTests.Messaging;
 
 /// <summary>The texts, the test provider and its page: AC-05-m.</summary>
-public sealed partial class SmsTests(PostgresServer server)
+public sealed class SmsTests(PostgresServer server)
 {
     private static readonly PhoneNumber Somebody = PhoneNumber.Parse("+963944123456");
 
+    /// <summary>The texts themselves are compared with the specification in the unit tests, with those of every notification.</summary>
     [Fact]
-    public void The_texts_are_those_of_the_specification()
-    {
-        var specified = Row().Matches(Repository.Read("docs/spec/07-notifications.md"))
-            .ToDictionary(row => row.Groups["key"].Value, row => (row.Groups["ar"].Value, row.Groups["en"].Value), StringComparer.Ordinal);
-
-        Assert.Equal([SmsKinds.VerificationCode], SmsTexts.All.Keys);
-        Assert.All(SmsTexts.All, text => Assert.Equal(specified[text.Key], (text.Value.Arabic, text.Value.English)));
-    }
-
-    [Fact]
-    public void A_text_needs_all_of_its_values_and_a_known_kind_and_the_error_repeats_no_value()
+    public async Task A_text_needs_all_of_its_values_and_a_known_kind_and_the_error_repeats_no_value()
     {
         var withoutMinutes = new SmsMessage(SmsKinds.VerificationCode, Somebody, Language.Arabic, Values(("code", "482913")));
         var unknown = new SmsMessage("ntf.nothing", Somebody, Language.Arabic, Values(("code", "482913")));
+        var noSms = new SmsMessage("ntf.trip_started_rider", Somebody, Language.Arabic, Values(("code", "482913")));
+        await using var host = new TaxiHost(TaxiHost.NoDatabase);
+        var sender = host.Services.GetRequiredService<ISmsSender>();
 
-        var missing = Assert.Throws<InvalidOperationException>(() => SmsTexts.Build(withoutMinutes));
+        var missing = await Assert.ThrowsAsync<InvalidOperationException>(() => sender.SendAsync(withoutMinutes, TestContext.Current.CancellationToken));
         Assert.Equal("The message 'ntf.otp_code' came without 'minutes'.", missing.Message);
-        Assert.DoesNotContain("482913", Assert.Throws<InvalidOperationException>(() => SmsTexts.Build(unknown)).Message, StringComparison.Ordinal);
+        Assert.All(
+            [unknown, noSms],
+            message => Assert.DoesNotContain(
+                "482913",
+                Assert.ThrowsAsync<InvalidOperationException>(() => sender.SendAsync(message, TestContext.Current.CancellationToken)).Result.Message,
+                StringComparison.Ordinal));
     }
 
     [Fact]
@@ -70,6 +68,7 @@ public sealed partial class SmsTests(PostgresServer server)
             }
         });
         using var client = host.CreateClient();
+        await host.MigrateAsync();
         await host.Services.GetRequiredService<ISmsSender>().SendAsync(
             new(SmsKinds.VerificationCode, Somebody, Language.English, Values(("code", "<b>48"), ("minutes", "2"))),
             TestContext.Current.CancellationToken);
@@ -106,9 +105,4 @@ public sealed partial class SmsTests(PostgresServer server)
 
     private static Dictionary<string, string> Values(params (string Name, string Value)[] values) =>
         values.ToDictionary(pair => pair.Name, pair => pair.Value, StringComparer.Ordinal);
-
-    [GeneratedRegex(
-        @"^\| `(?<key>ntf\.[a-z0-9_]+)` \| [^|]+ \| [^|]+ \| [^|]+ \| (?<ar>[^|]+) \| (?<en>[^|]+) \|",
-        RegexOptions.Multiline | RegexOptions.CultureInvariant)]
-    private static partial Regex Row();
 }
