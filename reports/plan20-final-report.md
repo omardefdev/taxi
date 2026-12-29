@@ -82,7 +82,9 @@ The request is [omardefdev/taxi#36](https://github.com/omardefdev/taxi/pull/36).
 | `server (ar-SA)`, `server (en-US)` | Passed, 2,488 tests each | 11:59, 14:13 |
 | `deploy`, `apps`, `spec`, `secrets` | Passed | 4:06, 2:40, 6 s, 6 s |
 
-**One job took more than 14 minutes,** `server (en-US)`. The same two jobs took 12:34 and 7:34 on `main` before the plan, so they differ much from run to run. This plan added 192 tests to each of them, 110 of them at a running server. No job took more than 17. The runs after this file are in the answer to the owner.
+**One job took more than 14 minutes,** `server (en-US)`. The same two jobs took 12:34 and 7:34 on `main` before the plan, so they differ much from run to run. This plan added 192 tests to each of them, 110 of them at a running server. No job took more than 17.
+
+**[The second run](https://github.com/omardefdev/taxi/actions/runs/52596107724), at `52f0b8f`, failed** in `server (ar-SA)` with 2,487 of 2,488. `StaffAlertTests`, a test of PLAN-19, moves its clock by 32 minutes, and after 30 the server closes the idle connections of staff, as it should. On a slow computer that came before the last alert, and the fifth reason of this plan gave it more time. The sessions of the test last longer now, and it looks that every connection is open. The runs after this file are in the answer to the owner.
 
 On this computer `ci.py all` passed at the fourth try. The first three each found one thing, and the progress log has them: a rule of the architecture that four statements broke, a list of the operations of the client, and `EventServerTests`, a test of PLAN-04 that failed by chance on a busy computer. No rule was changed for it, and no test became weaker.
 

@@ -7,6 +7,7 @@ using Taxi.IntegrationTests.Staff;
 using Taxi.IntegrationTests.Support;
 using Taxi.IntegrationTests.Trips;
 using Taxi.Modules.Dispatch.Application;
+using Taxi.Modules.Identity.Application;
 using Taxi.Modules.Trips.Application;
 using Taxi.Modules.Trips.Domain;
 using Taxi.Modules.Trips.Infrastructure;
@@ -32,6 +33,9 @@ public sealed class StaffAlertTests(StaffServer server) : IClassFixture<StaffSer
     [Fact]
     public async Task Each_reason_reaches_the_two_roles_that_assign_trips_once_and_nobody_else()
     {
+        // The clock moves by 32 minutes here. After 30 without a request the server ends a session, and its look, which comes
+        // every ten seconds of real time, closes the connection: on a slow computer before the last alert.
+        await server.ChangeSettingAsync(AuthSettings.StaffIdleMinutes, "120");
         var channels = new Dictionary<string, ChannelClient>(StringComparer.Ordinal);
         try
         {
@@ -63,6 +67,8 @@ public sealed class StaffAlertTests(StaffServer server) : IClassFixture<StaffSer
 
             foreach (var (role, channel) in channels)
             {
+                // A connection that is closed would hear nothing either.
+                Assert.True(channel.IsOpen);
                 Assert.Equal(may.Contains(role) ? expected : [], AlertsOf(channel).Select(Write));
             }
 

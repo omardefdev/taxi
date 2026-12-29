@@ -126,6 +126,10 @@ The map services did not run before this plan, and they are stopped and removed.
 
 Test 3 was tried in copies. With a second server that comes two seconds late the old form fails and the new one passes. With one server that does all the work the new one fails too.
 
+At GitHub the first run of the request passed. The second one, after a commit with this log and the final report, **failed** in `server (ar-SA)` with 2,487 of 2,488: `StaffAlertTests.Each_reason_reaches_the_two_roles_that_assign_trips_once_and_nobody_else`. The test moves its clock by 32 minutes, a staff session ends after 30 without a request, and every ten seconds of real time the server closes the connections of such sessions. It is right, and the test was not: on a slow computer this came before the last alert. The idle time is 120 minutes for this test now, and it looks that each connection is still open at its end.
+
+It was tried in copies, with a pause of 11 seconds after the last move of the clock. The old form fails at the same line as at GitHub, also in the version before this plan. The new one passes. Without the longer idle time the look at the connections fails.
+
 The integration tests of one culture had grown from 283 to 410 s, and the class with the seven races of the codes ran from the first second to the last. It is three classes now, which run side by side, with the same hundred races for each pair.
 
 | Free ports of 16,384 | At the end of the stage `server` | The fewest during the pipeline |
