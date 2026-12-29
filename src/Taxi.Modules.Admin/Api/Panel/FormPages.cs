@@ -1,8 +1,8 @@
 using System.Globalization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
-using Taxi.Shared.Panel;
 using Taxi.Shared.Errors;
+using Taxi.Shared.Panel;
 using Taxi.Shared.Requests;
 using Taxi.Shared.Staff;
 
