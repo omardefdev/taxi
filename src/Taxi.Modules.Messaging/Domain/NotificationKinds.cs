@@ -1,4 +1,5 @@
 using System.Collections.Frozen;
+using Taxi.Shared.Catalog;
 using Taxi.Shared.Errors;
 using Taxi.Shared.Messaging;
 
@@ -15,12 +16,22 @@ internal static class NotificationKinds
     public const string Amount = "amount";
     public const string Reason = "reason";
     public const string TripNumber = "tripNumber";
+    public const string Code = "code";
+    public const string Plate = "plate";
 
     /// <summary>
-    /// The longest name that stands in a text: the 60 letters of a name, with a few signs. One with more signs
-    /// is left out, so that no text needs a third SMS.
+    /// The longest first name that stands in a text (PLAN-20 section 3.4). One with more signs is left out, so that no
+    /// text needs a third SMS.
     /// </summary>
-    public const int LongestName = 70;
+    public const int LongestName = 30;
+
+    private static readonly TextValue FirstNameOfDriver = new(
+        DriverName,
+        CanBeMissing: true,
+        NamesPerson: true,
+        new("أحمد", "Ahmad"),
+        // A name in Arabic letters makes an English text as long as an Arabic one.
+        TextForms.Same(new string('س', LongestName)));
 
     private static readonly TextValue Minutes = new(
         MinutesLeft, CanBeMissing: true, NamesPerson: false, TextForms.Minutes(5), TextForms.Minutes(1111));
@@ -45,8 +56,35 @@ internal static class NotificationKinds
             "Verification code: {code}. Valid for {minutes}. Do not share it."),
         Values =
         [
-            new("code", CanBeMissing: false, NamesPerson: false, TextForms.Same("123456"), TextForms.Same("12345678")),
+            new(Code, CanBeMissing: false, NamesPerson: false, TextForms.Same("123456"), TextForms.Same("12345678")),
             new(MinutesLeft, CanBeMissing: false, NamesPerson: false, TextForms.Minutes(5), TextForms.Minutes(60)),
+        ],
+    };
+
+    /// <summary>
+    /// The code goes to the number of the rider alone. It stands in no list and in no push, because the app reads it in the
+    /// trip.
+    /// </summary>
+    public static NotificationKind TripCode { get; } = new()
+    {
+        Key = SmsKinds.TripCode,
+        Reader = NotificationReader.Rider,
+        Ways = NotificationWays.Sms,
+        IsListed = false,
+        Event = new("قبِل سائق الرحلة، أو أصدرت الإدارة رمزاً جديداً", "A driver accepted the trip, or staff issued a new code"),
+        Default = new(
+            "رمز رحلتك {code}. أعطه للسائق[ {driverName}] عند الركوب.[ المركبة {plate}.]",
+            "Your trip code: {code}. Give it to the driver[ {driverName}] at pickup.[ Vehicle {plate}.]"),
+        Values =
+        [
+            new(Code, CanBeMissing: false, NamesPerson: false, TextForms.Same("1234"), TextForms.Same("123456")),
+            FirstNameOfDriver,
+            new(
+                Plate,
+                CanBeMissing: true,
+                NamesPerson: false,
+                TextForms.Same("123456"),
+                TextForms.Same(new string('س', VehicleForm.LongestPlate))),
         ],
     };
 
@@ -60,17 +98,7 @@ internal static class NotificationKinds
         Default = new(
             "قبِل السائق[ {driverName}] رحلتك[، ويصل خلال {minutes}].",
             "Your driver[ {driverName}] accepted your trip[ and arrives in {minutes}]."),
-        Values =
-        [
-            new(
-                DriverName,
-                CanBeMissing: true,
-                NamesPerson: true,
-                new("أحمد", "Ahmad"),
-                // A name in Arabic letters makes an English text as long as an Arabic one.
-                TextForms.Same(new string('س', LongestName))),
-            Minutes,
-        ],
+        Values = [FirstNameOfDriver, Minutes],
     };
 
     public static NotificationKind DriverArrived { get; } = OfTrip(
@@ -146,8 +174,8 @@ internal static class NotificationKinds
         Reader = NotificationReader.DispatchStaff,
         Ways = NotificationWays.Channel,
         IsListed = false,
-        Event = new("رحلة تنتظر إسناداً يدوياً، أو لها بلاغ عدم حضور، أو انقطع موقع سائقها، أو لم يُؤكَّد دفعها",
-            "A trip waits for a manual assignment, or has a no-show report, a lost signal or a late payment"),
+        Event = new("رحلة تنتظر إسناداً يدوياً، أو لها بلاغ عدم حضور، أو انقطع موقع سائقها، أو لم يُؤكَّد دفعها، أو قُفل رمزها",
+            "A trip waits for a manual assignment, or has a no-show report, a lost signal, a late payment or a locked code"),
         Default = new("الرحلة[ {tripNumber}] تحتاج إلى متابعة: {reason}.", "Trip[ {tripNumber}] needs attention: {reason}."),
         Values =
         [
@@ -158,7 +186,7 @@ internal static class NotificationKinds
 
     public static IReadOnlyList<NotificationKind> All { get; } =
     [
-        VerificationCode, TripAccepted, DriverArrived, TripStarted, TripEnded, TripCompleted, NoDriverFound,
+        VerificationCode, TripCode, TripAccepted, DriverArrived, TripStarted, TripEnded, TripCompleted, NoDriverFound,
         SearchingAgain, CancelledForRider, CancelledForDriver, OfferNew, DriverOffline, TripNeedsAttention,
     ];
 

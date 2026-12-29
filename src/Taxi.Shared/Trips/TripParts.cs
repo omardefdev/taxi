@@ -41,4 +41,7 @@ public enum TripAttention
 
     /// <summary>No place of the driver came for longer than the minutes of the trip (F-07).</summary>
     SignalLost,
+
+    /// <summary>The trip code takes no attempt any more, or nobody can read it. Staff issue a new one (C-05 BR-5).</summary>
+    CodeLocked,
 }

@@ -30,6 +30,9 @@ public enum TripAlertReason
 
     /// <summary>Its driver is silent.</summary>
     SignalLost,
+
+    /// <summary>Its trip code opens nothing any more, and a staff member issues a new one.</summary>
+    CodeLocked,
 }
 
 /// <summary>

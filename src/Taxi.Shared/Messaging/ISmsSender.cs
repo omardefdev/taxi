@@ -9,8 +9,11 @@ namespace Taxi.Shared.Messaging;
 /// </summary>
 public interface ISmsSender
 {
-    /// <summary>Returns when a provider has taken the message.</summary>
-    Task SendAsync(SmsMessage message, CancellationToken cancellationToken);
+    /// <summary>
+    /// Returns when a provider has taken the message. False says that none goes out, because
+    /// <c>cfg.messaging.sms_events</c> does not name its kind.
+    /// </summary>
+    Task<bool> SendAsync(SmsMessage message, CancellationToken cancellationToken);
 }
 
 /// <summary>
@@ -20,7 +23,9 @@ public interface ISmsSender
 /// <param name="kind">One of <see cref="SmsKinds"/>.</param>
 /// <param name="to">The number of the recipient.</param>
 /// <param name="language">The language that the recipient reads.</param>
-/// <param name="values">The words in braces of the text, for example <c>code</c>.</param>
+/// <param name="values">
+/// The words in braces of the text, for example <c>code</c>. One that the kind can do without may be missing here.
+/// </param>
 public sealed class SmsMessage(
     string kind, PhoneNumber to, Language language, IReadOnlyDictionary<string, string> values)
 {
@@ -39,6 +44,9 @@ public static class SmsKinds
     /// <summary>With the values <c>code</c> and <c>minutes</c>.</summary>
     public const string VerificationCode = "ntf.otp_code";
 
-    /// <summary>The code with which a ride starts. PLAN-20 makes it, and until then nobody sends one.</summary>
+    /// <summary>
+    /// The code with which a ride starts. With the value <c>code</c>, and with <c>driverName</c> and <c>plate</c> when they
+    /// are known. A name that is too long for the text is left out.
+    /// </summary>
     public const string TripCode = "ntf.trip_code_rider";
 }
