@@ -12,7 +12,7 @@
 | --- | --- |
 | P-0 | Done. The pipeline passed in its second run (below) |
 | P-1 | Done |
-| P-2 | In progress |
+| P-2 | Done |
 | P-3 | |
 | P-4 | |
 | P-5 | |
@@ -50,3 +50,39 @@
 | 2, with nothing beside it | **Passed**: 2,296 of 2,296 tests in each culture, and the stages `apps` and `deploy`, in 860 s |
 
 The first run was disturbed by this plan and not by the tests, and neither of the two failed again. So P-3 has no test to repair.
+
+## P-2 First try (AC-20-b)
+
+Everything ran in scratch copies and in one more database in `C:\taxi-plan20`. The container of that database is removed.
+
+| Try | What it showed |
+| --- | --- |
+| 1 Ports and time | The stage `server` took 601 s. The free ports never fell below 12,536 of 16,384 during the whole pipeline, and 16,086 were free at its end |
+| 2 The key ring | Four digits become a text of 134 signs. 1,000 openings take 7 to 16 ms, and 1,000 sealings 14 ms. With the purpose of another trip it does not open. A second server on the same database opens it, one with another key of the panel does not, and it works when nobody has opened the panel before |
+| 3 A free code | See the table below. **Taken: the memory of the server with a number that grows** |
+| 4 The locks | 1,000 pairs in two orders: all 1,000 ended with `40P01`. In one order: none. The same was found later in the step of today: the trip event was stored before the row of the trip, and 100 of 100 races with somebody who holds the row ended in a deadlock. The row comes first now, and none does |
+| 5 A wrong attempt | The transaction that takes the attempt is stored, and the refusal follows. 100 wrong codes at one moment: 5 compared, 95 locked, one alert |
+| 6 The invoice numbers | A trigger of the database gives the next number in a turn. 103 completions with one refused, one rolled back and one sent twice: 1 to 101 without a gap, half of them after 394 ms and the last after 770 ms. The same through the path with its kept answer |
+| 7 An ended trip | The stage passed with the trigger. No code of today changes a trip after its end |
+| 8 The history | A million trips. Without indexes 346 to 371 ms for a rider and 56 to 71 ms for a driver. With three partial indexes 1.3 ms for a rider, and 1.1 ms for a driver with both sources, for the first part and the next one |
+| 9 The average | 20,200 ratings of one driver among 200,000: 22.9 ms without an index, 11.3 ms with one for the driver, 3.0 ms when the index holds the stars |
+| 10 The text of the SMS | The new Arabic text has 39 signs without its values. With 4 digits it is one SMS as long as the first name and the plate have 20 signs together, and 18 with 6 digits. The one of today allows 17. A name of 30 signs with a plate of 20 needs two SMS, and never three. The English text with Latin values is always one |
+| 11 The SMS after the transaction | With a provider that holds everybody 50 acceptances go on. A server that stops before the SMS leaves it to the next one. One that stops while it hands it over leaves `Sending`, and nobody sends it again |
+| 12 The page `/dev/sms` | All three programs took the plate `123456` for a verification code. The cell with the kind tells the rows apart |
+| 13 First names | 43 invented names. One was wrong, «عبد. الكريم» with a point, so signs beside a word do not count now |
+| 14 The descriptions | A number with a decimal, a list of criteria, a new value and an event without data need no change of a tool. A value that the client does not know becomes `unknown`, and an unknown event is passed over |
+| 15 The way back | The version `2c13bfb` runs on the new tables: a request, an acceptance, an arrival, a trip that is given back, and a cancellation. A trip that it accepted has no code, so the new version answers `trips.code_locked`, and staff issue one |
+| 16 The trial | A zone, a vehicle type, a service type, a vehicle and a fare rule, in this order, through the services of the panel. A version counts from the next full minute on. The live build of the maps works: `python tools/maps.py start` took 44 s, and both services answered |
+
+50 acceptances at one moment, the middle one, in three runs:
+
+| Way | No other open code | 1,000 | 3,000 |
+| --- | --- | --- | --- |
+| Open all codes in the turn | 184 ms | 501 ms | 911 ms |
+| Open them before the transaction | 181 ms | 310 ms | 524 ms |
+| **Keep what was opened, and read only what is new** | 240, 272, 215 ms | 225, 219, 211 ms | 229, 263, 228 ms |
+| A fingerprint of each code with a key | 17 to 24 ms | 20 to 32 ms | 16 to 24 ms |
+
+The last acceptance waited 380 to 490 ms, and each one holds the turn for some 5 ms. The fingerprint is the fastest and needs one more key that somebody has to keep and to change. Fifty acceptances at one moment are far more than this company will have, so it is not worth a key.
+
+**No fact of PLAN-20 section 2 was wrong.** One was missing: in which order a step stores its trip event and its trip (try 4).
