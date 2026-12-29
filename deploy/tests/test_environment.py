@@ -64,7 +64,9 @@ class Environment(unittest.TestCase):
         (cls.folder / "secrets/certificate").mkdir()
         (cls.folder / "secrets/certificate/authority.pem").write_bytes((cls.folder / "played/ca.pem").read_bytes())
         for path in (cls.folder, *cls.folder.rglob("*")):
-            path.chmod(0o755 if path.is_dir() else 0o644)
+            # On Linux the files of the played service belong to the user of its container, which opened them.
+            if cls.folder / "played" not in path.parents:
+                path.chmod(0o755 if path.is_dir() else 0o644)
         inner = "10.{}.{}.".format(random.randrange(64, 255), random.randrange(255))
         cls.ports = {"80/tcp": free_port(), "443/tcp": free_port()}
         settings = {

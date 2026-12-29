@@ -231,11 +231,16 @@ class TheSecrets(WithAFolder):
                 here.write_settings(self.folder / "x.env", {"NAME": value})
 
 
+def in_marks(body):
+    """A text between the marks of a private key."""
+    return "-----BEGIN {0}-----\n{1}\n-----END {0}-----\n".format("PRIVATE KEY", body)
+
+
 def a_push_key(**changed):
     """As Google writes one, with a body that has the form of a key and is none."""
     body = bytes.fromhex("308204bd020100300d06092a864886f70d0101010500048204a7") + b"\x07" * 1191
     lines = base64.b64encode(body).decode()
-    pem = "-----BEGIN PRIVATE KEY-----\n{}\n-----END PRIVATE KEY-----\n".format("\n".join(lines[at:at + 64] for at in range(0, len(lines), 64)))
+    pem = in_marks("\n".join(lines[at:at + 64] for at in range(0, len(lines), 64)))
     return {"type": "service_account", "project_id": "planted-project", "private_key_id": "planted-id", "private_key": pem,
             "client_email": "planted@example.test", "client_id": "planted-client", "token_uri": "https://planted.example.test/token", **changed}
 
@@ -291,10 +296,8 @@ class TheKeyOfThePushes(WithAFolder):
 
     def test_what_is_no_such_key_does_not_leave_the_computer(self):
         pem = a_push_key()["private_key"]
-        curve = "-----BEGIN PRIVATE KEY-----\n{}\n-----END PRIVATE KEY-----\n".format(
-            base64.b64encode(bytes.fromhex("308187020100301306072a8648ce3d020106082a8648ce3d030107046d") + b"\x07" * 1300).decode())
-        short = "-----BEGIN PRIVATE KEY-----\n{}\n-----END PRIVATE KEY-----\n".format(
-            base64.b64encode(bytes.fromhex("30820277020100300d06092a864886f70d010101050004820261") + b"\x07" * 609).decode())
+        curve = in_marks(base64.b64encode(bytes.fromhex("308187020100301306072a8648ce3d020106082a8648ce3d030107046d") + b"\x07" * 1300).decode())
+        short = in_marks(base64.b64encode(bytes.fromhex("30820277020100300d06092a864886f70d010101050004820261") + b"\x07" * 609).decode())
         for content in (b"", b"planted", b"[]", b'"planted"', b"{", b"\xff\xfe\x00planted", {}, {"project_info": {"project_id": "planted"}},
                         a_push_key(type="authorized_user"), a_push_key(type=None), pem.encode()):
             self.assertIn("no key of a service account", self.refusal(content), content)

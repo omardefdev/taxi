@@ -15,6 +15,7 @@ from stage import ROOT_FILE, Stage, pinned, wait_until
 NAME = "taxi.example.test"
 PUSH = outside.PUSH
 FORM = [["Content-Type", "application/x-www-form-urlencoded"]]
+SIGNED = "assertion=planted-assertion"
 BEARER = [["Authorization", "Bearer planted-token"], ["Content-Type", "application/json"], ["User-Agent", "planted-agent"]]
 
 
@@ -52,14 +53,14 @@ class WayOut(unittest.TestCase):
     def test_both_questions_arrive_whole_and_the_answer_comes_back(self):
         before = len(self.heard())
         body = json.dumps({"message": {"token": "planted-phone", "data": {"text": "قبِل السائق رحلتك"}}}, ensure_ascii=False)
-        signed = self.ask("POST", "/token", FORM, "assertion=planted-assertion")
+        signed = self.ask("POST", "/token", FORM, SIGNED)
         sent = self.ask("POST", PUSH, BEARER, body)
         self.assertEqual((signed.status, signed.json["access_token"]), (200, outside.TOKEN))
         self.assertEqual((sent.status, sent.json["name"].rpartition("/")[0]), (200, "projects/{}/messages".format(outside.PROJECT)))
         for answer in (signed, sent):
             self.assertEqual((answer.header("Server"), answer.header("Via")), (None, None))
         one, two = self.heard()[before:]
-        self.assertEqual((one["method"], one["path"], one["body"]), ("POST", "/token", "assertion=planted-assertion"))
+        self.assertEqual((one["method"], one["path"], one["body"]), ("POST", "/token", SIGNED))
         self.assertEqual((two["method"], two["path"], two["body"]), ("POST", PUSH, body))
         for question, host in ((one, outside.SIGN_IN), (two, outside.SERVICE)):
             headers = dict(question["headers"])
