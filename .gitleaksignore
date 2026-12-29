@@ -1,0 +1,4 @@
+# Findings of the job `secrets` that are no secrets. Each line names one line of one commit, so everything else is still found.
+# Only the owner of the repository allows a line here (D-482).
+c2d184529531efd89a7ba465c202bdf738a9ae3f:deploy/tests/test_way_out.py:generic-api-key:62
+c2d184529531efd89a7ba465c202bdf738a9ae3f:tools/tests/test_deploy_host.py:private-key:296

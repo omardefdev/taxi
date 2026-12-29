@@ -1007,7 +1007,7 @@ For the map, in both apps:
 | `server (en-US)` | The same | `python tools/ci.py server en-US`: the build and the tests |
 | `apps` | The same | `python tools/ci.py apps` |
 | `deploy` | The same. It builds our two images and looks into them, tries the proxy before played services, and starts the containers of an environment together | `python tools/ci.py deploy` |
-| `secrets` | The same. It scans the whole history with gitleaks | `gitleaks git --redact .`, when it is installed |
+| `secrets` | The same. It scans the whole history with gitleaks, so a finding stays after a push. When it is no secret, the owner may allow its one line in `.gitleaksignore` (D-482). When it is one, tell him at once | `gitleaks git --redact .`, when it is installed. Do it before the first push of a branch |
 | `apk` | Every push to `main`, and on demand. It also checks the permissions, the oldest Android, the names, the backup and TLS, and that the rider app holds no part of Google Play services. The two debug APKs stay for 7 days as an artifact of the run. With a test environment the two test apps are built too, and stay as long | `python tools/ci.py apk` |
 | `release` | On `main`, when every other job is green and the test environment is connected. It builds the images, brings them to the host and releases them. By hand for another commit | `python tools/deploy.py build`, `bring test`, `release test` |
 | `map` | By hand. It builds a map from the newest data and brings it to the host. A person makes it live with `use-map` | Section 10, then `python tools/deploy.py bring-map test <build>` |
