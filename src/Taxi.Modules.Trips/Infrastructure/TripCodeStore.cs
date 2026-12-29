@@ -22,26 +22,25 @@ internal sealed class TripCodeStore(TripsDbContext context, ICodeSeal seal, Open
     }
 
     public Task SetAttemptsAsync(Guid codeId, int left, CancellationToken cancellationToken) =>
-        context.TripCodes.Where(code => code.Id == codeId)
-            .ExecuteUpdateAsync(change => change.SetProperty(code => code.AttemptsLeft, left), cancellationToken);
+        context.Database.ExecuteSqlAsync($"UPDATE trips.trip_codes SET attempts_left = {left} WHERE id = {codeId}", cancellationToken);
 
     public Task EndAsync(Guid tripId, DateTimeOffset now, CancellationToken cancellationToken) =>
-        context.TripCodes.Where(code => code.TripId == tripId && code.EndedAt == null)
-            .ExecuteUpdateAsync(
-                change => change
-                    .SetProperty(code => code.EndedAt, now)
-                    .SetProperty(code => code.Sms, code => code.Sms == TripCodeSms.Waiting ? TripCodeSms.Impossible : code.Sms),
-                cancellationToken);
+        context.Database.ExecuteSqlAsync(
+            $"""
+            UPDATE trips.trip_codes SET ended_at = {now}, sms = CASE sms WHEN 'Waiting' THEN 'Impossible' ELSE sms END
+            WHERE trip_id = {tripId} AND ended_at IS NULL
+            """,
+            cancellationToken);
 
     public Task ClearAsync(Guid tripId, DateTimeOffset now, CancellationToken cancellationToken) =>
         // A code that has not ended has its digits, so this finds it too.
-        context.TripCodes.Where(code => code.TripId == tripId && code.Sealed != null)
-            .ExecuteUpdateAsync(
-                change => change
-                    .SetProperty(code => code.EndedAt, code => code.EndedAt ?? now)
-                    .SetProperty(code => code.Sealed, (string?)null)
-                    .SetProperty(code => code.Sms, code => code.Sms == TripCodeSms.Waiting ? TripCodeSms.Impossible : code.Sms),
-                cancellationToken);
+        context.Database.ExecuteSqlAsync(
+            $"""
+            UPDATE trips.trip_codes
+            SET ended_at = COALESCE(ended_at, {now}), sealed = NULL, sms = CASE sms WHEN 'Waiting' THEN 'Impossible' ELSE sms END
+            WHERE trip_id = {tripId} AND sealed IS NOT NULL
+            """,
+            cancellationToken);
 
     public async Task<IReadOnlySet<string>> ReadTakenAsync(CancellationToken cancellationToken)
     {

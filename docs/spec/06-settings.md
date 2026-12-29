@@ -66,7 +66,7 @@ Every configurable value of the system. The server holds them, the panel changes
 | Key | Default | Unit | Scope | Changed by | Release | Source | Used by |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | `cfg.trip.code_length` | 4 | digits | global | Admin | 1 | proposed, `Q-32` | C-05 |
-| `cfg.trip.code_max_attempts` | 5 | attempts | per trip code | Admin | 1 | proposed, `Q-32` | C-05 |
+| `cfg.trip.code_max_attempts` | 5 | attempts | per code | Admin | 1 | proposed, `Q-32` | C-05 |
 | `cfg.trip.arrival_radius_m` | 150 | metres | global | Admin | 1 | proposed, `Q-59` | F-08 |
 | `cfg.trip.no_show_wait_min` | 10 | minutes | global | Admin | 1 | proposed, `Q-04` | F-08 |
 | `cfg.trip.max_active_per_rider` | 1 | trips | per rider | Admin | 1 | proposed | F-05 |

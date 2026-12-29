@@ -114,3 +114,9 @@ The map services did not run before this plan, and they are stopped and removed.
 | A completed trip shows the average of its driver | `TripRatingTests` reads the trip again after the fifth rating. Before that there was no average to see |
 | Two tests waited for ever: the one of the ten seconds for an SMS, and the one that reads the history in parts of one trip | Both have an end and fail |
 
+## P-19 The pipeline on this computer
+
+| `python tools/ci.py all` | Result |
+| --- | --- |
+| 1 | **Failed**, 2,486 of 2,488 tests in the culture `ar-SA`. The rule that one function sets the state of a trip allows no `ExecuteUpdate` in the module `Trips`, and four statements about the codes used it. They are plain SQL now, as the others in both files are, and the rule stays as it was. `06-settings.md` called the scope of the attempts `per trip code`, which the test of the settings does not know. It is `per code` now, as for the verification code. The four statements were broken once more in copies, and the tests noticed each |
+

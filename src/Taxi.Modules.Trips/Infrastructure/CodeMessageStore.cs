@@ -39,9 +39,8 @@ internal sealed class CodeMessageStore(TripsDbContext context) : ICodeMessageSto
     }
 
     public Task NoteAsync(Guid codeId, TripCodeSms result, DateTimeOffset now, CancellationToken cancellationToken) =>
-        context.TripCodes.Where(code => code.Id == codeId && code.Sms == TripCodeSms.Sending)
-            .ExecuteUpdateAsync(
-                change => change.SetProperty(code => code.Sms, result).SetProperty(code => code.SmsAt, now), cancellationToken);
+        context.Database.ExecuteSqlAsync(
+            $"UPDATE trips.trip_codes SET sms = {result.ToString()}, sms_at = {now} WHERE id = {codeId} AND sms = 'Sending'", cancellationToken);
 
     public Task ClearAsync(DateTimeOffset now, CancellationToken cancellationToken) =>
         // It takes only rows that nobody holds, so it waits for no step, and no step waits long for it.
