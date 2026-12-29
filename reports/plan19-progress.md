@@ -31,6 +31,7 @@
 | P-18 | Done. The test that reads the log, the comparisons, and the faults planted on purpose. AC-19-u |
 | P-19 | Done. The stage `deploy` and both rehearsals. AC-19-s, AC-19-t |
 | P-20 | Done before P-19, because the rehearsals run at the commit that holds everything else. AC-19-x |
+| P-21 | The pipeline and the ports are done. AC-19-w. The request follows |
 
 ## P-0 (AC-19-a)
 
@@ -166,3 +167,16 @@ The stage `deploy` alone passed in 146 s. The rehearsals ran in a new copy outsi
 - The trial of the notifications passed in both.
 - `push`: `push-key` with a made-up key took 8 s with the new start of the server. One push went out through the proxy to the played service. No log and no output of the tool had a part of the key, the push token or the text. Then the key went.
 - The first start ended at the part `maps`, because a new copy has no map. The first run of the shared one ended in the part `push`, which had never run before and had three mistakes of its own: how it put a path together, where it looked for the text of a push, and a file name that its own check found again. Nothing outside this part changed between the two commits.
+
+## P-21 The pipeline and the ports (AC-19-w)
+
+`python tools/ci.py all` passed at `b716a1f`, at the second try. The first one stopped at the order of the imports of one file.
+
+| Stage | Time |
+| --- | --- |
+| `spec` | 1 s |
+| `server` | 847 s, 2,293 tests for each culture. Before the plan 643 s with 1,982 |
+| `apps` | 123 s |
+| `deploy` | 142 s |
+
+The stage `server` ran once more alone and passed in 828 s. **15,722 of 16,384 ports were free** right after it, and 15,211 before the plan. AC-19-w asks for 5,000.
