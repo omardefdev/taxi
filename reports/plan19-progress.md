@@ -232,4 +232,5 @@ The rehearsal of a host of its own:
 - The rehearsal compares the container of the database and its last start before and after two releases. Both stayed the same.
 - A release that is killed while the program waits leaves no container behind and changes nothing: tried once by hand with the real image. The container was gone after half a second.
 - 16 rules of the release and two of the server were broken once in a copy. Four of the first ones were not seen at first, and have a test now.
+- The stages passed here on the repaired code: `server` in 634 s with 2,296 tests for each culture, and `deploy` in 152 s. The first run of `server` stopped at ARCH-10, because the wait of `ready` read a clock. It ends by a timer now. `apk` did not run, because nothing of the apps changed.
 - **Not measured: the pause on the test environment.** The first release there needs `setup` before it, and makes the container of the database again one last time. Both need the word of the owner.
