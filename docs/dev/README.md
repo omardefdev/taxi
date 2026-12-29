@@ -1153,7 +1153,7 @@ How to read a failure: open the failed job and go to the last line that begins w
 | `The two sides did not meet.` from `TripRaceTests` | One of the two callers waited for no lock within the time. The lock of the rider or the condition on the row version is gone, or the computer is very slow |
 | `A trip event is never changed or deleted`, `A trip is never deleted` or the same of a payment | The database refuses it. Correct a wrong record with another one |
 | `trips.code_locked` for the right code, on a running server | Its attempts are over, or no key opens the code. The second one happens when the key of the panel changed without the way of section 6. Staff issue a new code |
-| `CodeRaceTests` counts a deadlock | Two ways take the locks of a trip in two orders. See "A step of a trip, in the module Trips" in section 7 |
+| `CodeRaceTests`, `CodeReturnRaceTests` or `CompletionRaceTests` counts a deadlock | Two ways take the locks of a trip in two orders. See "A step of a trip, in the module Trips" in section 7 |
 | `A trip that has ended is never changed` | The database refuses it. What comes after the end of a trip needs a table of its own |
 | `InvoiceNumberTests` finds a gap or a number twice | The trigger lost its turn, or something sets the number beside it |
 | `An SMS ntf.trip_code_rider ended as Failed (…). Nobody tries again` in the log | The provider failed or gave no answer in 10 seconds. The rider has the code in the trip. The word is the kind of the failure |
