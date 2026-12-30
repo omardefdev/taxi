@@ -3,10 +3,19 @@ using Taxi.Shared.Requests;
 
 namespace Taxi.Shared.Identity;
 
-/// <summary>A rider gave a name, and the account is active. The event does not hold the name.</summary>
+/// <summary>A rider gave a name and accepted both documents, and the account is active. The event does not hold the name.</summary>
 public sealed record RiderRegistered(Guid RiderId) : IDomainEvent
 {
     public static string EventName => "identity.rider.registered.v1";
+}
+
+/// <summary>
+/// A rider deleted the account, for good. A module that keeps something of a rider outside a trip and a financial record
+/// removes it now. The event holds the identifier and nothing else, because the name and the number are gone.
+/// </summary>
+public sealed record RiderDeleted(Guid RiderId) : IDomainEvent
+{
+    public static string EventName => "identity.rider.deleted.v1";
 }
 
 /// <summary>Somebody signed in with a code.</summary>
@@ -25,7 +34,7 @@ public sealed record SessionEnded(
 /// <summary>Why a session ended.</summary>
 public enum SessionEndReason
 {
-    /// <summary>The user signed out.</summary>
+    /// <summary>The user signed out, or deleted the account.</summary>
     SignedOut,
 
     /// <summary>The same account signed in again on the same device.</summary>

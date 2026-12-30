@@ -52,6 +52,12 @@ public abstract partial class Setting
     /// <summary>Why a text is no value of this setting, or null when it is one.</summary>
     public abstract FieldError? Check(string text);
 
+    /// <summary>
+    /// A stored text as this version of the server reads it. A list gets the names that must be in it and did not exist when
+    /// it was stored. Every other text stays as it is.
+    /// </summary>
+    public abstract string Complete(string text);
+
     /// <summary>A whole number with its limits. A name ends in its unit, for example <c>_min</c>.</summary>
     public static Setting<int> Number(
         string key, int defaultValue, int from, int to, SettingReceivers sentTo = SettingReceivers.None) =>
@@ -100,6 +106,9 @@ public abstract partial class Setting
 
         /// <summary>The value, or the reason why the text is none.</summary>
         FieldError? Read(string text, out T value);
+
+        /// <summary>What a text that an earlier version stored lacks today.</summary>
+        string Complete(string text) => text;
     }
 
     private sealed class NumberType(int from, int to) : IValueType<int>
@@ -172,6 +181,13 @@ public abstract partial class Setting
                 : null;
         }
 
+        public string Complete(string text)
+        {
+            var names = text.Split(Between, StringSplitOptions.RemoveEmptyEntries);
+            var missing = required.Except(names, StringComparer.Ordinal).ToList();
+            return missing.Count == 0 ? text : Write([.. names, .. missing]);
+        }
+
         private static FieldError Without(string name) => new(
             FieldError.Required.Code, new($"يجب أن تبقى {name} في القائمة.", $"{name} must stay in the list."));
     }
@@ -213,6 +229,9 @@ public sealed class Setting<T> : Setting
 
     /// <inheritdoc />
     public override FieldError? Check(string text) => _type.Read(text, out _);
+
+    /// <inheritdoc />
+    public override string Complete(string text) => _type.Complete(text);
 
     /// <summary>The value of a text that <see cref="Check"/> accepts.</summary>
     public T Read(string text) => _type.Read(text, out var value) is null

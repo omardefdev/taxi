@@ -71,5 +71,5 @@ public class IdentityRuleTests
     }
 
     private static VerificationCode NewCode(int attempts) => VerificationCode.Create(
-        Guid.NewGuid(), AccountKind.Rider, PhoneNumber.Parse("+963944123456"), [1], attempts, TimeSpan.FromSeconds(120), Start);
+        Guid.NewGuid(), AccountKind.Rider, CodePurpose.SignIn, PhoneNumber.Parse("+963944123456"), [1], attempts, TimeSpan.FromSeconds(120), Start);
 }

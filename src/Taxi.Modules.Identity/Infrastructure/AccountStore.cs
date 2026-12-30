@@ -47,11 +47,11 @@ internal sealed class AccountStore(IdentityDbContext context) : IAccountStore
     public Task<AccountContact?> FindContactAsync(AccountKind kind, Guid id, CancellationToken cancellationToken)
     {
         var found = kind == AccountKind.Rider
-            ? context.Riders.Where(rider => rider.Id == id)
+            ? context.Riders.Where(rider => rider.Id == id && rider.Phone != null)
                 .Select(rider => new AccountContact
                 {
                     FirstName = rider.Name == null ? null : FirstName.Of(rider.Name),
-                    Phone = rider.Phone,
+                    Phone = rider.Phone!,
                     Language = rider.Language,
                 })
             : context.Drivers.Where(driver => driver.Id == id)

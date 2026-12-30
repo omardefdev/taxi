@@ -44,6 +44,47 @@ namespace Taxi.Modules.Identity.Infrastructure.Migrations
                     b.ToTable("staff_account_roles", "identity");
                 });
 
+            modelBuilder.Entity("Taxi.Modules.Identity.Domain.Consent", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("AcceptedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("accepted_at");
+
+                    b.Property<Guid>("AccountId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("account_id");
+
+                    b.Property<string>("AccountKind")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("account_kind");
+
+                    b.Property<int>("DocumentNumber")
+                        .HasColumnType("integer")
+                        .HasColumnName("document_number");
+
+                    b.Property<string>("DocumentType")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("document_type");
+
+                    b.HasKey("Id")
+                        .HasName("pk_consents");
+
+                    b.HasIndex("DocumentType", "DocumentNumber")
+                        .HasDatabaseName("ix_consents_document_type_document_number");
+
+                    b.HasIndex("AccountKind", "AccountId", "DocumentType", "DocumentNumber")
+                        .IsUnique()
+                        .HasDatabaseName("ix_consents_account_and_version");
+
+                    b.ToTable("consents", "identity");
+                });
+
             modelBuilder.Entity("Taxi.Modules.Identity.Domain.Device", b =>
                 {
                     b.Property<Guid>("Id")
@@ -89,6 +130,57 @@ namespace Taxi.Modules.Identity.Infrastructure.Migrations
                         .HasDatabaseName("ix_devices_account_kind_account_id_app_device_id");
 
                     b.ToTable("devices", "identity");
+                });
+
+            modelBuilder.Entity("Taxi.Modules.Identity.Domain.Document", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<DateTimeOffset>("InForceFrom")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("in_force_from");
+
+                    b.Property<bool>("IsSample")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_sample");
+
+                    b.Property<int>("Number")
+                        .HasColumnType("integer")
+                        .HasColumnName("number");
+
+                    b.Property<string>("TextArabic")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("text_arabic");
+
+                    b.Property<string>("TextEnglish")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("text_english");
+
+                    b.Property<string>("Type")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("type");
+
+                    b.HasKey("Id")
+                        .HasName("pk_documents");
+
+                    b.HasAlternateKey("Type", "Number")
+                        .HasName("ak_documents_type_number");
+
+                    b.ToTable("documents", "identity", t =>
+                        {
+                            t.HasCheckConstraint("ck_documents_number", "number >= 1");
+
+                            t.HasCheckConstraint("ck_documents_texts", "char_length(text_arabic) BETWEEN 1 AND 100000 AND char_length(text_english) BETWEEN 1 AND 100000");
+                        });
                 });
 
             modelBuilder.Entity("Taxi.Modules.Identity.Domain.Driver", b =>
@@ -142,6 +234,59 @@ namespace Taxi.Modules.Identity.Infrastructure.Migrations
                         .HasFilter("vehicle_id IS NOT NULL");
 
                     b.ToTable("drivers", "identity");
+                });
+
+            modelBuilder.Entity("Taxi.Modules.Identity.Domain.NumberFingerprint", b =>
+                {
+                    b.Property<byte[]>("Fingerprint")
+                        .HasColumnType("bytea")
+                        .HasColumnName("fingerprint");
+
+                    b.Property<DateTimeOffset>("DeletedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("deleted_at");
+
+                    b.Property<bool>("IsBlocked")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_blocked");
+
+                    b.PrimitiveCollection<List<DateTimeOffset>>("SentAt")
+                        .IsRequired()
+                        .HasColumnType("timestamp with time zone[]")
+                        .HasColumnName("sent_at");
+
+                    b.HasKey("Fingerprint")
+                        .HasName("pk_number_fingerprints");
+
+                    b.HasIndex("DeletedAt")
+                        .HasDatabaseName("ix_number_fingerprints_deleted_at")
+                        .HasFilter("NOT is_blocked");
+
+                    b.ToTable("number_fingerprints", "identity");
+                });
+
+            modelBuilder.Entity("Taxi.Modules.Identity.Domain.NumberKey", b =>
+                {
+                    b.Property<int>("Id")
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<byte[]>("ProtectedKey")
+                        .IsRequired()
+                        .HasColumnType("bytea")
+                        .HasColumnName("protected_key");
+
+                    b.HasKey("Id")
+                        .HasName("pk_number_keys");
+
+                    b.ToTable("number_keys", "identity", t =>
+                        {
+                            t.HasCheckConstraint("ck_number_keys_id", "id = 1");
+                        });
                 });
 
             modelBuilder.Entity("Taxi.Modules.Identity.Domain.PanelKey", b =>
@@ -210,6 +355,10 @@ namespace Taxi.Modules.Identity.Infrastructure.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
 
+                    b.Property<DateTimeOffset?>("DeletedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("deleted_at");
+
                     b.Property<string>("Language")
                         .IsRequired()
                         .HasColumnType("text")
@@ -220,7 +369,6 @@ namespace Taxi.Modules.Identity.Infrastructure.Migrations
                         .HasColumnName("name");
 
                     b.Property<string>("Phone")
-                        .IsRequired()
                         .HasColumnType("text")
                         .HasColumnName("phone");
 
@@ -241,7 +389,10 @@ namespace Taxi.Modules.Identity.Infrastructure.Migrations
                         .IsUnique()
                         .HasDatabaseName("ix_riders_phone");
 
-                    b.ToTable("riders", "identity");
+                    b.ToTable("riders", "identity", t =>
+                        {
+                            t.HasCheckConstraint("ck_riders_deleted_at", "CASE WHEN deleted_at IS NULL THEN phone IS NOT NULL ELSE phone IS NULL AND name IS NULL END");
+                        });
                 });
 
             modelBuilder.Entity("Taxi.Modules.Identity.Domain.Session", b =>
@@ -534,6 +685,12 @@ namespace Taxi.Modules.Identity.Infrastructure.Migrations
                         .HasColumnType("text")
                         .HasColumnName("phone");
 
+                    b.Property<string>("Purpose")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasDefaultValue("SignIn")
+                        .HasColumnName("purpose");
+
                     b.Property<DateTimeOffset>("SentAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("sent_at");
@@ -658,6 +815,17 @@ namespace Taxi.Modules.Identity.Infrastructure.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_staff_account_roles_staff_roles_role_id");
+                });
+
+            modelBuilder.Entity("Taxi.Modules.Identity.Domain.Consent", b =>
+                {
+                    b.HasOne("Taxi.Modules.Identity.Domain.Document", null)
+                        .WithMany()
+                        .HasForeignKey("DocumentType", "DocumentNumber")
+                        .HasPrincipalKey("Type", "Number")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_consents_documents_document_type_document_number");
                 });
 
             modelBuilder.Entity("Taxi.Modules.Identity.Domain.PushToken", b =>

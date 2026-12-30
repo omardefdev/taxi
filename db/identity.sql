@@ -366,3 +366,95 @@ VALUES ('20261228214210_PushTokens', '10.0.16');
 
 COMMIT;
 
+START TRANSACTION;
+ALTER TABLE identity.verification_codes ADD purpose text NOT NULL DEFAULT 'SignIn';
+
+ALTER TABLE identity.riders ALTER COLUMN phone DROP NOT NULL;
+
+ALTER TABLE identity.riders ADD deleted_at timestamp with time zone;
+
+CREATE TABLE identity.documents (
+    id uuid NOT NULL,
+    type text NOT NULL,
+    number integer NOT NULL,
+    text_arabic text NOT NULL,
+    text_english text NOT NULL,
+    in_force_from timestamp with time zone NOT NULL,
+    is_sample boolean NOT NULL,
+    created_at timestamp with time zone NOT NULL,
+    CONSTRAINT pk_documents PRIMARY KEY (id),
+    CONSTRAINT ak_documents_type_number UNIQUE (type, number),
+    CONSTRAINT ck_documents_number CHECK (number >= 1),
+    CONSTRAINT ck_documents_texts CHECK (char_length(text_arabic) BETWEEN 1 AND 100000 AND char_length(text_english) BETWEEN 1 AND 100000)
+);
+
+CREATE TABLE identity.number_fingerprints (
+    fingerprint bytea NOT NULL,
+    is_blocked boolean NOT NULL,
+    sent_at timestamp with time zone[] NOT NULL,
+    deleted_at timestamp with time zone NOT NULL,
+    CONSTRAINT pk_number_fingerprints PRIMARY KEY (fingerprint)
+);
+
+CREATE TABLE identity.number_keys (
+    id integer NOT NULL,
+    protected_key bytea NOT NULL,
+    created_at timestamp with time zone NOT NULL,
+    CONSTRAINT pk_number_keys PRIMARY KEY (id),
+    CONSTRAINT ck_number_keys_id CHECK (id = 1)
+);
+
+CREATE TABLE identity.consents (
+    id uuid NOT NULL,
+    account_kind text NOT NULL,
+    account_id uuid NOT NULL,
+    document_type text NOT NULL,
+    document_number integer NOT NULL,
+    accepted_at timestamp with time zone NOT NULL,
+    CONSTRAINT pk_consents PRIMARY KEY (id),
+    CONSTRAINT fk_consents_documents_document_type_document_number FOREIGN KEY (document_type, document_number) REFERENCES identity.documents (type, number) ON DELETE RESTRICT
+);
+
+ALTER TABLE identity.riders ADD CONSTRAINT ck_riders_deleted_at CHECK (CASE WHEN deleted_at IS NULL THEN phone IS NOT NULL ELSE phone IS NULL AND name IS NULL END);
+
+CREATE UNIQUE INDEX ix_consents_account_and_version ON identity.consents (account_kind, account_id, document_type, document_number);
+
+CREATE INDEX ix_consents_document_type_document_number ON identity.consents (document_type, document_number);
+
+CREATE INDEX ix_number_fingerprints_deleted_at ON identity.number_fingerprints (deleted_at) WHERE NOT is_blocked;
+
+INSERT INTO identity.__ef_migrations_history (migration_id, product_version)
+VALUES ('20261230200952_ConsentAndAccountDeletion', '10.0.16');
+
+COMMIT;
+
+START TRANSACTION;
+CREATE FUNCTION identity.refuse_document_change() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+    RAISE EXCEPTION 'A version of a document is never changed or deleted.' USING ERRCODE = 'insufficient_privilege';
+END
+$$;
+
+CREATE TRIGGER documents_never_change
+    BEFORE UPDATE OR DELETE OR TRUNCATE ON identity.documents
+    FOR EACH STATEMENT EXECUTE FUNCTION identity.refuse_document_change();
+
+REVOKE DELETE, TRUNCATE ON identity.documents FROM CURRENT_USER;
+
+CREATE FUNCTION identity.refuse_consent_change() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+    RAISE EXCEPTION 'An acceptance is never changed or deleted.' USING ERRCODE = 'insufficient_privilege';
+END
+$$;
+
+CREATE TRIGGER consents_never_change
+    BEFORE UPDATE OR DELETE OR TRUNCATE ON identity.consents
+    FOR EACH STATEMENT EXECUTE FUNCTION identity.refuse_consent_change();
+
+REVOKE UPDATE, DELETE, TRUNCATE ON identity.consents FROM CURRENT_USER;
+
+INSERT INTO identity.__ef_migrations_history (migration_id, product_version)
+VALUES ('20261230201029_DocumentsAndConsentsStay', '10.0.16');
+
+COMMIT;
+

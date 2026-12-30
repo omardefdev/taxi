@@ -69,7 +69,7 @@ internal sealed class CodeRequests(
 
         (await codes.FindOpenAsync(kind, phone, cancellationToken))?.End(now);
         var id = Guid.CreateVersion7(now);
-        codes.Add(VerificationCode.Create(id, kind, phone, hashes.Of(id, code), rules.Attempts, rules.Lifetime, now));
+        codes.Add(VerificationCode.Create(id, kind, CodePurpose.SignIn, phone, hashes.Of(id, code), rules.Attempts, rules.Lifetime, now));
         return new()
         {
             CodeEndsInSeconds = (int)rules.Lifetime.TotalSeconds,

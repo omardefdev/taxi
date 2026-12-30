@@ -61,6 +61,20 @@ internal static class NotificationKinds
         ],
     };
 
+    /// <summary>A kind of its own, so that the text says what the code does.</summary>
+    public static NotificationKind AccountDeletionCode { get; } = new()
+    {
+        Key = SmsKinds.AccountDeletionCode,
+        Reader = NotificationReader.NumberOwner,
+        Ways = NotificationWays.Sms,
+        IsListed = false,
+        Event = new("طلب شخص رمز حذف الحساب", "Somebody asked for a code to delete an account"),
+        Default = new(
+            "رمز حذف حسابك: {code}. صالح لمدة {minutes}. لا تشاركه مع أحد.",
+            "Code to delete your account: {code}. Valid for {minutes}. Do not share it."),
+        Values = VerificationCode.Values,
+    };
+
     /// <summary>
     /// The code goes to the number of the rider alone. It stands in no list and in no push, because the app reads it in the
     /// trip.
@@ -186,7 +200,7 @@ internal static class NotificationKinds
 
     public static IReadOnlyList<NotificationKind> All { get; } =
     [
-        VerificationCode, TripCode, TripAccepted, DriverArrived, TripStarted, TripEnded, TripCompleted, NoDriverFound,
+        VerificationCode, AccountDeletionCode, TripCode, TripAccepted, DriverArrived, TripStarted, TripEnded, TripCompleted, NoDriverFound,
         SearchingAgain, CancelledForRider, CancelledForDriver, OfferNew, DriverOffline, TripNeedsAttention,
     ];
 
