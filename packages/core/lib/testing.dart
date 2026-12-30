@@ -9,6 +9,7 @@ export 'package:taxi_core/src/session/device_identifier.dart';
 export 'package:taxi_core/src/session/session.dart';
 export 'package:taxi_core/src/settings/settings_reader.dart';
 export 'package:taxi_core/src/store/stores.dart';
+export 'package:taxi_core/src/testing/driven_line.dart';
 export 'package:taxi_core/src/testing/lines_of_log.dart';
 export 'package:taxi_core/src/testing/live_server.dart';
 export 'package:taxi_core/src/testing/memory_stores.dart';
