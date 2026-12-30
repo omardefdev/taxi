@@ -21,7 +21,13 @@ public sealed class AccountTests(IdentityServer server) : IClassFixture<Identity
         Assert.Equal("Registering", (await rider.SignInAsync()).Member("accountState"));
 
         var registered = await rider.PostAsync("/rider/registration", new { name = "  ليلى   حداد " });
-        Assert.Equal("""{"name":"ليلى حداد","language":"ar","accountState":"Active"}""", registered.Text);
+        Assert.Equal("""{"name":"ليلى حداد","language":"ar","accountState":"Registering"}""", registered.Text);
+        await rider.AcceptAsync("Terms");
+        Assert.Equal(["Registering ليلى حداد"], await StateAsync(rider, "name"));
+        // The person closed the app at the second document.
+        server.Clock.Advance(TimeSpan.FromMinutes(11));
+        Assert.Equal("Registering", (await rider.SignInAsync()).Member("accountState"));
+        await rider.AcceptAsync("PrivacyPolicy");
         Assert.Equal(["Active ليلى حداد"], await StateAsync(rider, "name"));
         Assert.Equal("Active", (await rider.SignInAsync()).Member("accountState"));
     }

@@ -136,7 +136,7 @@ public sealed class CodeMessageTests(DispatchServer fixture) : IClassFixture<Dis
     [Fact]
     public async Task Without_the_kind_in_the_setting_none_goes_out()
     {
-        await _host.SetAsync("cfg.messaging.sms_events", "ntf.otp_code");
+        await _host.SetAsync("cfg.messaging.sms_events", "ntf.otp_code,ntf.account_deletion_code");
         var trip = await _host.AcceptedTripAsync(_rider, _driver);
 
         await CodeRoundAsync();
@@ -145,7 +145,7 @@ public sealed class CodeMessageTests(DispatchServer fixture) : IClassFixture<Dis
         Assert.Equal(["Impossible"], await StatesAsync(trip));
         // A verification code goes out whatever the setting says.
         Assert.NotNull(await _host.RiderAsync());
-        await _host.SetAsync("cfg.messaging.sms_events", "ntf.otp_code,ntf.trip_code_rider");
+        await _host.SetAsync("cfg.messaging.sms_events", "ntf.otp_code,ntf.account_deletion_code,ntf.trip_code_rider");
         await CodeRoundAsync();
         Assert.Empty(_sms.Got);
     }

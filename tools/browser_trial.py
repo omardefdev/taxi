@@ -621,6 +621,8 @@ class Trial:
             "phone": RIDER_PHONE, "code": code_for(self._server, RIDER_PHONE), "deviceId": device})
         token = signed_in["tokens"]["accessToken"]
         self._ask("/rider/registration", {"name": "Trial"}, token)
+        for document in ("Terms", "PrivacyPolicy"):
+            self._ask("/rider/consents", {"type": document, "number": 1}, token)
         trip = map_cases.read(maps.MAPS / "route-cases.csv").rows[0]
         start, end = (trip["from_lat"], trip["from_lng"]), (trip["to_lat"], trip["to_lng"])
         found = self._ask("/maps/route?" + urllib.parse.urlencode(

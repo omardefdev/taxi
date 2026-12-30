@@ -577,7 +577,9 @@ class Rehearsal:
         _, _, text = self.trial.ask("/api/v1/auth/otp/verify", headers, json.dumps(
             {"phone": phone, "code": code, "deviceId": "00000000-0000-4000-8000-" + secrets.token_hex(6)}).encode())
         token = json.loads(text)["tokens"]["accessToken"]
-        self.trial.ask("/api/v1/rider/registration", {**headers, "Authorization": "Bearer " + token}, json.dumps({"name": "Trial"}).encode())
+        for path, body in (("registration", {"name": "Trial"}), ("consents", {"type": "Terms", "number": 1}),
+                           ("consents", {"type": "PrivacyPolicy", "number": 1})):
+            self.trial.ask("/api/v1/rider/" + path, {**headers, "Authorization": "Bearer " + token}, json.dumps(body).encode())
         return token
 
     def _logs(self):

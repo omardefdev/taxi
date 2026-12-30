@@ -219,7 +219,9 @@ def sign_in(client, server, phone, headers=(), door=()):
     assert answer.status == 200, answer
     token = answer.json["tokens"]["accessToken"]
     if answer.json.get("accountState") == "Registering":
-        entered = client.ask("POST", server + "/api/v1/rider/registration", [*ours, ["Authorization", "Bearer " + token]],
-                             body=json.dumps({"name": "ليلى حداد"}))
-        assert entered.status == 200, entered
+        for path, body in (("registration", {"name": "ليلى حداد"}), ("consents", {"type": "Terms", "number": 1}),
+                           ("consents", {"type": "PrivacyPolicy", "number": 1})):
+            entered = client.ask("POST", server + "/api/v1/rider/" + path, [*ours, ["Authorization", "Bearer " + token]], body=json.dumps(body))
+            assert entered.status == 200, entered
+        assert entered.json["accountState"] == "Active", entered
     return token

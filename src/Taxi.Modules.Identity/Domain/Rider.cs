@@ -48,15 +48,26 @@ internal sealed class Rider : IRowVersioned
         CreatedAt = now,
     };
 
-    /// <summary>Finishes the registration. Returns false, and changes nothing, when it was done before.</summary>
-    public bool Register(PersonName name)
+    /// <summary>The name of the registration. When that is done it changes nothing.</summary>
+    public void Introduce(PersonName name)
     {
-        if (State != RiderState.Registering)
+        if (State == RiderState.Registering)
+        {
+            Name = name.Value;
+        }
+    }
+
+    /// <summary>
+    /// Finishes the registration when nothing is missing: the name, and an acceptance of each document. Returns whether it
+    /// finished it now.
+    /// </summary>
+    public bool FinishRegistration(bool hasAcceptedAll)
+    {
+        if (State != RiderState.Registering || Name is null || !hasAcceptedAll)
         {
             return false;
         }
 
-        Name = name.Value;
         State = RiderState.Active;
         return true;
     }

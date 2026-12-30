@@ -303,7 +303,7 @@ public sealed class CodeTests(IdentityServer server) : IClassFixture<IdentitySer
     }
 
     /// <summary>A code of the same length with another last digit.</summary>
-    private static string Wrong(string code) => code[..^1] + (code[^1] == '0' ? '1' : '0');
+    internal static string Wrong(string code) => code[..^1] + (code[^1] == '0' ? '1' : '0');
 
     private static string With(string text, char zero) =>
         string.Concat(text.Select(letter => char.IsAsciiDigit(letter) ? (char)(zero + (letter - '0')) : letter));

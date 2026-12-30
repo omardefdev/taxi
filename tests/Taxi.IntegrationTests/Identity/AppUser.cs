@@ -90,6 +90,8 @@ internal sealed partial class AppUser(IdentityServer server, string app, string 
         if ((await SignInAsync()).Member("accountState") == "Registering")
         {
             await PostAsync("/rider/registration", new { name = "ليلى حداد" });
+            Assert.Equal("Registering", (await AcceptAsync("Terms")).Member("accountState"));
+            Assert.Equal("Active", (await AcceptAsync("PrivacyPolicy")).Member("accountState"));
         }
 
         return this;

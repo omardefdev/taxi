@@ -59,15 +59,61 @@ public class IdentityRuleTests
     }
 
     [Fact]
-    public void A_rider_registers_once()
+    public void A_rider_is_active_once_with_a_name_and_both_acceptances()
     {
         var rider = Rider.Create(PhoneNumber.Parse("+963944123456"), Language.Arabic, Start);
         Assert.Equal((null, RiderState.Registering), (rider.Name, rider.State));
 
-        Assert.True(rider.Register(PersonName.Read("Laila", out _)!));
-        Assert.False(rider.Register(PersonName.Read("Omar", out _)!));
+        Assert.False(rider.FinishRegistration(hasAcceptedAll: true));
+        rider.Introduce(PersonName.Read("Laila", out _)!);
+        Assert.False(rider.FinishRegistration(hasAcceptedAll: false));
+        Assert.Equal(("Laila", RiderState.Registering), (rider.Name, rider.State));
+
+        Assert.True(rider.FinishRegistration(hasAcceptedAll: true));
+        Assert.False(rider.FinishRegistration(hasAcceptedAll: true));
+        rider.Introduce(PersonName.Read("Omar", out _)!);
 
         Assert.Equal(("Laila", RiderState.Active), (rider.Name, rider.State));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void A_deleted_rider_has_no_name_and_no_number_and_keeps_the_rest(bool isActive)
+    {
+        var rider = Rider.Create(PhoneNumber.Parse("+963944123456"), Language.English, Start);
+        rider.Introduce(PersonName.Read("Laila", out _)!);
+        rider.FinishRegistration(isActive);
+        var (id, state) = (rider.Id, rider.State);
+
+        rider.Delete(Start.AddDays(1));
+
+        Assert.Equal(
+            (id, null, null, Language.English, state, Start.AddDays(1)),
+            (rider.Id, rider.Name, rider.Phone, rider.Language, rider.State, rider.DeletedAt));
+    }
+
+    // The version of a document in force (AC-22-c)
+
+    [Fact]
+    public void The_version_in_force_is_the_newest_one_whose_moment_has_come()
+    {
+        DocumentVersion[] versions =
+        [
+            new(DocumentType.Terms, 3, Start.AddDays(2), IsSample: false),
+            new(DocumentType.Terms, 1, Start, IsSample: true),
+            new(DocumentType.Terms, 2, Start.AddDays(1), IsSample: false),
+            new(DocumentType.PrivacyPolicy, 1, Start, IsSample: true),
+        ];
+
+        Assert.Equal([null, 1, 1, 2, 3, 3], AskAt(samplesCount: true));
+        Assert.Equal([null, null, null, 2, 3, 3], AskAt(samplesCount: false));
+        Assert.Equal(1, DocumentVersion.InForce(versions, DocumentType.PrivacyPolicy, Start.AddDays(9), samplesCount: true)?.Number);
+        Assert.Null(DocumentVersion.InForce(versions, DocumentType.PrivacyPolicy, Start.AddDays(9), samplesCount: false));
+
+        IEnumerable<int?> AskAt(bool samplesCount) =>
+            new[] { Start.AddTicks(-1), Start, Start.AddDays(1).AddTicks(-1), Start.AddDays(1), Start.AddDays(2), Start.AddDays(300) }
+                .Select(moment => DocumentVersion.InForce(versions, DocumentType.Terms, moment, samplesCount)?.Number);
     }
 
     private static VerificationCode NewCode(int attempts) => VerificationCode.Create(

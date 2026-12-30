@@ -37,6 +37,8 @@ public sealed partial class LeakTests(IdentityServer server) : IClassFixture<Ide
         if (app == "rider")
         {
             await user.PostAsync("/rider/registration", new { name = Name });
+            await user.AcceptAsync("Terms");
+            await user.AcceptAsync("PrivacyPolicy");
         }
 
         Assert.Equal(Name, (await user.AskAsync($"/{app}/profile")).Member("name"));

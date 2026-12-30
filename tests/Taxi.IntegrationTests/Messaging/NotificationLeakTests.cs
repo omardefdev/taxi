@@ -37,7 +37,7 @@ public sealed class NotificationLeakTests(DispatchServer fixture) : IClassFixtur
         Assert.Equal(HttpStatusCode.OK, (await rider.PatchAsync("/rider/profile", new { name = RiderName })).Status);
         var account = await host.AccountOfAsync(rider);
         await NoticeHost.BringTokenAsync(rider, RiderToken);
-        await host.SetAsync("cfg.messaging.sms_events", "ntf.otp_code,ntf.trip_code_rider,ntf.driver_arrived_rider");
+        await host.SetAsync("cfg.messaging.sms_events", "ntf.otp_code,ntf.account_deletion_code,ntf.trip_code_rider,ntf.driver_arrived_rider");
         await host.Search.CallAsync<INotificationTexts>(texts => texts.ChangeAsync(
             CatalogCalls.StaffWith(Permissions.Messaging.TemplateManage),
             NotificationKinds.DriverArrived.Key,
