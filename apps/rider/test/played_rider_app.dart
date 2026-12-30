@@ -13,6 +13,15 @@ final class PlayedRiderApp extends PlayedMapApp {
 
   static const name = 'ليلى حداد';
 
+  /// Also what was typed before the server had it, or after a deletion, and the text of a document.
+  @override
+  List<String> get secrets => [
+    ...super.secrets,
+    name,
+    for (final PlayedDocument(:arabic, :english) in server.documents.values)
+      for (final text in [arabic, english]) ...text.split('\n\n'),
+  ];
+
   MainButton get button => tester.widget(find.byType(MainButton));
 
   Future<void> typeName(String typed) async {

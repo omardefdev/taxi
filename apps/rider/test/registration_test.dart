@@ -155,6 +155,26 @@ void main() {
         await app.stop();
       });
 
+      testWidgets('the text of before goes while the other one is read', (
+        tester,
+      ) async {
+        final app = play(tester);
+        await app.continueRegistration();
+        app.server.instead[Operations.acceptDocument] = (request) {
+          app.server.hold();
+          return request.refuse(ErrorCodes.versionConflict);
+        };
+        await tester.tap(find.text(app.texts.accept));
+        for (var frame = 0; frame < 5; frame++) {
+          await tester.pump(Duration.zero);
+        }
+
+        expect(find.text(app.texts.documentChanged), findsOneWidget);
+        expect(find.text(textOf(app, DocumentType.terms)), findsNothing);
+        expect(app.button.onPressed, isNull);
+        await app.stop();
+      });
+
       testWidgets('without a version in force nobody can agree', (
         tester,
       ) async {
@@ -293,13 +313,29 @@ void main() {
       app.server.documents[type] = PlayedDocument(
         1,
         arabic: lines.join('\n\n'),
-        english: 'x',
+        english: 'The other text',
       );
     }
     await app.continueRegistration();
     expect(find.text(lines.last), findsOneWidget);
     expect(find.text(lines.first).hitTestable(), findsOneWidget);
     expect(find.text('أوافق').hitTestable(), findsNothing);
+
+    // Another version begins at its first line, with the notice above it, and so does the text in
+    // another language.
+    app.server.documents[DocumentType.terms] = PlayedDocument(
+      2,
+      arabic: lines.join('\n'),
+      english: lines.reversed.join('\n'),
+    );
+    await app.agree();
+    expect(find.text(app.texts.documentChanged).hitTestable(), findsOneWidget);
+    expect(find.text(lines.first).hitTestable(), findsOneWidget);
+    await tester.ensureVisible(find.text(lines.last));
+    await tester.pumpAndSettle();
+    await app.switchLanguage();
+    expect(find.text(lines.last).hitTestable(), findsOneWidget);
+    await app.switchLanguage();
 
     // The next document begins at its first line too.
     await app.agree();

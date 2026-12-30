@@ -7,7 +7,8 @@ import 'package:taxi_core/taxi_core.dart';
 import 'package:taxi_core/testing.dart';
 
 /// Signs in to a real server through the code of the apps (AC-07-p), and uses the realtime channel
-/// (AC-08-o). `python tools/live_trial.py` starts the server and then this file, so nobody has to run
+/// (AC-08-o). A new rider registers with both documents and deletes the account (AC-22-w), so the
+/// trial leaves no rider behind. `python tools/live_trial.py` starts the server and then this file, so nobody has to run
 /// it by hand.
 ///
 /// It prints what happened, without a phone number, a code or a token, and it fails at the first step
@@ -19,6 +20,7 @@ void main() {
   LiveServer.open();
 
   test('a new rider', () async {
+    const name = 'ليلى حداد';
     final trial = _Trial('rider', AppKind.rider, url);
     final phone = _phone(LiveServer.number('0955000101'));
     var core = await trial.start();
@@ -30,20 +32,60 @@ void main() {
     trial.say('the right code opened a session, and the registration is open');
 
     expect((await core.account.readProfile()).name, isNull);
-    await core.account.register('ليلى حداد');
+    await core.account.register(name);
+    for (final type in [DocumentType.terms, DocumentType.privacyPolicy]) {
+      expect(_isRegistering(core), isTrue);
+      final document = await core.account.readDocument(type);
+      trial.say(
+        '${type.value}: version ${document.number}, '
+        '${document.isSample ? 'a sample text' : 'a text of the company'}',
+      );
+      await core.account.accept(document);
+    }
     expect(_isRegistering(core), isFalse);
-    expect((await core.account.readProfile()).name, 'ليلى حداد');
-    trial.say('the registration is done, and the profile has the name');
+    expect((await core.account.readProfile()).name, name);
+    trial.say('the name and both acceptances finished the registration');
 
     await core.account.chooseLanguage(AppLanguage.english);
     expect((await core.client.getRiderProfile()).language, Language.en);
     trial.say('the account has the chosen language');
 
     core = await trial.refresh(core);
-    expect((await core.account.readProfile()).name, 'ليلى حداد');
-    await trial.signOut(core);
-    trial.expectNothingInTheLog([phone.e164, code, 'ليلى حداد']);
-  });
+    expect((await core.account.readProfile()).name, name);
+    final deletionCode = await trial.deleteAccount(
+      core,
+      phone,
+      isCareful: true,
+    );
+
+    // The number begins again, with nothing of before.
+    core = await trial.start();
+    expect(core.session.value, isA<SignedOut>());
+    final nextCode = await trial.askForCode(core, phone);
+    await core.account.verifyCode(phone, nextCode);
+    expect(_isRegistering(core), isTrue);
+    expect((await core.account.readProfile()).name, isNull);
+    expect(
+      (await core.account.readConsents()).map((of) => of.isAccepted),
+      everyElement(isFalse),
+    );
+    trial.say('the same number is a new account, without a name');
+    final lastCode = await trial.deleteAccount(core, phone);
+    trial.expectNothingInTheLog([
+      phone.e164,
+      ...[code, deletionCode, nextCode, lastCode],
+      name,
+    ]);
+    await LiveServer.ask([
+      'search',
+      // The number without its country, which a log could write in more than one way.
+      phone.e164.substring(4),
+      name,
+      ...trial.tokens,
+    ]);
+    trial.say('no number, no name and no token in the log of the server');
+    // An environment has the limit of the messages, and the last code may wait for its window.
+  }, timeout: const Timeout(Duration(minutes: 15)));
 
   test('a known driver', () async {
     final trial = _Trial('driver', AppKind.driver, url);
@@ -97,7 +139,7 @@ void main() {
     await riderCore.account.verifyCode(ofRider, riderCode);
     riderCore.comeToFront();
     expect(riderCore.channel.value, ChannelState.closed);
-    await riderCore.account.register('ليلى حداد');
+    await finishRegistration(riderCore.account, 'ليلى حداد');
     final driverCore = await driver.start();
     final sinceCode = Stopwatch()..start();
     final sent = await driverCore.account.requestCode(ofDriver);
@@ -192,13 +234,14 @@ void main() {
     await rider.waitFor(riderCore, ChannelState.connected);
     await secondCore.account.signOut();
     await second.waitFor(secondCore, ChannelState.closed);
-    for (final core in [riderCore, driverCore, secondCore]) {
-      core.close();
-    }
+    final deletionCode = await rider.deleteAccount(riderCore, ofRider);
+    expect(riderCore.channel.value, ChannelState.closed);
+    driverCore.close();
+    secondCore.close();
 
     final secrets = [
       for (final phone in [ofRider, ofDriver]) phone.e164,
-      ...[riderCode, driverCode, secondCode],
+      ...[riderCode, deletionCode, driverCode, secondCode],
       ...['ليلى حداد', driverName, ' note', '/hubs/'],
     ];
     for (final trial in [rider, driver, second]) {
@@ -293,9 +336,9 @@ final class _Trial {
     PhoneNumber phone,
     String right,
   ) async {
-    final last = int.parse(right[right.length - 1]);
-    final wrong = '${right.substring(0, right.length - 1)}${(last + 1) % 10}';
-    final refusal = await _refusalOf(core.account.verifyCode(phone, wrong));
+    final refusal = await _refusalOf(
+      core.account.verifyCode(phone, _not(right)),
+    );
     expect(refusal.code, ErrorCodes.codeWrong);
     expect(core.session.value, isA<SignedOut>());
     say(
@@ -323,6 +366,62 @@ final class _Trial {
     expect(_log.lines, contains('taxi: ${AppEvent.sessionRefreshed.name}'));
     say('an old access token was refreshed without a word to the person');
     return next;
+  }
+
+  /// Deletes the account of the rider who is signed in, and closes the core. Returns the code. A
+  /// careful one tries a wrong code first, and looks at what stays on the phone.
+  Future<String> deleteAccount(
+    TaxiCore core,
+    PhoneNumber phone, {
+    bool isCareful = false,
+  }) async {
+    try {
+      await core.account.requestDeletionCode();
+    } on Refusal catch (refusal) {
+      // The messages of before the deletion count, so nobody gets more of them by deleting.
+      expect(refusal.code, ErrorCodes.rateLimited);
+      final pause = refusal.retryAfter! + const Duration(seconds: 1);
+      say('the limit of the messages: the code waits ${pause.inSeconds} s');
+      await Future<void>.delayed(pause);
+      await core.account.requestDeletionCode();
+    }
+    final code = await LiveServer.deletionCodeFor(phone);
+    if (isCareful) {
+      final refusal = await _refusalOf(core.account.deleteAccount(_not(code)));
+      expect(refusal.code, ErrorCodes.codeWrong);
+      expect(core.session.value, isA<OpenSession>());
+      say(
+        'a wrong deletion code: ${refusal.code}, '
+        '${refusal.problem.attemptsLeft} attempts left',
+      );
+    }
+    final last = accessToken;
+    await core.account.deleteAccount(code);
+    expect((core.session.value as SignedOut).accountDeleted, isTrue);
+    expect(_secure.values, isEmpty);
+    core.close();
+    // The server knows the access token no more, before its time ends.
+    _secure.values[SecretKey.tokens] = jsonEncode(
+      SessionTokens(
+        accessToken: last,
+        accessTokenEndsInSeconds: 900,
+        refreshToken: 'x' * 43,
+        refreshTokenEndsInSeconds: 900,
+      ).toJson(),
+    );
+    final late = await start();
+    final refusal = await _refusalOf(late.account.readProfile());
+    expect(refusal.code, ErrorCodes.sessionExpired);
+    late.close();
+    _secure.values.clear();
+    say('the account is deleted, and nothing of it is on the phone');
+    return code;
+  }
+
+  /// Another code than the right one.
+  static String _not(String right) {
+    final last = int.parse(right[right.length - 1]);
+    return '${right.substring(0, right.length - 1)}${(last + 1) % 10}';
   }
 
   Future<void> signOut(TaxiCore core) async {

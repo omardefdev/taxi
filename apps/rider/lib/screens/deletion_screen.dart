@@ -62,11 +62,20 @@ class _DeletionScreenState extends ConsumerState<DeletionScreen> with Sending {
         ],
       );
     }
+    final notice = switch (failure) {
+      final failure? => FailureNotice(failure),
+      null => null,
+    };
+    final isTripOpen = switch (failure) {
+      Refusal(:final code) => code == ErrorCodes.openTripExists,
+      _ => false,
+    };
     return ScreenFrame(
       key: const ValueKey('explanation'),
       title: texts.deleteAccount,
       children: [
-        if (failure case final failure?) FailureNotice(failure),
+        // It ended the step after this one. Every other failure stands at the button.
+        if (isTripOpen) ?notice,
         Text(texts.deletionGoes),
         Text(texts.deletionStays),
         Text(texts.deletionNewAccount),
@@ -76,6 +85,7 @@ class _DeletionScreenState extends ConsumerState<DeletionScreen> with Sending {
           PhoneForm(onPhone: ref.read(deletionProvider.notifier).sendCode),
         ] else ...[
           Text(texts.deletionCodeText),
+          if (!isTripOpen) ?notice,
           MainButton(
             label: texts.sendCode,
             isBusy: isSending,
