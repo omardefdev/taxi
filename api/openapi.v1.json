@@ -367,7 +367,7 @@
         "tags": [
           "rider"
         ],
-        "summary": "Finishes the registration with a name, and the account becomes Active. For an active rider it changes nothing.",
+        "summary": "Gives a new rider a name. The account becomes Active when both documents are accepted too. For an active rider it changes nothing.",
         "operationId": "RegisterRider",
         "parameters": [
           {
@@ -821,6 +821,595 @@
             "session": [ ]
           }
         ]
+      }
+    },
+    "/api/v1/public/documents/{type}": {
+      "get": {
+        "tags": [
+          "public"
+        ],
+        "summary": "The version in force of the terms of use (terms) or of the privacy policy (privacy-policy), in the language of the request.",
+        "operationId": "GetDocument",
+        "parameters": [
+          {
+            "name": "type",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Accept-Language",
+            "in": "header",
+            "description": "The language of the texts for people. Another value means ar.",
+            "schema": {
+              "enum": [
+                "ar",
+                "en"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DocumentInForce"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Every answer that is not a success. The app decides by the code.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/rider/consents": {
+      "get": {
+        "tags": [
+          "rider"
+        ],
+        "summary": "For each document the version in force, and whether this rider accepted it.",
+        "operationId": "GetRiderConsents",
+        "parameters": [
+          {
+            "name": "Accept-Language",
+            "in": "header",
+            "description": "The language of the texts for people. Another value means ar.",
+            "schema": {
+              "enum": [
+                "ar",
+                "en"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-App",
+            "in": "header",
+            "description": "The app that asks.",
+            "required": true,
+            "schema": {
+              "enum": [
+                "rider",
+                "driver"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-App-Version",
+            "in": "header",
+            "description": "The version of the app, for example 1.2.0.",
+            "required": true,
+            "schema": {
+              "pattern": "^(0|[1-9][0-9]{0,5})\\.(0|[1-9][0-9]{0,5})\\.(0|[1-9][0-9]{0,5})$",
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-App-Platform",
+            "in": "header",
+            "description": "Where the app runs.",
+            "required": true,
+            "schema": {
+              "enum": [
+                "android",
+                "ios",
+                "web"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RiderConsents"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Every answer that is not a success. The app decides by the code.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [ ]
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "rider"
+        ],
+        "summary": "Accepts the version of a document that the app showed. The last missing acceptance finishes the registration of a rider with a name.",
+        "operationId": "AcceptDocument",
+        "parameters": [
+          {
+            "name": "Accept-Language",
+            "in": "header",
+            "description": "The language of the texts for people. Another value means ar.",
+            "schema": {
+              "enum": [
+                "ar",
+                "en"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-App",
+            "in": "header",
+            "description": "The app that asks.",
+            "required": true,
+            "schema": {
+              "enum": [
+                "rider",
+                "driver"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-App-Version",
+            "in": "header",
+            "description": "The version of the app, for example 1.2.0.",
+            "required": true,
+            "schema": {
+              "pattern": "^(0|[1-9][0-9]{0,5})\\.(0|[1-9][0-9]{0,5})\\.(0|[1-9][0-9]{0,5})$",
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-App-Platform",
+            "in": "header",
+            "description": "Where the app runs.",
+            "required": true,
+            "schema": {
+              "enum": [
+                "android",
+                "ios",
+                "web"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AcceptDocumentBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RiderConsents"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Every answer that is not a success. The app decides by the code.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/rider/account/deletion/code": {
+      "post": {
+        "tags": [
+          "rider"
+        ],
+        "summary": "Sends a deletion code by SMS to the number of the own account.",
+        "operationId": "RequestDeletionCode",
+        "parameters": [
+          {
+            "name": "Accept-Language",
+            "in": "header",
+            "description": "The language of the texts for people. Another value means ar.",
+            "schema": {
+              "enum": [
+                "ar",
+                "en"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-App",
+            "in": "header",
+            "description": "The app that asks.",
+            "required": true,
+            "schema": {
+              "enum": [
+                "rider",
+                "driver"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-App-Version",
+            "in": "header",
+            "description": "The version of the app, for example 1.2.0.",
+            "required": true,
+            "schema": {
+              "pattern": "^(0|[1-9][0-9]{0,5})\\.(0|[1-9][0-9]{0,5})\\.(0|[1-9][0-9]{0,5})$",
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-App-Platform",
+            "in": "header",
+            "description": "Where the app runs.",
+            "required": true,
+            "schema": {
+              "enum": [
+                "android",
+                "ios",
+                "web"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CodeSent"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Every answer that is not a success. The app decides by the code.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/rider/account/deletion": {
+      "post": {
+        "tags": [
+          "rider"
+        ],
+        "summary": "Deletes the own account for good. The name and the number go, and the trips and the invoices stay without them.",
+        "operationId": "DeleteAccount",
+        "parameters": [
+          {
+            "name": "Accept-Language",
+            "in": "header",
+            "description": "The language of the texts for people. Another value means ar.",
+            "schema": {
+              "enum": [
+                "ar",
+                "en"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-App",
+            "in": "header",
+            "description": "The app that asks.",
+            "required": true,
+            "schema": {
+              "enum": [
+                "rider",
+                "driver"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-App-Version",
+            "in": "header",
+            "description": "The version of the app, for example 1.2.0.",
+            "required": true,
+            "schema": {
+              "pattern": "^(0|[1-9][0-9]{0,5})\\.(0|[1-9][0-9]{0,5})\\.(0|[1-9][0-9]{0,5})$",
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-App-Platform",
+            "in": "header",
+            "description": "Where the app runs.",
+            "required": true,
+            "schema": {
+              "enum": [
+                "android",
+                "ios",
+                "web"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeleteAccountBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "description": "Every answer that is not a success. The app decides by the code.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/auth/account-deletion/code": {
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "Sends a deletion code by SMS, for a rider without a session. The answer does not say whether a rider has the number.",
+        "operationId": "RequestDeletionCodeOfNumber",
+        "parameters": [
+          {
+            "name": "Accept-Language",
+            "in": "header",
+            "description": "The language of the texts for people. Another value means ar.",
+            "schema": {
+              "enum": [
+                "ar",
+                "en"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-App",
+            "in": "header",
+            "description": "The app that asks.",
+            "required": true,
+            "schema": {
+              "enum": [
+                "rider",
+                "driver"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-App-Version",
+            "in": "header",
+            "description": "The version of the app, for example 1.2.0.",
+            "required": true,
+            "schema": {
+              "pattern": "^(0|[1-9][0-9]{0,5})\\.(0|[1-9][0-9]{0,5})\\.(0|[1-9][0-9]{0,5})$",
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-App-Platform",
+            "in": "header",
+            "description": "Where the app runs.",
+            "required": true,
+            "schema": {
+              "enum": [
+                "android",
+                "ios",
+                "web"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RequestDeletionCodeBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CodeSent"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Every answer that is not a success. The app decides by the code.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/account-deletion": {
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "Deletes the rider account of a number for good, also one that staff blocked.",
+        "operationId": "DeleteAccountOfNumber",
+        "parameters": [
+          {
+            "name": "Accept-Language",
+            "in": "header",
+            "description": "The language of the texts for people. Another value means ar.",
+            "schema": {
+              "enum": [
+                "ar",
+                "en"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-App",
+            "in": "header",
+            "description": "The app that asks.",
+            "required": true,
+            "schema": {
+              "enum": [
+                "rider",
+                "driver"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-App-Version",
+            "in": "header",
+            "description": "The version of the app, for example 1.2.0.",
+            "required": true,
+            "schema": {
+              "pattern": "^(0|[1-9][0-9]{0,5})\\.(0|[1-9][0-9]{0,5})\\.(0|[1-9][0-9]{0,5})$",
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-App-Platform",
+            "in": "header",
+            "description": "Where the app runs.",
+            "required": true,
+            "schema": {
+              "enum": [
+                "android",
+                "ios",
+                "web"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeleteAccountOfNumberBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "description": "Every answer that is not a success. The app decides by the code.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/api/v1/devices/current/push-token": {
@@ -3789,6 +4378,22 @@
   },
   "components": {
     "schemas": {
+      "AcceptDocumentBody": {
+        "required": [
+          "type",
+          "number"
+        ],
+        "type": "object",
+        "properties": {
+          "type": {
+            "$ref": "#/components/schemas/DocumentType"
+          },
+          "number": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
       "AcceptedOfferAnswer": {
         "required": [
           "tripId"
@@ -4076,11 +4681,94 @@
           }
         }
       },
+      "DeleteAccountBody": {
+        "required": [
+          "code"
+        ],
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          }
+        }
+      },
+      "DeleteAccountOfNumberBody": {
+        "required": [
+          "phone",
+          "code"
+        ],
+        "type": "object",
+        "properties": {
+          "phone": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
+          }
+        }
+      },
       "DistanceMethod": {
         "enum": [
           "Planned",
           "Matched",
           "CleanedPoints"
+        ],
+        "type": "string"
+      },
+      "DocumentConsent": {
+        "required": [
+          "type",
+          "numberInForce",
+          "isAccepted"
+        ],
+        "type": "object",
+        "properties": {
+          "type": {
+            "$ref": "#/components/schemas/DocumentType"
+          },
+          "numberInForce": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "isAccepted": {
+            "type": "boolean"
+          }
+        }
+      },
+      "DocumentInForce": {
+        "required": [
+          "type",
+          "number",
+          "inForceFrom",
+          "isSample",
+          "text"
+        ],
+        "type": "object",
+        "properties": {
+          "type": {
+            "$ref": "#/components/schemas/DocumentType"
+          },
+          "number": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "inForceFrom": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "isSample": {
+            "type": "boolean"
+          },
+          "text": {
+            "type": "string"
+          }
+        }
+      },
+      "DocumentType": {
+        "enum": [
+          "Terms",
+          "PrivacyPolicy"
         ],
         "type": "string"
       },
@@ -5011,6 +5699,17 @@
           }
         }
       },
+      "RequestDeletionCodeBody": {
+        "required": [
+          "phone"
+        ],
+        "type": "object",
+        "properties": {
+          "phone": {
+            "type": "string"
+          }
+        }
+      },
       "RequestTripBody": {
         "required": [
           "estimateId",
@@ -5024,6 +5723,24 @@
           },
           "paymentMethod": {
             "$ref": "#/components/schemas/PaymentMethod"
+          }
+        }
+      },
+      "RiderConsents": {
+        "required": [
+          "accountState",
+          "documents"
+        ],
+        "type": "object",
+        "properties": {
+          "accountState": {
+            "$ref": "#/components/schemas/AccountState"
+          },
+          "documents": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DocumentConsent"
+            }
           }
         }
       },

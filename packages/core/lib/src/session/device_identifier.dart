@@ -3,7 +3,7 @@ import 'dart:math';
 import 'package:taxi_core/src/store/stores.dart';
 
 /// What the app calls itself on this phone: a random UUID that it creates once and keeps while it is
-/// installed (conventions, section 1). It stays when a session ends.
+/// installed (conventions, section 1). It stays when a session ends, and goes with a deleted account.
 final class DeviceIdentifier {
   DeviceIdentifier(this._stores);
 
@@ -11,6 +11,13 @@ final class DeviceIdentifier {
   Future<String>? _value;
 
   Future<String> get() => _value ??= _readOrCreate();
+
+  /// After the deletion of an account the phone gets another name, so that nothing connects the next
+  /// account with it.
+  Future<void> forget() {
+    _value = null;
+    return _stores.writeSecret(SecretKey.deviceId, null);
+  }
 
   Future<String> _readOrCreate() async {
     final stored = await _stores.readSecret(SecretKey.deviceId);

@@ -6,6 +6,12 @@ import 'package:taxi_core/src/network/json_reader.dart';
 
 /// Every operation of the interface.
 abstract final class Operations {
+  static const acceptDocument = ApiOperation(
+    'AcceptDocument',
+    'POST',
+    '/api/v1/rider/consents',
+    needsSession: true,
+  );
   static const acceptOffer = ApiOperation(
     'AcceptOffer',
     'POST',
@@ -41,6 +47,18 @@ abstract final class Operations {
     'POST',
     '/api/v1/trips/{id}/cash-payment',
     needsSession: true,
+  );
+  static const deleteAccount = ApiOperation(
+    'DeleteAccount',
+    'POST',
+    '/api/v1/rider/account/deletion',
+    needsSession: true,
+  );
+  static const deleteAccountOfNumber = ApiOperation(
+    'DeleteAccountOfNumber',
+    'POST',
+    '/api/v1/auth/account-deletion',
+    needsSession: false,
   );
   static const endTrip = ApiOperation(
     'EndTrip',
@@ -78,6 +96,12 @@ abstract final class Operations {
     '/api/v1/driver/offers/current',
     needsSession: true,
   );
+  static const getDocument = ApiOperation(
+    'GetDocument',
+    'GET',
+    '/api/v1/public/documents/{type}',
+    needsSession: false,
+  );
   static const getDriverProfile = ApiOperation(
     'GetDriverProfile',
     'GET',
@@ -94,6 +118,12 @@ abstract final class Operations {
     'GetInvoice',
     'GET',
     '/api/v1/trips/{id}/invoice',
+    needsSession: true,
+  );
+  static const getRiderConsents = ApiOperation(
+    'GetRiderConsents',
+    'GET',
+    '/api/v1/rider/consents',
     needsSession: true,
   );
   static const getRiderProfile = ApiOperation(
@@ -198,6 +228,18 @@ abstract final class Operations {
     '/api/v1/auth/otp/request',
     needsSession: false,
   );
+  static const requestDeletionCode = ApiOperation(
+    'RequestDeletionCode',
+    'POST',
+    '/api/v1/rider/account/deletion/code',
+    needsSession: true,
+  );
+  static const requestDeletionCodeOfNumber = ApiOperation(
+    'RequestDeletionCodeOfNumber',
+    'POST',
+    '/api/v1/auth/account-deletion/code',
+    needsSession: false,
+  );
   static const requestTrip = ApiOperation(
     'RequestTrip',
     'POST',
@@ -241,21 +283,26 @@ abstract final class Operations {
     needsSession: false,
   );
   static const all = [
+    acceptDocument,
     acceptOffer,
     arriveAtPickup,
     cancelTrip,
     changeDriverProfile,
     changeRiderProfile,
     confirmCashPayment,
+    deleteAccount,
+    deleteAccountOfNumber,
     endTrip,
     estimateFares,
     findAddress,
     findRoute,
     getAppConfig,
     getCurrentOffer,
+    getDocument,
     getDriverProfile,
     getDriverState,
     getInvoice,
+    getRiderConsents,
     getRiderProfile,
     getTrip,
     goOffline,
@@ -273,6 +320,8 @@ abstract final class Operations {
     removePushToken,
     reportNoShow,
     requestCode,
+    requestDeletionCode,
+    requestDeletionCodeOfNumber,
     requestTrip,
     searchPlaces,
     sendLocations,
@@ -287,6 +336,13 @@ abstract final class Operations {
 final class TaxiClient {
   const TaxiClient(this._sender);
   final ApiSender _sender;
+
+  /// Accepts the version of a document that the app showed. The last missing acceptance finishes the registration of a rider with a name.
+  Future<RiderConsents> acceptDocument(AcceptDocumentBody body) => _sender.send(
+    Operations.acceptDocument,
+    RiderConsents.fromJson,
+    body: body.toJson(),
+  );
 
   /// The driver takes the trip. The first acceptance of a trip wins.
   Future<AcceptedOfferAnswer> acceptOffer({
@@ -344,6 +400,14 @@ final class TaxiClient {
     body: body.toJson(),
   );
 
+  /// Deletes the own account for good. The name and the number go, and the trips and the invoices stay without them.
+  Future<void> deleteAccount(DeleteAccountBody body) =>
+      _sender.send(Operations.deleteAccount, readNothing, body: body.toJson());
+
+  /// Deletes the rider account of a number for good, also one that staff blocked.
+  Future<void> deleteAccountOfNumber(DeleteAccountOfNumberBody body) => _sender
+      .send(Operations.deleteAccountOfNumber, readNothing, body: body.toJson());
+
   /// Ends the ride. The answer has the final fare.
   Future<TripAnswer> endTrip({required String id, EndTripBody? body}) =>
       _sender.send(
@@ -395,6 +459,13 @@ final class TaxiClient {
   Future<CurrentOfferAnswer> getCurrentOffer() =>
       _sender.send(Operations.getCurrentOffer, CurrentOfferAnswer.fromJson);
 
+  /// The version in force of the terms of use (terms) or of the privacy policy (privacy-policy), in the language of the request.
+  Future<DocumentInForce> getDocument({required String type}) => _sender.send(
+    Operations.getDocument,
+    DocumentInForce.fromJson,
+    path: {'type': type},
+  );
+
   /// The name and the language of the own account.
   Future<DriverProfile> getDriverProfile() =>
       _sender.send(Operations.getDriverProfile, DriverProfile.fromJson);
@@ -409,6 +480,10 @@ final class TaxiClient {
     InvoiceAnswer.fromJson,
     path: {'id': id},
   );
+
+  /// For each document the version in force, and whether this rider accepted it.
+  Future<RiderConsents> getRiderConsents() =>
+      _sender.send(Operations.getRiderConsents, RiderConsents.fromJson);
 
   /// The name, the language and the state of the own account.
   Future<RiderProfile> getRiderProfile() =>
@@ -490,7 +565,7 @@ final class TaxiClient {
     body: body.toJson(),
   );
 
-  /// Finishes the registration with a name, and the account becomes Active. For an active rider it changes nothing.
+  /// Gives a new rider a name. The account becomes Active when both documents are accepted too. For an active rider it changes nothing.
   Future<RiderProfile> registerRider(RegisterRiderBody body) => _sender.send(
     Operations.registerRider,
     RiderProfile.fromJson,
@@ -518,6 +593,18 @@ final class TaxiClient {
     CodeSent.fromJson,
     body: body.toJson(),
   );
+
+  /// Sends a deletion code by SMS to the number of the own account.
+  Future<CodeSent> requestDeletionCode() =>
+      _sender.send(Operations.requestDeletionCode, CodeSent.fromJson);
+
+  /// Sends a deletion code by SMS, for a rider without a session. The answer does not say whether a rider has the number.
+  Future<CodeSent> requestDeletionCodeOfNumber(RequestDeletionCodeBody body) =>
+      _sender.send(
+        Operations.requestDeletionCodeOfNumber,
+        CodeSent.fromJson,
+        body: body.toJson(),
+      );
 
   /// Requests a trip with an estimate. The trip looks for a driver at once.
   Future<TripAnswer> requestTrip(
@@ -571,6 +658,26 @@ final class TaxiClient {
     SignedIn.fromJson,
     body: body.toJson(),
   );
+}
+
+final class AcceptDocumentBody {
+  const AcceptDocumentBody({required this.type, required this.number});
+
+  factory AcceptDocumentBody.fromJson(
+    Object? json, [
+    String place = 'AcceptDocumentBody',
+  ]) {
+    final object = JsonObject(json, place);
+    return AcceptDocumentBody(
+      type: object.required('type', DocumentType.fromJson),
+      number: object.required('number', readInteger),
+    );
+  }
+
+  final DocumentType type;
+  final int number;
+
+  Map<String, Object?> toJson() => {'type': type.toJson(), 'number': number};
 }
 
 final class AcceptedOfferAnswer {
@@ -981,6 +1088,42 @@ final class CurrentTripsAnswer {
   };
 }
 
+final class DeleteAccountBody {
+  const DeleteAccountBody({required this.code});
+
+  factory DeleteAccountBody.fromJson(
+    Object? json, [
+    String place = 'DeleteAccountBody',
+  ]) {
+    final object = JsonObject(json, place);
+    return DeleteAccountBody(code: object.required('code', readText));
+  }
+
+  final String code;
+
+  Map<String, Object?> toJson() => {'code': code};
+}
+
+final class DeleteAccountOfNumberBody {
+  const DeleteAccountOfNumberBody({required this.phone, required this.code});
+
+  factory DeleteAccountOfNumberBody.fromJson(
+    Object? json, [
+    String place = 'DeleteAccountOfNumberBody',
+  ]) {
+    final object = JsonObject(json, place);
+    return DeleteAccountOfNumberBody(
+      phone: object.required('phone', readText),
+      code: object.required('code', readText),
+    );
+  }
+
+  final String phone;
+  final String code;
+
+  Map<String, Object?> toJson() => {'phone': phone, 'code': code};
+}
+
 enum DistanceMethod {
   planned('Planned'),
   matched('Matched'),
@@ -1006,6 +1149,98 @@ enum DistanceMethod {
 
   String toJson() => this == unknown
       ? throw StateError('An unknown DistanceMethod is never sent.')
+      : value;
+}
+
+final class DocumentConsent {
+  const DocumentConsent({
+    required this.type,
+    required this.numberInForce,
+    required this.isAccepted,
+  });
+
+  factory DocumentConsent.fromJson(
+    Object? json, [
+    String place = 'DocumentConsent',
+  ]) {
+    final object = JsonObject(json, place);
+    return DocumentConsent(
+      type: object.required('type', DocumentType.fromJson),
+      numberInForce: object.nullable('numberInForce', readInteger),
+      isAccepted: object.required('isAccepted', readFlag),
+    );
+  }
+
+  final DocumentType type;
+  final int? numberInForce;
+  final bool isAccepted;
+
+  Map<String, Object?> toJson() => {
+    'type': type.toJson(),
+    'numberInForce': numberInForce,
+    'isAccepted': isAccepted,
+  };
+}
+
+final class DocumentInForce {
+  const DocumentInForce({
+    required this.type,
+    required this.number,
+    required this.inForceFrom,
+    required this.isSample,
+    required this.text,
+  });
+
+  factory DocumentInForce.fromJson(
+    Object? json, [
+    String place = 'DocumentInForce',
+  ]) {
+    final object = JsonObject(json, place);
+    return DocumentInForce(
+      type: object.required('type', DocumentType.fromJson),
+      number: object.required('number', readInteger),
+      inForceFrom: object.required('inForceFrom', readTime),
+      isSample: object.required('isSample', readFlag),
+      text: object.required('text', readText),
+    );
+  }
+
+  final DocumentType type;
+  final int number;
+  final DateTime inForceFrom;
+  final bool isSample;
+  final String text;
+
+  Map<String, Object?> toJson() => {
+    'type': type.toJson(),
+    'number': number,
+    'inForceFrom': inForceFrom.toUtc().toIso8601String(),
+    'isSample': isSample,
+    'text': text,
+  };
+}
+
+enum DocumentType {
+  terms('Terms'),
+  privacyPolicy('PrivacyPolicy'),
+
+  /// A value that this version of the app does not know. It is never sent.
+  unknown('');
+
+  const DocumentType(this.value);
+  factory DocumentType.fromJson(Object? json, [String place = 'DocumentType']) {
+    final value = readText(json, place);
+    return values.firstWhere(
+      (known) => known.value == value,
+      orElse: () => unknown,
+    );
+  }
+
+  /// As it stands in JSON.
+  final String value;
+
+  String toJson() => this == unknown
+      ? throw StateError('An unknown DocumentType is never sent.')
       : value;
 }
 
@@ -2212,6 +2447,22 @@ final class RequestCodeBody {
   Map<String, Object?> toJson() => {'phone': phone};
 }
 
+final class RequestDeletionCodeBody {
+  const RequestDeletionCodeBody({required this.phone});
+
+  factory RequestDeletionCodeBody.fromJson(
+    Object? json, [
+    String place = 'RequestDeletionCodeBody',
+  ]) {
+    final object = JsonObject(json, place);
+    return RequestDeletionCodeBody(phone: object.required('phone', readText));
+  }
+
+  final String phone;
+
+  Map<String, Object?> toJson() => {'phone': phone};
+}
+
 final class RequestTripBody {
   const RequestTripBody({
     required this.estimateId,
@@ -2235,6 +2486,32 @@ final class RequestTripBody {
   Map<String, Object?> toJson() => {
     'estimateId': estimateId,
     'paymentMethod': paymentMethod.toJson(),
+  };
+}
+
+final class RiderConsents {
+  const RiderConsents({required this.accountState, required this.documents});
+
+  factory RiderConsents.fromJson(
+    Object? json, [
+    String place = 'RiderConsents',
+  ]) {
+    final object = JsonObject(json, place);
+    return RiderConsents(
+      accountState: object.required('accountState', AccountState.fromJson),
+      documents: object.required(
+        'documents',
+        readList(DocumentConsent.fromJson),
+      ),
+    );
+  }
+
+  final AccountState accountState;
+  final List<DocumentConsent> documents;
+
+  Map<String, Object?> toJson() => {
+    'accountState': accountState.toJson(),
+    'documents': [for (final value in documents) value.toJson()],
   };
 }
 

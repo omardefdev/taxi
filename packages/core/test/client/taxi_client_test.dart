@@ -17,6 +17,9 @@ void main() {
     final sent = <String, String>{};
     final client = TaxiClient(_Notes(sent));
     final calls = <Future<Object?> Function()>[
+      () => client.acceptDocument(
+        const AcceptDocumentBody(type: DocumentType.terms, number: 1),
+      ),
       () => client.acceptOffer(id: 'o', idempotencyKey: 'k'),
       () => client.arriveAtPickup(id: 't'),
       () => client.cancelTrip(
@@ -34,6 +37,10 @@ void main() {
         id: 't',
         idempotencyKey: 'k',
       ),
+      () => client.deleteAccount(const DeleteAccountBody(code: '1')),
+      () => client.deleteAccountOfNumber(
+        const DeleteAccountOfNumberBody(phone: 'p', code: '1'),
+      ),
       () => client.endTrip(id: 't'),
       () => client.estimateFares(
         const EstimateFaresBody(
@@ -50,11 +57,17 @@ void main() {
       ),
       client.getAppConfig,
       client.getCurrentOffer,
+      () => client.getDocument(type: 'terms'),
       client.getDriverProfile,
       client.getDriverState,
       () => client.getInvoice(id: 't'),
+      client.getRiderConsents,
       client.getRiderProfile,
       () => client.getTrip(id: 't'),
+      client.requestDeletionCode,
+      () => client.requestDeletionCodeOfNumber(
+        const RequestDeletionCodeBody(phone: 'p'),
+      ),
       client.goOffline,
       client.goOnline,
       client.listCurrentTrips,

@@ -1,6 +1,8 @@
 using Microsoft.Extensions.DependencyInjection;
 using Taxi.IntegrationTests.Support;
 using Taxi.Modules.Identity.Application.Secrets;
+using Taxi.Modules.Messaging.Application;
+using Taxi.Shared.Settings;
 
 namespace Taxi.IntegrationTests.Identity;
 
@@ -164,6 +166,10 @@ public sealed class DeletionCodeTests(IdentityServer server, PostgresServer post
         await rider.EnterAsync();
 
         await rider.DeleteAccountAsync();
+        // What staff chose holds, with the new kind beside it, and the row is as it was.
+        Assert.Equal(
+            ["ntf.otp_code", "ntf.driver_arrived_rider", "ntf.account_deletion_code"],
+            await released.Services.GetRequiredService<ISettings>().GetAsync(MessagingSettings.SmsEvents, TestContext.Current.CancellationToken));
         Assert.Equal(["ntf.otp_code,ntf.driver_arrived_rider"], await own.QueryAsync<string>("SELECT value FROM admin.settings WHERE key = 'cfg.messaging.sms_events'"));
     }
 }

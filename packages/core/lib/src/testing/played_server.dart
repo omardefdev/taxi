@@ -56,11 +56,40 @@ final class PlayedServer implements HttpClientAdapter {
   String minimumVersion = '1.0.0';
   String? downloadUrl;
 
-  /// The name of the account. Null is a rider who has not finished the registration.
+  /// The name of the account. Null is a rider who has not said it.
   String? name;
+
+  /// How far the account of a rider is. The first session decides it when a test does not: with a
+  /// name the account is active, and without one it is registering.
+  AccountState? accountState;
+
+  /// The version of each document that is in force. Without one no registration finishes.
+  final Map<DocumentType, PlayedDocument> documents = {
+    DocumentType.terms: const PlayedDocument(
+      1,
+      arabic: 'نص تجريبي للشروط.\n\nالفقرة الأخيرة من الشروط.',
+      english: 'Sample of the terms.\n\nThe last paragraph of the terms.',
+    ),
+    DocumentType.privacyPolicy: const PlayedDocument(
+      1,
+      arabic: 'نص تجريبي للسياسة.\n\nالفقرة الأخيرة من السياسة.',
+      english: 'Sample of the policy.\n\nThe last paragraph of the policy.',
+    ),
+  };
+
+  /// What the rider accepted, with the number of the version.
+  final Map<DocumentType, int> accepted = {};
+
+  /// Whether a trip of the rider is open, which keeps the account.
+  bool hasOpenTrip = false;
+
+  /// How many accounts were deleted.
+  int deletedAccounts = 0;
 
   /// The language that the account holds. Null until the account exists.
   Language? language;
+
+  /// Staff blocked the account. A deletion does not lift it.
   bool isBlocked = false;
 
   /// Whether a driver has the number that asks for a code.
@@ -85,6 +114,9 @@ final class PlayedServer implements HttpClientAdapter {
   DateTime? _codeEndsAt;
   DateTime? _newCodeAt;
 
+  /// Whether the open code deletes the account. A code serves only what it was sent for.
+  bool _deletes = false;
+
   /// The tokens that work now.
   PlayedTokens? get tokens => _tokens;
 
@@ -108,7 +140,7 @@ final class PlayedServer implements HttpClientAdapter {
 
   /// A session that began before the test.
   PlayedTokens startSession() {
-    language ??= Language.ar;
+    _openAccount(Language.ar);
     return _tokens = _newTokens();
   }
 
@@ -121,7 +153,8 @@ final class PlayedServer implements HttpClientAdapter {
     final uri = options.uri;
     final request = PlayedRequest(
       Operations.all.firstWhere(
-        (known) => known.method == options.method && known.path == uri.path,
+        (known) =>
+            known.method == options.method && _isPath(known.path, uri.path),
       ),
       uri: uri,
       headers: {
@@ -181,14 +214,30 @@ final class PlayedServer implements HttpClientAdapter {
         ),
       ),
       Operations.requestCode => _requestCode(request),
+      Operations.requestDeletionCode ||
+      Operations.requestDeletionCodeOfNumber => _sendCode(
+        request,
+        deletes: true,
+      ),
+      Operations.deleteAccount => _delete(
+        request,
+        DeleteAccountBody.fromJson(request.body).code,
+      ),
+      Operations.deleteAccountOfNumber => _delete(
+        request,
+        DeleteAccountOfNumberBody.fromJson(request.body).code,
+      ),
+      Operations.getDocument => _document(request),
+      Operations.getRiderConsents => _consents(),
+      Operations.acceptDocument => _accept(request),
       Operations.verifyCode => _verifyCode(request),
       Operations.refreshTokens => _refresh(request),
       Operations.signOut => _signOut(),
       Operations.registerRider => _register(request),
       Operations.getRiderProfile ||
       Operations.getDriverProfile => _profile(request),
-      Operations.changeRiderProfile ||
-      Operations.changeDriverProfile => _changeLanguage(request),
+      Operations.changeRiderProfile => _changeRider(request),
+      Operations.changeDriverProfile => _changeDriver(request),
       Operations.sendLocations => _takeLocations(request),
       Operations.findRoute => switch (route) {
         final route? => PlayedAnswer.json(route),
@@ -203,6 +252,10 @@ final class PlayedServer implements HttpClientAdapter {
     if (request.app == AppKind.driver && !isDriverKnown) {
       return request.refuse(ErrorCodes.driverNotRegistered);
     }
+    return _sendCode(request, deletes: false);
+  }
+
+  PlayedAnswer _sendCode(PlayedRequest request, {required bool deletes}) {
     final now = clock.now();
     if (_newCodeAt case final next? when next.isAfter(now)) {
       return request.refuse(
@@ -213,6 +266,7 @@ final class PlayedServer implements HttpClientAdapter {
     _codeEndsAt = now.add(Duration(seconds: codeEndsInSeconds));
     _newCodeAt = now.add(Duration(seconds: newCodeInSeconds));
     attemptsLeft = 5;
+    _deletes = deletes;
     return PlayedAnswer.json(
       CodeSent(
         codeEndsInSeconds: codeEndsInSeconds,
@@ -223,25 +277,103 @@ final class PlayedServer implements HttpClientAdapter {
 
   PlayedAnswer _verifyCode(PlayedRequest request) {
     final typed = VerifyCodeBody.fromJson(request.body);
+    if (_tryCode(request, typed.code, deletes: false) case final refusal?) {
+      return refusal;
+    }
+    if (isBlocked) {
+      return request.refuse(ErrorCodes.accountBlocked);
+    }
+    _openAccount(request.language == 'en' ? Language.en : Language.ar);
+    _tokens = _newTokens();
+    return PlayedAnswer.json(
+      SignedIn(tokens: _tokens!.toBody(), accountState: _stateFor(request)),
+    );
+  }
+
+  /// Uses the code up when it is right. Otherwise the refusal.
+  PlayedAnswer? _tryCode(
+    PlayedRequest request,
+    String typed, {
+    required bool deletes,
+  }) {
     final isOpen = _codeEndsAt?.isAfter(clock.now()) ?? false;
-    if (!isOpen || attemptsLeft == 0) {
+    if (!isOpen || attemptsLeft == 0 || _deletes != deletes) {
       return request.refuse(ErrorCodes.codeExpired);
     }
-    if (typed.code != rightCode) {
+    if (typed != rightCode) {
       attemptsLeft--;
       return attemptsLeft == 0
           ? request.refuse(ErrorCodes.codeExpired)
           : request.refuse(ErrorCodes.codeWrong, attemptsLeft: attemptsLeft);
     }
     _codeEndsAt = null;
-    if (isBlocked) {
-      return request.refuse(ErrorCodes.accountBlocked);
+    return null;
+  }
+
+  PlayedAnswer _delete(PlayedRequest request, String typed) {
+    if (_tryCode(request, typed, deletes: true) case final refusal?) {
+      return refusal;
     }
-    language ??= request.language == 'en' ? Language.en : Language.ar;
-    _tokens = _newTokens();
-    return PlayedAnswer.json(
-      SignedIn(tokens: _tokens!.toBody(), accountState: _stateFor(request)),
+    if (hasOpenTrip) {
+      return request.refuse(ErrorCodes.openTripExists);
+    }
+    name = null;
+    accountState = null;
+    language = null;
+    accepted.clear();
+    _tokens = null;
+    deletedAccounts++;
+    return const PlayedAnswer(204, []);
+  }
+
+  PlayedAnswer _document(PlayedRequest request) {
+    final type = switch (request.uri.pathSegments.last) {
+      'terms' => DocumentType.terms,
+      'privacy-policy' => DocumentType.privacyPolicy,
+      _ => DocumentType.unknown,
+    };
+    final document = documents[type];
+    return document == null
+        ? request.refuse(ErrorCodes.notFound)
+        : PlayedAnswer.json(document.toBody(type, request.language!));
+  }
+
+  PlayedAnswer _accept(PlayedRequest request) {
+    final AcceptDocumentBody(:type, :number) = AcceptDocumentBody.fromJson(
+      request.body,
     );
+    if (documents[type]?.number != number) {
+      return request.refuse(ErrorCodes.versionConflict);
+    }
+    accepted[type] = number;
+    _finishRegistration();
+    return _consents();
+  }
+
+  PlayedAnswer _consents() => PlayedAnswer.json(
+    RiderConsents(
+      accountState: accountState!,
+      documents: [
+        for (final type in [DocumentType.terms, DocumentType.privacyPolicy])
+          DocumentConsent(
+            type: type,
+            numberInForce: documents[type]?.number,
+            isAccepted: _isAccepted(type),
+          ),
+      ],
+    ),
+  );
+
+  bool _isAccepted(DocumentType type) =>
+      accepted.containsKey(type) && accepted[type] == documents[type]?.number;
+
+  /// The account is active with a name and both acceptances, in whatever order they came.
+  void _finishRegistration() {
+    if (name != null &&
+        _isAccepted(DocumentType.terms) &&
+        _isAccepted(DocumentType.privacyPolicy)) {
+      accountState = AccountState.active;
+    }
   }
 
   PlayedAnswer _refresh(PlayedRequest request) {
@@ -261,8 +393,17 @@ final class PlayedServer implements HttpClientAdapter {
   }
 
   PlayedAnswer _register(PlayedRequest request) {
-    final typed = RegisterRiderBody.fromJson(request.body).name.trim();
-    if (typed.length < 2) {
+    final typed = RegisterRiderBody.fromJson(request.body).name;
+    if (_takeName(request, typed) case final refusal?) {
+      return refusal;
+    }
+    _finishRegistration();
+    return _profile(request);
+  }
+
+  /// Stores a name. A name with another form than F-01 BR-10 wants is refused.
+  PlayedAnswer? _takeName(PlayedRequest request, String typed) {
+    if (typed.trim().length < 2) {
       return request.refuse(
         ErrorCodes.validationFailed,
         errors: {
@@ -277,11 +418,22 @@ final class PlayedServer implements HttpClientAdapter {
         },
       );
     }
-    name = typed;
+    name = typed.trim();
+    return null;
+  }
+
+  PlayedAnswer _changeRider(PlayedRequest request) {
+    final body = ChangeRiderProfileBody.fromJson(request.body);
+    if (body.name case final typed?) {
+      if (_takeName(request, typed) case final refusal?) {
+        return refusal;
+      }
+    }
+    language = body.language ?? language;
     return _profile(request);
   }
 
-  PlayedAnswer _changeLanguage(PlayedRequest request) {
+  PlayedAnswer _changeDriver(PlayedRequest request) {
     language =
         ChangeDriverProfileBody.fromJson(request.body).language ?? language;
     return _profile(request);
@@ -318,10 +470,23 @@ final class PlayedServer implements HttpClientAdapter {
           ),
   );
 
+  /// The first session makes the account.
+  void _openAccount(Language chosen) {
+    language ??= chosen;
+    accountState ??= name == null
+        ? AccountState.registering
+        : AccountState.active;
+  }
+
   AccountState _stateFor(PlayedRequest request) =>
-      request.app == AppKind.rider && name == null
-      ? AccountState.registering
-      : AccountState.active;
+      request.app == AppKind.rider ? accountState! : AccountState.active;
+
+  /// Whether [path] is a path of an operation, whose parameters stand in braces.
+  static bool _isPath(String known, String path) =>
+      known == path ||
+      known.contains('{') &&
+          RegExp('^${known.replaceAll(RegExp(r'\{[^}]+\}'), '[^/]+')}\$')
+              .hasMatch(path);
 
   PlayedTokens _newTokens() {
     _isAccessExpired = false;
@@ -330,6 +495,29 @@ final class PlayedServer implements HttpClientAdapter {
     allTokens.addAll([tokens.access, tokens.refresh]);
     return tokens;
   }
+}
+
+/// A version of a document, as the played server has it.
+final class PlayedDocument {
+  const PlayedDocument(
+    this.number, {
+    required this.arabic,
+    required this.english,
+    this.isSample = true,
+  });
+
+  final int number;
+  final String arabic;
+  final String english;
+  final bool isSample;
+
+  DocumentInForce toBody(DocumentType type, String language) => DocumentInForce(
+    type: type,
+    number: number,
+    inForceFrom: DateTime.utc(2027),
+    isSample: isSample,
+    text: language == 'en' ? english : arabic,
+  );
 }
 
 /// A pair of tokens that the played server gave.
