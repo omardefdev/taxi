@@ -19,7 +19,8 @@ One line for each step, with what a later step or a second session needs. Start:
 | P-12 Descriptions and client | Done | `8a61a3f` |
 | P-13 The trial of a driven trip | Done | `2017634` |
 | P-14 Logs, the version of before, what must not change | Done | `248ac9e` |
-| P-16 Guide, specification, decisions, questions | Done, before P-15 | with this line |
+| P-15 The tools, the stage `deploy` and the rehearsal | Done | with this line |
+| P-16 Guide, specification, decisions, questions | Done, before P-15 | `ba7951c` |
 
 ## P-0 Preflight (AC-21-a)
 
@@ -217,6 +218,14 @@ The map services ran for this step alone, with the build `syria-2026-12-22`.
 - **The version of before**, `dff791e`, on a database that this version left with three ended rides: both parties read each of them, in the trip, in the history and in the invoice with the measured metres. The method reads as `Planned`, because the old column says so. It confirmed the cash of the matched ride, and took a new trip from its request to its completion, with a point.
 - Its own tests ran on the tables of this version too: 72 of its 73 tests of the points, and all 122 of its tests of a trip, an invoice, the history and the races. The one that failed is `PlaceLeakTests`: it reads every table but the one with the points, and finds the partitions.
 - `git diff --stat` against `main`: no screen, no page of the panel, no permission, no role, no state and no way between two states.
+
+## P-15 The tools, the stage `deploy` and the rehearsal
+
+- The tests of the tools and the stage `deploy` passed. Both compose files start the route service with the same options.
+- **The rehearsal of a shared host** passed in 14 min 59 s. Six changes of the played neighbour stopped the next step, the neighbour was as before after 18 comparisons, and none of 869 questions to it stayed without an answer.
+- **The rehearsal of a host of its own** needed a second run. The first one ran beside the other rehearsal from a second copy on the same commit. So the images of both had one name, and the shared one took them away at its end, before the last three parts. The guide says "on two commits", and I had missed it. Nothing of the plan was wrong.
+- The second run passed in 15 min 3 s, alone and at `ba7951c`. A release with a migration held the server away for 9.4 s, one without for 8.6 s, and a failing one that goes back for 17.2 s. The way back took 11.3 s without the copy of the database and 13.7 s with it. 15 secrets were searched for in 1,542 places, and none was found.
+- The rehearsal cannot begin with points of the version of before: its first release has every migration. P-4 and P-14 are the proof for the migration.
 
 ## P-16 Guide, specification, decisions, questions (AC-21-x)
 
