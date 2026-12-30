@@ -58,6 +58,9 @@ internal sealed partial class MapService(
         RespectNullableAnnotations = true,
     };
 
+    /// <summary>So many questions of one call are on their way at the same moment.</summary>
+    private const int SideBySide = 8;
+
     private readonly ServicePause _pause = new(clock);
 
     /// <summary>
@@ -70,6 +73,20 @@ internal sealed partial class MapService(
     public async Task<TAnswer?> AskAsync<TBody, TAnswer>(
         string question, Func<TBody, TAnswer?> read, CancellationToken cancellationToken)
         where TBody : class
+        where TAnswer : class =>
+        (await AskAllAsync<TBody, TAnswer>([question], (body, _) => read(body), cancellationToken))?[0];
+
+    /// <summary>
+    /// Asks some questions that make one answer together, side by side. All of them have the time of one, and they count as
+    /// one call: the first failure ends the others, and it is one failure and one warning.
+    /// </summary>
+    /// <param name="questions">The paths with their queries, from the first slash on.</param>
+    /// <param name="read">Makes the answer from the body, with the number of its question. Null means that the body is not what the guide of the tool says.</param>
+    /// <param name="cancellationToken">Ends the waiting because the caller is gone. That is no failure of the service.</param>
+    /// <returns>An answer for each question, or null when one of them has none.</returns>
+    public async Task<IReadOnlyList<TAnswer>?> AskAllAsync<TBody, TAnswer>(
+        IReadOnlyList<string> questions, Func<TBody, int, TAnswer?> read, CancellationToken cancellationToken)
+        where TBody : class
         where TAnswer : class
     {
         if (_pause.Begin() is not { } call)
@@ -77,10 +94,29 @@ internal sealed partial class MapService(
             return null;
         }
 
-        Result<TAnswer> result;
+        var (answers, failed) = (new TAnswer[questions.Count], new List<Result<TAnswer>>());
         try
         {
-            result = await CallAsync(question, read, cancellationToken);
+            using var inTime = new CancellationTokenSource(patience, clock);
+            using var ending = CancellationTokenSource.CreateLinkedTokenSource(inTime.Token, cancellationToken);
+            await Parallel.ForEachAsync(
+                Enumerable.Range(0, questions.Count), new ParallelOptions { MaxDegreeOfParallelism = SideBySide }, async (number, _) =>
+                {
+                    var result = await CallAsync<TBody, TAnswer>(questions[number], body => read(body, number), ending.Token, cancellationToken);
+                    if (result.Answer is { } answer)
+                    {
+                        answers[number] = answer;
+                        return;
+                    }
+
+                    lock (failed)
+                    {
+                        failed.Add(result);
+                    }
+
+                    // The other calls end now, and their failures say nothing of the service.
+                    await ending.CancelAsync();
+                });
         }
         catch (OperationCanceledException)
         {
@@ -88,14 +124,14 @@ internal sealed partial class MapService(
             throw;
         }
 
-        if (result.Answer is { } answer)
+        if (failed is [var first, ..])
         {
-            _pause.Succeeded();
-            return answer;
+            LogFailed(logger, name, first.Failure, first.Status, _pause.Failed(call));
+            return null;
         }
 
-        LogFailed(logger, name, result.Failure, result.Status, _pause.Failed(call));
-        return null;
+        _pause.Succeeded();
+        return answers;
     }
 
     /// <summary>
@@ -106,11 +142,19 @@ internal sealed partial class MapService(
     public async Task<bool> PractiseAsync<TBody, TAnswer>(
         string question, Func<TBody, TAnswer?> read, CancellationToken cancellationToken)
         where TBody : class
-        where TAnswer : class =>
-        (await CallAsync(question, read, cancellationToken)).Answer is not null;
+        where TAnswer : class
+    {
+        using var inTime = new CancellationTokenSource(patience, clock);
+        using var ending = CancellationTokenSource.CreateLinkedTokenSource(inTime.Token, cancellationToken);
+        return (await CallAsync(question, read, ending.Token, cancellationToken)).Answer is not null;
+    }
 
+    /// <param name="question">The path with its query.</param>
+    /// <param name="read">Makes the answer from the body.</param>
+    /// <param name="ending">Ends the call, because its time is over or because the caller is gone.</param>
+    /// <param name="cancellationToken">Says that the caller is gone.</param>
     private async Task<Result<TAnswer>> CallAsync<TBody, TAnswer>(
-        string question, Func<TBody, TAnswer?> read, CancellationToken cancellationToken)
+        string question, Func<TBody, TAnswer?> read, CancellationToken ending, CancellationToken cancellationToken)
         where TBody : class
         where TAnswer : class
     {
@@ -118,16 +162,14 @@ internal sealed partial class MapService(
         MapFailure failure;
         try
         {
-            using var inTime = new CancellationTokenSource(patience, clock);
-            using var ending = CancellationTokenSource.CreateLinkedTokenSource(inTime.Token, cancellationToken);
             using var client = clients.CreateClient(Client);
             using var request = new HttpRequestMessage(HttpMethod.Get, new Uri(address.AbsoluteUri.TrimEnd('/') + question));
-            using var response = await client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, ending.Token);
+            using var response = await client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, ending);
             status = (int)response.StatusCode;
             if (answers.Contains(response.StatusCode))
             {
-                await using var stream = await response.Content.ReadAsStreamAsync(ending.Token);
-                if (await JsonSerializer.DeserializeAsync<TBody>(stream, Json, ending.Token) is { } body && read(body) is { } answer)
+                await using var stream = await response.Content.ReadAsStreamAsync(ending);
+                if (await JsonSerializer.DeserializeAsync<TBody>(stream, Json, ending) is { } body && read(body) is { } answer)
                 {
                     return new(answer, default, status);
                 }

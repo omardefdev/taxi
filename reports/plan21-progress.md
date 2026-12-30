@@ -8,7 +8,8 @@ One line for each step, with what a later step or a second session needs. Start:
 | P-1 Branch and input commit | Done | `eba0d26` |
 | P-2 First try | Done | `d179b94` |
 | P-3 The ground | Done | `a3bc303` |
-| P-4 The points, by month | Done | with this line |
+| P-4 The points, by month | Done | `a433f5a` |
+| P-5 The match of a trace | Done | with this line |
 
 ## P-0 Preflight (AC-21-a)
 
@@ -128,3 +129,10 @@ Everything that P-2 started is gone: the map services, its database and its cont
 - The function `tracking.add_location_month` makes a partition and moves the points of its month. The migration and the round both call it, and it waits 2 s for a lock at most.
 - The statements of `LocationStore` did not change. The times stand at P-2, number 8.
 - Tests of earlier plans that changed: `PointsFromBeforeTests` got one more test, and `PlaceLeakTests` leaves out the partitions, as it left out the table.
+
+## P-5 The match of a trace (begins AC-21-g and AC-21-i)
+
+- `IRoutes.MatchAsync` takes places with a mark after a gap, and gives pieces with their metres and their confidence, or no road, or not available.
+- `--max-matching-size` is 500 for all three starts of the route service. A tool test compares their options, and a server test compares the number with the code. 2,000 places go in five parts of 400 or 401.
+- All questions of one trace have 3 seconds together and count as one call: one failure, one warning.
+- `MapService` asks one question as a list of one now. No test of an earlier plan changed.

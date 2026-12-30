@@ -3,7 +3,7 @@ using Taxi.Shared.Primitives;
 namespace Taxi.Shared.Maps;
 
 /// <summary>
-/// The routes and the travel times of a car on the roads. The module Catalog answers, and nobody else
+/// The routes, the travel times and the driven way of a car on the roads. The module Catalog answers, and nobody else
 /// calls the service behind it. When that service is down, the answer says so and nothing is thrown,
 /// because each caller goes on in its own way.
 /// </summary>
@@ -33,6 +33,15 @@ public interface IRoutes
     /// <param name="cancellationToken">Ends the waiting.</param>
     Task<TravelTimes> FindTravelTimesAsync(
         IReadOnlyList<GeoPoint> departures, GeoPoint arrival, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Matches the places of a vehicle to the roads that it drove. A trace of any length gets one answer: a long one goes to
+    /// the service in parts that are asked side by side, and all of them have the time of one question. Fewer than 2 places
+    /// are a mistake in the code.
+    /// </summary>
+    /// <param name="trace">The places in the order of their moments. Two places of one second cannot both be matched.</param>
+    /// <param name="cancellationToken">Ends the waiting.</param>
+    Task<MatchAnswer> MatchAsync(IReadOnlyList<TracePlace> trace, CancellationToken cancellationToken);
 }
 
 /// <summary>What came of the question for a route.</summary>

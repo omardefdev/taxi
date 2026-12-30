@@ -217,7 +217,8 @@ services:
     # OSRM 26.11.0
     image: ${TAXI_REGISTRY?}ghcr.io/project-osrm/osrm-backend:v26.11.0-debian@sha256:e1929ae2818226284d7ef007329098a30851c11528ab3712bc9c8d68da78278b
     # 100 places of departure and one of arrival in one table.
-    command: ["osrm-routed", "--algorithm", "mld", "--max-table-size", "101", "/maps/routes/${TAXI_MAPS_BUILD:-none}/map.osrm"]
+    # 500 places of a driven way in one match, and RouteService asks for a longer one in parts (PLAN-21).
+    command: ["osrm-routed", "--algorithm", "mld", "--max-table-size", "101", "--max-matching-size", "500", "/maps/routes/${TAXI_MAPS_BUILD:-none}/map.osrm"]
     user: "65534:65534"
     environment:
       # Without it the log has every request, and so every coordinate.
