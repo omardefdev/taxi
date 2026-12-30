@@ -230,6 +230,72 @@ public sealed class MeasuredRideTests(IdentityServer server) : IClassFixture<Ide
         Assert.Equal(("300.00", "Matched", 5_000, 1200), FareOf(await rider.AskAsync($"{Address}/{trip}")));
     }
 
+    /// <summary>AC-21-l and C-15/AC-5: 16 km in 16 minutes cost 500, and the estimate was 380.</summary>
+    [Fact]
+    public async Task A_fare_that_is_far_from_its_estimate_is_told_once_and_the_answer_has_both_amounts()
+    {
+        var ride = await RideAsync();
+        await UntilAsync(ride, minutes: 16);
+        await _host.DriveAsync(ride.Driver, metres: 15_999.5);
+
+        var answer = await StepAsync(ride.Driver, ride.Trip, "end");
+
+        Assert.Equal(("500.00", "Matched", 16_000, 960), FareOf(answer));
+        Assert.Equal("380.00", answer.Json.GetProperty("estimatedFare").GetProperty("amount").GetString());
+        Assert.Equal(["FareDifference"], await AttentionAsync(ride.Trip));
+        Assert.Equal(["AwaitingPayment"], await _host.QueryAsync<string>($"SELECT state FROM trips.trips WHERE id = '{ride.Trip}'"));
+        // The two of them hear of the new state alone, as before.
+        Assert.Equal(["TripStatusChanged", "TripStatusChanged"], await _host.QueryAsync<string>(
+            $"""
+            SELECT body ->> 'type' FROM trips.outbox_events
+            WHERE type = 'trips.realtime_message.sent.v1' AND body::text LIKE '%{ride.Trip}%'
+                AND sequence >= (SELECT row_version FROM trips.trips WHERE id = '{ride.Trip}')
+            """));
+    }
+
+    [Theory]
+    [InlineData(16, 32, false)]
+    [InlineData(16, 31, true)]
+    [InlineData(6, 21, true)]
+    [InlineData(6, 22, false)]
+    public async Task The_percent_of_the_setting_counts_when_the_ride_ends(int kilometres, int percent, bool isTold)
+    {
+        var ride = await RideAsync();
+        await UntilAsync(ride, minutes: 16);
+        await _host.DriveAsync(ride.Driver, metres: (kilometres * 1000) - 0.5);
+        await _host.SetAsync("cfg.fare.difference_alert_pct", $"{percent}");
+
+        // 500 is 31.6 percent more than 380, and 300 is 21.05 percent less.
+        Assert.Equal(kilometres == 16 ? "500.00" : "300.00", FareOf(await StepAsync(ride.Driver, ride.Trip, "end")).Total);
+        Assert.Equal(isTold ? ["FareDifference"] : [], await AttentionAsync(ride.Trip));
+    }
+
+    /// <summary>AC-21-k: no point, points that do not count, and a vehicle that stood.</summary>
+    [Fact]
+    public async Task A_ride_without_a_usable_point_counts_as_planned_and_is_told()
+    {
+        var ride = await RideAsync();
+        await UntilAsync(ride, minutes: 16);
+        var place = FromPickup(500);
+        await _host.SendPlaceAsync(ride.Driver, place, isMock: true);
+        Assert.Equal(("380.00", "Planned", 10_000, 960), FareOf(await StepAsync(ride.Driver, ride.Trip, "end")));
+        Assert.Equal(["NoUsablePoints"], await AttentionAsync(ride.Trip));
+
+        // An hour without a point costs 600.
+        var both = await RideAsync();
+        await UntilAsync(both, minutes: 60);
+        Assert.Equal(("600.00", "Planned", 10_000, 3600), FareOf(await StepAsync(both.Driver, both.Trip, "end")));
+        Assert.Equal(["FareDifference", "NoUsablePoints"], await AttentionAsync(both.Trip));
+
+        var standing = await RideAsync();
+        await UntilAsync(standing, minutes: 40);
+        await _host.DriveAsync(standing.Driver, metres: 10);
+        var asked = _host.Catalog.Maps.Routes.Questions.Count;
+        Assert.Equal(("300.00", "CleanedPoints", 0, 2400), FareOf(await StepAsync(standing.Driver, standing.Trip, "end")));
+        Assert.Empty(await AttentionAsync(standing.Trip));
+        Assert.Equal(asked, _host.Catalog.Maps.Routes.Questions.Count);
+    }
+
     /// <summary>AC-21-i and C-15/AC-3: without the route service every end has its fare, and after five failures none waits.</summary>
     [Fact]
     public async Task Without_the_route_service_the_cleaned_points_count_and_no_end_fails()
@@ -293,6 +359,9 @@ public sealed class MeasuredRideTests(IdentityServer server) : IClassFixture<Ide
         TestContext.Current.TestOutputHelper?.WriteLine(string.Create(CultureInfo.InvariantCulture, $"median {times[7]:F1} ms, worst {times[^1]:F1} ms"));
         Assert.InRange(times[7], 0, 300);
     }
+
+    private async Task<List<string?>> AttentionAsync(Guid trip) =>
+        [.. (await _host.EventsAsync(trip, "attention_needed")).Select(news => news.GetProperty("reason").GetString()).Order(StringComparer.Ordinal)];
 
     private static decimal AmountOf(JsonElement money) => decimal.Parse(money.GetProperty("amount").GetString()!, CultureInfo.InvariantCulture);
 

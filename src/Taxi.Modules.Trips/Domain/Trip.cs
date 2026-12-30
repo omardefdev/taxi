@@ -364,6 +364,29 @@ internal sealed class Trip : IRowVersioned
     /// <summary>The metres that count for the fare: the measured ones, and the planned ones when the ride had no point.</summary>
     public int MetresOf(MeasuredDistance distance) => distance.TracePoints == 0 ? PlannedMetres : distance.Metres;
 
+    /// <summary>Why staff should look at a ride that this act has just ended. A ride can have both reasons.</summary>
+    public IReadOnlyList<TripAttention> AttentionAfter(EndAct act)
+    {
+        var reasons = new List<TripAttention>();
+        if (IsFarFrom(EstimatedFare, FinalFare!.Value, act.DifferencePercent))
+        {
+            reasons.Add(TripAttention.FareDifference);
+        }
+
+        if (act.Distance.TracePoints == 0)
+        {
+            reasons.Add(TripAttention.NoUsablePoints);
+        }
+
+        return reasons;
+    }
+
+    /// <summary>
+    /// Whether a fare is more than so many percent of the estimate away from it, in either direction (C-15 BR-6). It
+    /// compares the hundredfold and divides nothing, so exactly the percent is never more, and an estimate may be zero.
+    /// </summary>
+    public static bool IsFarFrom(decimal estimate, decimal fare, int percent) => Math.Abs(fare - estimate) * 100 > percent * estimate;
+
     /// <summary>From when the driver may report that the rider did not come. Null before the arrival.</summary>
     public DateTimeOffset? NoShowPossibleFrom => ArrivedAt?.AddMinutes(NoShowWaitMinutes);
 

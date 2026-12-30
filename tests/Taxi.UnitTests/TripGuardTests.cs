@@ -132,6 +132,46 @@ public class TripGuardTests
         }
     }
 
+    /// <summary>AC-21-l and C-15/BR-6: exactly the percent is no alert.</summary>
+    [Theory]
+    [InlineData(380, 500, 30, true)]
+    [InlineData(380, 380, 30, false)]
+    [InlineData(300, 390, 30, false)]
+    [InlineData(300, 390.01, 30, true)]
+    [InlineData(300, 400, 30, true)]
+    [InlineData(300, 210, 30, false)]
+    [InlineData(300, 200, 30, true)]
+    [InlineData(300, 400, 34, false)]
+    [InlineData(300, 320, 5, true)]
+    [InlineData(300, 0, 100, false)]
+    [InlineData(0, 0, 30, false)]
+    [InlineData(0, 10, 200, true)]
+    public void A_fare_is_far_from_its_estimate_above_the_percent_in_either_direction(double estimate, double fare, int percent, bool isFar)
+    {
+        Assert.Equal(isFar, Trip.IsFarFrom((decimal)estimate, (decimal)fare, percent));
+    }
+
+    /// <summary>AC-21-k and AC-21-l. The estimate is 380.</summary>
+    [Fact]
+    public void An_end_can_have_each_reason_both_and_none()
+    {
+        Taxi.Shared.Tracking.MeasuredDistance none = new() { TracePoints = 0, CleanedPoints = 0, IsMatched = false, CleanedMetres = 0, BridgedGaps = 0 };
+        Assert.Equal([], After(TripSample.Matched(10_000), 490));
+        Assert.Equal([TripAttention.FareDifference], After(TripSample.Matched(10_000), 500));
+        Assert.Equal([TripAttention.NoUsablePoints], After(none, 380));
+        Assert.Equal([TripAttention.FareDifference, TripAttention.NoUsablePoints], After(none, 500));
+        // It stood on one spot. That is a measured ride.
+        Assert.Equal([], After(none with { TracePoints = 9, CleanedPoints = 1 }, 380));
+
+        static IReadOnlyList<TripAttention> After(Taxi.Shared.Tracking.MeasuredDistance distance, decimal fare)
+        {
+            var trip = TripSample.In(TripState.InProgress);
+            var act = TripSample.End(Driver, TripSample.Next(trip), TripSample.FareOf(fare), distance: distance);
+            trip.Take(act);
+            return trip.AttentionAfter(act);
+        }
+    }
+
     /// <summary>AC-21-d and C-15/AC-8. The seconds are those of the phone, and its clock is this far away from the right one.</summary>
     [Theory]
     [InlineData(0)]

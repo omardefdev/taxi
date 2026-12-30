@@ -38,6 +38,16 @@ internal static class TripRows
         BridgedGaps = 0,
     };
 
+    /// <summary>A ride without a point.</summary>
+    public static readonly MeasuredDistance NoDistance = new()
+    {
+        TracePoints = 0,
+        CleanedPoints = 0,
+        IsMatched = false,
+        CleanedMetres = 0,
+        BridgedGaps = 0,
+    };
+
     private static CancellationToken Cancellation => TestContext.Current.CancellationToken;
 
     public static Trip New(
@@ -113,9 +123,20 @@ internal static class TripRows
         return Assert.IsType<Trip>(await scope.ServiceProvider.GetRequiredService<ITripStore>().ReadAsync(trip, Cancellation));
     }
 
+    /// <summary>A fare whose distance costs what the other parts leave.</summary>
+    public static Fare FareOf(decimal total) => new()
+    {
+        Total = new(total, "SYP"),
+        FlagFall = new(100, "SYP"),
+        Distance = new(total - 180, "SYP"),
+        Time = new(80, "SYP"),
+        Minimum = new(0, "SYP"),
+        Rounding = new(0, "SYP"),
+    };
+
     /// <summary>The end of a ride, without a question to another module.</summary>
-    public static EndAct End(TripActor actor, DateTimeOffset now, Fare? fare = null) =>
-        new() { Actor = actor, At = now, RideEndedAt = now, Distance = Distance, Fare = fare ?? Fare };
+    public static EndAct End(TripActor actor, DateTimeOffset now, Fare? fare = null, MeasuredDistance? distance = null) =>
+        new() { Actor = actor, At = now, RideEndedAt = now, Distance = distance ?? Distance, Fare = fare ?? Fare, DifferencePercent = 30 };
 
     public static AcceptAct Accept(Guid driver, DateTimeOffset now, VehicleInfo? vehicle = null) => new()
     {

@@ -11,7 +11,8 @@ One line for each step, with what a later step or a second session needs. Start:
 | P-4 The points, by month | Done | `a433f5a` |
 | P-5 The match of a trace | Done | `186341a` |
 | P-6 The cleaning and the measured distance | Done | `e227abe` |
-| P-7 The end of a ride | Done | with this line |
+| P-7 The end of a ride | Done | `25bf9e7` |
+| P-8 The two alerts | Done | with this line |
 
 ## P-0 Preflight (AC-21-a)
 
@@ -154,3 +155,9 @@ Everything that P-2 started is gone: the map services, its database and its cont
 - The median of an end with 360 points and a service that answers at once: 27.0 ms, worst 260 ms. Without the measurement it was 18.2 ms.
 - Known limit: the points of a phone whose clock is ahead count from their arrival on, as PLAN-17 decided. When such a phone sends its queue only after the press, these points are no part of the ride. `Q-134` asks which clock stamps a point.
 - Tests of earlier plans that changed: `TripGuardTests` ends its ride with 12 km, `TripReadingTests` reads the method `Matched`, and `StaffAlertTests`, `InvoiceTests` and `TripTableTests` take the end from the helper. None expects less than before.
+
+## P-8 The two alerts (AC-21-k and AC-21-l)
+
+- `Trip.IsFarFrom` compares the hundredfold and divides nothing. `Trip.AttentionAfter` names the reasons, and `TripNews` tells them with the end, in one transaction and after `TripEnded`.
+- The words of the two reasons are those of P-3. The words of the earlier alerts did not change.
+- Tests of earlier plans that changed: `TripNewsTests` and the race of two ends in `TripRaceTests` send the points of their ride, because a ride without one is told now. `TripLeakTests` stays: its planted word is not in the new texts. `StaffAlertTests` ends two real rides for the new reasons.

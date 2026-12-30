@@ -135,6 +135,7 @@ internal static class TripSample
         RideEndedAt = endedAt ?? at,
         Distance = distance ?? Matched(10_000),
         Fare = fare,
+        DifferencePercent = 30,
         HelpReason = help,
     };
 

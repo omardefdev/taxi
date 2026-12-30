@@ -62,6 +62,9 @@ internal sealed class EndAct() : TripAct(TripStep.End)
 
     /// <summary>For the metres of <see cref="Trip.MetresOf"/> and the seconds of <see cref="Trip.SecondsUntil"/>, by the version of the trip.</summary>
     public required Fare Fare { get; init; }
+
+    /// <summary>Staff hear of a final fare that is farther from the estimated one, in percent of it.</summary>
+    public required int DifferencePercent { get; init; }
 }
 
 internal sealed class CompleteAct() : TripAct(TripStep.Complete)

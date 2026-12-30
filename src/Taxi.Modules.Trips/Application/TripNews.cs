@@ -76,8 +76,14 @@ internal sealed class TripNews(IEventPublisher events, IRealtimeSender channel, 
             case StartAct:
                 Publish(trip, new TripStarted(trip.Id, trip.RiderId, trip.DriverId!.Value));
                 break;
-            case EndAct:
+            case EndAct end:
                 Publish(trip, new TripEnded(trip.Id, trip.RiderId, trip.DriverId!.Value, trip.MoneyOf(trip.FinalFare!.Value)));
+                // Only staff hear of these. The parties read both amounts in the answer.
+                foreach (var reason in trip.AttentionAfter(end))
+                {
+                    Publish(trip, new TripAttentionNeeded(trip.Id, reason));
+                }
+
                 break;
             case CompleteAct:
                 Publish(trip, new TripCompleted(

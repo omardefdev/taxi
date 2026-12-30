@@ -16,6 +16,7 @@ using Taxi.Shared.Errors;
 using Taxi.Shared.Events;
 using Taxi.Shared.Messaging;
 using Taxi.Shared.Staff;
+using Taxi.Shared.Tracking;
 using Taxi.Shared.Trips;
 
 namespace Taxi.IntegrationTests.Messaging;
@@ -55,8 +56,8 @@ public sealed class StaffAlertTests(StaffServer server) : IClassFixture<StaffSer
                 await TellAsync(await UnpaidAsync(), TripAlertReason.PaymentNotConfirmed, "لم يؤكد السائق استلام النقد", "the driver did not confirm the cash"),
                 await TellAsync(await SilentAsync(), TripAlertReason.SignalLost, "انقطع موقع السائق", "the location of the driver is lost"),
                 await TellAsync(await LockedAsync(), TripAlertReason.CodeLocked, "رمز الرحلة مقفل ويلزم رمز جديد", "the trip code is locked and a new one is needed"),
-                await TellAsync(await EndedAsync(TripAttention.FareDifference), TripAlertReason.FareDifference, "الأجرة النهائية بعيدة عن التقديرية", "the final fare is far from the estimated fare"),
-                await TellAsync(await EndedAsync(TripAttention.NoUsablePoints), TripAlertReason.NoUsablePoints, "لا نقاط موقع صالحة للرحلة", "it has no usable location points"),
+                await TellAsync(await EndedAsync(TripRows.FareOf(500), TripRows.Distance), TripAlertReason.FareDifference, "الأجرة النهائية بعيدة عن التقديرية", "the final fare is far from the estimated fare"),
+                await TellAsync(await EndedAsync(TripRows.Fare, TripRows.NoDistance), TripAlertReason.NoUsablePoints, "لا نقاط موقع صالحة للرحلة", "it has no usable location points"),
             };
             await EventHost.WaitUntilAsync(() => may.TrueForAll(role => AlertsOf(channels[role]).Count >= expected.Count));
 
@@ -166,22 +167,16 @@ public sealed class StaffAlertTests(StaffServer server) : IClassFixture<StaffSer
         return trip;
     }
 
-    /// <summary>A trip with this reason, which then goes on. A handler that fails on the reason would hold back its completion.</summary>
-    private async Task<Guid> EndedAsync(TripAttention reason)
+    /// <summary>
+    /// A ride that ends with this fare and this distance, and is paid. A handler that fails on the reason would hold back the
+    /// completion.
+    /// </summary>
+    private async Task<Guid> EndedAsync(Fare fare, MeasuredDistance distance)
     {
-        var (trip, driver) = await TripAsync(TripState.AwaitingPayment);
-        var version = (await TripRows.ReadAsync(Host, trip)).RowVersion;
-        await server.CallAsync<IServiceProvider>(async services =>
-        {
-            services.GetRequiredService<IEventPublisher>().Publish(new TripAttentionNeeded(trip, reason), trip.ToString(), version);
-            await services.GetRequiredService<TripsDbContext>().SaveChangesAsync(Cancellation);
-        });
-        await TripRows.TakeAsync(Host, trip, new CompleteAct
-        {
-            Actor = TripActor.Driver(driver),
-            At = server.Clock.GetUtcNow(),
-            Cash = new(TripRows.Fare.Total),
-        });
+        var (trip, driver) = await TripAsync(TripState.InProgress);
+        var (actor, now) = (TripActor.Driver(driver), server.Clock.GetUtcNow());
+        await TripRows.TakeAsync(Host, trip, TripRows.End(actor, now, fare, distance));
+        await TripRows.TakeAsync(Host, trip, new CompleteAct { Actor = actor, At = now, Cash = new(fare.Total) });
         return trip;
     }
 
@@ -196,9 +191,13 @@ public sealed class StaffAlertTests(StaffServer server) : IClassFixture<StaffSer
             await TripRows.TakeAsync(Host, trip, new ArriveAct { Actor = actor, At = now, Place = new(33.05, 36.05) });
         }
 
-        if (target == TripState.AwaitingPayment)
+        if (target is TripState.InProgress or TripState.AwaitingPayment)
         {
             await TripRows.TakeAsync(Host, trip, new StartAct { Actor = actor, At = now, IsCodeRight = true });
+        }
+
+        if (target == TripState.AwaitingPayment)
+        {
             await TripRows.TakeAsync(Host, trip, TripRows.End(actor, now));
         }
 

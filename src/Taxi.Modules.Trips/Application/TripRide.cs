@@ -1,6 +1,7 @@
 using Taxi.Modules.Trips.Domain;
 using Taxi.Shared.Catalog;
 using Taxi.Shared.Errors;
+using Taxi.Shared.Settings;
 using Taxi.Shared.Staff;
 using Taxi.Shared.Tracking;
 using Taxi.Shared.Trips;
@@ -12,7 +13,7 @@ namespace Taxi.Modules.Trips.Application;
 /// the module that knows the fact of the guard, and takes the step at last. The state is asked again there.
 /// </summary>
 internal sealed class TripRide(
-    ITripStore store, TripSteps steps, IDriverPlaces places, ITripCodes codes, TripNews news, IDriverTraces traces, IFares fares, TimeProvider clock)
+    ITripStore store, TripSteps steps, IDriverPlaces places, ITripCodes codes, TripNews news, IDriverTraces traces, IFares fares, ISettings settings, TimeProvider clock)
 {
     /// <summary>The driver is at the pickup point. Only his newest place decides, and nothing that he says.</summary>
     public async Task<Trip> ArriveAsync(TripActor driver, Guid tripId, CancellationToken cancellationToken)
@@ -97,6 +98,7 @@ internal sealed class TripRide(
             RideEndedAt = ended,
             Distance = distance,
             Fare = fare,
+            DifferencePercent = await settings.GetAsync(TripSettings.FareDifferencePercent, cancellationToken),
             HelpReason = helpReason,
         };
         return await steps.TakeAsync(tripId, act, cancellationToken, staff);
