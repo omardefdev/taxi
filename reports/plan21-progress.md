@@ -14,7 +14,8 @@ One line for each step, with what a later step or a second session needs. Start:
 | P-7 The end of a ride | Done | `25bf9e7` |
 | P-8 The two alerts | Done | `aa7651c` |
 | P-9 The tracks and the compaction | Done | `99312f1` |
-| P-10 The trace for staff | Done | with this line |
+| P-10 The trace for staff | Done | `20ceb8a` |
+| P-11 At one moment, restarts and two servers | Done | with this line |
 
 ## P-0 Preflight (AC-21-a)
 
@@ -178,3 +179,10 @@ Everything that P-2 started is gone: the map services, its database and its cont
 - `IDriverTraces.ReadAsync` gives the points, and `IStaffTrips.OpenTraceAsync` the trace of a ride with what its trip keeps. `DistanceMethod` moved to `Taxi.Shared`, because staff read it there.
 - `TraceStore` is the one reader, for a fare and for staff. It is one statement: the tracks of a month count when its partition is gone, and a partition cannot go while the statement holds it.
 - Known limit: when points of one month come from the partition and from `location_pings_elsewhere`, the moments that count decide their order among each other, because a track keeps no measured time.
+
+## P-11 At one moment, restarts and two servers (AC-21-q)
+
+- A test stands between the steps of a compaction (`WatchedCompactionStore`, in the tests alone). A run that dies after each of the four steps leaves the same tracks after the next run. A reader finds the same trace at every step.
+- Of two servers one works, a hundred times: the first one waits in the middle of its work until the second one gave up.
+- Four readers never stop while eight months are compacted, and each of their readings has every point once.
+- An end by the driver meets one by staff, and an end meets a batch, a hundred times each. In the last run the batch came first in 95 of the 100.
