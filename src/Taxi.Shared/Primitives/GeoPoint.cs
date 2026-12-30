@@ -14,8 +14,8 @@ public sealed record GeoPoint
 {
     private const int Decimals = 6;
 
-    // The middle radius of the earth. The ball differs from the real form by less than 0.6 percent.
-    private const double EarthRadiusMetres = 6_371_008.8;
+    /// <summary>The middle radius of the earth. The ball differs from the real form by less than 0.6 percent.</summary>
+    public const double EarthRadiusMetres = 6_371_008.8;
 
     public GeoPoint(double lat, double lng)
     {

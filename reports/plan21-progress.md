@@ -9,7 +9,8 @@ One line for each step, with what a later step or a second session needs. Start:
 | P-2 First try | Done | `d179b94` |
 | P-3 The ground | Done | `a3bc303` |
 | P-4 The points, by month | Done | `a433f5a` |
-| P-5 The match of a trace | Done | with this line |
+| P-5 The match of a trace | Done | `186341a` |
+| P-6 The cleaning and the measured distance | Done | with this line |
 
 ## P-0 Preflight (AC-21-a)
 
@@ -136,3 +137,11 @@ Everything that P-2 started is gone: the map services, its database and its cont
 - `--max-matching-size` is 500 for all three starts of the route service. A tool test compares their options, and a server test compares the number with the code. 2,000 places go in five parts of 400 or 401.
 - All questions of one trace have 3 seconds together and count as one call: one failure, one warning.
 - `MapService` asks one question as a list of one now. No test of an earlier plan changed.
+
+## P-6 The cleaning and the measured distance (AC-21-f and AC-21-j, begins AC-21-e, AC-21-h, AC-21-i and AC-21-k)
+
+- `CleanedTrace` takes the longest row of points in which each one reaches the next, then the steps. A trace of a day with a jump of 300 km is cleaned in less than 3 s, and one without a false point at once.
+- The time between two points is the one of the clock of the phone. A trace names the moment that counts to the millisecond.
+- `IDriverTraces.MeasureAsync` answers with numbers alone. The match keeps its own 3 s, so that a service that hangs has a failure and a warning. A route for a gap gets what is left of them, and is no failure when it comes late.
+- Without an answer to the match no route is asked. Of a weak match the metres stay with the trip, and the gaps of the cleaned points get the routes.
+- No test of an earlier plan changed.

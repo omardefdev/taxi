@@ -25,6 +25,8 @@ public sealed class TrackingModule : IModule
         services.AddSettings(TrackingSettings.All);
         services.AddSettingOrders(TrackingSettings.Orders);
         services.AddScoped<ILocationStore, LocationStore>();
+        services.AddScoped<ITraceStore, TraceStore>();
+        services.AddScoped<IDriverTraces, TraceMeasurement>();
         services.AddScoped<IPointMonths, PointMonths>();
         services.AddScoped<MonthsAhead>();
         services.AddOptions<MonthWatchOptions>();
