@@ -19,8 +19,10 @@ One line for each step, with what a later step or a second session needs. Start:
 | P-12 Descriptions and client | Done | `8a61a3f` |
 | P-13 The trial of a driven trip | Done | `2017634` |
 | P-14 Logs, the version of before, what must not change | Done | `248ac9e` |
-| P-15 The tools, the stage `deploy` and the rehearsal | Done | with this line |
+| P-15 The tools, the stage `deploy` and the rehearsal | Done | `a9ec8d7` |
 | P-16 Guide, specification, decisions, questions | Done, before P-15 | `ba7951c` |
+| P-17 Pipeline, request and green checks | Done here, the checks of the request run | with this line |
+| P-18 Final report and merge | The report is written | with this line |
 
 ## P-0 Preflight (AC-21-a)
 
@@ -232,6 +234,15 @@ The map services ran for this step alone, with the build `syria-2026-12-22`.
 - Written while the rehearsal of P-15 ran, because neither needs the other.
 - The decisions D-511 to D-535, and the questions Q-161 to Q-166. Q-161 belongs to the authority, and the others to the team. `Q-42` and `Q-59` stay open, with what was built on their defaults.
 - The checker: 24 of 24.
+
+## P-17 Pipeline, request and green checks (ends AC-21-w)
+
+- `python tools/ci.py all` passed at its first run in 20 min 10 s: `spec` 1 s, `server` 961 s with 2,678 tests for each culture, `apps` 110 s, `deploy` 139 s.
+- Before it two tests of P-9 and P-11 had failed under `ar-SA`: they wrote a moment with the calendar of the culture. The server was right, and the tests write it without a culture now.
+- The stage `server` once more: 959 s, and 916 of the 16,384 ports in use at its end, **15,468 free**. Before the plan 15,492 were free.
+- The scan for secrets over the branch, with the version of `ci.yml`, checked by its hash: 17 commits, nothing found. A first scan of the whole history, 400 commits, found nothing either. **That first scan fetched the image `zricethezav/gitleaks` from its registry, which the repository does not pin.** It was a mistake: the command named the image without its digest. The binary of the pipeline ran in it both times. The second scan fetched nothing.
+- The first run of the request got no machine for an hour. GitHub showed no fault, and a new start of the same run changed nothing.
+- The request: [omardefdev/taxi#37](https://github.com/omardefdev/taxi/pull/37), 125 files. The largest new file is the prompt.
 
 ## Every new rule seen to fail once
 
