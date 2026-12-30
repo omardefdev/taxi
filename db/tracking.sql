@@ -80,3 +80,61 @@ VALUES ('20261227225835_PointsWithTheirVerdict', '10.0.16');
 
 COMMIT;
 
+START TRANSACTION;
+ALTER TABLE tracking.location_pings RENAME TO location_pings_before;
+ALTER TABLE tracking.location_pings_before RENAME CONSTRAINT pk_location_pings TO pk_location_pings_before;
+DROP INDEX tracking.ix_location_pings_driver_id_counts_at;
+
+CREATE TABLE tracking.location_pings (
+    LIKE tracking.location_pings_before,
+    CONSTRAINT pk_location_pings PRIMARY KEY (driver_id, measured_at)
+) PARTITION BY RANGE (measured_at);
+CREATE INDEX ix_location_pings_driver_id_counts_at
+    ON tracking.location_pings (driver_id, counts_at DESC) WHERE verdict = 'Accepted';
+CREATE TABLE tracking.location_pings_elsewhere PARTITION OF tracking.location_pings DEFAULT;
+
+CREATE FUNCTION tracking.add_location_month(moment timestamptz) RETURNS boolean
+    LANGUAGE plpgsql SET lock_timeout = '2s' AS $$
+DECLARE
+    first timestamptz := date_trunc('month', moment, 'UTC');
+    next timestamptz := date_trunc('month', first + interval '32 days', 'UTC');
+    name text := 'location_pings_' || to_char(first AT TIME ZONE 'UTC', 'YYYY_MM');
+BEGIN
+    IF to_regclass('tracking.' || name) IS NOT NULL THEN
+        RETURN false;
+    END IF;
+    LOCK TABLE tracking.location_pings_elsewhere IN ACCESS EXCLUSIVE MODE;
+    -- Another server can have made it while this one waited.
+    IF to_regclass('tracking.' || name) IS NOT NULL THEN
+        RETURN false;
+    END IF;
+    EXECUTE format('CREATE TABLE tracking.%I (LIKE tracking.location_pings INCLUDING ALL)', name);
+    EXECUTE format(
+        'WITH moved AS (DELETE FROM tracking.location_pings_elsewhere WHERE measured_at >= $1 AND measured_at < $2 RETURNING *)
+            INSERT INTO tracking.%I SELECT * FROM moved', name) USING first, next;
+    EXECUTE format(
+        'ALTER TABLE tracking.location_pings ATTACH PARTITION tracking.%I FOR VALUES FROM (%L) TO (%L)', name, first, next);
+    RETURN true;
+END
+$$;
+
+DO $$
+DECLARE
+    this timestamptz := date_trunc('month', now(), 'UTC');
+BEGIN
+    PERFORM tracking.add_location_month(month) FROM (
+        SELECT DISTINCT date_trunc('month', measured_at, 'UTC') FROM tracking.location_pings_before
+            WHERE measured_at >= date_trunc('month', this - interval '12 months', 'UTC') AND measured_at < this
+        UNION SELECT date_trunc('month', this + months * interval '32 days', 'UTC') FROM generate_series(0, 2) AS months
+        ORDER BY 1) AS wanted (month);
+END
+$$;
+
+INSERT INTO tracking.location_pings SELECT * FROM tracking.location_pings_before;
+DROP TABLE tracking.location_pings_before;
+
+INSERT INTO tracking.__ef_migrations_history (migration_id, product_version)
+VALUES ('20261230134512_PointsByMonth', '10.0.16');
+
+COMMIT;
+

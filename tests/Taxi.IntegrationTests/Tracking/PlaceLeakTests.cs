@@ -109,7 +109,7 @@ public sealed partial class PlaceLeakTests(DispatchServer fixture) : IClassFixtu
         var tables = await host.QueryAsync<string>(
             "SELECT table_schema || '.' || table_name FROM information_schema.tables WHERE table_schema NOT IN ('pg_catalog', 'information_schema', 'public') AND table_type = 'BASE TABLE'");
         Assert.All(["support.audit_entries", "trips.outbox_events", "dispatch.outbox_events", "trips.trips"], table => Assert.Contains(table, tables));
-        foreach (var table in tables.Where(table => table != "tracking.location_pings"))
+        foreach (var table in tables.Where(table => !table.StartsWith("tracking.location_pings", StringComparison.Ordinal)))
         {
             AssertClean(table, await RowsAsync(host, table));
         }

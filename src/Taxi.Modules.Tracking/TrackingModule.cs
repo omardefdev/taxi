@@ -25,6 +25,10 @@ public sealed class TrackingModule : IModule
         services.AddSettings(TrackingSettings.All);
         services.AddSettingOrders(TrackingSettings.Orders);
         services.AddScoped<ILocationStore, LocationStore>();
+        services.AddScoped<IPointMonths, PointMonths>();
+        services.AddScoped<MonthsAhead>();
+        services.AddOptions<MonthWatchOptions>();
+        services.AddHostedService<MonthWatch>();
         services.AddSingleton<LocationWriter>();
         services.AddHostedService(provider => provider.GetRequiredService<LocationWriter>());
         services.AddSingleton<ILocationIngest, LocationIngest>();

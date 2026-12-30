@@ -6,7 +6,9 @@ One line for each step, with what a later step or a second session needs. Start:
 | --- | --- | --- |
 | P-0 Preflight | Done | none |
 | P-1 Branch and input commit | Done | `eba0d26` |
-| P-2 First try | Done | with this file |
+| P-2 First try | Done | `d179b94` |
+| P-3 The ground | Done | `a3bc303` |
+| P-4 The points, by month | Done | with this line |
 
 ## P-0 Preflight (AC-21-a)
 
@@ -114,3 +116,15 @@ With the compaction the table has about six partitions. The write is no slower. 
 - More than 100 places are not always `TooBig`: from about 1,000 places on, the service ends the connection.
 
 Everything that P-2 started is gone: the map services, its database and its containers. The recorded answers of the match wait in `C:\taxi-plan21\answers` for P-5.
+
+## P-3 The ground (AC-21-c)
+
+- The two reasons stand in `Trips`, in the messages and in the words of `Messaging`, the three settings are declared with their limits, and `trips.trips` has eight new columns that may be empty.
+- The old column `distance_method` keeps `Planned` for every trip, for the version of before. The new column `measured_method` holds the method.
+- Tests of earlier plans that changed: `StaffAlertTests` has seven alerts instead of five, and `SettingTests` has the rows of the three settings.
+
+## P-4 The points, by month (AC-21-n)
+
+- The function `tracking.add_location_month` makes a partition and moves the points of its month. The migration and the round both call it, and it waits 2 s for a lock at most.
+- The statements of `LocationStore` did not change. The times stand at P-2, number 8.
+- Tests of earlier plans that changed: `PointsFromBeforeTests` got one more test, and `PlaceLeakTests` leaves out the partitions, as it left out the table.
