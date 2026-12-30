@@ -48,7 +48,7 @@
 | AC-21-v | Pass | `DescriptionTests`, `RealtimeDescriptionTests`, `taxi_client_test.dart`, the stage `apps` |
 | AC-21-w | Pass | Progress log, P-14 and P-17. Section 11 |
 | AC-21-x | Pass | 24 of 24, job `spec` |
-| AC-21-y | Pass once merged | The run on `main` and the state of the tree come after this file, and are in the answer to the owner |
+| AC-21-y | **Not as written** | The request is merged without a check of GitHub, by the word of the owner: section 5. The state of the tree comes after this file, and is in the answer to him |
 | AC-21-z | Not yet | Section 10 |
 
 30 rules were broken on purpose in a copy outside the repository, and the tests noticed each one. For one of them `TraceLeakTests` first looked at points without a partition, and it looks at a month now.
@@ -76,9 +76,9 @@
 
 ## 5. Pipeline
 
-The request is [omardefdev/taxi#37](https://github.com/omardefdev/taxi/pull/37). [Its first run](https://github.com/omardefdev/taxi/actions/runs/52804337912), at `a9ec8d7`, got no machine from GitHub for an hour, also after a new start, and used no minute. The run that counts is the one of the last commit, and its times are in the answer to the owner.
+The request is [omardefdev/taxi#37](https://github.com/omardefdev/taxi/pull/37). [Its first run](https://github.com/omardefdev/taxi/actions/runs/52804337912), at `a9ec8d7`, got no machine from GitHub for an hour, also after a new start. [The second one](https://github.com/omardefdev/taxi/actions/runs/52814272478), at `3755942`, waited in the same way. GitHub showed no fault, and the owner saw no limit in his account. **On 2026-12-30 he said to go on without the checks, so no job of the request ever ran, and it was merged on what passed here.**
 
-On this computer `ci.py all` passed at its first run in 20 min 10 s: `spec` 1 s, `server` 961 s, `apps` 110 s, `deploy` 139 s. This plan added 190 tests to each culture and about two minutes to the stage `server`.
+On this computer `ci.py all` passed at its first run in 20 min 10 s: `spec` 1 s, `server` 961 s, `apps` 110 s, `deploy` 139 s. That was at `a9ec8d7`, and only the two reports changed after it. The scan of the job `secrets` found nothing in the commits of the branch. **Not seen anywhere:** the build of the two apps, which only the job `apk` on `main` makes, and any stage on Linux. This plan added 190 tests to each culture and about two minutes to the stage `server`.
 
 ## 6. Choices of PLAN-21 section 7
 
@@ -107,6 +107,7 @@ Beside them: D-515 the trace of a ride, and D-520 which distance counts.
 - **A false last point is not always found** (section 3.3): after a pause of 15 minutes and more, a vehicle can really have reached a place 30 km away. The alert for a large difference tells it.
 - **A step is longer than 20 metres**, and not only than the accuracy (section 3.3). With the accuracy alone, a vehicle that stands for an hour adds thousands of metres.
 - **P-16 came before P-15**, because the rehearsal takes long and the documents do not need it.
+- **The request was merged without green checks** (prompt, rule 20), by the word of the owner. The first run on `main` that gets a machine is the first one on Linux.
 - The rehearsal ran in two copies at the same time, one for a host of its own and one for a shared host, as the guide allows.
 
 ## 8. The first try
@@ -196,4 +197,4 @@ This plan stands on the defaults of two open questions: **Q-42**, that the rider
 
 **PLAN-22 can start:** Q-69 comes before it. PLAN-23: Q-10, Q-95. PLAN-24: Q-126, Q-133. PLAN-25: Q-36, Q-109. PLAN-26: Q-43, Q-147, Q-149, Q-151, Q-155, Q-156, Q-165. PLAN-29: Q-64, Q-92, Q-128, Q-163. PLAN-32: Q-145, Q-158, Q-166. PLAN-38: Q-162. PLAN-40: Q-161. PLAN-42: Q-164.
 
-**Timing:** start 2026-12-30 15:55 Damascus time, and the first form of this file 21:35 on the same day. The minutes of the pipeline are in the answer to the owner.
+**Timing:** start 2026-12-30 15:55 Damascus time, and the first form of this file 21:35 on the same day. The pipeline used no minute of the owner before the merge.

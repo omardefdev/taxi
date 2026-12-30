@@ -21,8 +21,8 @@ One line for each step, with what a later step or a second session needs. Start:
 | P-14 Logs, the version of before, what must not change | Done | `248ac9e` |
 | P-15 The tools, the stage `deploy` and the rehearsal | Done | `a9ec8d7` |
 | P-16 Guide, specification, decisions, questions | Done, before P-15 | `ba7951c` |
-| P-17 Pipeline, request and green checks | Done here, the checks of the request run | with this line |
-| P-18 Final report and merge | The report is written | with this line |
+| P-17 Pipeline, request and green checks | Done on this computer. No check of GitHub ran | `3755942` |
+| P-18 Final report and merge | Merged without checks, by the word of the owner | with this line |
 
 ## P-0 Preflight (AC-21-a)
 
@@ -241,7 +241,7 @@ The map services ran for this step alone, with the build `syria-2026-12-22`.
 - Before it two tests of P-9 and P-11 had failed under `ar-SA`: they wrote a moment with the calendar of the culture. The server was right, and the tests write it without a culture now.
 - The stage `server` once more: 959 s, and 916 of the 16,384 ports in use at its end, **15,468 free**. Before the plan 15,492 were free.
 - The scan for secrets over the branch, with the version of `ci.yml`, checked by its hash: 17 commits, nothing found. A first scan of the whole history, 400 commits, found nothing either. **That first scan fetched the image `zricethezav/gitleaks` from its registry, which the repository does not pin.** It was a mistake: the command named the image without its digest. The binary of the pipeline ran in it both times. The second scan fetched nothing.
-- The first run of the request got no machine for an hour. GitHub showed no fault, and a new start of the same run changed nothing.
+- The first run of the request got no machine for an hour, and the second one at `3755942` none for 20 minutes. GitHub showed no fault, a new start of the first run changed nothing, and the owner saw no limit in his account. Then he said to go on without the checks.
 - The request: [omardefdev/taxi#37](https://github.com/omardefdev/taxi/pull/37), 125 files. The largest new file is the prompt.
 
 ## Every new rule seen to fail once
