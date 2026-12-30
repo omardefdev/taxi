@@ -15,7 +15,10 @@ One line for each step, with what a later step or a second session needs. Start:
 | P-8 The two alerts | Done | `aa7651c` |
 | P-9 The tracks and the compaction | Done | `99312f1` |
 | P-10 The trace for staff | Done | `20ceb8a` |
-| P-11 At one moment, restarts and two servers | Done | with this line |
+| P-11 At one moment, restarts and two servers | Done | `4b60764` |
+| P-12 Descriptions and client | Done | with this line |
+| P-13 The trial of a driven trip | Done | with this line |
+| P-14 Logs, the version of before, what must not change | Done | with this line |
 
 ## P-0 Preflight (AC-21-a)
 
@@ -186,3 +189,48 @@ Everything that P-2 started is gone: the map services, its database and its cont
 - Of two servers one works, a hundred times: the first one waits in the middle of its work until the second one gave up.
 - Four readers never stop while eight months are compacted, and each of their readings has every point once.
 - An end by the driver meets one by staff, and an end meets a batch, a hundred times each. In the last run the batch came first in 95 of the 100.
+
+## P-12 Descriptions and client (AC-21-v)
+
+- The description of the interface has the body of `EndTrip`, which may be left out, and `Matched` and `CleanedPoints` as values of `distanceMethod`. The one of the channel has `FareDifference` and `NoUsablePoints`. Nothing else changed.
+- `tools/client.py` learned a body that may be left out: an argument with a name, sent only when it is there. Another form of such a body ends the tool. No line of the client is written by hand, and no screen changed.
+
+## P-13 The trial of a driven trip (AC-21-t)
+
+- `DrivenLine` in `packages/core/lib/src/testing` reads the planned line and gives the place after a part of the way. No app has it.
+- 125 places in 126 seconds along the planned line. The press comes 4 seconds before the sending.
+
+| Trial | Passed in | What it showed |
+| --- | --- | --- |
+| `trip`, first run | 236 s | `Matched`, 6,407 m for a line of 6,401 m. The end took 155 ms |
+| `trip`, second run | 214 s | `Matched`, 6,407 m for a line of 6,401 m. The end took 162 ms |
+| `apps` | 66 s | As before |
+| `sending` | 54 s | Each point once, on the split table |
+| `notifications` | 114 s | As before |
+
+The map services ran for this step alone, with the build `syria-2026-12-22`.
+
+## P-14 Logs, the version of before, what must not change (ends AC-21-s, AC-21-u)
+
+- `TraceLeakTests`: five rides with 121 places each or none, one with each method, one with a failing route service and one with an answer that nobody can read, both alerts, the act of staff before and after a compaction, a planted difference, and a compaction. No place is in the log at its finest level, in an answer, in a message beside `DriverLocationUpdated`, or in any table but the points and the tracks.
+- **The version of before**, `dff791e`, on a database that this version left with three ended rides: both parties read each of them, in the trip, in the history and in the invoice with the measured metres. The method reads as `Planned`, because the old column says so. It confirmed the cash of the matched ride, and took a new trip from its request to its completion, with a point.
+- `git diff --stat` against `main`: no screen, no page of the panel, no permission, no role, no state and no way between two states.
+
+## Every new rule seen to fail once
+
+In a scratch copy outside the repository each rule was broken, some of them in one build, and its own test failed. Afterwards the copy was as before.
+
+| Broken | What failed |
+| --- | --- |
+| A false place stays, a step of any length, no gap after a pause | `CleanedTraceTests`, `TraceTests` |
+| The limit of the confidence at its edge, no route for a gap, no 3 seconds together | `TraceTests`, `MeasuredRideTests` |
+| Parts without a shared border, another number of places in one match | `MatchTests` |
+| A press without its age, a press before the start, half a press, a payment that counts from the press | `TripGuardTests`, `MeasuredRideTests` |
+| An alert at the edge, no alert without a point | `TripGuardTests`, `MeasuredRideTests` |
+| Refused points in a trace, the trace for everybody | `TraceTests`, `StaffTraceTests` |
+| The points of before stay in `location_pings_elsewhere`, the migration loses a point, one month less ahead | `PointMonthTests`, `PointsFromBeforeTests` |
+| No comparison before the removal, a verdict that is not compared, a month that differed is due again | `CompactionTests`, `CompactionStopTests`, `LocationTrackTests` |
+| A month too early, a compaction by day, two servers at one time, no limit for the wait of 2 seconds | `CompactionTests`, `CompactionStopTests` |
+| A reader without the partitions that left, or with a track beside its raw points | `StaffTraceTests`, `CompactionStopTests`, `TraceLeakTests` |
+| No guard of a young track | `CompactionTests` |
+| A place in a line of the log | `TraceLeakTests` |
