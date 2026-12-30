@@ -20,8 +20,8 @@ One line for each step, with what a later step or a second session needs. Start:
 | P-13 The app: the profile, the deletion and the blocked account | Done | `e99b153` |
 | P-14 The app: leaks, pictures and rules | Done | `57b6753` |
 | P-15 The trial, and the tools that register a rider | Done | `57b6753` |
-| P-16 Logs, the version of before, and what must not have changed | | |
-| P-17 Guide, specification, decisions, questions | | |
+| P-16 Logs, the version of before, and what must not have changed | Done | `2cb026c` |
+| P-17 Guide, specification, decisions, questions | Done | `2cb026c` |
 | P-18 Pipeline, request and checks | | |
 | P-19 Final report and merge | | |
 | P-20 The test environment | Not yet: the message that started the run is the prompt alone and does not name the environment | |
@@ -108,3 +108,34 @@ The steps lean on each other: a registration without documents, or a deletion wi
 - The search for leaks knows the text of a document, the name that was typed, the number and the code. After a deletion the secure store of the phone is empty.
 - The pictures of all new screens and states were looked at in both languages. One was wrong and is repaired: the ended code of a deletion showed the limit of the messages. The failure of a sending stands at its button now, and only an open trip at the top.
 - `tools/texts.py check`, `tools/app_rules.py` and `tools/pictures.py` passed.
+
+**The proxy** was broken too: without the second path in the zone `codes`, the test of the deletion codes failed, and the one of the sign-in codes passed.
+
+**The build for Android.** `python tools/ci.py apk` passed on this computer in 127 s, with both apps and their check. No device has started either of them.
+
+## P-15 The trial and the tools (AC-22-w)
+
+| Trial | Result | Time |
+| --- | --- | --- |
+| `apps` | Passed twice | 85 s and 77 s |
+| `sending` | Passed | 55 s |
+| `notifications` | Passed | 92 s |
+| `trip`, beside the map services | Passed | 192 s |
+
+- **The pause at an environment** was tried once in a scratch copy, whose server kept the limit of three messages in ten minutes. The fourth code of the number came after 600 seconds, although the account had been deleted in between, and the trial passed in 683 s.
+- The map services did not run before. `python tools/maps.py start` took 45 s, and `stop` ended them.
+- The 280 tests of the tools passed in 24 s.
+- **The rehearsal of a host of its own** passed in 27 min 57 s, and **the one of a shared host** in 26 min 11 s, side by side in two copies on two commits. In the first one a release with a migration held the server away for 8.6 s, one without for 8.1 s, one that fails and goes back for 19.1 s, and the ways back took 9.4 s without the copy of the database and 11.8 s with it. In the second one the played neighbour was as before after every part.
+- The first release of a box has every migration, so it does not begin with riders of the version of before. `RidersFromBeforeTests` and P-16 are the proof for them.
+
+## P-16 The version of before (AC-22-p, AC-22-v, AC-22-w)
+
+- **A server of this branch left a database** with 5 riders, 3 of them deleted and one of these blocked, 8 acceptances, 3 fingerprints, and one event of a deletion that nobody had handled.
+- **The server of `b693283` ran on it.** A rider signed in and read the profile. The number of a deleted account registered as a new one. A rider who had been registering finished with a name alone. The trial `trip` of that version took a trip from the request to the invoice, 6,407 m for 6,401 m of the line. The event that waited was handled.
+- **The server of this branch ran again.** The three riders signed in and were active, also the two without an acceptance. The rider of the trip deleted the account, and the trip had the same content before and after. No event failed, and neither log has an error.
+- `DeletionLeakTests` searched the log at its finest level, the events, the messages, the kept answers and the audit entries. It found nothing that does not belong there.
+- `git diff --stat main` names no page of the panel, no permission, no role, no state of a trip, and nothing under `apps/driver/lib`. The modules Trips, Dispatch, Tracking, Payments and Catalog have no change. `python tools/db.py check` passed.
+
+## P-17 The documents (AC-22-x)
+
+Decisions D-536 to D-553, questions Q-167 to Q-175. The checker says 24 of 24. One question more than the prompt names: `Q-175`, about the time of an answer at the deletion with a number alone.
