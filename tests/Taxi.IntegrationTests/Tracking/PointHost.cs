@@ -1,8 +1,11 @@
+using System.Globalization;
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Taxi.IntegrationTests.Support;
 using Taxi.Modules.Tracking.Application;
 using Taxi.Modules.Tracking.Domain;
+using Taxi.Modules.Tracking.Infrastructure;
 using Taxi.Shared.Primitives;
 
 namespace Taxi.IntegrationTests.Tracking;
@@ -65,6 +68,39 @@ internal sealed class PointHost(TestDatabase database, TaxiHost host, TestClock 
         host.Services.GetRequiredService<ILocationIngest>().ReceiveAsync(driver, sentAt, points);
 
     public Task<int> MakeMonthsAsync() => CallAsync<MonthsAhead, int>(round => round.RunAsync(Cancellation));
+
+    /// <summary>One round of the compaction, at half past one in the morning of Damascus.</summary>
+    /// <param name="day">The clock moves to the next such time at or after the beginning of this day.</param>
+    public async Task<IReadOnlyList<CompactionRun>> CompactAsync(DateTimeOffset day)
+    {
+        var night = new DateTimeOffset(day.UtcDateTime.Date, TimeSpan.Zero).AddHours(-1.5);
+        clock.Advance((night < Now ? night.AddDays(Math.Ceiling((Now - night) / TimeSpan.FromDays(1))) : night) - Now);
+        return await CompactAsync();
+    }
+
+    public Task<IReadOnlyList<CompactionRun>> CompactAsync() =>
+        CallAsync<Compaction, IReadOnlyList<CompactionRun>>(round => round.RunAsync(Cancellation));
+
+    /// <summary>What the tracks of a driver keep, in the order in which they give it back.</summary>
+    public async Task<List<string>> TracksAsync(Guid driver)
+    {
+        await using var scope = host.Services.CreateAsyncScope();
+        var tracks = await scope.ServiceProvider.GetRequiredService<TrackingDbContext>().LocationTracks
+            .Where(track => track.DriverId == driver).ToListAsync(Cancellation);
+        return
+        [
+            .. from track in tracks
+               from point in track.Read()
+               orderby track.Month, track.Part, point.Ordinal
+               select Write(point),
+        ];
+    }
+
+    /// <summary>What a track has to keep of these points.</summary>
+    public static List<string> Kept(IEnumerable<LocationPing> pings) => [.. pings.OrderBy(ping => ping.MeasuredAt).Select((ping, number) => Write(TrackPoint.Of(ping, number)))];
+
+    private static string Write(TrackPoint point) => string.Create(
+        CultureInfo.InvariantCulture, $"{point.CountsAt:yyyy-MM-dd HH:mm:ss.fff} {point.Place.Lat} {point.Place.Lng} {point.Verdict} {point.IsMock}");
 
     /// <summary>The partitions of the year of this clock and of the one after it, and the one for everything else.</summary>
     public Task<List<string>> PartitionsAsync() => database.QueryAsync<string>(

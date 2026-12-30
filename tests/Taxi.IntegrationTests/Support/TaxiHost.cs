@@ -95,6 +95,8 @@ public class TaxiHost(string connection, Action<IWebHostBuilder>? configure = nu
         builder.ConfigureServices(services => services.Configure<CodeMessageOptions>(messages => messages.IsOn = false));
         // And for the months of the points.
         builder.ConfigureServices(services => services.Configure<MonthWatchOptions>(watch => watch.Interval = Timeout.InfiniteTimeSpan));
+        // And for the compaction of the points.
+        builder.ConfigureServices(services => services.Configure<CompactionWatchOptions>(watch => watch.Interval = Timeout.InfiniteTimeSpan));
         // A batch of locations waits for no other one. LocationWriterTests switches the wait on.
         builder.ConfigureServices(services => services.Configure<LocationWriterOptions>(writer => writer.Waits = false));
         // The practice of the search would be among the calls that a test counts. SearchPracticeTests switches it on.

@@ -12,7 +12,8 @@ One line for each step, with what a later step or a second session needs. Start:
 | P-5 The match of a trace | Done | `186341a` |
 | P-6 The cleaning and the measured distance | Done | `e227abe` |
 | P-7 The end of a ride | Done | `25bf9e7` |
-| P-8 The two alerts | Done | with this line |
+| P-8 The two alerts | Done | `aa7651c` |
+| P-9 The tracks and the compaction | Done | with this line |
 
 ## P-0 Preflight (AC-21-a)
 
@@ -161,3 +162,12 @@ Everything that P-2 started is gone: the map services, its database and its cont
 - `Trip.IsFarFrom` compares the hundredfold and divides nothing. `Trip.AttentionAfter` names the reasons, and `TripNews` tells them with the end, in one transaction and after `TripEnded`.
 - The words of the two reasons are those of P-3. The words of the earlier alerts did not change.
 - Tests of earlier plans that changed: `TripNewsTests` and the race of two ends in `TripRaceTests` send the points of their ride, because a ride without one is told now. `TripLeakTests` stays: its planted word is not in the new texts. `StaffAlertTests` ends two real rides for the new reasons.
+
+## P-9 The tracks and the compaction (AC-21-o and AC-21-p, begins AC-21-s)
+
+- `TrackForm` writes the points of an hour as differences to what the last two points promise. `LocationTrack.AreSame` reads the tracks again and compares each point, so it also finds a mistake of the form.
+- Two migrations: `LocationTracks` (the tracks, `tracking.compaction_runs`, and `location_pings_leaving`, under which a partition stands after it left the table) and `TracksStay` (the guard).
+- The turn between two servers is a lock of the session, and all the work runs on this one connection.
+- Points of `location_pings_elsewhere` that differ from their tracks stay, leave no track, and a later run tries again. Only a partition that differed is left to a person.
+- Measured with a made-up month of 672,000 points of 20 drivers: 4.77 bytes a point in the tracks and 6.2 with the table and its index, against 297 for a raw point with its indexes. The whole run took 9.0 s, about 75,000 points a second.
+- What this means for N-25, with its 5.2 million points a day: about 9 GB of tracks for a year, or 12 GB with the table. The raw points take about 1.5 GB a day until their month leaves, so 46 to 95 GB. A month of 156 million points needs about 35 minutes. All of it is a calculation from invented points, and no compaction ran in an environment.

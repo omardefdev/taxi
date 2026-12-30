@@ -25,6 +25,49 @@ namespace Taxi.Modules.Tracking.Infrastructure.Migrations
             NpgsqlModelBuilderExtensions.HasPostgresExtension(modelBuilder, "postgis");
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("Taxi.Modules.Tracking.Domain.CompactionRun", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("BeganAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("began_at");
+
+                    b.Property<long>("Bytes")
+                        .HasColumnType("bigint")
+                        .HasColumnName("bytes");
+
+                    b.Property<DateTimeOffset?>("EndedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("ended_at");
+
+                    b.Property<string>("Partition")
+                        .IsRequired()
+                        .HasMaxLength(63)
+                        .HasColumnType("character varying(63)")
+                        .HasColumnName("partition");
+
+                    b.Property<long>("Points")
+                        .HasColumnType("bigint")
+                        .HasColumnName("points");
+
+                    b.Property<string>("Result")
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("result");
+
+                    b.Property<long>("Tracks")
+                        .HasColumnType("bigint")
+                        .HasColumnName("tracks");
+
+                    b.HasKey("Id")
+                        .HasName("pk_compaction_runs");
+
+                    b.ToTable("compaction_runs", "tracking");
+                });
+
             modelBuilder.Entity("Taxi.Modules.Tracking.Domain.LocationPing", b =>
                 {
                     b.Property<Guid>("DriverId")
@@ -83,6 +126,39 @@ namespace Taxi.Modules.Tracking.Infrastructure.Migrations
                         .HasFilter("verdict = 'Accepted'");
 
                     b.ToTable("location_pings", "tracking");
+                });
+
+            modelBuilder.Entity("Taxi.Modules.Tracking.Domain.LocationTrack", b =>
+                {
+                    b.Property<Guid>("DriverId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("driver_id");
+
+                    b.Property<DateTimeOffset>("Hour")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("hour");
+
+                    b.Property<DateOnly>("Month")
+                        .HasColumnType("date")
+                        .HasColumnName("month");
+
+                    b.Property<int>("Part")
+                        .HasColumnType("integer")
+                        .HasColumnName("part");
+
+                    b.Property<int>("PointCount")
+                        .HasColumnType("integer")
+                        .HasColumnName("point_count");
+
+                    b.Property<byte[]>("Points")
+                        .IsRequired()
+                        .HasColumnType("bytea")
+                        .HasColumnName("points");
+
+                    b.HasKey("DriverId", "Hour", "Month", "Part")
+                        .HasName("pk_location_tracks");
+
+                    b.ToTable("location_tracks", "tracking");
                 });
 #pragma warning restore 612, 618
         }

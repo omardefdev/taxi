@@ -138,3 +138,56 @@ VALUES ('20261230134512_PointsByMonth', '10.0.16');
 
 COMMIT;
 
+START TRANSACTION;
+CREATE TABLE tracking.compaction_runs (
+    id uuid NOT NULL,
+    partition character varying(63) NOT NULL,
+    began_at timestamp with time zone NOT NULL,
+    ended_at timestamp with time zone,
+    result character varying(16),
+    points bigint NOT NULL,
+    tracks bigint NOT NULL,
+    bytes bigint NOT NULL,
+    CONSTRAINT pk_compaction_runs PRIMARY KEY (id)
+);
+
+CREATE TABLE tracking.location_tracks (
+    driver_id uuid NOT NULL,
+    hour timestamp with time zone NOT NULL,
+    month date NOT NULL,
+    part integer NOT NULL,
+    point_count integer NOT NULL,
+    points bytea NOT NULL,
+    CONSTRAINT pk_location_tracks PRIMARY KEY (driver_id, hour, month, part)
+);
+
+CREATE TABLE tracking.location_pings_leaving (LIKE tracking.location_pings);
+
+INSERT INTO tracking.__ef_migrations_history (migration_id, product_version)
+VALUES ('20261230141642_LocationTracks', '10.0.16');
+
+COMMIT;
+
+START TRANSACTION;
+CREATE FUNCTION tracking.refuse_track_removal() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+    RAISE EXCEPTION 'A track stays for 365 days.' USING ERRCODE = 'insufficient_privilege';
+END
+$$;
+
+CREATE TRIGGER young_tracks_stay
+    BEFORE DELETE ON tracking.location_tracks
+    FOR EACH ROW WHEN (OLD.hour + interval '1 hour' > now() - interval '365 days')
+    EXECUTE FUNCTION tracking.refuse_track_removal();
+
+CREATE TRIGGER tracks_are_never_emptied
+    BEFORE TRUNCATE ON tracking.location_tracks
+    FOR EACH STATEMENT EXECUTE FUNCTION tracking.refuse_track_removal();
+
+REVOKE TRUNCATE ON tracking.location_tracks FROM CURRENT_USER;
+
+INSERT INTO tracking.__ef_migrations_history (migration_id, product_version)
+VALUES ('20261230141732_TracksStay', '10.0.16');
+
+COMMIT;
+

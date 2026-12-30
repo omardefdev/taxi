@@ -31,6 +31,10 @@ public sealed class TrackingModule : IModule
         services.AddScoped<MonthsAhead>();
         services.AddOptions<MonthWatchOptions>();
         services.AddHostedService<MonthWatch>();
+        services.AddScoped<ICompactionStore, CompactionStore>();
+        services.AddScoped<Compaction>();
+        services.AddOptions<CompactionWatchOptions>();
+        services.AddHostedService<CompactionWatch>();
         services.AddSingleton<LocationWriter>();
         services.AddHostedService(provider => provider.GetRequiredService<LocationWriter>());
         services.AddSingleton<ILocationIngest, LocationIngest>();
