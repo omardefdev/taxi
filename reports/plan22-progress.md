@@ -1,0 +1,82 @@
+# PLAN-22 progress log
+
+One line for each step, with what a later step or a second session needs. Start: 2026-12-30, 22:47 Damascus time.
+
+| Step | State | Commit |
+| --- | --- | --- |
+| P-0 Preflight | Done | with the commit of P-2 |
+| P-1 Branch and input commit | Done | `3ebea0f` |
+| P-2 First try | Done | with this line |
+| P-3 The ground: the SMS kind, the words, the tables, the event | | |
+| P-4 The documents and the sample texts | | |
+| P-5 The acceptance and the registration | | |
+| P-6 The number key and the number fingerprint | | |
+| P-7 The deletion code | | |
+| P-8 The deletion | | |
+| P-9 The other modules | | |
+| P-10 At one moment, restarts and two servers | | |
+| P-11 The descriptions, the client and the core | | |
+| P-12 The app: the registration with the terms | | |
+| P-13 The app: the profile, the deletion and the blocked account | | |
+| P-14 The app: leaks, pictures and rules | | |
+| P-15 The trial, and the tools that register a rider | | |
+| P-16 Logs, the version of before, and what must not have changed | | |
+| P-17 Guide, specification, decisions, questions | | |
+| P-18 Pipeline, request and checks | | |
+| P-19 Final report and merge | | |
+| P-20 The test environment | Not yet: the message that started the run is the prompt alone and does not name the environment | |
+
+The message that started the run also holds no word about a merge without checks of GitHub, and none about a change or a restart of the neighbour. PLAN-22 §3.17 and §3.18 decide what follows from that.
+
+## P-0 Preflight (AC-22-a)
+
+- `main` = `origin/main` = `b693283e9bdcd03668d2235c3cbe7c63fa13fe7d`. The tree held the two input files and nothing else. No branch `owner-decisions-before-plan-22` exists.
+- **GitHub gave the last run on `main` no machine.** Run 52824979383 (`b693283`) was created at 22:36 and had every job in the state `queued` at 22:47, 22:57 and 23:08. The last green run on `main` is 52605695307, of PLAN-20. No run was started by hand.
+- `gh` is signed in. Python 3.15.3, .NET SDK 10.0.405, Flutter 3.50.3 as pinned, Docker 29.9.3.
+- `python tools/ci.py all` passed at the first run: `spec` 1 s, `server` 987 s, `apps` 132 s, `deploy` 148 s. No test failed by chance, so P-3 begins with no repair.
+- This computer can run `python tools/ci.py apk`: the Android tools of Flutter are complete and their licences are accepted. Nothing was installed. P-14 runs the stage.
+- The test environment runs `1eb3a2394da2` since 2026-12-30. The last step left everything of ours healthy there, the records of the trial switched off, and one invented trip in its ride. The neighbour was as before. No command went to the host.
+- The image of the scanner that PLAN-21 pulled is removed, without force. The folder `C:\taxi-plan21` holds only scratch files of that plan, but its removal was not allowed here, so it stays.
+- The first commit of the branch, `3ebea0f6c68050b6bafd60265c883fcd2b1e281e`, holds the two input files, unmodified.
+
+## P-2 First try (AC-22-b)
+
+Everything ran in `C:\taxi-plan22`, outside of the repository: one clone at `b693283` as the version of before, and one clone in which the change was built first. The databases were those of the test containers, and they are gone.
+
+| # | Try | What it showed |
+| --- | --- | --- |
+| 1 | Ports and times | Right after the stage `server` 472 ports were in use, so **15,912 of 16,384 were free**. The stage took 987 s |
+| 2 | An account without a number, at `b693283` | A sign-in with the old number makes a new account in `Registering`. With an old token whose session still lives, the profile and the change of the language answer `500`, and `IAccountContacts` throws `InvalidCastException`; a path that reads no rider answers 200. `IFirstNames` has no entry, `IAccountSearch` finds nobody. Without its session the old token gets `401 identity.session_expired`, and so does the refresh. **So the rows of the sessions have to go in the step of the deletion.** The check of the database that says it best: without `deleted_at` there is a number, and with it there is neither a number nor a name |
+| 3 | The sessions | They end with their events, and their rows, devices and push tokens go, in one transaction. The outbox needs nothing of the rows: an event holds its whole body. The connection of the channel closes at once |
+| 4 | The codes | The purpose is a column with the default `SignIn` in the database, so a row of the version of before is the code of a sign-in. The limit and the open code ask by number and app, whatever the purpose. A kind that `cfg.messaging.sms_events` does not name is not sent, and a stored value from before does not name the new one: it has to be completed when it is read. The two texts have 62 and 77 characters with a code of 8 digits and 60 minutes. That is one SMS each (70 and 160) |
+| 5 | The number key | 32 bytes are 176 bytes when they are protected. They are the same after a restart, after a new signing key, and after each of the three steps of a change of the panel key. With another panel key reading throws `CryptographicException`, and so does protecting. Three servers that asked 30 times at one moment made one row. The HMAC of a number takes 0.6 microseconds |
+| 6 | The samples | Two servers at one moment write them once, with one statement that inserts nothing when the type has a version. The tests start `Staging` and `Production` with a fast store and a silent provider: a server in `Production` also stops without the address of a store, and with the provider of the tests |
+| 7 | The registration that needs the acceptances, with the helper as it was | 504 of 1,896 tests of the server failed in 64 classes: 500 of them at the helper `AppUser.EnterAsync`, and the rest in the test of the registration, the tests of the description and the page of the notification texts. **Decided:** the helper accepts after the name, and it demands `Registering` before the last acceptance. The host of the tests writes the samples with the code of the server |
+| 8 | Every place with something of a rider | See below |
+| 9 | The search | The name stands in `identity.riders.name` alone, and the number in `identity.riders.phone` and `identity.verification_codes.phone`. One search of every column of every table takes 0.3 to 0.4 s |
+| 10 | A notification on its way while its row goes | The round finds no row and leaves it alone. No SMS follows a push that failed. An event of a trip that comes after the deletion made a row again, and with the push switched off it stayed as `Impossible`: so the round removes the rows of an account that nobody knows |
+| 11 | An unknown event at `b693283` | It is marked as handled, without an attempt that failed, and the event behind it is handled too |
+| 12 | The descriptions and the client | Both tools write the seven operations without being taught. Of the operations of before only the summary of `RegisterRider` differs |
+| 13 | The places of the app | `Places.of` sends every session that is registering to `/registration`, and every blocked account to `/blocked`. It needs one more place, the deletion, that both may reach, and that only an app with a deletion has. `navigation_test.dart` walks a list of all places, which gets it too |
+| 14 | A long text | 30,000 characters at 130 percent on 360 by 640: as one text 487 ms for the first build in Arabic, with a text for each paragraph 97 ms, and 15 ms for a step of scrolling. A list that builds lazily is faster still, but then neither a test nor a screen reader finds the button. **Decided:** one text for each paragraph |
+| 15 | The proxy | The zone `codes` takes a second path in its matcher. `test_proxy.py` needs a client of its own for the new test, and section 18 of the conventions one row |
+| 16 | The trial | `message_on(page, phone, kind)` reads any kind from the page of the team, on the computer and with `--environment`. The trial asks for the kind of the deletion code there |
+
+**What holds something of a rider (item 8).** Nothing else in the models, the migrations and the code has an identifier, a number, a name or a text of a rider.
+
+| Place | What it holds | How long | What a deletion does |
+| --- | --- | --- | --- |
+| `identity.riders` | Number, name, language, state | For good | Empties the number and the name |
+| `identity.verification_codes` | Number, hash of a code | Until PLAN-40 | Removes the rows of the rider app |
+| `identity.sessions`, `devices`, `push_tokens` | Account, device, token of a push service | Until the end or PLAN-40 | Removes the rows |
+| `messaging.notifications` | Account, texts, the first name of a driver | `cfg.messaging.inbox_days` | Removes the rows |
+| `trips.trips`, `trip_events`, `ratings` | Account, places, words of the rider about a trip | F-12/BR-7 | Nothing |
+| `trips.trip_codes` | The protected code of an open trip | Until the trip ends | Nothing: no trip is open |
+| `payments.payments` | Account | C-10/BR-1 | Nothing |
+| `catalog.estimates`, `estimate_requests` | Account, two points | `cfg.fare.estimate_ttl_min`, and the round of the catalog | Nothing: they go by themselves within minutes |
+| `trips.kept_answers`, `dispatch.kept_answers` | Account, the answer of a request, without a name or a number of the rider | `cfg.security.idempotency_ttl_h` | Nothing |
+| The outbox and the inbox of each module | Identifiers alone | 7 days and 30 days | Nothing |
+| `support.audit_entries` | Identifiers of accounts, never a number or a name | For good | Nothing |
+| The fast store | Messages of the channel to an account for seconds, nothing by the number or the name | Seconds | Nothing |
+
+**Facts of PLAN-22 that were wrong:** the limit of `cfg.messaging.sms_events` demanded only the code of a sign-in, and not both codes as before (D-470). It demands the code of a sign-in and the deletion code now, and the trip code stays free.
