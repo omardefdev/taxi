@@ -92,6 +92,12 @@ public sealed class SettingTests(TestDatabase database) : IClassFixture<TestData
     [InlineData("cfg.trip.code_max_attempts", "global", "11", "value: out_of_range")]
     [InlineData("cfg.trip.rating_window_h", "global", "0", "value: out_of_range")]
     [InlineData("cfg.trip.rating_window_h", "global", "721", "value: out_of_range")]
+    [InlineData("cfg.fare.match_confidence_min_pct", "global", "-1", "value: out_of_range")]
+    [InlineData("cfg.fare.match_confidence_min_pct", "global", "101", "value: out_of_range")]
+    [InlineData("cfg.fare.difference_alert_pct", "global", "4", "value: out_of_range")]
+    [InlineData("cfg.fare.difference_alert_pct", "global", "201", "value: out_of_range")]
+    [InlineData("cfg.retention.ping_compaction_days", "global", "6", "value: out_of_range")]
+    [InlineData("cfg.retention.ping_compaction_days", "global", "91", "value: out_of_range")]
     public async Task A_wrong_change_is_refused_and_nothing_is_stored(string key, string scope, string value, string expected)
     {
         var failure = await Assert.ThrowsAsync<AppException>(() => ChangeAsync(new(key, scope, value, RowVersion: 0)));

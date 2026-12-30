@@ -4,8 +4,8 @@ using Taxi.Shared.Staff;
 namespace Taxi.Shared.Trips;
 
 /// <summary>
-/// What staff do for a trip (PLAN-16 section 3.13). Each act asks for its permission first and writes an entry
-/// into the audit log. A trip that nobody knows is <c>common.not_found</c>, and a state that does not allow the
+/// What staff do for a trip (PLAN-16 section 3.13). Each act asks for its permission first, and each one but the
+/// reading of a trace writes an entry into the audit log. A trip that nobody knows is <c>common.not_found</c>, and a state that does not allow the
 /// act is <c>trips.invalid_transition</c>.
 /// </summary>
 public interface IStaffTrips
@@ -46,6 +46,13 @@ public interface IStaffTrips
     /// same states, and writes an entry without a code.
     /// </summary>
     Task<StaffTripCode> RenewCodeAsync(Actor actor, Guid tripId, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// The way of a ride that has ended, with what its trip keeps of the measurement. It needs
+    /// <c>perm.tracking.track.view</c> and works in <c>AwaitingPayment</c> and <c>Completed</c>. The points come from the raw
+    /// ones or from the tracks, whichever are there, and are the same. It writes no entry.
+    /// </summary>
+    Task<StaffTripTrace> OpenTraceAsync(Actor actor, Guid tripId, CancellationToken cancellationToken);
 }
 
 /// <summary>The cash that a driver received. It is no record, because it may hold a text about a person.</summary>

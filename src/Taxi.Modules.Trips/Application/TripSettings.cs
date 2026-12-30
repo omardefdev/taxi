@@ -35,9 +35,12 @@ internal static class TripSettings
     /// <summary>So long after its completion a rider may rate a trip. A trip keeps it.</summary>
     public static Setting<int> RatingWindowHours { get; } = Setting.Number("cfg.trip.rating_window_h", 72, from: 1, to: 720);
 
+    /// <summary>A final fare that is farther from the estimated one, in percent of it, is told to staff (C-15 BR-6). It is read when a ride ends.</summary>
+    public static Setting<int> FareDifferencePercent { get; } = Setting.Number("cfg.fare.difference_alert_pct", 30, from: 5, to: 200);
+
     public static IReadOnlyList<Setting> All { get; } =
     [
         MostOpen, MostInAnHour, ArrivalRadiusMetres, NoShowWaitMinutes, PaymentAttentionMinutes, SignalAttentionMinutes,
-        CodeLength, CodeMostAttempts, RatingWindowHours,
+        CodeLength, CodeMostAttempts, RatingWindowHours, FareDifferencePercent,
     ];
 }

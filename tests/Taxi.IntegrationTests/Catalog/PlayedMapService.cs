@@ -28,6 +28,9 @@ internal sealed class PlayedMapService : IAsyncDisposable
         var builder = WebApplication.CreateSlimBuilder();
         builder.Logging.ClearProviders();
         builder.WebHost.UseUrls("http://127.0.0.1:0");
+        // The question for the match of 500 places is longer than the 8 kilobytes that a server of the framework reads.
+        builder.WebHost.ConfigureKestrel(options =>
+            (options.Limits.MaxRequestLineSize, options.Limits.MaxRequestBufferSize) = (64 * 1024, 128 * 1024));
         _app = builder.Build();
         _app.Run(context =>
         {

@@ -95,7 +95,7 @@ A rating is a property of a completed trip and not a state.
 | Trigger | The driver ends the trip |
 | Actor | Driver |
 | Guard | The driver confirms the question "End the trip?" |
-| Effects | Measuring stops. The final fare is calculated from the actual distance and time |
+| Effects | Measuring stops with the press of the driver, also when it arrives later. The final fare is calculated from the actual distance and time. Staff hear of a large difference to the estimate, and of a ride without a usable location point |
 | Event | `trips.trip.ended.v1` |
 
 ### T-08 — The payment is confirmed
@@ -229,7 +229,7 @@ A driver who gave a trip back is no party of it any more. A driver who held a tr
 | `EndSearch` | `ITripDispatch` | The search ends. The round of the dispatch calls it when the time is over. When an acceptance comes at the same moment, the trip decides between them | Built |
 | `Arrive` | `POST /trips/{id}/arrive` | The newest location of the driver that counts decides, when it is at most 60 seconds old. A mock location counts only while `cfg.security.mock_location_block` is off. What the request says does not count | Built |
 | `Start` | `POST /trips/{id}/start` | The state is checked before the code. A wrong code takes one attempt, which is stored although the request is refused. The last attempt locks the code | Built |
-| `End` | `POST /trips/{id}/end`, `IStaffTrips` | The final fare uses the planned metres of the estimate, the whole seconds since the start, and the version of the fare rule that the trip keeps. The trip stores the method `Planned` | PLAN-21 brings the measured distance with its methods |
+| `End` | `POST /trips/{id}/end`, `IStaffTrips` | The ride ends at the press of the driver when the request says how long ago that was, and otherwise with its arrival. The final fare uses the measured metres, the whole seconds since the start, and the version of the fare rule that the trip keeps. The trip stores the method: `Matched`, `CleanedPoints`, or `Planned` for a ride without a usable point. The measurement takes 3 seconds at most and never makes the end fail. The event `trips.trip.attention_needed.v1` tells `FareDifference` and `NoUsablePoints` | PLAN-29 sends the moment of the press |
 | `Complete` | `POST /trips/{id}/cash-payment`, `IStaffTrips` | The trip keeps the received amount and what is uncollected. The module Payments stores the payment from the event. The trip gets the next number of an invoice in the same transaction, and the rider can rate it from then on | PLAN-25 asks for the rating on the screen |
 | `Cancel` | `POST /trips/{id}/cancel`, `IStaffTrips` | The trip keeps who cancelled and the code of the reason. Its driver is free at once | PLAN-32 builds the page of staff |
 | `GiveBack` | `POST /trips/{id}/cancel` by the driver | The driver, the vehicle and the note of a report leave the trip. The code of the trip ends. The time of the search begins again, with a new search that never asks this driver | Built |

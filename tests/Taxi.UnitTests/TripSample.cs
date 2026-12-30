@@ -2,6 +2,7 @@ using System.Reflection;
 using Taxi.Modules.Trips.Domain;
 using Taxi.Shared.Catalog;
 using Taxi.Shared.Primitives;
+using Taxi.Shared.Tracking;
 using Taxi.Shared.Trips;
 
 namespace Taxi.UnitTests;
@@ -118,13 +119,36 @@ internal static class TripSample
             TripStep.EndSearch => new EndSearchAct { Actor = actor, At = at },
             TripStep.Arrive => new ArriveAct { Actor = actor, At = at, Place = Pickup },
             TripStep.Start => new StartAct { Actor = actor, At = at, IsCodeRight = true },
-            TripStep.End => new EndAct { Actor = actor, At = at, HelpReason = help, Fare = FareOf(380) },
+            TripStep.End => End(actor, at, FareOf(380), help),
             TripStep.Complete => new CompleteAct { Actor = actor, At = at, HelpReason = help, Cash = new(new(380, "SYP")) },
             TripStep.Cancel => new CancelAct { Actor = actor, At = at, Reason = ReasonOf(actor) },
             TripStep.GiveBack => new GiveBackAct { Actor = actor, At = at, Reason = ReasonOf(actor) },
             _ => new ReportNoShowAct { Actor = actor, At = at },
         };
     }
+
+    /// <summary>The end of a ride that was driven as it was planned.</summary>
+    public static EndAct End(TripActor actor, DateTimeOffset at, Fare fare, string? help = null, MeasuredDistance? distance = null, DateTimeOffset? endedAt = null) => new()
+    {
+        Actor = actor,
+        At = at,
+        RideEndedAt = endedAt ?? at,
+        Distance = distance ?? Matched(10_000),
+        Fare = fare,
+        DifferencePercent = 30,
+        HelpReason = help,
+    };
+
+    public static MeasuredDistance Matched(int metres) => new()
+    {
+        TracePoints = 200,
+        CleanedPoints = 180,
+        IsMatched = true,
+        MatchedMetres = metres,
+        CleanedMetres = 9_000,
+        MatchConfidence = 90,
+        BridgedGaps = 1,
+    };
 
     public static Fare FareOf(decimal total, string currency = "SYP") => new()
     {

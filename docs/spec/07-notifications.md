@@ -15,7 +15,7 @@ One row per event and recipient. The texts are drafts: staff with `perm.messagin
 - `{reason}` is told in the words of the person who reads it, and "another reason" is left out.
 - `[proposed]` A push never contains a name, a trip code, a verification code, a phone number or an address. The part with a name is left out there, as if the name were missing.
 - An alert to staff goes to the members who hold the permission named in the row, when they have a page of the panel open. Nobody keeps it before release 3 (F-33).
-- `ntf.trip_needs_attention_staff` has the first four of its reasons since PLAN-19, and the locked trip code since PLAN-20. The fare difference and the missing location points come with PLAN-21.
+- `ntf.trip_needs_attention_staff` has the first four of its reasons since PLAN-19, and the locked trip code since PLAN-20. The large fare difference and the missing location points came with PLAN-21. Both are told with the end of a ride, each once, and a ride can have both.
 - Staff change the text of a row on the page Notification texts (`S-A-24`) once a plan has built the row. The texts below are the defaults, and a test compares them with the code. PLAN-19 built the rows `ntf.otp_code`, `ntf.trip_accepted_rider` to `ntf.offer_new_driver`, `ntf.driver_offline_driver` and `ntf.trip_needs_attention_staff`. PLAN-20 built `ntf.trip_code_rider`.
 
 ## Release 1

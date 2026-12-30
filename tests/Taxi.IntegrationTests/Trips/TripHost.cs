@@ -126,6 +126,23 @@ internal sealed class TripHost : IAsyncDisposable
         Assert.Equal("1 0", await driver.SendAndCountAsync(Points.BatchOf(now, [point])));
     }
 
+    /// <summary>
+    /// The app of a driver sends the points of a drive in one batch: from the pickup point to the north, with one more point
+    /// than steps, and the last one now.
+    /// </summary>
+    public async Task DriveAsync(AppUser driver, double metres = 10_000, int steps = 180, int secondsApart = 5)
+    {
+        var now = Clock.GetUtcNow();
+        var points = Enumerable.Range(0, steps + 1).Select(step =>
+        {
+            var place = FromPickup(metres * step / steps);
+            var point = Points.Point(now.AddSeconds((step - steps) * secondsApart));
+            point["place"] = new JsonObject { ["lat"] = place.Lat, ["lng"] = place.Lng };
+            return point;
+        });
+        Assert.Equal($"{steps + 1} 0", await driver.SendAndCountAsync(Points.BatchOf(now, points)));
+    }
+
     /// <summary>A place so many metres north of the pickup point.</summary>
     public static GeoPoint FromPickup(double metres) =>
         new(EstimateHost.Pickup.Lat + (metres / 111_195.08), EstimateHost.Pickup.Lng);
@@ -161,7 +178,7 @@ internal sealed class TripHost : IAsyncDisposable
                 (_, TripState.Searching) => TripRows.Accept(driver, at),
                 (_, TripState.Accepted) => new ArriveAct { Actor = actor, At = at, Place = now.Pickup },
                 (_, TripState.Arrived) => new StartAct { Actor = actor, At = at, IsCodeRight = true },
-                (_, TripState.InProgress) => new EndAct { Actor = actor, At = at, Fare = TripRows.Fare },
+                (_, TripState.InProgress) => TripRows.End(actor, at),
                 (_, TripState.AwaitingPayment) => new CompleteAct { Actor = actor, At = at, Cash = new(new(380, "SYP")) },
                 _ => throw new InvalidOperationException($"No way leads from {now.State} to {target}."),
             });

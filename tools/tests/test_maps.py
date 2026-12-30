@@ -464,6 +464,15 @@ class RepositoryTest(unittest.TestCase):
                 self.assertRegex(block, r"/{0}:/maps/{0}:ro\n".format(name))
         self.assertIn('DISABLE_ACCESS_LOGGING: "1"', service)
 
+    def test_the_route_service_has_the_same_options_everywhere(self):
+        commands = []
+        for name in ("maps/compose.yaml", "deploy/compose.yaml"):
+            text = (ROOT / name).read_text(encoding="utf-8")
+            commands += [maps.json.loads(line) for line in maps.re.findall(r'^ +command: (\["osrm-routed".*\])$', text, flags=maps.re.M)]
+        # The last word is the map, which each of them has at its own place.
+        self.assertEqual([command[:-1] for command in commands], [
+            ["osrm-routed", "--algorithm", "mld", "--max-table-size", "101", "--max-matching-size", "500"]] * 3)
+
 
 if __name__ == "__main__":
     unittest.main()

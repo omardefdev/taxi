@@ -112,8 +112,8 @@ internal sealed class TripStore(TripsDbContext context) : ITripStore
     public async Task<IReadOnlyList<Guid>> ListLatePaymentsAsync(DateTimeOffset now, int most, CancellationToken cancellationToken) =>
         await context.Trips
             .Where(trip => trip.State == TripState.AwaitingPayment && trip.PaymentAttentionAt == null
-                && trip.EndedAt!.Value.AddMinutes(trip.PaymentAttentionMinutes) <= now)
-            .OrderBy(trip => trip.EndedAt)
+                && (trip.EndReceivedAt ?? trip.EndedAt)!.Value.AddMinutes(trip.PaymentAttentionMinutes) <= now)
+            .OrderBy(trip => trip.EndReceivedAt ?? trip.EndedAt)
             .Select(trip => trip.Id)
             .Take(most)
             .ToListAsync(cancellationToken);

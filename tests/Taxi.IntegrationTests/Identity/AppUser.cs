@@ -79,6 +79,9 @@ internal sealed partial class AppUser(IdentityServer server, string app, string 
 
     public Task<Answer> PostAsync(string path, object body) => SendAsync(HttpMethod.Post, path, body);
 
+    /// <summary>Sends no body at all.</summary>
+    public Task<Answer> PostNothingAsync(string path) => SendAsync(HttpMethod.Post, path, null);
+
     /// <summary>Sends a body as it stands, with more headers than an app always sends.</summary>
     public async Task<Answer> PostTextAsync(string path, string body, params (string Name, string Value)[] headers)
     {

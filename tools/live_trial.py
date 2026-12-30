@@ -19,9 +19,11 @@ Usage, from any folder:
                                        app gets while a map service is stopped (AC-11-t). It needs the
                                        running map services: `python tools/maps.py start`
   python tools/live_trial.py trip      a rider and a driver make one whole trip, from the estimate to the
-                                       rating, with one wrong code (AC-20-t). It makes the records of the
-                                       catalog that such a trip needs, and switches them off at the end.
-                                       It needs the map services too, and takes up to two minutes
+                                       rating, with one wrong code (AC-20-t). The driver drives the planned
+                                       line in two minutes, and the way on the roads counts for the fare
+                                       (AC-21-t). It makes the records of the catalog that such a trip
+                                       needs, and switches them off at the end. It needs the map services
+                                       too, and takes up to four minutes
   python tools/live_trial.py --environment <name> [apps] [sending] [notifications] [maps] [trip]
                                        the same against an environment (docs/dev/README.md section 11):
                                        through its proxy, with the codes from the page behind the door of

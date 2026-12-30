@@ -119,6 +119,10 @@ namespace Taxi.Modules.Trips.Infrastructure.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("arrived_at");
 
+                    b.Property<int?>("BridgedGaps")
+                        .HasColumnType("integer")
+                        .HasColumnName("bridged_gaps");
+
                     b.Property<string>("CancellationReason")
                         .HasColumnType("text")
                         .HasColumnName("reason_code");
@@ -138,6 +142,14 @@ namespace Taxi.Modules.Trips.Infrastructure.Migrations
                     b.Property<int>("Capacity")
                         .HasColumnType("integer")
                         .HasColumnName("capacity");
+
+                    b.Property<int?>("CleanedMetres")
+                        .HasColumnType("integer")
+                        .HasColumnName("cleaned_metres");
+
+                    b.Property<int?>("CleanedPoints")
+                        .HasColumnType("integer")
+                        .HasColumnName("cleaned_points");
 
                     b.Property<int>("CodeLength")
                         .ValueGeneratedOnAdd()
@@ -181,10 +193,6 @@ namespace Taxi.Modules.Trips.Infrastructure.Migrations
                         .HasColumnType("text")
                         .HasColumnName("dispatch_mode");
 
-                    b.Property<string>("DistanceMethod")
-                        .HasColumnType("text")
-                        .HasColumnName("distance_method");
-
                     b.Property<decimal?>("DistancePart")
                         .HasColumnType("numeric(18,2)")
                         .HasColumnName("distance_part");
@@ -201,6 +209,10 @@ namespace Taxi.Modules.Trips.Infrastructure.Migrations
                         .IsRequired()
                         .HasColumnType("geography (point, 4326)")
                         .HasColumnName("dropoff");
+
+                    b.Property<DateTimeOffset?>("EndReceivedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("end_received_at");
 
                     b.Property<DateTimeOffset?>("EndedAt")
                         .HasColumnType("timestamp with time zone")
@@ -242,6 +254,22 @@ namespace Taxi.Modules.Trips.Infrastructure.Migrations
                         .ValueGeneratedOnUpdate()
                         .HasColumnType("bigint")
                         .HasColumnName("invoice_number");
+
+                    b.Property<int?>("MatchConfidence")
+                        .HasColumnType("integer")
+                        .HasColumnName("match_confidence");
+
+                    b.Property<int?>("MatchedMetres")
+                        .HasColumnType("integer")
+                        .HasColumnName("matched_metres");
+
+                    b.Property<string>("MeasuredMethod")
+                        .HasColumnType("text")
+                        .HasColumnName("measured_method");
+
+                    b.Property<string>("MethodForBefore")
+                        .HasColumnType("text")
+                        .HasColumnName("distance_method");
 
                     b.Property<decimal?>("MinimumPart")
                         .HasColumnType("numeric(18,2)")
@@ -364,6 +392,10 @@ namespace Taxi.Modules.Trips.Infrastructure.Migrations
                     b.Property<decimal?>("TimePart")
                         .HasColumnType("numeric(18,2)")
                         .HasColumnName("time_part");
+
+                    b.Property<int?>("TracePoints")
+                        .HasColumnType("integer")
+                        .HasColumnName("trace_points");
 
                     b.Property<decimal?>("UncollectedAmount")
                         .HasColumnType("numeric(18,2)")

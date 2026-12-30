@@ -134,6 +134,7 @@ def read_operations(description):
                 "summary": operation.get("summary", ""),
                 "parameters": list(read_parameters(path, operation)),
                 "body": read_body(path, operation),
+                "needsBody": operation.get("requestBody", {}).get("required", False),
                 "answer": read_answer(path, operation),
             }
 
@@ -150,12 +151,19 @@ def read_parameters(path, operation):
 
 
 def read_body(path, operation):
+    """The schema of the body, or None when the operation has none. A body that may be left out is described as null or a type."""
     body = operation.get("requestBody")
     if body is None:
         return None
-    if set(body["content"]) != {"application/json"} or not body.get("required"):
-        raise Unknown("{} has a body that is not JSON, or that may be left out".format(path))
-    return body["content"]["application/json"]["schema"]
+    if set(body["content"]) != {"application/json"}:
+        raise Unknown("{} has a body that is not JSON".format(path))
+    schema = body["content"]["application/json"]["schema"]
+    if body.get("required"):
+        return schema
+    choices = [choice for choice in schema.get("oneOf", []) if choice != {"enum": [None], "nullable": True}]
+    if set(schema) != {"oneOf"} or len(schema["oneOf"]) != 2 or len(choices) != 1 or "$ref" not in choices[0]:
+        raise Unknown("{} has a body that may be left out, and is not null or one type".format(path))
+    return choices[0]
 
 
 def read_answer(path, operation):
@@ -210,8 +218,10 @@ def method_of(operation):
             given.append("{}: {{{}}}".format(argument, ", ".join(entries)))
     arguments = []
     if operation["body"] is not None:
-        arguments.append("{} body".format(dart_type(operation["body"])))
-        given.append("body: {}".format(written(operation["body"], "body")))
+        # A method of Dart cannot have an argument without a name that may be left out beside one with a name.
+        (arguments if operation["needsBody"] else named).append(
+            "{}{} body".format(dart_type(operation["body"]), "" if operation["needsBody"] else "?"))
+        given.append("body: {}".format(written(operation["body"], "body", nullable=not operation["needsBody"])))
     if named:
         arguments.append("{{{}}}".format(", ".join(named)))
     answer = operation["answer"]

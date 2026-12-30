@@ -12,6 +12,7 @@ using Taxi.Modules.Catalog.Infrastructure.Maps;
 using Taxi.Modules.Dispatch.Infrastructure;
 using Taxi.Modules.Messaging.Infrastructure;
 using Taxi.Modules.Tracking.Application;
+using Taxi.Modules.Tracking.Infrastructure;
 using Taxi.Modules.Trips.Infrastructure;
 using Taxi.Persistence;
 using Taxi.Persistence.Events;
@@ -92,6 +93,10 @@ public class TaxiHost(string connection, Action<IWebHostBuilder>? configure = nu
             (watch.IsOn, watch.RemovalInterval) = (false, Timeout.InfiniteTimeSpan)));
         // And for the SMS of the trip codes.
         builder.ConfigureServices(services => services.Configure<CodeMessageOptions>(messages => messages.IsOn = false));
+        // And for the months of the points.
+        builder.ConfigureServices(services => services.Configure<MonthWatchOptions>(watch => watch.Interval = Timeout.InfiniteTimeSpan));
+        // And for the compaction of the points.
+        builder.ConfigureServices(services => services.Configure<CompactionWatchOptions>(watch => watch.Interval = Timeout.InfiniteTimeSpan));
         // A batch of locations waits for no other one. LocationWriterTests switches the wait on.
         builder.ConfigureServices(services => services.Configure<LocationWriterOptions>(writer => writer.Waits = false));
         // The practice of the search would be among the calls that a test counts. SearchPracticeTests switches it on.

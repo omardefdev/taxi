@@ -1,16 +1,10 @@
 using Taxi.Shared.Catalog;
 using Taxi.Shared.Errors;
 using Taxi.Shared.Primitives;
+using Taxi.Shared.Tracking;
 using Taxi.Shared.Trips;
 
 namespace Taxi.Modules.Trips.Domain;
-
-/// <summary>How the metres of a final fare were found.</summary>
-internal enum DistanceMethod
-{
-    /// <summary>The length of the planned route. PLAN-21 measures the way and adds its own methods.</summary>
-    Planned,
-}
 
 /// <summary>What a trip learned of its silent driver.</summary>
 internal enum SignalNews
@@ -133,7 +127,11 @@ internal sealed class Trip : IRowVersioned
 
     public DateTimeOffset? StartedAt { get; private set; }
 
+    /// <summary>When the ride was over. That can be before its end arrived here, because a phone can wait for its network.</summary>
     public DateTimeOffset? EndedAt { get; private set; }
+
+    /// <summary>When the end arrived here. Null for a trip that the version before PLAN-21 ended: it knew one moment for both.</summary>
+    public DateTimeOffset? EndReceivedAt { get; private set; }
 
     public DateTimeOffset? CompletedAt { get; private set; }
 
@@ -156,11 +154,40 @@ internal sealed class Trip : IRowVersioned
     /// <summary>When staff issued a new code for this driver. It gives the trip a new version, by which the apps know the news.</summary>
     public DateTimeOffset? CodeRenewedAt { get; private set; }
 
+    /// <summary>The metres that counted, whatever their method is.</summary>
     public int? FinalMetres { get; private set; }
 
     public int? FinalSeconds { get; private set; }
 
-    public DistanceMethod? DistanceMethod { get; private set; }
+    /// <summary>
+    /// What the version before PLAN-21 reads as the method. It knows <see cref="Taxi.Shared.Trips.DistanceMethod.Planned"/> alone and
+    /// fails on every other text, so nothing else is ever written here.
+    /// </summary>
+    public DistanceMethod? MethodForBefore { get; private set; }
+
+    /// <summary>The method of a ride that was measured, or null for a ride of the version before.</summary>
+    public DistanceMethod? MeasuredMethod { get; private set; }
+
+    /// <summary>How the final metres were found. Null before the end of the ride.</summary>
+    public DistanceMethod? DistanceMethod => MeasuredMethod ?? MethodForBefore;
+
+    /// <summary>The way on the roads, also when it did not count. Null when the route service gave none.</summary>
+    public int? MatchedMetres { get; private set; }
+
+    /// <summary>The way between the cleaned points, also when it did not count. Null without a point.</summary>
+    public int? CleanedMetres { get; private set; }
+
+    /// <summary>What the route service said of its match, from 0 to 100.</summary>
+    public int? MatchConfidence { get; private set; }
+
+    /// <summary>So many points the ride had when it ended.</summary>
+    public int? TracePoints { get; private set; }
+
+    /// <summary>So many of them stayed after the cleaning.</summary>
+    public int? CleanedPoints { get; private set; }
+
+    /// <summary>So many gaps the final metres go through.</summary>
+    public int? BridgedGaps { get; private set; }
 
     public decimal? FinalFare { get; private set; }
 
@@ -321,16 +348,43 @@ internal sealed class Trip : IRowVersioned
     /// <summary>The whole seconds from the start of the ride. A part of a second is dropped.</summary>
     public int SecondsUntil(DateTimeOffset moment) => (int)((moment - StartedAt!.Value).Ticks / TimeSpan.TicksPerSecond);
 
+    /// <summary>The metres that count for the fare: the measured ones, and the planned ones when the ride had no point.</summary>
+    public int MetresOf(MeasuredDistance distance) => distance.TracePoints == 0 ? PlannedMetres : distance.Metres;
+
+    /// <summary>Why staff should look at a ride that this act has just ended. A ride can have both reasons.</summary>
+    public IReadOnlyList<TripAttention> AttentionAfter(EndAct act)
+    {
+        var reasons = new List<TripAttention>();
+        if (IsFarFrom(EstimatedFare, FinalFare!.Value, act.DifferencePercent))
+        {
+            reasons.Add(TripAttention.FareDifference);
+        }
+
+        if (act.Distance.TracePoints == 0)
+        {
+            reasons.Add(TripAttention.NoUsablePoints);
+        }
+
+        return reasons;
+    }
+
+    /// <summary>
+    /// Whether a fare is more than so many percent of the estimate away from it, in either direction (C-15 BR-6). It
+    /// compares the hundredfold and divides nothing, so exactly the percent is never more, and an estimate may be zero.
+    /// </summary>
+    public static bool IsFarFrom(decimal estimate, decimal fare, int percent) => Math.Abs(fare - estimate) * 100 > percent * estimate;
+
     /// <summary>From when the driver may report that the rider did not come. Null before the arrival.</summary>
     public DateTimeOffset? NoShowPossibleFrom => ArrivedAt?.AddMinutes(NoShowWaitMinutes);
 
     /// <summary>
-    /// Notes once that nobody confirmed the payment in the minutes of the trip. The state stays. False says that
-    /// there is nothing to note.
+    /// Notes once that nobody confirmed the payment in the minutes of the trip. They count from the moment at which the
+    /// end arrived, and not from the press of a phone that had no network. The state stays. False says that there is
+    /// nothing to note.
     /// </summary>
     public bool NoteLatePayment(DateTimeOffset now)
     {
-        if (State != TripState.AwaitingPayment || PaymentAttentionAt is not null || now < EndedAt!.Value.AddMinutes(PaymentAttentionMinutes))
+        if (State != TripState.AwaitingPayment || PaymentAttentionAt is not null || now < (EndReceivedAt ?? EndedAt)!.Value.AddMinutes(PaymentAttentionMinutes))
         {
             return false;
         }
@@ -482,10 +536,21 @@ internal sealed class Trip : IRowVersioned
             throw new InvalidOperationException("The final fare has another currency than the trip.");
         }
 
-        (FinalMetres, FinalSeconds, DistanceMethod) = (PlannedMetres, SecondsUntil(act.At), Domain.DistanceMethod.Planned);
+        var distance = act.Distance;
+        (FinalMetres, FinalSeconds) = (MetresOf(distance), SecondsUntil(act.RideEndedAt));
+        MethodForBefore = Taxi.Shared.Trips.DistanceMethod.Planned;
+        MeasuredMethod = distance switch
+        {
+            { TracePoints: 0 } => Taxi.Shared.Trips.DistanceMethod.Planned,
+            { IsMatched: true } => Taxi.Shared.Trips.DistanceMethod.Matched,
+            _ => Taxi.Shared.Trips.DistanceMethod.CleanedPoints,
+        };
+        (TracePoints, CleanedPoints, BridgedGaps) = (distance.TracePoints, distance.CleanedPoints, distance.BridgedGaps);
+        (MatchedMetres, MatchConfidence) = (distance.MatchedMetres, distance.MatchConfidence);
+        CleanedMetres = distance.TracePoints == 0 ? null : distance.CleanedMetres;
         (FinalFare, FlagFallPart, DistancePart) = (fare.Total.Amount, fare.FlagFall.Amount, fare.Distance.Amount);
         (TimePart, MinimumPart, RoundingPart) = (fare.Time.Amount, fare.Minimum.Amount, fare.Rounding.Amount);
-        EndedAt = act.At;
+        (EndedAt, EndReceivedAt) = (act.RideEndedAt, act.At);
     }
 
     private string? Complete(CompleteAct act)

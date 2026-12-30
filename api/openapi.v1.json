@@ -2307,6 +2307,25 @@
             }
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "enum": [
+                      null
+                    ],
+                    "nullable": true
+                  },
+                  {
+                    "$ref": "#/components/schemas/EndTripBody"
+                  }
+                ]
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "OK",
@@ -4059,7 +4078,9 @@
       },
       "DistanceMethod": {
         "enum": [
-          "Planned"
+          "Planned",
+          "Matched",
+          "CleanedPoints"
         ],
         "type": "string"
       },
@@ -4128,6 +4149,21 @@
           "Online"
         ],
         "type": "string"
+      },
+      "EndTripBody": {
+        "type": "object",
+        "properties": {
+          "pressedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "sentAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          }
+        }
       },
       "EstimateFaresBody": {
         "required": [

@@ -31,6 +31,29 @@ internal sealed class StartTripBody
     public string Code { get; init; } = "";
 }
 
+/// <summary>
+/// When the driver ended the ride, by the clock of his phone. The whole body may be missing: then the ride ends when the
+/// request arrives. The clock may be wrong, because only the time between the two moments counts.
+/// </summary>
+internal sealed class EndTripBody
+{
+    /// <summary>When the driver confirmed the end. It comes with the moment of the sending or not at all.</summary>
+    public DateTimeOffset? PressedAt { get; init; }
+
+    /// <summary>When the app sent this request, by the same clock.</summary>
+    public DateTimeOffset? SentAt { get; init; }
+
+    /// <summary>One moment without the other says nothing, so it is refused.</summary>
+    public EndPress? Read()
+    {
+        new Validation()
+            .Require(PressedAt is not null || SentAt is null, "pressedAt", FieldError.Required)
+            .Require(SentAt is not null || PressedAt is null, "sentAt", FieldError.Required)
+            .ThrowIfAny();
+        return PressedAt is { } pressed && SentAt is { } sent ? new(pressed, sent) : null;
+    }
+}
+
 /// <summary>The cash that the driver received. It is no record, because it may hold a text about a person.</summary>
 internal sealed class ConfirmCashBody
 {
@@ -154,9 +177,9 @@ internal static class TripEndpoints
             .WithName("StartTrip")
             .WithSummary("Starts the ride with the code of the rider.");
         trips.MapPost("/{id:guid}/end", async (
-                Guid id, IRequestContext request, TripRide ride, TripReading reading, CancellationToken cancellationToken) =>
+                Guid id, EndTripBody? body, IRequestContext request, TripRide ride, TripReading reading, CancellationToken cancellationToken) =>
                 TypedResults.Ok(await request.ShowAsync(
-                    reading, await ride.EndAsync(request.Party(), id, cancellationToken), cancellationToken)))
+                    reading, await ride.EndAsync(request.Party(), id, body?.Read(), cancellationToken), cancellationToken)))
             .ForDrivers()
             .WithName("EndTrip")
             .WithSummary("Ends the ride. The answer has the final fare.");

@@ -250,7 +250,7 @@ public sealed class TripTableTests(TestDatabase database) : IClassFixture<TestDa
                 TripRows.Accept(driver.AccountId!.Value, now),
                 new ArriveAct { Actor = driver, At = now, Place = new(33.05, 36.05) },
                 new StartAct { Actor = driver, At = now, IsCodeRight = true },
-                new EndAct { Actor = driver, At = now, Fare = TripRows.Fare },
+                TripRows.End(driver, now),
                 new CompleteAct { Actor = driver, At = now, Cash = new(TripRows.Fare.Total) },
             ],
         };

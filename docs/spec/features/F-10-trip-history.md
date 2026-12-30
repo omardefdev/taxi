@@ -65,7 +65,7 @@ PLAN-20 built the three paths at the server. This completes AC-2, AC-3, AC-6 and
 - **Nothing changes an invoice.** The database refuses every change of a trip that has ended.
 - **The name of the company** (BR-7) is no member of the invoice. The apps show the name that they carry.
 
-Still to come: PLAN-26 builds the history and the invoice in the rider app, with AC-1, AC-4, AC-5 and AC-8 on the screen, and PLAN-30 those of the driver app. The line that a past trip has is the planned one. PLAN-21 measures the way that was really driven.
+Still to come: PLAN-26 builds the history and the invoice in the rider app, with AC-1, AC-4, AC-5 and AC-8 on the screen, and PLAN-30 those of the driver app. The line that a past trip has is the planned one. Its metres and those of the invoice are the measured ones since PLAN-21, and `Q-165` asks whether an app shows the driven way.
 
 ## 8. Permissions
 

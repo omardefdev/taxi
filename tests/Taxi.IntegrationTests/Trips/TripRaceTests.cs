@@ -56,6 +56,9 @@ public sealed class TripRaceTests(IdentityServer server) : IClassFixture<Identit
         {
             var id = await TripRows.SearchAsync(_host.Host, _host.Clock.GetUtcNow(), fareRule: _host.Rule);
             await _host.MoveAsync(id, TripState.InProgress, driver);
+            // A ride with its points, so that its end alone is told.
+            await _host.AdvanceAsync(TimeSpan.FromMinutes(16), chauffeur);
+            await _host.DriveAsync(chauffeur, steps: 40, secondsApart: 20);
 
             var (first, second) = await Races.MeetAsync(
                 server, number, Races.HoldOf(id), async () => AppUser.Short(await StepAsync(chauffeur, id, "end")), async () => AppUser.Short(await StepAsync(chauffeur, id, "end")));

@@ -87,7 +87,7 @@ C-08.3 arrives with the coupons in release 2. Its criteria, the last three, are 
 - **C-08/AC-10** (C-08.3) — Given a coupon with an approval reference, when an auditor opens it, then the reference is shown.
 - **C-08/AC-11** (C-08.3) — Given an active coupon, when staff remove its approval reference, then the change is refused.
 
-PLAN-15 built C-08.1. PLAN-16 completed AC-3: a trip keeps the version of its request, and its final fare uses that one. Until PLAN-21 the fare counts the planned distance. AC-6 to AC-8 are the price page of PLAN-39.
+PLAN-15 built C-08.1. PLAN-16 completed AC-3: a trip keeps the version of its request, and its final fare uses that one. Since PLAN-21 the final fare counts the measured distance with the same version (C-15). AC-6 to AC-8 are the price page of PLAN-39.
 
 ## 11. Out of scope
 

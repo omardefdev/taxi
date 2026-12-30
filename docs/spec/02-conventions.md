@@ -40,7 +40,7 @@ These rules hold for every interface of the system. What BUILD-PLAN decides is m
 | `GET /trips/{id}/invoice` | A party | The invoice of a completed trip. Every other trip has none: `common.not_found` |
 | `POST /trips/{id}/arrive` | Its driver | The driver is at the pickup point. No body |
 | `POST /trips/{id}/start` | Its driver | Starts the ride with `code` |
-| `POST /trips/{id}/end` | Its driver | Ends the ride. The answer has the final fare |
+| `POST /trips/{id}/end` | Its driver | Ends the ride at the press. `pressedAt` and `sentAt` are two moments of the clock of the phone, and only the time between them counts. Both may be left out, also with the whole body: then the ride ends with the arrival. One without the other is `common.validation_failed`. The answer has the final fare |
 | `POST /trips/{id}/cash-payment` | Its driver | Confirms the cash with `received`, and `lowerAmountReason` for less than the fare |
 | `POST /trips/{id}/cancel` | A party | Ends the trip for a rider, and gives it back for a driver, with `reason`, and `text` for "another reason". 204, because a driver may not read the trip any more |
 | `POST /trips/{id}/no-show` | Its driver | Reports that the rider did not come |
@@ -60,6 +60,7 @@ These rules hold for every interface of the system. What BUILD-PLAN decides is m
 | `rating` with `stars`, `criteria` and `comment` | The rider | After the rating |
 | `ratingOpenUntil` | The rider | In `Completed`, while a rating is possible. This moment still counts |
 
+- `[proposed]` `distanceMethod` of a final fare is `Matched` for the way on the roads, `CleanedPoints` for the way between the points, or `Planned` for the way of the estimate. The metres beside it are the ones that count.
 - `[proposed]` `result` of a past trip is `Completed`, `Cancelled`, `NoDriverFound` for its rider alone, or `GivenBack` for the driver who gave it back. The last one has no places.
 - `[proposed]` The paths of a driver:
 
@@ -351,6 +352,7 @@ The checker reads these three forms. Areas, modules, resources, names and events
 - `[proposed]` The other party of a trip sees a first name and never a whole one. The first name of a driver stands in the trip and in its invoice, and the one of a rider is asked at each reading. Both are in the answers of a trip and in the text of a notification, and nowhere else.
 - `[proposed]` The comment of a rating stands in its row and in the answer to its rider.
 - `[proposed]` A location of a driver is where a person is. It stands in the table of the locations, in the fast store, in the answer of a trip for its rider, and in `DriverLocationUpdated`, which is stored nowhere. It is in no log, in no text of an error, in no event of section 3 and in no entry of the audit log. The fast store writes no command into its log and nothing to a disk.
+- `[proposed]` The trace of a ride and a track are many such places. They stand in the points and in the tracks of the module Tracking, in the question to the route service, and in the answer for staff with `perm.tracking.track.view`. They are in no log, in no text of an error, in no event, in no message of the channel, in no entry of the audit log, in no kept answer and in no record of a compaction.
 - `[proposed]` The text of a notification says what a person does and when. It stands in the table of the notifications, in the list of its person, in the push and in an SMS. It is in no log, in no text of an error, in no event, in no message of the channel and in no entry of the audit log. Two things are allowed: the text of `TripNeedsAttention`, because it names nobody, and the texts that staff write, in their audit entry. A text with a code is stored nowhere.
 - `[proposed]` A push passes through a service outside Syria, and a locked phone shows it to everybody. It holds no name, no phone number, no place and no code. A name that stands in the text of the list is left out there.
 - `[proposed]` A push token stands in one table of the module Identity and in the question to its push service, and nowhere else. The server writes no line about that question.
@@ -428,6 +430,7 @@ A rider gets a route with the fares of it from one path. Its two places stand in
 - `[proposed]` A text with fewer letters and digits than `cfg.maps.search_min_chars` gets an empty list.
 - `[proposed]` A `line` is one text, an encoded polyline with six decimals, from the start to the end. A reader that expects five decimals gets places that are ten times too large.
 - `[proposed]` A distance is in whole metres and a duration in whole seconds, both rounded up. The duration knows no traffic.
+- `[proposed]` The server asks the route service for the way of a trace too, when a ride ends. No app has a path for it, and no answer has its line.
 - `[proposed]` A route that does not exist is `catalog.route_not_found`: no road connects the places, or one of them is more than 1,000 metres from every road. While the route service is down the answer is `common.temporarily_unavailable`.
 
 ## 18. The environments

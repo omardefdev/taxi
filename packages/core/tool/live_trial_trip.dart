@@ -6,7 +6,7 @@ import 'package:taxi_core/taxi_core.dart';
 import 'package:taxi_core/testing.dart';
 
 /// One whole trip through the code of the apps, with a rider and a driver of its own (PLAN-20 section
-/// 3.15, AC-20-t). `python tools/live_trial.py trip` starts the server and then this file, so nobody
+/// 3.15, AC-20-t), with a ride that is driven (PLAN-21 section 3.17, AC-21-t). `python tools/live_trial.py trip` starts the server and then this file, so nobody
 /// has to run it by hand, and it switches the records of the trial off afterwards.
 ///
 /// It prints what happened, without a phone number, a code, a place or a token, and it fails at the
@@ -133,8 +133,35 @@ void main() {
     expect((ofRider.state, ofRider.code), (TripState.inProgress, null));
     _say('a wrong code left four attempts, and the right one began the ride');
 
-    ofDriver = await driver.client.endTrip(id: id);
-    final fare = ofDriver.finalFare!.total;
+    // The ride, in real time along its planned line, with a place in every second.
+    final line = DrivenLine(ofDriver.plannedRoute.line);
+    final sinceStart = Stopwatch()..start();
+    final driven = await driver.drive(line, seconds: 125);
+    final pressedAt = DateTime.now().toUtc();
+    final rode = sinceStart.elapsed.inSeconds;
+    // The network was away for some seconds when the driver confirmed the end.
+    await Future<void>.delayed(const Duration(seconds: 4));
+    final took = Stopwatch()..start();
+    ofDriver = await driver.client.endTrip(
+      id: id,
+      body: EndTripBody(pressedAt: pressedAt, sentAt: DateTime.now().toUtc()),
+    );
+    took.stop();
+    final finalFare = ofDriver.finalFare!;
+    expect(finalFare.distanceMethod, DistanceMethod.matched);
+    expect(
+      finalFare.distanceMetres,
+      closeTo(line.metres, line.metres / 10),
+      reason: 'The metres are not those of the line that was driven',
+    );
+    // The start is older than its answer, and the seconds of the network after the press do not count.
+    expect(finalFare.durationSeconds, inInclusiveRange(rode - 1, rode + 2));
+    final fare = finalFare.total;
+    _say(
+      'a ride of ${driven.length} places and $rode s ended with '
+      '${finalFare.distanceMetres} m on the roads, for ${line.metres.round()} m '
+      'of the line. The end took ${took.elapsedMilliseconds} ms',
+    );
     ofDriver = await driver.client.confirmCashPayment(
       ConfirmCashBody(received: fare),
       id: id,
@@ -158,6 +185,10 @@ void main() {
     expect(
       (invoice.total.amount, invoice.received.amount),
       (fare.amount, fare.amount),
+    );
+    expect(
+      (invoice.distanceMetres, invoice.durationSeconds),
+      (finalFare.distanceMetres, finalFare.durationSeconds),
     );
     expect(
       (invoice.number, invoice.tripNumber, invoice.driverFirstName),
@@ -208,6 +239,9 @@ void main() {
       ...[
         message,
         for (final place in [pickup, dropoff]) '${place.lat}',
+        // A place with fewer decimals could be a number of something else.
+        for (final place in driven)
+          if ('${place.lat}'.length == 9) '${place.lat}',
       ],
       ...rider.tokens,
       ...driver.tokens,
@@ -219,7 +253,7 @@ void main() {
     _say(
       'no name, no text, no place and no token in the log of the apps and of the server',
     );
-  }, timeout: const Timeout(Duration(minutes: 5)));
+  }, timeout: const Timeout(Duration(minutes: 8)));
 }
 
 /// An app with somebody at it.
@@ -258,23 +292,44 @@ final class _Person {
     await core.account.verifyCode(phone, await LiveServer.codeFor(phone));
   }
 
-  Future<void> sendPlace(GeoPoint place) async {
-    final now = DateTime.now().toUtc();
-    final received = await client.sendLocations(
-      LocationBatchBody(
-        sentAt: now,
-        points: [
-          LocationPointBody(
-            measuredAt: now,
-            place: place,
-            accuracyMetres: 8,
-            isMock: false,
-          ),
-        ],
-      ),
-    );
-    expect(received.newPoints, 1);
+  Future<void> sendPlace(GeoPoint place) =>
+      _send([_pointAt(place, DateTime.now().toUtc())]);
+
+  /// Drives along a line in so many seconds. The phone measures a place in every second, and sends
+  /// what it has every five seconds.
+  Future<List<GeoPoint>> drive(DrivenLine line, {required int seconds}) async {
+    final (places, waiting) = (<GeoPoint>[], <LocationPointBody>[]);
+    final time = Stopwatch()..start();
+    for (var second = 1; second <= seconds; second++) {
+      await Future<void>.delayed(Duration(seconds: second) - time.elapsed);
+      places.add(line.placeAfter((second - 1) / (seconds - 1)));
+      waiting.add(_pointAt(places.last, DateTime.now().toUtc()));
+      if (waiting.length == 5 || second == seconds) {
+        await _send(waiting);
+        waiting.clear();
+      }
+    }
+    return places;
   }
+
+  Future<void> _send(List<LocationPointBody> points) async {
+    final received = await client.sendLocations(
+      LocationBatchBody(sentAt: DateTime.now().toUtc(), points: points),
+    );
+    expect(
+      (received.newPoints, received.refusedPoints),
+      (points.length, 0),
+      reason: 'The server did not take every place',
+    );
+  }
+
+  static LocationPointBody _pointAt(GeoPoint place, DateTime measuredAt) =>
+      LocationPointBody(
+        measuredAt: measuredAt,
+        place: place,
+        accuracyMetres: 8,
+        isMock: false,
+      );
 
   Future<PastTripAnswer> newest() async =>
       (await client.listTrips(limit: 1)).items.single;

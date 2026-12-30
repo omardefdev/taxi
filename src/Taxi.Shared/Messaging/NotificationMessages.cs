@@ -33,6 +33,12 @@ public enum TripAlertReason
 
     /// <summary>Its trip code opens nothing any more, and a staff member issues a new one.</summary>
     CodeLocked,
+
+    /// <summary>Its final fare is far from the estimated one.</summary>
+    FareDifference,
+
+    /// <summary>Its ride had no point that counts, so the planned metres did.</summary>
+    NoUsablePoints,
 }
 
 /// <summary>

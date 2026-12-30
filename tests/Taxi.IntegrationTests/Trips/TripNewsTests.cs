@@ -54,6 +54,8 @@ public sealed class TripNewsTests(TripNewsTests.Server fixture) : IClassFixture<
         await StepOkAsync(chauffeur, id, "start", new { code = await _host.CodeOfAsync(id) });
         await AssertToldAsync(id, 6, "started", $$"""{"tripId":"{{id}}","riderId":"{{rider}}","driverId":"{{driver}}"}""");
         await _host.AdvanceAsync(TimeSpan.FromMinutes(20), chauffeur, person);
+        // Without a point staff would hear of the ride too.
+        await _host.DriveAsync(chauffeur);
         await StepOkAsync(chauffeur, id, "end");
         await AssertToldAsync(id, 7, "ended", $$"""{"tripId":"{{id}}","riderId":"{{rider}}","driverId":"{{driver}}","finalFare":{{Money(400)}}}""");
         await _host.AdvanceAsync(TimeSpan.FromMinutes(15), chauffeur, person);

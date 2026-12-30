@@ -16,6 +16,7 @@ using Taxi.Shared.Errors;
 using Taxi.Shared.Events;
 using Taxi.Shared.Messaging;
 using Taxi.Shared.Staff;
+using Taxi.Shared.Tracking;
 using Taxi.Shared.Trips;
 
 namespace Taxi.IntegrationTests.Messaging;
@@ -29,7 +30,7 @@ public sealed class StaffAlertTests(StaffServer server) : IClassFixture<StaffSer
 
     private TaxiHost Host => server.Host;
 
-    /// <summary>C-02/AC-6 and F-09/AC-5 at the message, and the other three reasons.</summary>
+    /// <summary>C-02/AC-6 and F-09/AC-5 at the message, and the other five reasons.</summary>
     [Fact]
     public async Task Each_reason_reaches_the_two_roles_that_assign_trips_once_and_nobody_else()
     {
@@ -55,6 +56,8 @@ public sealed class StaffAlertTests(StaffServer server) : IClassFixture<StaffSer
                 await TellAsync(await UnpaidAsync(), TripAlertReason.PaymentNotConfirmed, "لم يؤكد السائق استلام النقد", "the driver did not confirm the cash"),
                 await TellAsync(await SilentAsync(), TripAlertReason.SignalLost, "انقطع موقع السائق", "the location of the driver is lost"),
                 await TellAsync(await LockedAsync(), TripAlertReason.CodeLocked, "رمز الرحلة مقفل ويلزم رمز جديد", "the trip code is locked and a new one is needed"),
+                await TellAsync(await EndedAsync(TripRows.FareOf(500), TripRows.Distance), TripAlertReason.FareDifference, "الأجرة النهائية بعيدة عن التقديرية", "the final fare is far from the estimated fare"),
+                await TellAsync(await EndedAsync(TripRows.Fare, TripRows.NoDistance), TripAlertReason.NoUsablePoints, "لا نقاط موقع صالحة للرحلة", "it has no usable location points"),
             };
             await EventHost.WaitUntilAsync(() => may.TrueForAll(role => AlertsOf(channels[role]).Count >= expected.Count));
 
@@ -74,7 +77,7 @@ public sealed class StaffAlertTests(StaffServer server) : IClassFixture<StaffSer
 
             // Nothing of it is kept but the messages that went out.
             Assert.Equal([0L], await server.QueryAsync<long>("SELECT count(*) FROM messaging.notifications WHERE kind LIKE '%attention%'"));
-            Assert.Equal([5L], await server.QueryAsync<long>(
+            Assert.Equal([7L], await server.QueryAsync<long>(
                 $"SELECT count(*) FROM messaging.outbox_events JOIN trips.trips trip ON trip.id::text = body -> 'data' ->> 'tripId' WHERE body ->> 'type' = '{Alert}'"));
         }
         finally
@@ -164,6 +167,19 @@ public sealed class StaffAlertTests(StaffServer server) : IClassFixture<StaffSer
         return trip;
     }
 
+    /// <summary>
+    /// A ride that ends with this fare and this distance, and is paid. A handler that fails on the reason would hold back the
+    /// completion.
+    /// </summary>
+    private async Task<Guid> EndedAsync(Fare fare, MeasuredDistance distance)
+    {
+        var (trip, driver) = await TripAsync(TripState.InProgress);
+        var (actor, now) = (TripActor.Driver(driver), server.Clock.GetUtcNow());
+        await TripRows.TakeAsync(Host, trip, TripRows.End(actor, now, fare, distance));
+        await TripRows.TakeAsync(Host, trip, new CompleteAct { Actor = actor, At = now, Cash = new(fare.Total) });
+        return trip;
+    }
+
     private async Task<(Guid Trip, Guid Driver)> TripAsync(TripState target)
     {
         var (driver, now) = (Guid.NewGuid(), server.Clock.GetUtcNow());
@@ -175,10 +191,14 @@ public sealed class StaffAlertTests(StaffServer server) : IClassFixture<StaffSer
             await TripRows.TakeAsync(Host, trip, new ArriveAct { Actor = actor, At = now, Place = new(33.05, 36.05) });
         }
 
-        if (target == TripState.AwaitingPayment)
+        if (target is TripState.InProgress or TripState.AwaitingPayment)
         {
             await TripRows.TakeAsync(Host, trip, new StartAct { Actor = actor, At = now, IsCodeRight = true });
-            await TripRows.TakeAsync(Host, trip, new EndAct { Actor = actor, At = now, Fare = TripRows.Fare });
+        }
+
+        if (target == TripState.AwaitingPayment)
+        {
+            await TripRows.TakeAsync(Host, trip, TripRows.End(actor, now));
         }
 
         return (trip, driver);

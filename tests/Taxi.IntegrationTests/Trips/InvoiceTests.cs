@@ -137,7 +137,7 @@ public sealed class InvoiceTests(IdentityServer server) : IClassFixture<Identity
         var (person, chauffeur) = (await _host.RiderAsync(), await _host.DriverAsync());
         var (id, driver) = (await _host.SearchAsync(person), await _host.AccountOfAsync(chauffeur));
         await _host.MoveAsync(id, TripState.InProgress, driver);
-        await TripRows.TakeAsync(_host.Host, id, new EndAct { Actor = TripActor.Driver(driver), At = _host.Clock.GetUtcNow(), Fare = fare });
+        await TripRows.TakeAsync(_host.Host, id, TripRows.End(TripActor.Driver(driver), _host.Clock.GetUtcNow(), fare));
         var paid = await chauffeur.PostOnceAsync(
             $"{Address}/{id}/cash-payment", Guid.NewGuid(), new { received = new { amount = received, currency = "SYP" }, lowerAmountReason = reason });
         Assert.True(paid.Status == System.Net.HttpStatusCode.OK, paid.Text);

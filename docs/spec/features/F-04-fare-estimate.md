@@ -57,7 +57,7 @@ Before the request, the rider sees the estimated fare of each service type. It i
 
 - `POST /catalog/estimates` returns one estimate per available service type, with an identifier, and one expiry for all of them.
 - For the other modules: `IFares` calculates a fare with its parts for a version that was published, also after its end. `IEstimates` gives one estimate to the rider who asked for it.
-- PLAN-15 built the calculation, the path and both interfaces. PLAN-16 takes the estimate over at the request of a trip, which completed AC-5 and AC-8: the trip copies the places, the route, the fare and the version, and an estimate starts one trip. PLAN-24 shows it in the app, which completes AC-6 and AC-7.
+- PLAN-15 built the calculation, the path and both interfaces. Since PLAN-21 the final fare uses the same calculation with the measured distance (C-15). PLAN-16 takes the estimate over at the request of a trip, which completed AC-5 and AC-8: the trip copies the places, the route, the fare and the version, and an estimate starts one trip. PLAN-24 shows it in the app, which completes AC-6 and AC-7.
 
 ## 8. Permissions
 
