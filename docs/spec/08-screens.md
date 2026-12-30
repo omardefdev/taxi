@@ -134,6 +134,16 @@ Every table page also has the states "no permission" and "too many rows for an e
 | S-A-23 | الإعدادات وأعلام الميزات | Settings and feature flags | Values with limits, dispatch values, minimum app version, retention jobs | C-12, C-02, C-10 | loading, error, value refused |
 | S-A-24 | الرسائل والقوالب | Messages and templates | SMS delivery, failures, texts in both languages | C-16, F-12 | loading, empty, error |
 
+**Built by PLAN-22, in the rider app:**
+
+| Place in the app | Screen | States as they are built |
+| --- | --- | --- |
+| `/registration`, first step | S-R-03 | Loading, offline, a refused name. The sign-out and the deletion stand below |
+| `/registration`, one step for each document | S-R-04 | Loading, offline, sample text, another version came into force, no version in force. The language changes on the screen. "New version" for an account that is active comes with PLAN-39 |
+| `/profile` | S-R-16 with the name, the language, the sign-out and the way to the deletion | Loading, offline, a refused name, the name is saved. The temporary home leads to it until PLAN-23 |
+| `/deletion` | The deletion of S-R-16 | What goes and what stays, the number of a blocked rider, the code with its attempts and its end, an open trip, the limit of the messages, offline |
+| `/blocked` | The state "blocked account" of S-R-02 | It leads to the deletion in the rider app alone |
+
 **Built by PLAN-14:**
 
 | Addresses | Screen | States as they are built |

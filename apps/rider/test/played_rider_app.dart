@@ -198,6 +198,11 @@ final List<PlayedScreen> riderScreens = [
     await app.beBlocked();
     await app.openDeletion();
   }),
+  _screen('deletion-blocked-code', (app) async {
+    await app.beBlocked();
+    await app.openDeletion();
+    await app.sendNumber();
+  }),
   _screen('phone-account-deleted', (app) async {
     await _askForDeletion(app);
     await app.typeDeletionCode();

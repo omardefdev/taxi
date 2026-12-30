@@ -25,7 +25,7 @@ These rules hold for every interface of the system. What BUILD-PLAN decides is m
 | `/webhooks` | External providers | `POST /webhooks/payments/{gateway}` |
 
 - `[proposed]` The access token travels in the header `Authorization`, after the word `Bearer`. Every path under `/api/v1` needs it, except the groups `/public`, `/webhooks` and `/auth`. In `/auth` only the sign-out needs it. A path of the other app does not exist for the caller, and answers `common.not_found`.
-- `[proposed]` The device identifier travels in the body, as `deviceId`, at the verification of a code and at a refresh. The app creates it once, as a random UUID, and keeps it for as long as it is installed. The refresh token travels in the body too. Neither is ever in a header or in an address.
+- `[proposed]` The device identifier travels in the body, as `deviceId`, at the verification of a code and at a refresh. The app creates it once, as a random UUID, and keeps it for as long as it is installed, or until the account is deleted on this phone. The refresh token travels in the body too. Neither is ever in a header or in an address.
 - `[proposed]` Resource names are plural nouns in lower case with hyphens. An action that is not a plain update is a sub-resource with a verb: `POST /trips/{id}/cancel`.
 - `[proposed]` Property names are `camelCase`. Enumerations are strings that equal the glossary identifiers, for example `InProgress`. A client treats an unknown value as "not supported" and does not fail.
 - `[proposed]` A new optional property or a new path is a compatible change. Removing or changing one needs `/api/v2`, and `v1` stays until the minimum app version has moved past it.
@@ -87,6 +87,19 @@ These rules hold for every interface of the system. What BUILD-PLAN decides is m
 | `PUT /devices/current/push-token` | The app brings its push token, as `service` and `token`. The only service is `Fcm`, and its token is the Firebase Installation ID. 204 |
 | `DELETE /devices/current/push-token` | This device gets no push any more. 204, also the second time |
 
+- `[proposed]` The paths of the documents and of the account deletion. A type is `terms` or `privacy-policy` in a path, and `Terms` or `PrivacyPolicy` in a body:
+
+| Path | Caller | What it does |
+| --- | --- | --- |
+| `GET /public/documents/{type}` | Anyone | The version in force, with `type`, `number`, `inForceFrom`, `isSample` and `text` in the language of the request. Without a version it is `common.not_found` |
+| `GET /rider/consents` | Rider | `accountState`, and in `documents` for each document `type`, `numberInForce` and `isAccepted` |
+| `POST /rider/consents` | Rider | Accepts `type` with the `number` that the app showed. The answer is the one of the `GET`. Another number than the one in force is `common.version_conflict` |
+| `POST /rider/account/deletion/code` | Rider | Sends a deletion code to the number of the account. The answer is the one of `POST /auth/otp/request` |
+| `POST /rider/account/deletion` | Rider | Deletes the account with `code`. 204 |
+| `POST /auth/account-deletion/code` | Anyone | The same as the first path of a deletion, for the number `phone`. The answer does not say whether a rider has it |
+| `POST /auth/account-deletion` | Anyone | Deletes the rider account of `phone` with `code`. 204 |
+
+- `[proposed]` A rider who is registering reaches the profile, the registration, the documents, the acceptances, the deletion and the sign-out. Everything else is `identity.consent_required`.
 - `[proposed]` What an app reads in its list, or as the card of an offer, counts as received. It gets no push any more. So an app reads its list when it hears `NotificationCreated`, and not only when a person opens it.
 - `[proposed]` An app brings its push token after a sign-in and at each start. The token belongs to one device: whoever brings it takes it from every other one. It goes with the session. No answer has it.
 - `[decided]` The admin panel consists of server-rendered MVC pages. They have no public REST interface. The specs name them by area, for example `/admin/trips`.
@@ -224,7 +237,7 @@ The `sequence` of both is 1, because neither changes, and `tripId` of the envelo
 | 401 | `identity.session_expired` | The access token is missing, wrong or expired, or its session has ended. A refresh token is refused with the same code |
 | 403 | `identity.consent_required` | The registration is not finished, or the current terms are not accepted |
 | 403 | `common.app_update_required` | The app is below the minimum version |
-| 403 | `identity.account_blocked` | The account is blocked or suspended |
+| 403 | `identity.account_blocked` | The account is blocked or suspended, or a blocked account of this number was deleted |
 | 403 | `identity.driver_not_registered` | No driver account has this number. Only staff create one |
 | 403 | `identity.own_account` | A staff member would change the own roles, or end the own access |
 | 403 | `common.feature_disabled` | The feature flag is off |
@@ -351,6 +364,7 @@ The checker reads these three forms. Areas, modules, resources, names and events
 - `[proposed]` A trip code stands encrypted in one table until its trip has ended, and nowhere as a text that somebody can read. It is in the answer of a trip for its rider, in the SMS, and in what a staff member with the permission opens. No answer for a driver, no kept answer, no push and no list of notifications holds one.
 - `[proposed]` The other party of a trip sees a first name and never a whole one. The first name of a driver stands in the trip and in its invoice, and the one of a rider is asked at each reading. Both are in the answers of a trip and in the text of a notification, and nowhere else.
 - `[proposed]` The comment of a rating stands in its row and in the answer to its rider.
+- `[proposed]` After the deletion of an account its name and its number stand nowhere any more. The number fingerprint and the number key are in no log, in no text of an error, in no event and in no answer.
 - `[proposed]` A location of a driver is where a person is. It stands in the table of the locations, in the fast store, in the answer of a trip for its rider, and in `DriverLocationUpdated`, which is stored nowhere. It is in no log, in no text of an error, in no event of section 3 and in no entry of the audit log. The fast store writes no command into its log and nothing to a disk.
 - `[proposed]` The trace of a ride and a track are many such places. They stand in the points and in the tracks of the module Tracking, in the question to the route service, and in the answer for staff with `perm.tracking.track.view`. They are in no log, in no text of an error, in no event, in no message of the channel, in no entry of the audit log, in no kept answer and in no record of a compaction.
 - `[proposed]` The text of a notification says what a person does and when. It stands in the table of the notifications, in the list of its person, in the push and in an SMS. It is in no log, in no text of an error, in no event, in no message of the channel and in no entry of the audit log. Two things are allowed: the text of `TripNeedsAttention`, because it names nobody, and the texts that staff write, in their audit entry. A text with a code is stored nowhere.
@@ -390,6 +404,7 @@ The checker reads these three forms. Areas, modules, resources, names and events
 - `[proposed]` The queue of the locations belongs to one session. A sign-out tries once to send what waits, and every end of a session empties the queue.
 - `[proposed]` The account holds the language. A choice before the sign-in goes to the account after it. Without a choice the app takes the language of the account. The language of the phone is never asked, and Arabic is the first one.
 - `[proposed]` Tokens and the device identifier are in the secure store of the phone only. The verification code, the phone number and the name are never stored there or elsewhere on the phone. None of them reaches the log of the phone in any build, and no coordinate does. A coordinate of the driver is on the phone in the queue and nowhere else. The apps are closed to the backup and to the copy to a new phone.
+- `[proposed]` After the deletion of an account the phone keeps nothing of it: the tokens, the device identifier and a choice of the language that was not sent are gone. The app asks the server for no sign-out, because the sessions ended with the account.
 - `[proposed]` Every text for a person is in the ARB files, with the same keys in both languages. A number shows Western digits. A phone number, a code and a trace number are written from left to right inside an Arabic text.
 - `[proposed]` The map asks for no location and shows none by itself. A screen that knows a position gives it to the map. The map library writes nothing into the log of the phone, because it would name the tiles that it could not load, and a tile is a place.
 - `[proposed]` A failure that the app does not know shows the trace number, so that the support can find it.

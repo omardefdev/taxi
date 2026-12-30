@@ -38,7 +38,10 @@
 - Too many messages: the server answers `common.rate_limited` with the time to wait.
 - Unknown number in the driver app: no account is created. The app shows a text that asks the person to contact the company.
 - Blocked rider or suspended driver: sign-in ends with `identity.account_blocked`. The screen for a blocked rider still offers the account deletion (F-12/BR-10).
-- The rider closes the app during registration: the next sign-in continues at the registration step.
+- The rider closes the app during registration: the next start continues at the step that is missing.
+- Another version of a document came into force while the rider read it: the acceptance is refused with `common.version_conflict`, and the app shows the new text from its beginning.
+- A document has no version in force: the registration cannot be finished, and the app says so.
+- The number belonged to a blocked account that was deleted: sign-in ends with `identity.account_blocked`, and no account is made (F-12/BR-10).
 
 ## 5. Business rules
 
@@ -52,6 +55,7 @@
 - **BR-8** (F-01.1) [proposed] — A driver has one active device. Signing in on a second device ends the session on the first, unless the driver has an open trip there.
 - **BR-9** (F-01.2) — The driver app never offers registration.
 - **BR-10** (F-01.2) [proposed] — A name has 2 to 60 letters in any script. It is the only personal field that is asked besides the phone number.
+- **BR-13** (F-01.2) [proposed] — An account is active when it has a name and an acceptance of the version in force of both documents, in any order. An account that was active before a document had a version stays active, until PLAN-39 asks for new versions.
 - **BR-11** (F-01.3) — Arabic is the default language. The choice is stored on the device and, after sign-in, in the account.
 - **BR-12** (F-01.3) [proposed] — The verification SMS uses the language chosen in the app.
 
@@ -60,13 +64,15 @@
 - `OtpCode`: phone, hashed code, expiry, attempts.
 - `Rider`: phone, name, language, status. `Driver`: phone, status.
 - `Device`: platform, push token, app version. The session and its refresh token are a new entity.
-- `Consent`: document type, version, time of acceptance.
+- `Consent`: account, document type, number of the version, time of acceptance.
 
 ## 7. Interfaces
 
 - `POST /auth/otp/request`, `POST /auth/otp/verify`, `POST /auth/token/refresh`, `POST /auth/sign-out`
 - `POST /rider/registration`, `GET /rider/profile`, `PATCH /rider/profile`
+- `GET /public/documents/{type}`, `GET /rider/consents`, `POST /rider/consents` (C-06)
 - `GET /driver/profile`, `PATCH /driver/profile` for the language only
+- PLAN-22 completed F-01.2 at the server and in the rider app: AC-6 and AC-8, with a sample in place of the texts of the company (`Q-44`). The main map of AC-1 comes with PLAN-23
 
 ## 8. Permissions
 

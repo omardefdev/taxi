@@ -73,7 +73,7 @@ The identifier is the name to use in code. The Arabic term is the one to use on 
 | `SendCode` | Send the code | إرسال الرمز | The button that asks for a verification code |
 | `NewCode` | New code | رمز جديد | The button that asks for another verification code |
 | `AttemptsLeft` | Attempts left | المحاولات المتبقية | How often a wrong verification code may still be typed |
-| `Registration` | Registration | إكمال التسجيل | The step after the first verification code, where a new rider gives the name |
+| `Registration` | Registration | إكمال التسجيل | The step after the first verification code, where a new rider gives the name and accepts the terms and the privacy policy |
 | `Name` | Name | الاسم | The name that a rider gives at the registration, or that staff give to a driver |
 | `GoOn` | Continue | متابعة | The button that leads to the next step |
 | `TryAgain` | Try again | إعادة المحاولة | The button that repeats what failed |
@@ -215,6 +215,12 @@ The identifier is the name to use in code. The Arabic term is the one to use on 
 | `TrackingNumber` | Tracking number | رقم المتابعة | The number that opens a complaint on the public page |
 | `AuditLog` | Audit log | سجل التدقيق | The record of every administrative action |
 | `AccountDeletion` | Account deletion | حذف الحساب | Closing an account and anonymising its name and phone |
+| — | Version in force | النسخة السارية | The newest version of a document whose moment has come |
+| — | Sample text | نص تجريبي | A text for trials that stands where the text of the company is not there yet |
+| — | Deletion code | رمز حذف الحساب | A verification code that serves the deletion of an account and nothing else |
+| — | Deleted account | حساب محذوف | An account without a name and without a number, whose trips and financial records stay |
+| `NumberFingerprint` | Number fingerprint | بصمة الرقم | What the server keeps of a number after its account is gone, and from which nobody reads the number |
+| `NumberKey` | Number key | مفتاح البصمات | The key of the server without which no number fingerprint is made or matched |
 
 ## Notification terms
 

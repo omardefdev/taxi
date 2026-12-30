@@ -7,19 +7,19 @@ One line for each step, with what a later step or a second session needs. Start:
 | P-0 Preflight | Done | with the commit of P-2 |
 | P-1 Branch and input commit | Done | `3ebea0f` |
 | P-2 First try | Done | with this line |
-| P-3 The ground: the SMS kind, the words, the tables, the event | | |
-| P-4 The documents and the sample texts | | |
-| P-5 The acceptance and the registration | | |
-| P-6 The number key and the number fingerprint | | |
-| P-7 The deletion code | | |
-| P-8 The deletion | | |
-| P-9 The other modules | | |
-| P-10 At one moment, restarts and two servers | | |
-| P-11 The descriptions, the client and the core | | |
-| P-12 The app: the registration with the terms | | |
-| P-13 The app: the profile, the deletion and the blocked account | | |
-| P-14 The app: leaks, pictures and rules | | |
-| P-15 The trial, and the tools that register a rider | | |
+| P-3 The ground: the SMS kind, the words, the tables, the event | Done | `ee08cbc` |
+| P-4 The documents and the sample texts | Done | `a93ea39` |
+| P-5 The acceptance and the registration | Done | `8e59303` |
+| P-6 The number key and the number fingerprint | Done | `e539f9e` |
+| P-7 The deletion code | Done | `4b034a9` |
+| P-8 The deletion | Done | `7822210` |
+| P-9 The other modules | Done | `b3255fd` |
+| P-10 At one moment, restarts and two servers | Done | `f862e38` |
+| P-11 The descriptions, the client and the core | Done | `7e25f48` |
+| P-12 The app: the registration with the terms | Done | `e99b153` |
+| P-13 The app: the profile, the deletion and the blocked account | Done | `e99b153` |
+| P-14 The app: leaks, pictures and rules | Done | `57b6753` |
+| P-15 The trial, and the tools that register a rider | Done | `57b6753` |
 | P-16 Logs, the version of before, and what must not have changed | | |
 | P-17 Guide, specification, decisions, questions | | |
 | P-18 Pipeline, request and checks | | |
@@ -80,3 +80,31 @@ Everything ran in `C:\taxi-plan22`, outside of the repository: one clone at `b69
 | The fast store | Messages of the channel to an account for seconds, nothing by the number or the name | Seconds | Nothing |
 
 **Facts of PLAN-22 that were wrong:** the limit of `cfg.messaging.sms_events` demanded only the code of a sign-in, and not both codes as before (D-470). It demands the code of a sign-in and the deletion code now, and the trip code stays free.
+
+## P-3 to P-10 The server (AC-22-c to AC-22-p)
+
+The steps lean on each other: a registration without documents, or a deletion without its fingerprint, is no state worth a test. So the server was built and tested as a whole in the scratch clone, and came here as one commit for each step. Each of these commits builds. The tests ran on the finished state.
+
+**Tests of earlier plans that changed,** each because this plan changes its rule by a decision:
+
+| Test or helper | Why |
+| --- | --- |
+| `Support/TaxiHost.cs`, `Support/Http.cs`, `Identity/AppUser.cs`, `Identity/IdentityServer.cs` | The helper accepts both documents after the name, and demands `Registering` before the last acceptance. The host writes the samples with the code of the server |
+| `Identity/AccountTests.cs`, `CallerTests.cs` | A name alone finishes no registration. A session that is registering reaches the documents, the acceptances and the deletion |
+| `Identity/CodeTests.cs`, `LeakTests.cs`, `Messaging/PlayedSms.cs`, `CodeMessageTests.cs` | A code has a purpose, and the deletion code is a kind of its own |
+| `Identity/PublishedEventTests.cs` | A registration takes three requests, so its event has the sequence 3 |
+| `Messaging/NotificationSmsTests.cs`, `NotificationLeakTests.cs`, `Panel/NotificationTextPageTests.cs`, `UnitTests/NotificationTextTests.cs` | The setting of the SMS kinds demands both codes, and the page has one more text |
+| `Realtime/AppHubTests.cs` | One new test: the connection closes at a deletion |
+| `OpenApi/DescriptionTests.cs`, `UnitTests/IdentityRuleTests.cs` | The new operations, and the rules of the new types |
+| `packages/core/test`: the session, the channel, the client | An account is active after a name and both acceptances |
+| `apps/rider/test/sign_in_test.dart` | The same, and a start without a connection offers to try again, because only the server knows the missing step |
+
+**Every new rule was seen to fail,** in the scratch clone, with one broken rule at a time. 22 rules of the server: a version before its moment, a sample in `Production`, another number than the one in force, a name alone, a closed deletion while registering, a code for every purpose, a code to a number without a rider, a limit that forgets a deleted account, a block that is not seen, an open trip that is no obstacle, sessions that keep their rows, old fingerprints that stay, a key that stops everybody, a list that stays, a late notification that stays, a contact for a deleted account, a stored setting that is not completed, a database that lets an acceptance be changed, a deleted rider with a name, two deletions and two acceptances side by side, and the number key in the log. **The first run let one of them pass:** a stored list of the SMS kinds from before was replaced by the default, and no test saw it. The test says now that the choice of the staff stays.
+
+## P-11 to P-14 The core and the rider app (AC-22-q to AC-22-u)
+
+- The seven operations came into the description and the client without a change of the tools, and no operation of before has another form.
+- 20 rules of the apps were broken in scratch copies in the same way, and a test failed at each. Two tests had to become sharper first: a text that changed begins at its first line, and the number of a blocked rider is in the search for leaks.
+- The search for leaks knows the text of a document, the name that was typed, the number and the code. After a deletion the secure store of the phone is empty.
+- The pictures of all new screens and states were looked at in both languages. One was wrong and is repaired: the ended code of a deletion showed the limit of the messages. The failure of a sending stands at its button now, and only an open trip at the top.
+- `tools/texts.py check`, `tools/app_rules.py` and `tools/pictures.py` passed.

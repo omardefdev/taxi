@@ -59,6 +59,7 @@
 
 - All paths of [02-conventions.md](../02-conventions.md), above all `/auth`, `POST /trips` and `POST /driver/locations`
 - `/admin/sign-in`
+- PLAN-22 built the deletion code. A code serves one purpose, a sign-in or a deletion, and both follow BR-2 and share the limit of a number. The path that asks for one without a session has the limit of the proxy together with the sign-in, and says to nobody whether a number has an account
 - PLAN-17 built the checks of C-11.3: BR-8 and BR-12, AC-8, and the first half of AC-7. The verdict of every point is in the table, and the command `location-report` counts them. PLAN-31 or PLAN-33 shows staff the mark, PLAN-41 builds BR-9 and the limit for batches of BR-6
 
 ## 8. Permissions

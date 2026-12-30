@@ -59,7 +59,7 @@ Run them in the root folder.
 | Write or check the class of the texts of the apps | `python tools/texts.py write`, `check` |
 | Check the rules APP-1 to APP-5 | `python tools/app_rules.py` |
 | A picture of every screen, in both languages | `python tools/pictures.py`, with larger texts `python tools/pictures.py 130`. Then look into `build/pictures` |
-| Try the code of the apps against a real server: the sign-in, the realtime channel and the sending of the location while the server stops and starts, and the way of a notification to its list and its push | `python tools/live_trial.py`, or one part with `apps`, `sending` or `notifications`. The last one takes a minute, because a driver has to fall silent. Docker must run |
+| Try the code of the apps against a real server: the registration with both documents and the deletion of the account, the sign-in, the realtime channel and the sending of the location while the server stops and starts, and the way of a notification to its list and its push | `python tools/live_trial.py`, or one part with `apps`, `sending` or `notifications`. The last one takes a minute, because a driver has to fall silent. Docker must run |
 | Build the maps, look at them, exchange them | `python tools/maps.py`, which prints its commands. See section 10 |
 | Run a list of addresses or of trips against the running map services | `python tools/maps.py cases [<file>]` |
 | Try places, addresses and routes through a real server, beside the running map services | `python tools/live_trial.py maps` |
@@ -96,6 +96,8 @@ Run them in the root folder.
 | `src/Taxi.Modules.Messaging` | What people hear: the channel, the SMS, the notifications and their pushes. `Domain/NotificationKinds.cs` has every kind with its texts, `Domain/KindText.cs` reads a text. In `Application/Notifications/` are the handlers of the events, the lists, the round with its steps and the texts of staff. `Infrastructure/Fcm/` is the client of FCM |
 | `src/Taxi.Shared/Messaging` | `ISmsSender`, the two messages about notifications and alerts, and the texts for the page of staff |
 | `src/Taxi.Modules.Identity/Application/PushTokens.cs` | The push token of a device. What another module may ask of an account is in `AccountContacts.cs` and `FirstNames.cs` beside it, and the rule of a first name in `Domain/FirstName.cs` |
+| `src/Taxi.Modules.Identity`, the registration and the deletion of a rider | `Domain/Document.cs` says which version is in force. In `Application/`, `SampleDocuments.cs` has the sample texts, `Consents.cs` the acceptance and the one place that makes an account active, `CodeRequests.cs` and `CodeUse.cs` the codes with their purpose, `AccountDeletion.cs` the one step of a deletion, and `NumberFingerprints.cs` what stays of a number. `Infrastructure/NumberKeys.cs` has the number key, and `FirstRows.cs` what a server writes at its start |
+| `apps/rider/lib/screens` | The registration, a document, the profile and the deletion. Their steps are in `lib/state` beside it |
 | `src/Taxi.Modules.Payments` | One payment for each trip that was completed. The module makes it from the event |
 | `src/Taxi.Shared/Requests`, `src/Taxi.Host/Requests`, `src/Taxi.Persistence/Requests` | A request that is sent twice: the interface, the check before the endpoint, and the kept answers with their removal |
 | `src/Taxi.Shared/Api/CursorList.cs` | The part of a list that an app asks for, and its cursor |
@@ -356,6 +358,14 @@ The framework makes the keys that protect the cookies and the forms of the panel
 - When step 3 came too early, the panel answers with an error, and the log says that no key opens the entries. Set `Previous` again. Nothing is lost.
 - The signing key above has nothing to do with staff. Its change ends nothing in the panel.
 
+### The number key
+
+When a rider deletes the account, the server keeps a fingerprint of the number: for a block by staff, and for the limit of the messages. The number key makes the fingerprint, so that nobody can try all numbers with a copy of the database.
+
+- A server makes it once, at its first start, in `identity.number_keys`. Nobody sets it, and no configuration has it. The keys of the panel protect it, so the three steps above keep it as it is.
+- **When it cannot be read,** the log has an error with `The number key cannot be read`. Riders sign in and register as before. A block of a deleted account is not seen, and nobody can delete an account: `common.temporarily_unavailable`. Bring the key of the panel back.
+- When the key of the panel is lost for good, every fingerprint is worth nothing. Nothing replaces the number key by itself, and there is no command for it yet (`Q-172`).
+
 ## 7. How to add something
 
 The module `Admin` is the example for every list.
@@ -456,7 +466,7 @@ The tests compare the codes with the table, and refuse a code without Arabic or 
 2. The path decides whose it is: `/rider` belongs to riders and `/driver` to drivers. For the others it does not exist, `common.not_found`. A path of another group is open to both. `.ForRiders()` or `.ForDrivers()` gives it to one.
 3. Read the caller with `request.RequireCaller()` from `IRequestContext`: the account, its kind, the session and the device. Take the account from there, and never from the body or the address.
 4. A record of somebody else is `common.not_found`: ask the store for the record **and** the account in one query.
-5. A rider who has not finished the registration gets `identity.consent_required` before your code runs. Only a path that is part of the registration gets `.OpenWhileRegistering()`.
+5. A rider who has not finished the registration gets `identity.consent_required` before your code runs. Only a path that is part of the registration, and the deletion of the account, get `.OpenWhileRegistering()`. `ConsentTests` has the list of them.
 6. A path of an open group that needs a session, like the sign-out, gets `.RequireSession()`.
 
 The rules are in `src/Taxi.Shared/Api/CallerRules.cs`. To end every session of an account, use `Sessions.EndAllAsync` of the module Identity in the transaction that blocks the account.
@@ -793,6 +803,27 @@ When the server stops after step 3, `trips.trip.accepted.v1` does step 4 later, 
 - While the offer of the staff member is open, the search asks nobody else. It goes on after that.
 - `dispatch.trip.assignment_needed.v1` says that a trip in the mode `Manual` waits for a person.
 
+### A document and its acceptance
+
+- `identity.documents` has a version in a row, with both texts, its start and `is_sample`. `DocumentVersion.InForce` is the one rule: the highest number whose start has come. Nobody changes a row. A correction is a new version with the next number.
+- A server outside `Production` writes a sample of each document that has none. A test that starts a server gets them from `TaxiHost`. A test that needs another version adds a row with SQL.
+- An acceptance names the number that was on the screen. Compare it with the version in force in the same transaction, and answer `common.version_conflict` for another one.
+- An account becomes active in `Registration.FinishWhenComplete` and nowhere else. **Whatever a later plan adds to the registration goes there**, and the step that calls it holds the lock of the rider. The gate for an account that is active already is not there: PLAN-39 builds it.
+
+### A code with a purpose
+
+`CodePurpose` says what a verification code is for, and `CodeUse.TryAsync` takes one for one purpose alone. For a new purpose: a value, its column in the database takes it as text, a kind of SMS of its own whose text says what the code does, and a case in `CodeRequests.KindOf`. One number has one open code, and all of its messages count for one limit. The first of these three is the reason why a code that somebody gave away opens nothing else. The version of before reads the code of a new purpose as one of a sign-in, so think of the way back.
+
+### What a module keeps of a rider
+
+A rider can delete the account. Afterwards the row in `identity.riders` has neither a name nor a number, and everything else of the system names the identifier alone.
+
+1. **Store no name and no number of a rider outside `Identity`.** Ask `IFirstNames` or `IAccountContacts` when you need one. Both know nobody after a deletion, and that is an answer and no failure.
+2. What belongs to the person and not to a trip or to a financial record goes at `RiderDeleted`. Handle it with `AddInboxEventHandler`, as `DeletedRiders` in the module Messaging does. The saved addresses of PLAN-23 are the next ones.
+3. An event of a trip can come after the deletion. A handler that finds nobody does nothing, and never fails.
+4. `The_name_and_the_number_stand_nowhere_any_more` in `DeletedRiderTests` searches every column of every table and the fast store. It finds a new table by itself, when the run of the test fills it. So let it do what your module stores.
+5. `SearchHost`, `TripHost` and `NoticeHost` make riders through the interface. `AppUser.EnterAsync` registers one with the name and both acceptances.
+
 ### The first name of a person, from another module
 
 `IFirstNames` of `Taxi.Shared/Identity` answers for a list of riders or drivers. It gives the first name alone, and an account without a name is not in the answer. The rule stands in `FirstName` of the module Identity: the first word. The second one belongs to it after «عبد», «أبو», «أم», `Abd`, `Abdul`, `Abdel` and `Abu`, and when it is «الدين» or «الله». Ask before a transaction and not inside it. The answer goes to the other party of a trip and into no log, no event and no table, except the trip, which keeps the name of its driver as it was at the acceptance.
@@ -968,7 +999,7 @@ The table takes 2,000 places. A running server finds a new place after 30 second
 
 1. A screen of both apps stands in `packages/ui/lib/src/screens/`, a screen of one app in `apps/<app>/lib/screens/`.
 2. Build it with `ScreenFrame`. What it loads comes from a provider and goes through `LoadedPart`, which shows loading, offline and error by itself. A form uses the mixin `Sending`, and shows a failure with `FailureNotice`.
-3. A screen behind the home goes into `routes` of `AppParts`, in `rider_app.dart` or `driver_app.dart`. A screen that the state of the account decides gets its place in `Places`, and `navigation_test.dart` gets its case.
+3. A screen behind the home goes into `routes` of `AppParts`, in `rider_app.dart` or `driver_app.dart`. A screen that the state of the account decides gets its place in `Places`, and `navigation_test.dart` gets its case. `Places.of` is the one function that says who may be where, and no button leads around it. When only the server knows what is missing, one place is enough and its screen asks, as `registration_screen.dart` in the rider app does. A place that not every app has gets a part in `AppParts`, as the deletion has.
 4. Use `Gaps`, `Sizes` and the text styles of the theme. An icon that points somewhere is a `TurningIcon`.
 5. Add each of its states to `playedScreens` in `packages/ui/lib/src/testing/played_screens.dart`. From then on the tests try it in both languages at 130 percent on 360 by 640 and search it for leaks.
 6. Run `python tools/pictures.py` and look at it in both languages.
@@ -1243,6 +1274,12 @@ How to read a failure: open the failed job and go to the last line that begins w
 | `browser_trial.py: … a form led to …` | The form came back or went elsewhere. The message has the words of the page |
 | A map without names in the pictures of `map_trial.py` | The emulator draws by software. Start it with `-gpu host` |
 | `browser_trial.py: the browser never showed the next page` | The browser held the form back, because a field that it needs is empty, or the server is gone. The message has the title of the page |
+| `Nothing_of_a_deletion_is_where_it_does_not_belong` or `The_name_and_the_number_stand_nowhere_any_more` names a column or a line | A name, a number, a code, a fingerprint or the number key is where it must not be. Look for a class that became a record, for a text in an exception, and for a new table that stores something of a rider. See "What a module keeps of a rider" in section 7 |
+| `The number key cannot be read` in the log | The key of the panel is not the one of this database. See section 6. Nobody can delete an account meanwhile |
+| `The first rows of the module Identity are not written yet (…)` in the log | The server found no database at its start, or no tables. It tries again every 10 seconds. Until then a registration finds no document |
+| `A version of a document is never changed or deleted` or `An acceptance is never changed or deleted` | The database refuses it. A correction is a new version |
+| `ck_riders_deleted_at` in an error of the database | A step empties the number of a rider without the deletion, or leaves a name in a deleted account. Only `Rider.Delete` does this |
+| `identity.consent_required` in a test or a trial that registers a rider | The name alone finishes no registration. Accept both documents, as `AppUser.EnterAsync` and `finishRegistration` in `live_server.dart` do |
 | `Only one usage of each socket address…` or `too many clients already` in the tests of the server | See "The ports of the tests" above |
 | `browser_trial.py: … a breach of the content policy` | The message has the word of the policy and the address. A script or a style asks for something that no page may load |
 | `The map service … failed: …` in the log of the server | The service gave no answer, or one that nobody can read. The line has the kind and how many failures came in a row. From the fifth on the server leaves the service alone for 10 seconds |
@@ -1273,6 +1310,8 @@ How to read a failure: open the failed job and go to the last line that begins w
 3. The jobs `spec`, `server` in both cultures, `apps`, `deploy` and `secrets` must be green.
 4. The request is merged on the host with a merge commit.
 5. The run on `main` must be green too, with the job `apk`. With a test environment it ends with the job `release`.
+
+**When GitHub gives no machine:** no job of a run has begun after 30 minutes. Start the run anew, once, and wait for 30 minutes more. Then the checks count as not run, and the owner decides (D-552). A merge needs the word of the owner, a `python tools/ci.py all` that passed at the commit of the request, a scan for secrets over the commits of the branch, and a report that says what nobody has seen: no stage ran on Linux, and `apk` only where somebody ran it. A red job is never merged over.
 
 Nobody pushes to `main` directly, and nobody rewrites history that was pushed. Secrets, key stores and signing files never enter the repository. `.gitignore` covers their usual names, and the job `secrets` looks for the rest.
 
@@ -1507,6 +1546,7 @@ The three commands take the commit that you have checked out. `bring` sends only
 - **The database runs through a release.** Its container is made again only when `deploy/database/prepare.sh`, `db/bootstrap.sql`, its image or its part of `deploy/compose.yaml` changed. The host keeps those two files in `database/<hash>/`, one folder for all releases with the same ones. The first release after such a change, or after a change of the networks, takes longer, and so does the first one with this rule: the migrations start only after the stop.
 - **When a step fails,** the host brings the version of before back, and the database too when migrations had begun. A release without a pending migration keeps the database as it is. The command ends with an error and says what happened, and the record has a line. When the way back fails too, `back` tries it again. A map that does not answer stops a release, and never a way back.
 - **A release that makes the table of the locations anew** holds the server away for longer: 1.5 seconds for 100,000 points and 9.3 seconds for a million, on a computer with 32 processors. The release of PLAN-21 does it once. A way back without the copy keeps the split table, and the version of before works with it.
+- **The release of PLAN-22** adds tables and columns to `identity`, and changes no row. At its first start the server writes the number key, and outside `Production` a sample of the terms and of the privacy policy. The rider app of before PLAN-22 cannot finish a registration there, because it shows no documents: install the new test app. A rider who was active goes on with either app. A way back keeps working with the new tables: the version of before registers a rider without an acceptance, and does not see the block of a deleted account.
 - **The first compaction** of an environment comes when its oldest month ended more than `cfg.retention.ping_compaction_days` ago, by default 30 days. Points of December 2026 are due at the end of January 2027. `tracking.compaction_runs` says how it went.
 - One release runs at a time. A second one is refused.
 - **A change of `deploy/host/` needs `setup`** before the release, as above. A host with the older programs releases a newer version too, in the older way and with the longer pause.
