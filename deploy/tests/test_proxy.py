@@ -18,6 +18,7 @@ SITE = "https://" + NAME
 WINDOW = 8  # seconds
 BUILD = "syria-2027-01-31"
 CODES = "/api/v1/auth/otp/request"
+DELETION = "/api/v1/auth/account-deletion"
 
 # What must be nowhere in a log.
 PLANTED = ("planted-token", "planted-cookie", "planted-query", "planted-body", "planted-place", "planted-text")
@@ -64,7 +65,7 @@ class Proxy(unittest.TestCase):
             "TAXI_ENVIRONMENT": "Production", "TAXI_PUBLIC_ADDRESS": "https://production.example.test:8443"})
         # A limit belongs to an address, so each test of a limit has a client of its own.
         cls.clients = {name: cls.stage.client(name, options=("--network", cls.outer)) for name in (
-            "client", "other", "quiet", "codes", "hubs", "staff", "team", "ways", "setup", "refused")}
+            "client", "other", "quiet", "codes", "hubs", "staff", "team", "ways", "setup", "refused", "deletion")}
         cls.client, cls.other = cls.clients["client"], cls.clients["other"]
         for name in ("proxy", "production"):
             cls.stage.trust(name, *cls.clients)
@@ -189,6 +190,13 @@ class Proxy(unittest.TestCase):
         self.assertEqual(statuses, [200] * self.limit("CODES") + [429] * len(ways))
         # Reading and another path are not counted.
         self.assertEqual([self.ask(*way, client=client).status for way in (("GET", CODES), ("POST", "/api/v1/auth/otp/verify"))], [200, 200])
+
+    def test_limit_of_the_codes_counts_the_codes_of_a_deletion_too(self):
+        number, client = self.limit("CODES"), self.clients["deletion"]
+        statuses = [self.ask("POST", (DELETION + "/code", CODES, DELETION + "/code/")[count % 3], client=client).status for count in range(number + 1)]
+        self.assertEqual(statuses, [200] * number + [429])
+        # The deletion itself is no request for a code. Its code has five attempts.
+        self.assertEqual(self.ask("POST", DELETION, client=client).status, 200)
 
     def test_limit_of_the_hubs(self):
         self.assert_limit("HUBS", "GET", "/hubs/rider")

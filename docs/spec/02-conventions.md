@@ -454,7 +454,7 @@ A rider gets a route with the fares of it from one path. Its two places stand in
 
 | What | Number |
 | --- | --- |
-| `POST /auth/otp/request` (D-231) | 30 in 10 minutes |
+| `POST /auth/otp/request` and `POST /auth/account-deletion/code` together (D-231, D-540) | 30 in 10 minutes |
 | New connections to `/hubs/…` (D-234) | 300 in a minute |
 | `POST` to the sign-in and to the setup of the panel | 60 in 10 minutes |
 | `/dev/sms` | 120 in a minute |

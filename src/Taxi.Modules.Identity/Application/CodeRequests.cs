@@ -36,6 +36,23 @@ internal sealed class CodeRequests(
         AccountKind kind, string? typedPhone, Language language, CancellationToken cancellationToken) =>
         await SendAsync(kind, CodePurpose.SignIn, await ReadPhoneAsync(typedPhone, cancellationToken), language, cancellationToken);
 
+    /// <summary>Sends a deletion code to the number of the account of a session.</summary>
+    public async Task<CodeSent> SendForDeletionAsync(Caller caller, Language language, CancellationToken cancellationToken)
+    {
+        // Another request can have deleted the account since this one was let in. Its session has ended with it.
+        var phone = (await accounts.GetRiderAsync(caller.AccountId, cancellationToken)).Phone
+            ?? throw new AppException(IdentityErrors.SessionExpired);
+        return await SendAsync(AccountKind.Rider, CodePurpose.AccountDeletion, phone, language, cancellationToken);
+    }
+
+    /// <summary>
+    /// Sends a deletion code to a number that a person typed, when a rider account has it. The answer is the same when
+    /// none has it, so nobody learns here who is a rider.
+    /// </summary>
+    public async Task<CodeSent> SendForDeletionAsync(string? typedPhone, Language language, CancellationToken cancellationToken) =>
+        await SendAsync(
+            AccountKind.Rider, CodePurpose.AccountDeletion, await ReadPhoneAsync(typedPhone, cancellationToken), language, cancellationToken);
+
     private async Task<PhoneNumber> ReadPhoneAsync(string? typed, CancellationToken cancellationToken)
     {
         var validation = new Validation();

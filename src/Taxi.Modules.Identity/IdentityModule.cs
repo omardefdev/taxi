@@ -108,6 +108,7 @@ public sealed class IdentityModule : IModule
         endpoints.MapAuth();
         endpoints.MapProfiles();
         endpoints.MapDocuments();
+        endpoints.MapAccountDeletion();
         endpoints.MapPushTokens();
     }
 }

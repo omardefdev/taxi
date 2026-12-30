@@ -231,7 +231,7 @@ https://{$TAXI_PUBLIC_NAME} {
 			zone codes {
 				match {
 					method POST
-					path /api/v1/auth/otp/request*
+					path /api/v1/auth/otp/request* /api/v1/auth/account-deletion/code*
 				}
 				key {remote_host}
 				events {$TAXI_LIMIT_CODES}
