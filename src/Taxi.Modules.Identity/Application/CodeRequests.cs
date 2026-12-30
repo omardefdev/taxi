@@ -19,49 +19,91 @@ internal sealed record CodeSent
     public required int NewCodeInSeconds { get; init; }
 }
 
-/// <summary>Sends a verification code to a phone number (F-01 BR-1 to BR-5).</summary>
+/// <summary>Sends a verification code to a phone number (F-01 BR-1 to BR-5), for a sign-in or for a deletion (F-12.2).</summary>
 internal sealed class CodeRequests(
     IUnitOfWork work,
     ICodeStore codes,
     IAccountStore accounts,
+    INumberKeys keys,
+    NumberFingerprints fingerprints,
     CodeHashes hashes,
     ISmsSender sms,
     ISettings settings,
     TimeProvider clock)
 {
+    /// <summary>Sends the code of a sign-in to a number that a person typed.</summary>
     public async Task<CodeSent> SendAsync(
-        AccountKind kind, string? typedPhone, Language language, CancellationToken cancellationToken)
+        AccountKind kind, string? typedPhone, Language language, CancellationToken cancellationToken) =>
+        await SendAsync(kind, CodePurpose.SignIn, await ReadPhoneAsync(typedPhone, cancellationToken), language, cancellationToken);
+
+    private async Task<PhoneNumber> ReadPhoneAsync(string? typed, CancellationToken cancellationToken)
     {
         var validation = new Validation();
-        var phone = TypedInput.Phone(typedPhone, await settings.GetAsync(AuthSettings.PhonePrefix, cancellationToken), validation);
+        var phone = TypedInput.Phone(typed, await settings.GetAsync(AuthSettings.PhonePrefix, cancellationToken), validation);
         validation.ThrowIfAny();
+        return phone!;
+    }
+
+    private async Task<CodeSent> SendAsync(
+        AccountKind kind, CodePurpose purpose, PhoneNumber phone, Language language, CancellationToken cancellationToken)
+    {
         var rules = await ReadRulesAsync(cancellationToken);
         var code = CodeHashes.NewCode(rules.Length);
-
-        var sent = await work.RunAsync<CodeSent>(phone!, async () => await StoreAsync(kind, phone!, code, rules, cancellationToken), cancellationToken);
-
-        // The row is stored and counted, so the message goes out even when the app hangs up now.
-        await sms.SendAsync(
-            new(SmsKinds.VerificationCode, phone!, language, new Dictionary<string, string>(StringComparer.Ordinal)
+        var hash = await keys.FindAsync(cancellationToken);
+        var (sent, hasReader) = await work.RunAsync<(CodeSent, bool)>(
+            phone,
+            async () =>
             {
-                ["code"] = code,
-                ["minutes"] = ((int)rules.Lifetime.TotalMinutes).ToString(CultureInfo.InvariantCulture),
-            }),
-            CancellationToken.None);
+                var isKnown = await accounts.FindAsync(kind, phone, cancellationToken) is not null;
+                if (kind == AccountKind.Driver && !isKnown)
+                {
+                    throw new AppException(IdentityErrors.DriverNotRegistered);
+                }
+
+                return (await StoreAsync(kind, purpose, phone, hash, code, rules, cancellationToken), isKnown || purpose == CodePurpose.SignIn);
+            },
+            cancellationToken);
+
+        if (hasReader)
+        {
+            // The row is stored and counted, so the message goes out even when the app hangs up now.
+            await sms.SendAsync(
+                new(KindOf(purpose), phone, language, new Dictionary<string, string>(StringComparer.Ordinal)
+                {
+                    ["code"] = code,
+                    ["minutes"] = ((int)rules.Lifetime.TotalMinutes).ToString(CultureInfo.InvariantCulture),
+                }),
+                CancellationToken.None);
+        }
+
         return sent;
     }
 
-    private async Task<CodeSent> StoreAsync(
-        AccountKind kind, PhoneNumber phone, string code, Rules rules, CancellationToken cancellationToken)
+    private static string KindOf(CodePurpose purpose) => purpose switch
     {
-        if (kind == AccountKind.Driver && await accounts.FindAsync(kind, phone, cancellationToken) is null)
-        {
-            throw new AppException(IdentityErrors.DriverNotRegistered);
-        }
+        CodePurpose.SignIn => SmsKinds.VerificationCode,
+        CodePurpose.AccountDeletion => SmsKinds.AccountDeletionCode,
+        _ => throw new ArgumentOutOfRangeException(nameof(purpose)),
+    };
 
+    private async Task<CodeSent> StoreAsync(
+        AccountKind kind,
+        CodePurpose purpose,
+        PhoneNumber phone,
+        NumberHash? hash,
+        string code,
+        Rules rules,
+        CancellationToken cancellationToken)
+    {
         var now = clock.GetUtcNow();
-        // Both apps together: the limit is about the messages that a number receives.
-        var sent = await codes.SentAfterAsync(phone, now - rules.Window, rules.Messages, cancellationToken);
+        // Both apps and both purposes together, with the messages of an account that was deleted: the limit is about the
+        // messages that a number receives.
+        IReadOnlyList<DateTimeOffset> sent =
+        [
+            .. (await codes.SentAfterAsync(phone, now - rules.Window, rules.Messages, cancellationToken))
+                .Concat(await fingerprints.SentAfterAsync(hash, phone, now - rules.Window, cancellationToken))
+                .OrderDescending().Take(rules.Messages),
+        ];
         if (sent.Count >= rules.Messages)
         {
             throw new AppException(CommonErrors.RateLimited) { RetryAfter = rules.PauseAfter(sent, now) };
@@ -69,7 +111,7 @@ internal sealed class CodeRequests(
 
         (await codes.FindOpenAsync(kind, phone, cancellationToken))?.End(now);
         var id = Guid.CreateVersion7(now);
-        codes.Add(VerificationCode.Create(id, kind, CodePurpose.SignIn, phone, hashes.Of(id, code), rules.Attempts, rules.Lifetime, now));
+        codes.Add(VerificationCode.Create(id, kind, purpose, phone, hashes.Of(id, code), rules.Attempts, rules.Lifetime, now));
         return new()
         {
             CodeEndsInSeconds = (int)rules.Lifetime.TotalSeconds,

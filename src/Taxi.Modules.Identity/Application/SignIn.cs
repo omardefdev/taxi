@@ -26,10 +26,11 @@ internal enum AccountState
 /// <summary>Turns a phone number and its code into a session (F-01, steps 3 and 4).</summary>
 internal sealed class SignIn(
     IUnitOfWork work,
-    ICodeStore codes,
     IAccountStore accounts,
+    CodeUse code,
+    INumberKeys keys,
+    NumberFingerprints fingerprints,
     Sessions sessions,
-    CodeHashes hashes,
     ISettings settings,
     TimeProvider clock)
 {
@@ -39,19 +40,20 @@ internal sealed class SignIn(
         var kind = AccountKinds.Of(app.App);
         var validation = new Validation().Require(deviceId != Guid.Empty, "deviceId", FieldError.Required);
         var phone = TypedInput.Phone(typedPhone, await settings.GetAsync(AuthSettings.PhonePrefix, cancellationToken), validation);
-        var code = TypedInput.Code(typedCode, validation);
+        var typed = TypedInput.Code(typedCode, validation);
         validation.ThrowIfAny();
+        var hash = kind == AccountKind.Rider ? await keys.FindAsync(cancellationToken) : null;
 
         return await work.RunAsync<SignedIn>(
             phone,
             async () =>
             {
-                if (await UseCodeAsync(kind, phone!, code!, cancellationToken) is { } refusal)
+                if (await code.TryAsync(kind, phone!, CodePurpose.SignIn, typed!, cancellationToken) is { } refusal)
                 {
                     return refusal;
                 }
 
-                var (accountId, state) = await OpenAccountAsync(kind, phone!, language, cancellationToken);
+                var (accountId, state) = await OpenAccountAsync(kind, phone!, hash, language, cancellationToken);
                 if (state is not { } open)
                 {
                     // The code was right, so it is used up all the same.
@@ -64,34 +66,16 @@ internal sealed class SignIn(
             cancellationToken);
     }
 
-    /// <summary>Ends the code when it is right. Otherwise returns the refusal, and the attempt is counted.</summary>
-    private async Task<AppException?> UseCodeAsync(
-        AccountKind kind, PhoneNumber phone, string typed, CancellationToken cancellationToken)
-    {
-        var now = clock.GetUtcNow();
-        var code = await codes.FindOpenAsync(kind, phone, cancellationToken);
-        if (code is null || !code.CanBeTried(now))
-        {
-            return new(IdentityErrors.CodeExpired);
-        }
-
-        if (hashes.Matches(code.Id, typed, code.CodeHash))
-        {
-            code.End(now);
-            return null;
-        }
-
-        var left = code.CountWrongAttempt();
-        return left > 0 ? new(IdentityErrors.CodeWrong) { AttemptsLeft = left } : new(IdentityErrors.CodeExpired);
-    }
-
-    /// <summary>The account of a proved number, and its state, or null as the state when it is blocked.</summary>
+    /// <summary>
+    /// The account of a proved number, and its state, or null as the state when it is blocked, or when staff blocked an
+    /// account of the number that was deleted.
+    /// </summary>
     private async Task<(Guid Id, AccountState? State)> OpenAccountAsync(
-        AccountKind kind, PhoneNumber phone, Language language, CancellationToken cancellationToken)
+        AccountKind kind, PhoneNumber phone, NumberHash? hash, Language language, CancellationToken cancellationToken)
     {
         if (kind == AccountKind.Driver)
         {
-            // The code was sent to a driver, and accounts are never deleted. So this is a guard and no usual answer.
+            // The code was sent to a driver, and the account of a driver is never deleted. So this is a guard and no usual answer.
             var driver = await accounts.LockDriverAsync(phone, cancellationToken)
                 ?? throw new AppException(IdentityErrors.DriverNotRegistered);
             return (driver.Id, driver.State == DriverState.Active ? AccountState.Active : null);
@@ -100,6 +84,11 @@ internal sealed class SignIn(
         var rider = await accounts.LockRiderAsync(phone, cancellationToken);
         if (rider is null)
         {
+            if (await fingerprints.IsBlockedAsync(hash, phone, cancellationToken))
+            {
+                return (Guid.Empty, null);
+            }
+
             rider = Rider.Create(phone, language, clock.GetUtcNow());
             accounts.Add(rider);
         }

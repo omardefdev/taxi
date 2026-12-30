@@ -47,6 +47,8 @@ public sealed class IdentityModule : IModule
         services.AddScoped<ISessionStore, SessionStore>();
         services.AddScoped<IPushTokenStore, PushTokenStore>();
         services.AddScoped<IDocumentStore, DocumentStore>();
+        services.AddScoped<INumberFingerprintStore, NumberFingerprintStore>();
+        services.AddSingleton<INumberKeys, NumberKeys>();
         services.AddSingleton(provider =>
         {
             var environment = provider.GetRequiredService<IHostEnvironment>();
@@ -56,6 +58,7 @@ public sealed class IdentityModule : IModule
         services.AddHostedService<FirstRowWriter>();
 
         services.AddScoped<CodeRequests>();
+        services.AddScoped<CodeUse>();
         services.AddScoped<SignIn>();
         services.AddScoped<Sessions>();
         services.AddScoped<Riders>();
@@ -63,6 +66,7 @@ public sealed class IdentityModule : IModule
         services.AddScoped<Documents>();
         services.AddScoped<SampleDocuments>();
         services.AddScoped<Consents>();
+        services.AddScoped<NumberFingerprints>();
         services.AddScoped<Drivers>();
         services.AddScoped<IDriverAccounts>(provider => provider.GetRequiredService<Drivers>());
         services.AddScoped<IDriverVehicles, DriverVehicles>();

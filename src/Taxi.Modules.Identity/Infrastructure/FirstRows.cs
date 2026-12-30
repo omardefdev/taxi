@@ -7,10 +7,10 @@ using Taxi.Modules.Identity.Application;
 namespace Taxi.Modules.Identity.Infrastructure;
 
 /// <summary>
-/// The rows that a new database lacks: outside of production the sample texts of the documents. A second call changes
-/// nothing, and two servers at one moment write each of them once.
+/// The rows that a new database lacks: the number key, and outside of production the sample texts of the documents. A
+/// second call changes nothing, and two servers at one moment write each of them once.
 /// </summary>
-internal sealed class FirstRows(SampleDocuments documents, SampleRules samples)
+internal sealed class FirstRows(SampleDocuments documents, SampleRules samples, INumberKeys keys)
 {
     public async Task WriteAsync(CancellationToken cancellationToken)
     {
@@ -18,6 +18,9 @@ internal sealed class FirstRows(SampleDocuments documents, SampleRules samples)
         {
             await documents.WriteAsync(cancellationToken);
         }
+
+        // When it cannot be read, the log says so already, and another try would not change that.
+        await keys.FindAsync(cancellationToken);
     }
 }
 
