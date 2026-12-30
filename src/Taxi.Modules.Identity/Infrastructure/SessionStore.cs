@@ -65,6 +65,19 @@ internal sealed class SessionStore(IdentityDbContext context) : ISessionStore
             .Select(session => session.Id)
             .ToHashSetAsync(cancellationToken);
 
+    public async Task RemoveAllAsync(AccountKind kind, Guid accountId, CancellationToken cancellationToken)
+    {
+        var devices = context.Devices.Where(device => device.AccountId == accountId && device.AccountKind == kind);
+        await context.PushTokens.Where(token => devices.Any(device => device.Id == token.DeviceId)).ExecuteDeleteAsync(cancellationToken);
+        await context.Sessions.Where(session => session.AccountId == accountId && session.AccountKind == kind).ExecuteDeleteAsync(cancellationToken);
+        await devices.ExecuteDeleteAsync(cancellationToken);
+        // The ends that this step wrote are gone with their rows. Only their events are saved.
+        foreach (var gone in context.ChangeTracker.Entries().Where(entry => entry.Entity is Session or Device or PushToken).ToList())
+        {
+            gone.State = EntityState.Detached;
+        }
+    }
+
     public void Add(Device device) => context.Devices.Add(device);
 
     public void Add(Session session) => context.Sessions.Add(session);

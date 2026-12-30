@@ -24,5 +24,20 @@ internal sealed class CodeStore(IdentityDbContext context) : ICodeStore
             .OrderByDescending(code => code.SentAt)
             .FirstOrDefaultAsync(cancellationToken);
 
+    public async Task<IReadOnlyList<DateTimeOffset>> RemoveAllAsync(
+        AccountKind kind, PhoneNumber phone, CancellationToken cancellationToken)
+    {
+        var ofNumber = context.VerificationCodes.Where(code => code.Phone == phone && code.AccountKind == kind);
+        var sent = await ofNumber.Select(code => code.SentAt).ToListAsync(cancellationToken);
+        await ofNumber.ExecuteDeleteAsync(cancellationToken);
+        // The code that this step used is gone too, so nothing of it is saved.
+        foreach (var gone in context.ChangeTracker.Entries<VerificationCode>().ToList())
+        {
+            gone.State = EntityState.Detached;
+        }
+
+        return sent;
+    }
+
     public void Add(VerificationCode code) => context.VerificationCodes.Add(code);
 }

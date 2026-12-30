@@ -98,8 +98,13 @@ internal interface ICodeStore
     Task<IReadOnlyList<DateTimeOffset>> SentAfterAsync(
         PhoneNumber phone, DateTimeOffset moment, int atMost, CancellationToken cancellationToken);
 
-    /// <summary>The code of a number that was sent last, and that was not used.</summary>
+    /// <summary>The code of a number that was sent last, whatever it was sent for, and that was not used.</summary>
     Task<VerificationCode?> FindOpenAsync(AccountKind kind, PhoneNumber phone, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Removes every code of a number for one app at once, within the step. Returns when their messages were sent.
+    /// </summary>
+    Task<IReadOnlyList<DateTimeOffset>> RemoveAllAsync(AccountKind kind, PhoneNumber phone, CancellationToken cancellationToken);
 
     void Add(VerificationCode code);
 }
@@ -129,6 +134,12 @@ internal interface ISessionStore
     /// <summary>Those of the sessions that have not ended, and whose refresh token still works at a moment.</summary>
     Task<IReadOnlySet<Guid>> FindLiveAsync(
         IReadOnlyCollection<Guid> sessionIds, DateTimeOffset moment, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Removes the push tokens, the sessions and the devices of an account at once, within the step. Its live sessions have
+    /// ended before, so that their events go out.
+    /// </summary>
+    Task RemoveAllAsync(AccountKind kind, Guid accountId, CancellationToken cancellationToken);
 
     void Add(Device device);
 

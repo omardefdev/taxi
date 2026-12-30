@@ -67,6 +67,7 @@ public sealed class IdentityModule : IModule
         services.AddScoped<SampleDocuments>();
         services.AddScoped<Consents>();
         services.AddScoped<NumberFingerprints>();
+        services.AddScoped<AccountDeletion>();
         services.AddScoped<Drivers>();
         services.AddScoped<IDriverAccounts>(provider => provider.GetRequiredService<Drivers>());
         services.AddScoped<IDriverVehicles, DriverVehicles>();
