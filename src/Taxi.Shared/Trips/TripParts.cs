@@ -51,3 +51,16 @@ public enum TripAttention
     /// <summary>The ride had no point that counts, so its planned metres did (C-15).</summary>
     NoUsablePoints,
 }
+
+/// <summary>How the metres of a final fare were found.</summary>
+public enum DistanceMethod
+{
+    /// <summary>The length of the planned route, because the ride had no point that counts.</summary>
+    Planned,
+
+    /// <summary>The way on the roads that the route service found for the points of the ride.</summary>
+    Matched,
+
+    /// <summary>The straight lines between the cleaned points of the ride.</summary>
+    CleanedPoints,
+}

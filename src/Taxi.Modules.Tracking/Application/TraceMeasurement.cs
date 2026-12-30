@@ -60,6 +60,13 @@ internal sealed class TraceMeasurement(ITraceStore traces, IRoutes routes, ISett
         double Length(Way way) => roads.TryGetValue(way, out var metres) ? metres : Straight(way);
     }
 
+    public async Task<IReadOnlyList<TracedPoint>> ReadAsync(
+        Guid driverId, DateTimeOffset after, DateTimeOffset until, CancellationToken cancellationToken) =>
+        [
+            .. (await traces.ReadAsync(driverId, after, until, cancellationToken))
+                .Select(point => new TracedPoint { Place = point.Place, At = point.CountsAt }),
+        ];
+
     /// <summary>Null when every point stands alone between two gaps. Then there is nothing to match.</summary>
     private async Task<MatchAnswer?> MatchAsync(CleanedTrace cleaned, CancellationToken cancellationToken) =>
         cleaned.Gaps.Count == cleaned.Points.Count - 1

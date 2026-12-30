@@ -6,19 +6,6 @@ using Taxi.Shared.Trips;
 
 namespace Taxi.Modules.Trips.Domain;
 
-/// <summary>How the metres of a final fare were found.</summary>
-internal enum DistanceMethod
-{
-    /// <summary>The length of the planned route, because the ride had no point that counts.</summary>
-    Planned,
-
-    /// <summary>The way on the roads that the route service found for the points of the ride.</summary>
-    Matched,
-
-    /// <summary>The straight lines between the cleaned points of the ride.</summary>
-    CleanedPoints,
-}
-
 /// <summary>What a trip learned of its silent driver.</summary>
 internal enum SignalNews
 {
@@ -173,7 +160,7 @@ internal sealed class Trip : IRowVersioned
     public int? FinalSeconds { get; private set; }
 
     /// <summary>
-    /// What the version before PLAN-21 reads as the method. It knows <see cref="Domain.DistanceMethod.Planned"/> alone and
+    /// What the version before PLAN-21 reads as the method. It knows <see cref="Taxi.Shared.Trips.DistanceMethod.Planned"/> alone and
     /// fails on every other text, so nothing else is ever written here.
     /// </summary>
     public DistanceMethod? MethodForBefore { get; private set; }
@@ -551,12 +538,12 @@ internal sealed class Trip : IRowVersioned
 
         var distance = act.Distance;
         (FinalMetres, FinalSeconds) = (MetresOf(distance), SecondsUntil(act.RideEndedAt));
-        MethodForBefore = Domain.DistanceMethod.Planned;
+        MethodForBefore = Taxi.Shared.Trips.DistanceMethod.Planned;
         MeasuredMethod = distance switch
         {
-            { TracePoints: 0 } => Domain.DistanceMethod.Planned,
-            { IsMatched: true } => Domain.DistanceMethod.Matched,
-            _ => Domain.DistanceMethod.CleanedPoints,
+            { TracePoints: 0 } => Taxi.Shared.Trips.DistanceMethod.Planned,
+            { IsMatched: true } => Taxi.Shared.Trips.DistanceMethod.Matched,
+            _ => Taxi.Shared.Trips.DistanceMethod.CleanedPoints,
         };
         (TracePoints, CleanedPoints, BridgedGaps) = (distance.TracePoints, distance.CleanedPoints, distance.BridgedGaps);
         (MatchedMetres, MatchConfidence) = (distance.MatchedMetres, distance.MatchConfidence);

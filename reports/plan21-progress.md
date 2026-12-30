@@ -13,7 +13,8 @@ One line for each step, with what a later step or a second session needs. Start:
 | P-6 The cleaning and the measured distance | Done | `e227abe` |
 | P-7 The end of a ride | Done | `25bf9e7` |
 | P-8 The two alerts | Done | `aa7651c` |
-| P-9 The tracks and the compaction | Done | with this line |
+| P-9 The tracks and the compaction | Done | `99312f1` |
+| P-10 The trace for staff | Done | with this line |
 
 ## P-0 Preflight (AC-21-a)
 
@@ -171,3 +172,9 @@ Everything that P-2 started is gone: the map services, its database and its cont
 - Points of `location_pings_elsewhere` that differ from their tracks stay, leave no track, and a later run tries again. Only a partition that differed is left to a person.
 - Measured with a made-up month of 672,000 points of 20 drivers: 4.77 bytes a point in the tracks and 6.2 with the table and its index, against 297 for a raw point with its indexes. The whole run took 9.0 s, about 75,000 points a second.
 - What this means for N-25, with its 5.2 million points a day: about 9 GB of tracks for a year, or 12 GB with the table. The raw points take about 1.5 GB a day until their month leaves, so 46 to 95 GB. A month of 156 million points needs about 35 minutes. All of it is a calculation from invented points, and no compaction ran in an environment.
+
+## P-10 The trace for staff (AC-21-r)
+
+- `IDriverTraces.ReadAsync` gives the points, and `IStaffTrips.OpenTraceAsync` the trace of a ride with what its trip keeps. `DistanceMethod` moved to `Taxi.Shared`, because staff read it there.
+- `TraceStore` is the one reader, for a fare and for staff. It is one statement: the tracks of a month count when its partition is gone, and a partition cannot go while the statement holds it.
+- Known limit: when points of one month come from the partition and from `location_pings_elsewhere`, the moments that count decide their order among each other, because a track keeps no measured time.

@@ -1,13 +1,14 @@
 using Taxi.Modules.Trips.Domain;
 using Taxi.Shared.Errors;
 using Taxi.Shared.Staff;
+using Taxi.Shared.Tracking;
 using Taxi.Shared.Trips;
 
 namespace Taxi.Modules.Trips.Application;
 
 /// <summary>
 /// The acts of staff (PLAN-16 section 3.13, PLAN-20 section 3.5). The first three take the same steps as the parties of a
-/// trip. The last two read and renew its code.
+/// trip. Two read and renew its code, and the last one reads its way (PLAN-21 section 3.14).
 /// </summary>
 internal sealed class StaffTrips(
     TripRide ride,
@@ -16,6 +17,7 @@ internal sealed class StaffTrips(
     ITripCodes codes,
     TripNews news,
     CodeMessageSignal messages,
+    IDriverTraces traces,
     TimeProvider clock) : IStaffTrips
 {
     public async Task CancelAsync(Actor actor, Guid tripId, CancellationReason reason, string? text, CancellationToken cancellationToken)
@@ -70,6 +72,34 @@ internal sealed class StaffTrips(
             cancellationToken);
         messages.Give();
         return Show(made);
+    }
+
+    public async Task<StaffTripTrace> OpenTraceAsync(Actor actor, Guid tripId, CancellationToken cancellationToken)
+    {
+        actor.Require(Permissions.Tracking.TrackView);
+        var trip = await store.ReadAsync(tripId, cancellationToken) ?? throw new AppException(CommonErrors.NotFound);
+        if (trip.State is not (TripState.AwaitingPayment or TripState.Completed))
+        {
+            throw new AppException(TripErrors.InvalidTransition);
+        }
+
+        var (startedAt, endedAt) = (trip.StartedAt!.Value, trip.EndedAt!.Value);
+        return new()
+        {
+            StartedAt = startedAt,
+            EndedAt = endedAt,
+            Points = await traces.ReadAsync(trip.DriverId!.Value, startedAt, endedAt, cancellationToken),
+            EstimatedFare = trip.MoneyOf(trip.EstimatedFare),
+            FinalFare = trip.MoneyOf(trip.FinalFare!.Value),
+            Method = trip.DistanceMethod!.Value,
+            Metres = trip.FinalMetres!.Value,
+            MatchedMetres = trip.MatchedMetres,
+            CleanedMetres = trip.CleanedMetres,
+            MatchConfidence = trip.MatchConfidence,
+            TracePoints = trip.TracePoints,
+            CleanedPoints = trip.CleanedPoints,
+            BridgedGaps = trip.BridgedGaps,
+        };
     }
 
     /// <summary>A trip whose code counts, held until the end of the act.</summary>
