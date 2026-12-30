@@ -1,0 +1,116 @@
+# PLAN-21 progress log
+
+One line for each step, with what a later step or a second session needs. Start: 2026-12-30, 15:55 Damascus time.
+
+| Step | State | Commit |
+| --- | --- | --- |
+| P-0 Preflight | Done | none |
+| P-1 Branch and input commit | Done | `eba0d26` |
+| P-2 First try | Done | with this file |
+
+## P-0 Preflight (AC-21-a)
+
+- `main` = `origin/main` = `dff791e260cc20224d55e9370b58d24e34d97cb0`. The tree held the two input files and nothing else. The last run on `main` is 52605695307: green, with the job `apk`.
+- `gh` is signed in. Python 3.15.3, .NET SDK 10.0.405, Flutter 3.50.3 as pinned, Docker 29.9.3.
+- `C:\taxi-plan19` and `C:\taxi-plan20` were gone already, so nothing had to be removed.
+- `python tools/ci.py all` passed at the first run in 17 min 51 s: `spec` 1 s, `server` 835 s with 2,488 tests for each culture, `apps` 102 s, `deploy` 134 s. No test failed by chance, so P-3 begins with no repair.
+- Ports right after the stage `server`: 892 of the 16,384 in use, 15,492 free.
+- The first commit of the branch, `eba0d26`, holds the two input files, unmodified.
+
+## P-2 First try (AC-21-b)
+
+Everything ran in `C:\taxi-plan21`, with invented points along routes of the live map. No vehicle drove anything here.
+
+**1. Before the plan.** 100 ends of a ride, one after the other: median 18.2 ms, 95 percent below 27.9 ms, worst 142.5 ms.
+
+**2. The route service, OSRM 26.11.0.** The limit is `--max-matching-size`, 100 by default, and `--max-matching-radius` has none by default.
+
+| Places | Limit 100 | A higher limit |
+| --- | --- | --- |
+| 50 | 14 ms, answer 16 kB | |
+| 100 | 47 ms, address 3.5 kB, answer 33 kB | |
+| 101, 360 | Status 400, `TooBig` | 9 ms, 34 ms, one piece |
+| 500 | | 29 to 278 ms, address 17 kB, answer 106 kB. 501 is `TooBig` with a limit of 500 |
+| 1,000, 2,000 | The connection ends without an answer, because the address is too long | 57 ms for 2,000, address 68 kB |
+
+An answer has `matchings` with `distance` and `confidence`, and `tracepoints` with `matchings_index` for each place, or `null` for a place that was left out.
+
+**3. Hard traces.**
+
+| Trace | Answer |
+| --- | --- |
+| One place | 400 `InvalidOptions` |
+| All places on one spot | `Ok`, 0 m, confidence 0 |
+| Two places of one second | `Ok`, two places left out |
+| A second that goes back | 400 `InvalidValue` |
+| A pause of 5 minutes | Two pieces. With `gaps=ignore` one piece, and the confidence can fall to 3 percent although the metres are right |
+| A false place 30 km away | One or two places left out, the metres within 1 percent |
+| Far from every road | 400 `NoSegment` |
+| Radius 0 | 400, no answer that helps |
+| Radius 30, 40, 50 with 500 places | 278, 676, 1,476 ms |
+| Radius 100 and 1,000 with 95 places | 3 s, and no answer in 60 s |
+| `tidy=true` | No better metres. It leaves places out, which cannot be told from a place that fits nowhere |
+
+**4. The confidence.** Twenty traces. The matched metres are within 0.5 percent with a noise of 0 and 10 m, and up to 2.9 percent too long with 30 m. The confidence is 84 to 98. The cleaned points are between 2.7 percent too short and 7.1 percent too long. Beside a parallel road: 98, so the confidence does not see a wrong road. A short last part of a cut trace has a low confidence (14 to 72), and stretches of 3 to 5 places fall below 50 in one of twenty. This tells what the service does with made-up traces. It is no proof for the places of a phone.
+
+**5. The cleaning.** Three ways to find a false point:
+
+| Way | Fails |
+| --- | --- |
+| The last kept point must reach the next one | When the first point is false |
+| Both neighbours must reach a point | With two false points side by side |
+| The longest row of points in which each one reaches the next | Nowhere, but for a last point after a pause of 15 minutes and more, which a vehicle can really reach |
+
+A step has to be farther than the accuracy of the last kept point and farther than 20 m. Then an hour on one spot with jumps of 10 m gives 0 m, and 2 km at 10 km/h are measured within 3.0 percent. With a floor of 0, 10 or 15 m the hour gives thousands of metres.
+
+**6. A long trace.** One question for 2,000 places takes 43 to 61 ms, parts side by side 23 to 35 ms, and the metres differ by 0.2 percent at most. Chosen: the limit moves to 500 in both compose files, and a longer trace goes in even parts that share their border.
+
+**7. The time of an end.** Five questions side by side against a service that hangs: all end after 3 s, with **five failures, so one end alone begins the pause for everybody**. Two rounds of questions to a service that answers after 2 s take 4 s. Chosen: the questions of one trace count as one call, and what follows gets the rest of the 3 s.
+
+**8. The split table.** One million points of 300 drivers.
+
+| What | One table | 6 partitions | 17 partitions |
+| --- | --- | --- | --- |
+| Write of 5,000 points | 49 to 59 ms | 52 ms | 47 ms |
+| Newest point of one driver | 0.28 ms | 0.42 ms | 0.73 ms |
+| Newest point of 100 drivers | 1.0 ms | 2.4 ms | 6.9 ms |
+| Drivers near a point | 1.2 ms | 2.9 ms | 15.3 ms |
+| Arrivals of a report | 0.5 ms | 0.5 ms | 0.4 ms |
+| Trace of 30 minutes | 0.6 ms | 0.7 ms | 1.1 ms |
+
+With the compaction the table has about six partitions. The write is no slower. **The newest point is more than a fifth slower**, by 0.14 ms for a driver: each partition is asked, and none can be left out, because a phone with a wrong clock has its newest point in any month. The limit of AC-21-n moves by a decision.
+
+| Case | What the database says |
+| --- | --- |
+| A unique key without the measured time | Refused |
+| Points of 2000 and 2099 | They go to `location_pings_elsewhere` |
+| A new month while `location_pings_elsewhere` holds a point of it | Refused. It works in one transaction that moves the points first |
+| A partition leaves with `CONCURRENTLY` | Refused, because the table has a default partition |
+| A partition leaves without it, with a limit of 2 s | It gives up after 2.1 s while another connection holds the table, and takes 0.1 s otherwise |
+| A writer every 100 ms meanwhile | No error, median 4 ms, **worst 1,992 ms** |
+
+**9. The migration.** 100,000 points: 1.5 s. 1,000,000 points: 9.3 s. Every point is there, by a sum over all rows. The version of before passes 71 of its 73 point tests on the split table. The other two are no failure of it: my scratch migration had no way back, and the test of the leaks reads every table.
+
+**10. A track.** A made-up day: 6.1, 5.0 and 4.7 bytes for a point in three forms. Chosen: the third one, which keeps of a moment and of a place the difference to what the last two points promise. A raw point takes 299 bytes with both indexes, and not the 130 of BUILD-PLAN. The times stand at P-9, measured with the real code.
+
+**11. The compaction.** A stop after each of the four steps, with a batch in between and a second run: no point twice and none lost. Two sessions at one moment, 20 times: one works each time.
+
+**12. The guard.** A trigger refuses `DELETE` and `TRUNCATE`, and `DROP TABLE` passes. So the way back of the migration works, and the tests lose nothing, because no test deletes a track.
+
+**13. The press.** Every case of AC-21-d holds.
+
+**14. The version of before with the method `Matched`.** `GET /trips/{id}`, `/trips/current`, the invoice and the cash answer 500. Only the history answers. So the old column keeps `Planned` for every trip, and a new column holds the method.
+
+**15. An end that always alerts.** 1,764 tests, six failed. Two were timeouts while other tries ran, and both passed alone. Four are of the alert: two of `TripNewsTests` and one of `TripRaceTests` count the events of an end, and `TripLeakTests` finds the word `سائق` in the text of the alert. Chosen: these tests send a trace, and the words of the new reasons do not name the driver.
+
+**16. The descriptions.** The body of `EndTrip` is not required, `distanceMethod` gets two values, and `TripNeedsAttention` two reasons. Nothing else changes. `tools/client.py` refuses a body that may be left out, so it has to learn that. The client reads a value that it does not know as `unknown`.
+
+**17. The trial.** 111 to 131 places, one every second along the planned line of 6.4 km: each one passes the checks, all stay after the cleaning, and the real service matches 6,406 of 6,406 m with a confidence of 98.
+
+**Facts of PLAN-21 §2 that were not right**
+
+- A raw point takes 299 bytes, and not about 130.
+- The moments of the places need not grow: two equal seconds pass, and a second that goes back does not.
+- More than 100 places are not always `TooBig`: from about 1,000 places on, the service ends the connection.
+
+Everything that P-2 started is gone: the map services, its database and its containers. The recorded answers of the match wait in `C:\taxi-plan21\answers` for P-5.
