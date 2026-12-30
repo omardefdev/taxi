@@ -22,7 +22,8 @@ One line for each step, with what a later step or a second session needs. Start:
 | P-15 The tools, the stage `deploy` and the rehearsal | Done | `a9ec8d7` |
 | P-16 Guide, specification, decisions, questions | Done, before P-15 | `ba7951c` |
 | P-17 Pipeline, request and green checks | Done on this computer. No check of GitHub ran | `3755942` |
-| P-18 Final report and merge | Merged without checks, by the word of the owner | with this line |
+| P-18 Final report and merge | Merged without checks, by the word of the owner | `1eb3a23` |
+| P-19 The test environment | Done, by the word of the owner | with this line |
 
 ## P-0 Preflight (AC-21-a)
 
@@ -243,6 +244,15 @@ The map services ran for this step alone, with the build `syria-2026-12-22`.
 - The scan for secrets over the branch, with the version of `ci.yml`, checked by its hash: 17 commits, nothing found. A first scan of the whole history, 400 commits, found nothing either. **That first scan fetched the image `zricethezav/gitleaks` from its registry, which the repository does not pin.** It was a mistake: the command named the image without its digest. The binary of the pipeline ran in it both times. The second scan fetched nothing.
 - The first run of the request got no machine for an hour, and the second one at `3755942` none for 20 minutes. GitHub showed no fault, a new start of the first run changed nothing, and the owner saw no limit in his account. Then he said to go on without the checks.
 - The request: [omardefdev/taxi#37](https://github.com/omardefdev/taxi/pull/37), 125 files. The largest new file is the prompt.
+
+## P-19 The test environment (AC-21-z)
+
+- The owner asked for it after the merge. Before the first command the whole host had started again by itself, ours and the other system alike. He accepted this one change.
+- `release` passed at the first try in 60 s, and **the server was away for 21.3 s**, with four migrations. All services are healthy, and the log has no warning, no place and no number of a phone.
+- `apps`, `sending` and `notifications` passed in 397 s. 54 points arrived in the split table, each once.
+- **The first `trip` failed during the ride, by a fault of the trial.** It waited for the answer to a batch before it measured the next place. An answer of two to three seconds gave three places nearly one moment, and the check of the speed refused them, as it should. The trial measures and sends apart from each other now, as the driver app does.
+- Seen on the computer, behind a server that answers each batch 2.5 s late: the trial of before fails with refused places, and the repaired one passes. Without the delay it passes too.
+- The repaired `trip` passed there in 258 s: `Matched`, 6,407 m for a line of 6,401 m. The end took 1,453 ms through the public address.
 
 ## Every new rule seen to fail once
 

@@ -49,7 +49,7 @@
 | AC-21-w | Pass | Progress log, P-14 and P-17. Section 11 |
 | AC-21-x | Pass | 24 of 24, job `spec` |
 | AC-21-y | **Not as written** | The request is merged without a check of GitHub, by the word of the owner: section 5. The state of the tree comes after this file, and is in the answer to him |
-| AC-21-z | Not yet | Section 10 |
+| AC-21-z | Pass, after the merge | Section 10. The driven trip passed there with the repaired trial of the request after #37 |
 
 30 rules were broken on purpose in a copy outside the repository, and the tests noticed each one. For one of them `TraceLeakTests` first looked at points without a partition, and it looks at a month now.
 
@@ -146,7 +146,7 @@ The confidence of twenty traces was 84 to 98, also beside a parallel road. They 
 
 - `release` makes the table of the points anew and starts the route service with room for 500 places. It says for how long the server was away. It was 31.0 seconds the last time.
 - When `picture` shows a change of the other system, an agent accepts it only with the word of the owner, and only when every condition of PLAN-21 section 3.18 holds.
-- What an agent does there after the merge stands in the answer to the owner. Gate G0 is open, and this plan changes nothing of it.
+- **After the merge the owner asked for it**, on the same evening. `1eb3a2394da2` runs there since 22:03. The server was away for 21.3 s with four migrations, and the other system was as before after each step. The first `trip` failed in the trial itself: it waited for each answer before it measured the next place, and a slow answer gave several places one moment. The repaired one passed there: `Matched`, 6,407 m for a line of 6,401 m, and the end took 1,453 ms through the public address. Gate G0 is open, and this plan changes nothing of it.
 
 ## 11. The rehearsal, the ports and the stage `server`
 
