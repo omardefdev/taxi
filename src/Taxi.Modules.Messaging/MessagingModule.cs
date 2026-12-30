@@ -71,6 +71,7 @@ public sealed class MessagingModule : IModule
         services.AddInboxEventHandler<MessagingDbContext, TripNoDriverFound, TripNotifications>();
         services.AddInboxEventHandler<MessagingDbContext, TripReturnedToSearch, TripNotifications>();
         services.AddInboxEventHandler<MessagingDbContext, TripCancelled, TripNotifications>();
+        services.AddInboxEventHandler<MessagingDbContext, RiderDeleted, DeletedRiders>();
         services.AddInboxEventHandler<MessagingDbContext, OfferSent, OfferNotifications>();
         services.AddInboxEventHandler<MessagingDbContext, DriverPresenceEnded, SilenceNotifications>();
         services.AddInboxEventHandler<MessagingDbContext, TripAttentionNeeded, StaffAlerts>();

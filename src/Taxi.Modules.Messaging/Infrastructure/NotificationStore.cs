@@ -68,6 +68,9 @@ internal sealed class NotificationStore(MessagingDbContext context) : INotificat
     public Task<int> CountUnreadAsync(Person person, CancellationToken cancellationToken) =>
         ListOf(person).CountAsync(row => row.ReadAt == null, cancellationToken);
 
+    public Task DeleteAllAsync(Person person, CancellationToken cancellationToken) => context.Notifications
+        .Where(row => row.AccountId == person.AccountId && row.AccountKind == person.Kind).ExecuteDeleteAsync(cancellationToken);
+
     public Task<int> DeleteBeforeAsync(bool isListed, DateTimeOffset moment, CancellationToken cancellationToken) =>
         context.Notifications.Where(row => row.IsListed == isListed && row.CreatedAt < moment).ExecuteDeleteAsync(cancellationToken);
 
