@@ -22,8 +22,8 @@ One line for each step, with what a later step or a second session needs. Start:
 | P-15 The trial, and the tools that register a rider | Done | `57b6753` |
 | P-16 Logs, the version of before, and what must not have changed | Done | `2cb026c` |
 | P-17 Guide, specification, decisions, questions | Done | `2cb026c` |
-| P-18 Pipeline, request and checks | | |
-| P-19 Final report and merge | | |
+| P-18 Pipeline, request and checks | Done. The checks of the last commit stand at the request | `1c18e47`, `b628d5a`, and the commits up to the request |
+| P-19 Final report and merge | The report is written. The merge comes after the checks | The last commit of the branch |
 | P-20 The test environment | Not yet: the message that started the run is the prompt alone and does not name the environment | |
 
 The message that started the run also holds no word about a merge without checks of GitHub, and none about a change or a restart of the neighbour. PLAN-22 §3.17 and §3.18 decide what follows from that.
@@ -153,3 +153,13 @@ Decisions D-536 to D-553, and D-554 in P-18, questions Q-167 to Q-175. The check
 - The search for a hang: the 138 tests of the dispatch, which the repair touches, passed six times under load. All 1,977 integration tests passed on four cores in 658 s under `ar-SA`, and none took longer than 32 s. So the machine was slow, as far as anybody can see. It is not proven.
 - That run had the time of each test: 2,357 s in all, and 114 s of them are new tests of this plan. The longest new ones are races of 100, which the plan demands.
 - P-18 asks to make a job faster that took more than 17 minutes. The format check (40 s here) and the check of the database scripts (18 s here) need no culture, so they are a job of their own now, `server (checks)`: D-554. `python tools/ci.py server` runs everything as before. The tests of the tools passed, 280 of 280.
+
+## P-19 Final report and merge (AC-22-y)
+
+- `reports/plan22-final-report.md` is written, and the scan passed again over the first 20 commits of the branch. The commit after them changes the two reports alone, and the job `secrets` reads it.
+- Removed: the six images `taxi/server` and `taxi/proxy` of this plan and the image of the .NET SDK. No container, no box and no map service of this plan runs. The removal of `C:\taxi-plan22` was refused by the same safety check as the one of `C:\taxi-plan21`, so both folders stay.
+- The checks of the last commit, the merge and the run on `main` come after this line. They stand at the request and in the answer to the owner.
+
+## P-20 The test environment (AC-22-z)
+
+Not yet: the message that started the run does not name it.

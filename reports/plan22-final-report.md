@@ -87,8 +87,7 @@ The request is [omardefdev/taxi#40](https://github.com/omardefdev/taxi/pull/40),
 | Item | Decision, `Proposed (PLAN-22)` |
 | --- | --- |
 | 1 | D-536 four tables, three columns, two migrations and the guards |
-| 2 | D-537 the seven operations |
-| 3 | D-538 the samples, which a server writes beside its start |
+| 2, 3 | D-537 the seven operations, D-538 the samples, which a server writes beside its start |
 | 4 | D-539 one place makes an account active |
 | 5 | D-540 the purpose of a code, and an answer that tells nobody who is a rider |
 | 6 | D-541 the order of the step, and its two questions before it |
@@ -107,9 +106,7 @@ Beside them: D-552 a merge while GitHub gives no machine, D-553 the restart of a
 
 - **P-3 to P-10 were built and tested as a whole** in a copy outside the repository, and came here as one commit for each step. A registration without documents is no state worth a test. Each commit builds.
 - **`cfg.messaging.sms_events` demands two codes and not three.** The plan took the limit of before for wider than it was (D-551).
-- **P-17 came before the end of P-15**, because the rehearsal takes long and the documents do not need it.
-- The rehearsal ran in two copies at the same time, one for a host of its own and one for a shared host, as the guide allows.
-- One question more than the prompt names: `Q-175`.
+- **P-17 came before the end of P-15**, because the rehearsal takes long. It ran in two copies at the same time, one for a host of its own and one for a shared host. `Q-175` is one question more than the prompt names.
 - **Two tests of earlier plans changed without a new rule**, because they failed by chance: the one of request 39, and one of PLAN-18 that failed once here. There a played answer had 3 real seconds, and on a busy computer it came too late. Both expect the same as before.
 
 ## 8. The first try
@@ -168,21 +165,21 @@ The rehearsal of a release passed in both boxes. A release with a migration held
 
 | New question | Owner, before |
 | --- | --- |
-| Q-167: do the acceptances of a deleted account stay | Authority, PLAN-40 |
-| Q-168: does the comment of a rating stay | Authority, PLAN-40 |
+| Q-167 and Q-168: do the acceptances of a deleted account stay, and the comment of its ratings | Authority, PLAN-40 |
 | Q-169: how staff lift the block of a number without an account | Team, PLAN-34 |
 | Q-170: how long a kept block stays | Authority, PLAN-40 |
 | Q-171: does a registration that nobody finished go | Team, PLAN-40 |
 | Q-172: how a new number key begins after a loss | Team, PLAN-41 |
 | Q-173: what a restored backup does with a deleted account | Team, PLAN-42 |
-| Q-174: does the SMS provider have to know the text beforehand | Team, PLAN-37 |
-| Q-175: may the time of an answer tell who is a rider | Team, PLAN-37 |
+| Q-174 and Q-175: does the SMS provider have to know the text beforehand, and may the time of an answer tell who is a rider | Team, PLAN-37 |
 
 This plan stands on the defaults of two open questions: **Q-69**, that a deleted account may become anonymous at once, and **Q-44**, sample texts until the company gives its own. Q-38 has a note about the codes. All stay open.
 
 ## 13. What is on the computer now
 
-It stands here at the end.
+**Two folders of scratch copies, scripts and logs:** `C:\taxi-plan21` with 30 MB and `C:\taxi-plan22` with 1.6 GB. The prompt allows to remove both. A safety check of the agent's program refused each of them, and nobody went around it.
+
+The image of the scanner that PLAN-21 left is gone, and so are the six images of this plan and the one of the .NET SDK that its scan fetched. The store of Docker for builds grew. The pictures of the screens stand in `build/`. Nothing that the plan started still runs, nothing was installed, and no setting of Windows changed.
 
 ## 14. What a later plan must know
 
@@ -193,12 +190,10 @@ It stands here at the end.
 - **PLAN-37:** the kind `ntf.account_deletion_code` and its text (Q-174). After a lost answer of a deletion by number, the app says that the code has ended, and a new one brings no message, because the account is gone.
 - **PLAN-39:** the gate for an active account belongs to `CallerCheck`, and `Registration` says what is missing. Accounts of before have no acceptance. A real version gets the number 2 after a sample. Drivers have `account_kind` in the table already. The view of a document is `document_screen.dart` in the rider app, and the driver app needs it too.
 - **PLAN-40:** old codes, ended sessions, unfinished registrations (Q-171), and fingerprints, which go only when somebody else deletes an account.
-- **PLAN-41:** the number key and its loss (Q-172).
-- **PLAN-42:** a backup brings a deleted account back (Q-173). No sample counts in `Production`, so the texts have to be there first.
-- **PLAN-45:** Q-69 with R-04 and R-09.
+- **PLAN-41, PLAN-42:** the number key and its loss (Q-172). A backup brings a deleted account back (Q-173). No sample counts in `Production`, so the texts have to be there first. **PLAN-45:** Q-69 with R-04 and R-09.
 
 ## 15. Readiness and timing
 
 **PLAN-23 can start:** Q-10 and Q-95 come before it. PLAN-24: Q-126, Q-133. PLAN-25: Q-36, Q-109. PLAN-26: Q-147, Q-149, Q-151, Q-155, Q-156, Q-165. PLAN-34: Q-77, Q-81, Q-169. PLAN-37: Q-22, Q-152, Q-174, Q-175. PLAN-39: Q-44, Q-115, Q-154. Each has a default.
 
-**Timing:** start 2026-12-30 22:47 Damascus time, and this file 2026-12-31 02:55. The pipeline used about 90 minutes of the owner until then: 33, 45 and 12.
+**Timing:** start 2026-12-30 22:47 Damascus time, and this file 2026-12-31 02:40. The pipeline used about 90 minutes of the owner until then: 33, 45 and 12.
