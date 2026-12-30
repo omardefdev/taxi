@@ -176,6 +176,8 @@ public sealed class CompactionStopTests(TestDatabase database) : IClassFixture<T
             Assert.Equal(Written(pings), await TraceAsync(driver, april));
         }
 
+        // The clock stands still by itself, and two runs that begin at one moment have no order.
+        _host.Clock.Advance(TimeSpan.FromHours(1));
         Assert.Equal(CompactionResult.Compacted, Assert.Single(await _host.CompactAsync(), run => run.Partition == april.Partition).Result);
         Assert.Equal(["Failed", "Compacted"], await ResultsAsync(april));
         Assert.Equal(PointHost.Kept(pings), await _host.TracksAsync(driver));
