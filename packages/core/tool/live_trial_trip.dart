@@ -33,7 +33,7 @@ void main() {
     );
     await LiveServer.ask(['add-driver', driverPhone.e164, driverName]);
     await rider.signIn(riderPhone);
-    await rider.core.account.register(riderName);
+    await finishRegistration(rider.core.account, riderName);
     await driver.signIn(driverPhone);
     final records = await LiveServer.ask([
       'trial-catalog',

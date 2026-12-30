@@ -22,6 +22,13 @@ void enter(FakeAsync time, TaxiCore core) {
     ..wait<void>(core.account.verifyCode(number, PlayedServer.rightCode));
 }
 
+/// Accepts both documents, as a rider does who reads them.
+void acceptAll(FakeAsync time, TaxiCore core) {
+  for (final type in [DocumentType.terms, DocumentType.privacyPolicy]) {
+    time.wait(core.account.accept(time.wait(core.account.readDocument(type))));
+  }
+}
+
 extension Waiting on FakeAsync {
   /// The result of [future] after [time] has passed. Fails when it is not there by then.
   T wait<T>(Future<T> future, {Duration time = Duration.zero}) {

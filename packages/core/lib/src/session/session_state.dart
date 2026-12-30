@@ -7,10 +7,14 @@ sealed class SessionState {
 
 /// Nobody is signed in.
 final class SignedOut extends SessionState {
-  const SignedOut({this.sessionEnded = false});
+  const SignedOut({this.sessionEnded = false, this.accountDeleted = false});
 
   /// Whether the server ended the session, and not the person. The sign-in then says so.
   final bool sessionEnded;
+
+  /// Whether the person deleted the account just now. The sign-in then says so. Nothing keeps it, so
+  /// the next start says nothing.
+  final bool accountDeleted;
 }
 
 /// Somebody is signed in.

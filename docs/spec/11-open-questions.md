@@ -1,6 +1,6 @@
 # Open questions
 
-Every point that BUILD-PLAN leaves open and that somebody has to decide. Q-65 to Q-67 come from the reading of the regulation in PLAN-02, and Q-68 and Q-69 from the writing of its licensing file. Q-70 and Q-71 come from the first build of the apps in PLAN-03, Q-72 from the events of PLAN-04, Q-73 to Q-75 from the sign-in of PLAN-05, Q-76 to Q-81 from the staff accounts of PLAN-06, Q-82 to Q-84 from the apps of PLAN-07, Q-85 and Q-86 from the realtime channel of PLAN-08, Q-87 to Q-89 from the location of the driver in PLAN-09, Q-90 to Q-93 from the maps of PLAN-10, Q-94 to Q-97 from the routes and the search of PLAN-11, Q-98 to Q-100 from the map in the apps and in the panel of PLAN-12, Q-101 to Q-107 from the environments of PLAN-13, Q-108 to Q-113 from the records and the zones of PLAN-14, Q-114 to Q-120 from the fares of PLAN-15, Q-121 to Q-125 from the shared host of PLAN-13A, Q-126 to Q-133 from the trip of PLAN-16, Q-134 to Q-139 from the locations of PLAN-17, Q-140 to Q-146 from the dispatch of PLAN-18, Q-147 to Q-154 from the notifications of PLAN-19, Q-155 to Q-160 from the code, the invoice and the rating of PLAN-20, and Q-161 to Q-166 from the measured distance and the tracks of PLAN-21. Each one has a proposed default, and the specs are written with it. If the answer differs, the setting or the spec changes before the named plan starts.
+Every point that BUILD-PLAN leaves open and that somebody has to decide. Q-65 to Q-67 come from the reading of the regulation in PLAN-02, and Q-68 and Q-69 from the writing of its licensing file. Q-70 and Q-71 come from the first build of the apps in PLAN-03, Q-72 from the events of PLAN-04, Q-73 to Q-75 from the sign-in of PLAN-05, Q-76 to Q-81 from the staff accounts of PLAN-06, Q-82 to Q-84 from the apps of PLAN-07, Q-85 and Q-86 from the realtime channel of PLAN-08, Q-87 to Q-89 from the location of the driver in PLAN-09, Q-90 to Q-93 from the maps of PLAN-10, Q-94 to Q-97 from the routes and the search of PLAN-11, Q-98 to Q-100 from the map in the apps and in the panel of PLAN-12, Q-101 to Q-107 from the environments of PLAN-13, Q-108 to Q-113 from the records and the zones of PLAN-14, Q-114 to Q-120 from the fares of PLAN-15, Q-121 to Q-125 from the shared host of PLAN-13A, Q-126 to Q-133 from the trip of PLAN-16, Q-134 to Q-139 from the locations of PLAN-17, Q-140 to Q-146 from the dispatch of PLAN-18, Q-147 to Q-154 from the notifications of PLAN-19, Q-155 to Q-160 from the code, the invoice and the rating of PLAN-20, Q-161 to Q-166 from the measured distance and the tracks of PLAN-21, and Q-167 to Q-175 from the acceptance and the account deletion of PLAN-22. Each one has a proposed default, and the specs are written with it. If the answer differs, the setting or the spec changes before the named plan starts.
 
 - **Owner:** `Company` decides about business, `Team` about technology, `Authority` about the licensing rules.
 - **Needed before:** the plan that cannot be finished without the answer.
@@ -8,18 +8,18 @@ Every point that BUILD-PLAN leaves open and that somebody has to decide. Q-65 to
 
 ## 1. Overview
 
-166 questions: 42 for the company, 110 for the team, 14 for the authority. Eight are closed: Q-26, Q-40, Q-73, Q-74, Q-83, Q-86, Q-98 and Q-99.
+175 questions: 42 for the company, 116 for the team, 17 for the authority. Eight are closed: Q-26, Q-40, Q-73, Q-74, Q-83, Q-86, Q-98 and Q-99.
 
 | Owner | Questions |
 | --- | --- |
 | Company | Q-02, Q-03, Q-04, Q-05, Q-06, Q-07, Q-08, Q-09, Q-11, Q-12, Q-14, Q-16, Q-22, Q-23, Q-24, Q-27, Q-29, Q-30, Q-31, Q-32, Q-33, Q-36, Q-37, Q-41, Q-42, Q-43, Q-44, Q-45, Q-46, Q-47, Q-48, Q-49, Q-50, Q-52, Q-53, Q-54, Q-55, Q-56, Q-57, Q-61, Q-62, Q-64 |
-| Team | Q-01, Q-10, Q-13, Q-15, Q-25, Q-26, Q-28, Q-34, Q-35, Q-38, Q-39, Q-40, Q-51, Q-58, Q-59, Q-60, Q-63, Q-68, Q-70, Q-71, Q-72, Q-73, Q-74, Q-75, Q-76, Q-77, Q-78, Q-79, Q-80, Q-81, Q-83, Q-84, Q-85, Q-86, Q-87, Q-88, Q-89, Q-90, Q-91, Q-92, Q-93, Q-94, Q-95, Q-96, Q-97, Q-98, Q-99, Q-100, Q-101, Q-102, Q-103, Q-104, Q-105, Q-106, Q-107, Q-109, Q-110, Q-111, Q-112, Q-113, Q-114, Q-116, Q-117, Q-118, Q-119, Q-120, Q-121, Q-122, Q-123, Q-124, Q-125, Q-126, Q-127, Q-128, Q-129, Q-130, Q-131, Q-132, Q-133, Q-134, Q-135, Q-136, Q-137, Q-138, Q-139, Q-140, Q-141, Q-142, Q-143, Q-144, Q-145, Q-146, Q-147, Q-148, Q-149, Q-150, Q-151, Q-152, Q-153, Q-155, Q-156, Q-157, Q-158, Q-159, Q-160, Q-162, Q-163, Q-164, Q-165, Q-166 |
-| Authority | Q-17, Q-18, Q-19, Q-20, Q-21, Q-65, Q-66, Q-67, Q-69, Q-82, Q-108, Q-115, Q-154, Q-161 |
+| Team | Q-01, Q-10, Q-13, Q-15, Q-25, Q-26, Q-28, Q-34, Q-35, Q-38, Q-39, Q-40, Q-51, Q-58, Q-59, Q-60, Q-63, Q-68, Q-70, Q-71, Q-72, Q-73, Q-74, Q-75, Q-76, Q-77, Q-78, Q-79, Q-80, Q-81, Q-83, Q-84, Q-85, Q-86, Q-87, Q-88, Q-89, Q-90, Q-91, Q-92, Q-93, Q-94, Q-95, Q-96, Q-97, Q-98, Q-99, Q-100, Q-101, Q-102, Q-103, Q-104, Q-105, Q-106, Q-107, Q-109, Q-110, Q-111, Q-112, Q-113, Q-114, Q-116, Q-117, Q-118, Q-119, Q-120, Q-121, Q-122, Q-123, Q-124, Q-125, Q-126, Q-127, Q-128, Q-129, Q-130, Q-131, Q-132, Q-133, Q-134, Q-135, Q-136, Q-137, Q-138, Q-139, Q-140, Q-141, Q-142, Q-143, Q-144, Q-145, Q-146, Q-147, Q-148, Q-149, Q-150, Q-151, Q-152, Q-153, Q-155, Q-156, Q-157, Q-158, Q-159, Q-160, Q-162, Q-163, Q-164, Q-165, Q-166, Q-169, Q-171, Q-172, Q-173, Q-174, Q-175 |
+| Authority | Q-17, Q-18, Q-19, Q-20, Q-21, Q-65, Q-66, Q-67, Q-69, Q-82, Q-108, Q-115, Q-154, Q-161, Q-167, Q-168, Q-170 |
 
 | Needed for | Questions |
 | --- | --- |
 | Foundation (PLAN-01 to PLAN-13) | Q-01, Q-14, Q-15, Q-26, Q-34, Q-35, Q-39, Q-40, Q-43, Q-45, Q-73, Q-74, Q-83, Q-86, Q-93, Q-98, Q-99 |
-| Release 1 (PLAN-14 to PLAN-45) | Q-02, Q-03, Q-04, Q-05, Q-06, Q-08, Q-09, Q-10, Q-12, Q-16, Q-17, Q-18, Q-19, Q-20, Q-21, Q-22, Q-23, Q-25, Q-27, Q-28, Q-29, Q-30, Q-31, Q-32, Q-33, Q-36, Q-37, Q-38, Q-41, Q-42, Q-44, Q-59, Q-62, Q-63, Q-64, Q-65, Q-66, Q-67, Q-68, Q-69, Q-70, Q-71, Q-72, Q-75, Q-76, Q-77, Q-78, Q-79, Q-80, Q-81, Q-82, Q-84, Q-85, Q-87, Q-88, Q-89, Q-90, Q-91, Q-92, Q-94, Q-95, Q-96, Q-97, Q-100, Q-101, Q-102, Q-103, Q-104, Q-105, Q-106, Q-107, Q-108, Q-109, Q-110, Q-111, Q-112, Q-113, Q-114, Q-115, Q-116, Q-117, Q-118, Q-119, Q-120, Q-121, Q-122, Q-123, Q-124, Q-125, Q-126, Q-127, Q-128, Q-129, Q-130, Q-131, Q-132, Q-133, Q-134, Q-135, Q-136, Q-137, Q-138, Q-139, Q-140, Q-141, Q-142, Q-143, Q-144, Q-145, Q-146, Q-147, Q-148, Q-149, Q-150, Q-151, Q-152, Q-153, Q-154, Q-155, Q-156, Q-157, Q-158, Q-159, Q-160, Q-161, Q-162, Q-163, Q-164, Q-165, Q-166 |
+| Release 1 (PLAN-14 to PLAN-45) | Q-02, Q-03, Q-04, Q-05, Q-06, Q-08, Q-09, Q-10, Q-12, Q-16, Q-17, Q-18, Q-19, Q-20, Q-21, Q-22, Q-23, Q-25, Q-27, Q-28, Q-29, Q-30, Q-31, Q-32, Q-33, Q-36, Q-37, Q-38, Q-41, Q-42, Q-44, Q-59, Q-62, Q-63, Q-64, Q-65, Q-66, Q-67, Q-68, Q-69, Q-70, Q-71, Q-72, Q-75, Q-76, Q-77, Q-78, Q-79, Q-80, Q-81, Q-82, Q-84, Q-85, Q-87, Q-88, Q-89, Q-90, Q-91, Q-92, Q-94, Q-95, Q-96, Q-97, Q-100, Q-101, Q-102, Q-103, Q-104, Q-105, Q-106, Q-107, Q-108, Q-109, Q-110, Q-111, Q-112, Q-113, Q-114, Q-115, Q-116, Q-117, Q-118, Q-119, Q-120, Q-121, Q-122, Q-123, Q-124, Q-125, Q-126, Q-127, Q-128, Q-129, Q-130, Q-131, Q-132, Q-133, Q-134, Q-135, Q-136, Q-137, Q-138, Q-139, Q-140, Q-141, Q-142, Q-143, Q-144, Q-145, Q-146, Q-147, Q-148, Q-149, Q-150, Q-151, Q-152, Q-153, Q-154, Q-155, Q-156, Q-157, Q-158, Q-159, Q-160, Q-161, Q-162, Q-163, Q-164, Q-165, Q-166, Q-167, Q-168, Q-169, Q-170, Q-171, Q-172, Q-173, Q-174, Q-175 |
 | Release 2 (PLAN-46 to PLAN-59) | Q-07, Q-24, Q-46, Q-47, Q-48, Q-49 |
 | Release 3 (PLAN-60 to PLAN-74) | Q-11, Q-13, Q-50, Q-51, Q-52, Q-53, Q-54, Q-55, Q-56, Q-57, Q-58, Q-60, Q-61 |
 
@@ -596,7 +596,7 @@ Every point that BUILD-PLAN leaves open and that somebody has to decide. Q-65 to
 
 **Proposed default:** Tracks 365 days, technical logs 90 days, trips and financial records without an end.
 
-**Built on the default:** PLAN-21 built `cfg.retention.ping_compaction_days` alone, and the guard that keeps a track for 365 days. PLAN-40 builds the two other settings.
+**Built on the default:** PLAN-21 built `cfg.retention.ping_compaction_days` alone, and the guard that keeps a track for 365 days. PLAN-40 builds the two other settings. PLAN-22 removes the codes of a number at once when its account is deleted, and every other code stays until PLAN-40.
 
 **Owner:** Team
 
@@ -685,6 +685,8 @@ Every point that BUILD-PLAN leaves open and that somebody has to decide. Q-65 to
 **Why it matters:** The apps cannot be used without the first two.
 
 **Proposed default:** The company and its lawyer deliver the texts. The team uses marked sample texts in the test environment.
+
+**Built on the default:** PLAN-22 built the versions, the acceptance and a sample of each text in both languages. A sample says in its first line that it is no text of the company, and `Production` never counts one: without the real texts no rider can register there. PLAN-39 builds the page that publishes them.
 
 **Owner:** Company
 
@@ -1041,6 +1043,8 @@ Every point that BUILD-PLAN leaves open and that somebody has to decide. Q-65 to
 **Why it matters:** R-04 asks to keep subscriber data for the term of the license. After the deletion the live database no longer holds the identity of the subscriber in a readable form.
 
 **Proposed default:** Yes. The deletion makes the account anonymous at once, as F-12 describes, and trips and financial records stay without an end.
+
+**Built on the default:** PLAN-22 built the deletion as the default says. The name and the number go at once, and the trips, the payments and the acceptances stay with the identifier of the account. No real rider can delete an account before gate G1, and PLAN-45 needs the answer before that.
 
 **Owner:** Authority
 
@@ -2431,5 +2435,131 @@ Every point that BUILD-PLAN leaves open and that somebody has to decide. Q-65 to
 **Owner:** Team
 
 **Needed before:** PLAN-32
+
+**Status:** Open
+
+### Q-167 — Acceptances of a deleted account
+
+**Question:** Do the acceptances of a rider stay when the rider deletes the account?
+
+**Why it matters:** They prove that somebody accepted a version. After the deletion nothing says who that was.
+
+**Proposed default:** Yes. An acceptance holds the identifier of the account, the version and the time, and neither a name nor a number. No acceptance is ever deleted (C-06/BR-5).
+
+**Owner:** Authority
+
+**Needed before:** PLAN-40
+
+**Status:** Open
+
+### Q-168 — Comment of a rating after a deletion
+
+**Question:** Does the comment of a rating stay in its trip when its rider deletes the account?
+
+**Why it matters:** The rider wrote it, and a person can name somebody in it.
+
+**Proposed default:** Yes. It belongs to the trip, as the stars do.
+
+**Owner:** Authority
+
+**Needed before:** PLAN-40
+
+**Status:** Open
+
+### Q-169 — The block of a number without an account
+
+**Question:** How do staff lift the block of a number whose account was deleted?
+
+**Why it matters:** The block stays with the fingerprint of the number (F-12/BR-10). No account is left that a page could show.
+
+**Proposed default:** A member of staff types the number, and the server lifts the block of its fingerprint, with `perm.identity.rider.block` and an audit entry that masks the number.
+
+**Owner:** Team
+
+**Needed before:** PLAN-34
+
+**Status:** Open
+
+### Q-170 — How long a kept block stays
+
+**Question:** How long does the server keep the fingerprint of a blocked number whose account was deleted?
+
+**Why it matters:** It is the one thing of a person that has no end after a deletion.
+
+**Proposed default:** Until staff lift the block.
+
+**Owner:** Authority
+
+**Needed before:** PLAN-40
+
+**Status:** Open
+
+### Q-171 — A registration that nobody finished
+
+**Question:** Is an account removed with its number when nobody finishes its registration?
+
+**Why it matters:** Such an account has a number and no trip. The number stays for as long as nobody deletes it.
+
+**Proposed default:** Not before PLAN-40 decides it together with the old codes.
+
+**Owner:** Team
+
+**Needed before:** PLAN-40
+
+**Status:** Open
+
+### Q-172 — A new number key after a loss
+
+**Question:** How does a new number key begin when the key of the panel was lost for good?
+
+**Why it matters:** Without a key that can be read nobody can delete an account, and no kept block is seen. Nothing replaces the key by itself (D-543).
+
+**Proposed default:** A command of the server removes the number key together with every fingerprint, and the server makes a new one. Every kept block is gone then.
+
+**Owner:** Team
+
+**Needed before:** PLAN-41
+
+**Status:** Open
+
+### Q-173 — A backup from before a deletion
+
+**Question:** What does a restored backup do with an account that was deleted after it was made?
+
+**Why it matters:** The restore brings the name, the number and the account back.
+
+**Proposed default:** Nothing by itself. The guide of the restore says so, and names what a person has to do.
+
+**Owner:** Team
+
+**Needed before:** PLAN-42
+
+**Status:** Open
+
+### Q-174 — The text of the deletion code at the provider
+
+**Question:** Does the SMS provider have to know the text of the deletion code beforehand?
+
+**Why it matters:** Some providers send only texts that they have approved. A new kind would be refused there.
+
+**Proposed default:** The text is handed in with the others.
+
+**Owner:** Team
+
+**Needed before:** PLAN-37
+
+**Status:** Open
+
+### Q-175 — The time of an answer at the deletion with a number
+
+**Question:** May the time of an answer tell whether a number belongs to a rider?
+
+**Why it matters:** `POST /auth/account-deletion/code` gives the same answer for every number, and sends a message only to a rider. With a real provider the answer for a rider takes longer, and a failure of the provider shows.
+
+**Proposed default:** No. PLAN-37 hands the message over after the answer on this path.
+
+**Owner:** Team
+
+**Needed before:** PLAN-37
 
 **Status:** Open

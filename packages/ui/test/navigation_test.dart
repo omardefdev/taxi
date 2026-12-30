@@ -11,6 +11,7 @@ void main() {
     Places.signIn,
     Places.code,
     Places.registration,
+    Places.deletion,
     Places.blocked,
     Places.update,
     Places.home,
@@ -22,6 +23,7 @@ void main() {
     bool isUpdateNeeded = false,
     bool isWelcomeOpen = false,
     bool hasRegistration = true,
+    bool hasDeletion = true,
     bool isCodeSent = false,
   }) => {
     for (final wanted in all)
@@ -31,6 +33,7 @@ void main() {
         session: session,
         isWelcomeOpen: isWelcomeOpen,
         hasRegistration: hasRegistration,
+        hasDeletion: hasDeletion,
         isCodeSent: isCodeSent,
       ),
   };
@@ -42,16 +45,31 @@ void main() {
       Places.code,
     });
     expect(reached(const SignedOut(), isWelcomeOpen: true), {Places.welcome});
-    expect(reached(blocked), {Places.blocked});
-    expect(reached(registering), {Places.registration});
-    expect(reached(active, isCodeSent: true), {Places.home, '/home/trips'});
-  });
-
-  test('an app without a registration never goes there', () {
-    expect(reached(registering, hasRegistration: false), {
+    expect(reached(blocked), {Places.blocked, Places.deletion});
+    expect(reached(registering), {Places.registration, Places.deletion});
+    expect(reached(active, isCodeSent: true), {
       Places.home,
       '/home/trips',
+      Places.deletion,
     });
+  });
+
+  test('nobody without an account reaches its deletion', () {
+    for (final session in const [
+      SignedOut(),
+      SignedOut(sessionEnded: true),
+      SignedOut(accountDeleted: true),
+    ]) {
+      expect(reached(session), {Places.signIn});
+    }
+  });
+
+  test('an app without a registration and a deletion never goes there', () {
+    Set<String> ofDriver(SessionState session) =>
+        reached(session, hasRegistration: false, hasDeletion: false);
+    expect(ofDriver(registering), {Places.home, '/home/trips'});
+    expect(ofDriver(active), {Places.home, '/home/trips'});
+    expect(ofDriver(blocked), {Places.blocked});
   });
 
   test('an old app reaches the update only', () {
@@ -63,26 +81,19 @@ void main() {
   });
 
   test('every place stays where it leads to', () {
-    for (final wanted in all) {
-      final place = Places.of(
-        wanted,
-        isUpdateNeeded: false,
-        session: active,
-        isWelcomeOpen: false,
-        hasRegistration: true,
-        isCodeSent: false,
-      );
-      expect(
-        Places.of(
+    for (final session in [const SignedOut(), blocked, registering, active]) {
+      for (final wanted in all) {
+        String lead(String place) => Places.of(
           place,
           isUpdateNeeded: false,
-          session: active,
+          session: session,
           isWelcomeOpen: false,
           hasRegistration: true,
+          hasDeletion: true,
           isCodeSent: false,
-        ),
-        place,
-      );
+        );
+        expect(lead(lead(wanted)), lead(wanted));
+      }
     }
   });
 }

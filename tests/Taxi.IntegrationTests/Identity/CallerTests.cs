@@ -140,6 +140,9 @@ public sealed class CallerTests(IdentityServer server) : IClassFixture<IdentityS
         Assert.Equal(NotFound, await rider.TryAsync("/driver/caller"));
 
         await rider.PostAsync("/rider/registration", new { name = "ليلى حداد" });
+        await rider.AcceptAsync("Terms");
+        Assert.Equal(Unfinished, await rider.TryAsync("/rider/caller"));
+        await rider.AcceptAsync("PrivacyPolicy");
 
         Assert.Equal("200", await rider.TryAsync("/rider/caller"));
     }

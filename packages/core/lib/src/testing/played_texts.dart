@@ -9,6 +9,22 @@ const playedTexts = {
       'At least one field is missing or malformed.',
     ),
   ),
+  'common.not_found': PlayedText(
+    404,
+    title: ('غير موجود', 'Not found'),
+    detail: (
+      'لا يوجد شيء على هذا العنوان، أو أنه غير متاح لك.',
+      'Nothing is at this address, or it is not available to you.',
+    ),
+  ),
+  'common.version_conflict': PlayedText(
+    409,
+    title: ('تغيّر السجل', 'The record has changed'),
+    detail: (
+      'عدّل شخص آخر هذا السجل بعد أن قرأته. اقرأه من جديد ثم أعد المحاولة.',
+      'Somebody changed this record after you read it. Read it again, then repeat the change.',
+    ),
+  ),
   'common.app_update_required': PlayedText(
     403,
     title: ('يلزم تحديث التطبيق', 'An update of the app is required'),
@@ -90,6 +106,14 @@ const playedTexts = {
     409,
     title: ('انتهت صلاحية الرمز', 'The code has ended'),
     detail: ('اطلب رمزاً جديداً.', 'Ask for a new code.'),
+  ),
+  'identity.open_trip_exists': PlayedText(
+    409,
+    title: ('لديك رحلة مفتوحة', 'You have an open trip'),
+    detail: (
+      'لا يمكن حذف الحساب قبل انتهاء الرحلة.',
+      'The account can be deleted after the trip has ended.',
+    ),
   ),
   'identity.code_wrong': PlayedText(
     422,

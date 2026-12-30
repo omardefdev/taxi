@@ -90,6 +90,12 @@ internal static class IdentityErrors
         new("انتهت صلاحية الرمز", "The code has ended"),
         new("اطلب رمزاً جديداً.", "Ask for a new code."));
 
+    public static readonly ErrorCode OpenTripExists = new(
+        "identity.open_trip_exists",
+        409,
+        new("لديك رحلة مفتوحة", "You have an open trip"),
+        new("لا يمكن حذف الحساب قبل انتهاء الرحلة.", "The account can be deleted after the trip has ended."));
+
     /// <summary>The answer also has the number of the attempts that are left.</summary>
     public static readonly ErrorCode CodeWrong = new(
         "identity.code_wrong",

@@ -16,7 +16,7 @@ public sealed class PublishedEventTests(IdentityServer server) : IClassFixture<I
         var (account, session, device) = await FindAsync(rider);
         Assert.Equal(
             [
-                $$"""identity.rider.registered.v1 {{account}} 2 {"riderId":"{{account}}"}""",
+                $$"""identity.rider.registered.v1 {{account}} 3 {"riderId":"{{account}}"}""",
                 $$"""identity.session.started.v1 {{session}} 1 {"accountId":"{{account}}","accountKind":"Rider","deviceId":"{{device}}","sessionId":"{{session}}"}""",
                 $$"""identity.session.ended.v1 {{session}} 3 {"accountId":"{{account}}","accountKind":"Rider","deviceId":"{{device}}","reason":"SignedOut","sessionId":"{{session}}"}""",
             ],

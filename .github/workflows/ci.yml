@@ -38,14 +38,14 @@ jobs:
           persist-credentials: false
       - run: python3 tools/ci.py spec
 
-  # One job for each culture. Each one builds: to hand the build over takes as long as to make it.
-  # The job of the first culture also checks the format and the scripts of the database.
+  # One job for each culture, and one for the format and the scripts of the database, so that no job
+  # of the tests carries them (D-554). Each one builds: to hand the build over takes as long as to make it.
   server:
     if: ${{ !inputs.work || inputs.work == 'checks' }}
     strategy:
       fail-fast: false
       matrix:
-        culture: [ar-SA, en-US]
+        part: [checks, ar-SA, en-US]
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -57,7 +57,7 @@ jobs:
           global-json-file: global.json
           cache: true
           cache-dependency-path: "**/packages.lock.json"
-      - run: python3 tools/ci.py server ${{ matrix.culture }}
+      - run: python3 tools/ci.py server ${{ matrix.part }}
 
   apps:
     if: ${{ !inputs.work || inputs.work == 'checks' }}

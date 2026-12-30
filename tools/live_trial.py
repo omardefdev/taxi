@@ -6,7 +6,10 @@ Usage, from any folder:
   python tools/live_trial.py           the trials `apps`, `sending` and `notifications`, one after the other
   python tools/live_trial.py apps      signs in a new rider and a driver through packages/core, tries a
                                        wrong code and an unknown driver (AC-07-p), and tries the
-                                       realtime channel while the server stops and starts (AC-08-o)
+                                       realtime channel while the server stops and starts (AC-08-o).
+                                       The rider accepts both documents, deletes the account with a
+                                       code, signs in again as somebody new, and deletes that account
+                                       too, so no rider of this trial stays (AC-22-w)
   python tools/live_trial.py sending   sends the location of a driver through packages/driver_location,
                                        with a played phone and a real queue, while the server stops
                                        and starts and the driver changes the phone (AC-09-r)
@@ -28,7 +31,9 @@ Usage, from any folder:
                                        the same against an environment (docs/dev/README.md section 11):
                                        through its proxy, with the codes from the page behind the door of
                                        the team, and with a driver whom tools/deploy.py makes. Nothing
-                                       there stops or starts for a trial, and no time is measured
+                                       there stops or starts for a trial, and no time is measured.
+                                       `apps` waits there for the limit of the messages of one number,
+                                       up to ten minutes
   python tools/live_trial.py serve     only starts the server at http://localhost:5135, for an app on
                                        an emulator, until Ctrl+C
 
@@ -122,6 +127,14 @@ def start_database(name, password):
          "--dbname=taxi"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode == 0,
         "the database")
     return port_of(name, "5432")
+
+
+def allow_messages(name):
+    """One number of the trial `apps` gets four codes, and the setting allows three in ten minutes. Here
+    the trial does not wait for the fourth. At an environment, whose settings are not its own, it does."""
+    run("docker", "exec", name, "psql", "--username=taxi_app", "--dbname=taxi", "--quiet", "--command",
+        "INSERT INTO admin.settings (id, key, scope, value, updated_at, row_version) "
+        "VALUES (gen_random_uuid(), 'cfg.auth.otp_max_sends', 'global', '4', now(), 1)")
 
 
 def port_of(name, inside):
@@ -357,6 +370,7 @@ def server_on(port):
             server = Server(url, environment, log)
             # It applies the migrations too.
             server.run("add-driver", DRIVER_PHONE, DRIVER_NAME)
+            allow_messages(name)
             server.start()
             print("live_trial.py: the server is ready after {:.0f} s".format(
                 time.monotonic() - started), flush=True)

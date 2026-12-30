@@ -109,6 +109,15 @@ internal sealed partial class NotificationSteps(
             return;
         }
 
+        var contact = await questions.AskAsync(
+            "the account", ending => accounts.FindAsync(taken.AccountKind, taken.AccountId, ending), cancellationToken);
+        if (contact is { HasFailed: false, Value: null })
+        {
+            // The rider deleted the account, and an event of a trip came after that. The list is gone, and it stays so.
+            await store.DeleteAllAsync(new(taken.AccountKind, taken.AccountId), cancellationToken);
+            return;
+        }
+
         var mayPush = pushes.IsThere && await settings.GetAsync(FeatureFlags.Push, cancellationToken);
         var maySms = taken.Tries == 0
             && NotificationKinds.Find(taken.Kind) is { MayFollowBySms: true }
@@ -119,8 +128,6 @@ internal sealed partial class NotificationSteps(
             return;
         }
 
-        var contact = await questions.AskAsync(
-            "the account", ending => accounts.FindAsync(taken.AccountKind, taken.AccountId, ending), cancellationToken);
         var addresses = mayPush
             ? await questions.AskAsync(
                 "the push tokens", async ending => await accounts.ListPushAddressesAsync(taken.AccountKind, taken.AccountId, ending), cancellationToken)
@@ -131,16 +138,10 @@ internal sealed partial class NotificationSteps(
             return;
         }
 
-        if (contact.Value is not { } person)
-        {
-            await EndAsync(taken, PushState.Impossible, cancellationToken);
-            return;
-        }
-
-        var goesBySms = await PushAsync(taken, person, addresses.Value!, maySms, cancellationToken);
+        var goesBySms = await PushAsync(taken, contact.Value!, addresses.Value!, maySms, cancellationToken);
         if (goesBySms)
         {
-            await SendSmsAsync(taken, person, cancellationToken);
+            await SendSmsAsync(taken, contact.Value!, cancellationToken);
         }
     }
 

@@ -44,7 +44,9 @@ The notification service of F-12.1 also serves the driver app and the staff. The
 - Push is off or not available: the rider sees the message in the list at the next opening. Trip offers and trip steps never depend on push alone.
 - The rider refused the notification permission: the app works, and the list still fills.
 - The rider has an open trip: the deletion is refused with `identity.open_trip_exists`.
-- Wrong code at the deletion: nothing changes.
+- Wrong code at the deletion: nothing changes. A code that was sent for a sign-in deletes no account, and a deletion code opens no session.
+- The number of a request without a session has no rider: the answer is the same, and no message goes out.
+- The server cannot find out whether a trip is open: `common.temporarily_unavailable`, nothing changes, and the code still works.
 - A blocked rider has no session: the deletion works with the phone number and a new verification code.
 
 ## 5. Business rules
@@ -59,10 +61,14 @@ The notification service of F-12.1 also serves the driver app and the staff. The
 - **BR-8** (F-12.2) [proposed] — Saved addresses, devices, push tokens, sessions and the notification list are deleted at once.
 - **BR-9** (F-12.2) [proposed] — The deletion cannot be undone. The same number can register again as a new account without the old history.
 - **BR-10** (F-12.2) [proposed] — A blocked rider can delete the account, without a session and with a verification code. A one-way fingerprint of the number keeps the block for a new registration.
+- **BR-11** (F-12.2) [proposed] — The deletion code is a verification code with a purpose of its own and an SMS that says what it does. It follows the length, the time, the attempts and the limit of F-01, and its messages count together with those of a sign-in.
+- **BR-12** (F-12.2) [proposed] — An open trip is named only after the right code. Nobody else learns of it.
+- **BR-13** (F-12.2) [proposed] — The deletion does not set the limit of the messages back. The fingerprint keeps the moments that count, and goes after a day unless it keeps a block.
 
 ## 6. Data
 
-- `Rider`: phone, name, language, status. `Device`: push token.
+- `Rider`: phone, name, language, status, and the moment of the deletion. The phone is empty then, and only then. `Device`: push token.
+- The number fingerprint: a hash of the number with the number key, whether the account was blocked, the moments of the messages that count, and the moment of the deletion. It is a new entity.
 - `Trip`, `Payment`, `Complaint` keep the anonymised rider.
 - `Notification`: its person, the kind, the event, the trip, both texts, when it was received and read, what became of its push, and when an SMS went out. It is a new entity.
 - `NotificationText`: what staff wrote in place of the two texts of a kind.
@@ -71,12 +77,20 @@ The notification service of F-12.1 also serves the driver app and the staff. The
 
 - `GET /rider/notifications` with a cursor, `POST /rider/notifications/read`
 - `GET /driver/notifications` and `POST /driver/notifications/read`, the same for the driver app
-- `POST /rider/account/deletion` with the verification code
-- `POST /auth/account-deletion` with the phone number and the verification code, for a blocked rider
+- `POST /rider/account/deletion/code` sends a deletion code to the number of the account, and `POST /rider/account/deletion` deletes it with the code
+- `POST /auth/account-deletion/code` and `POST /auth/account-deletion` do the same with the phone number, for a blocked rider
 - `PUT /devices/current/push-token` and `DELETE /devices/current/push-token`, for both apps
 - RiderHub and DriverHub `NotificationCreated`
 - `/admin/messages/texts` for the texts
-- PLAN-19 built the server of F-12.1: BR-1 to BR-6, with AC-1 to AC-4 at the server, tried against a played push service. No push has reached a phone. The removal of BR-4 is built too. PLAN-20 built the trip code with its SMS, which completes AC-5 at the server. PLAN-22 brings the whole of F-12.2, and PLAN-26 the lists on the screens of both apps, the first real push, and the rest of AC-1 to AC-4
+- PLAN-19 built the server of F-12.1: BR-1 to BR-6, with AC-1 to AC-4 at the server, tried against a played push service. No push has reached a phone. The removal of BR-4 is built too. PLAN-20 built the trip code with its SMS, which completes AC-5 at the server. PLAN-26 brings the lists on the screens of both apps, the first real push, and the rest of AC-1 to AC-4
+
+PLAN-22 built F-12.2 at the server and in the rider app:
+
+- One step of the server deletes the account, with a session or with the number alone. It takes the name, the number, the sessions, the devices, the push tokens and the codes. The module Messaging removes the list when it hears `identity.rider.deleted.v1`.
+- **What stays:** the trips with their events and ratings, the payments, the acceptances of the documents, and the entries of the audit log. Each names the account by its identifier. The state and the language stay in the row of the account.
+- **What goes by itself:** estimates within minutes, and the kept answers of requests after `cfg.security.idempotency_ttl_h`.
+- This gives AC-6, AC-8 and AC-10, and AC-7 and AC-9 as far as something exists. The report of AC-7 comes with PLAN-36. The saved addresses of BR-8 and AC-9 come with PLAN-23, which removes them at the same event. PLAN-34 lets staff lift a kept block (`Q-169`).
+- No person has deleted an account yet, and no SMS with such a code has reached a phone.
 
 ## 8. Permissions
 
@@ -109,4 +123,5 @@ The notification service of F-12.1 also serves the driver app and the staff. The
 ## 12. Open questions
 
 - `Q-20` asks whether the notification permission is allowed. `Q-38` covers how long data is kept.
-- `Q-69` asks the authority whether a deleted account may become anonymous.
+- `Q-69` asks the authority whether a deleted account may become anonymous. The deletion is built on its default.
+- `Q-167` and `Q-168` ask about the acceptances and the comment of a rating, `Q-169` and `Q-170` about a kept block, and `Q-173` about a restored backup.

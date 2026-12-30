@@ -69,7 +69,7 @@ R-01 to R-20 come from the compliance table of BUILD-PLAN, in its order. R-21 to
 
 **Evidence expected:** The refused deletion of a trip and a payment, and a restored backup that contains them.
 
-**Built so far:** PLAN-16 built the trip, its events and the payment. The database refuses to delete each of them, and a test shows it. The time for which they are kept waits for PLAN-40, and the restored backup for PLAN-42.
+**Built so far:** PLAN-16 built the trip, its events and the payment. The database refuses to delete each of them, and a test shows it. The time for which they are kept waits for PLAN-40, and the restored backup for PLAN-42. PLAN-22 built the deletion of a rider account on the default of `Q-69`: the name and the number go at once, and the trips, the payments and the acceptances stay with the identifier of the account.
 
 **Company action:** None. A deleted account becomes anonymous, and its financial records stay. The authority should confirm that this meets the duty for subscriber data.
 
@@ -150,6 +150,8 @@ R-01 to R-20 come from the compliance table of BUILD-PLAN, in its order. R-21 to
 **Met by:** C-06, C-07, F-01
 
 **Plans:** PLAN-22, PLAN-39
+
+**Built so far:** PLAN-22 built the versions, the stored acceptance and the refused request for a rider who registers, in both languages. The texts are samples for trials, which `Production` never counts. The acceptance of every update, the drivers and the publication wait for PLAN-39.
 
 **Evidence expected:** Stored acceptances with versions, and a refused request without an acceptance.
 

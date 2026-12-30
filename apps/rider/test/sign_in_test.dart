@@ -9,12 +9,6 @@ import 'package:taxi_ui/testing.dart';
 import 'played_rider_app.dart';
 
 void main() {
-  Future<void> giveName(PlayedApp app, String name) async {
-    await app.tester.enterText(find.byType(EditableText), name);
-    await app.tester.pump();
-    await app.tap(app.texts.goOn);
-  }
-
   testWidgets('a new phone in French opens in Arabic, from right to left', (
     tester,
   ) async {
@@ -33,7 +27,7 @@ void main() {
     await app.stop();
   });
 
-  testWidgets('a new rider signs in, gives the name and reaches the home', (
+  testWidgets('a new rider signs in, registers and reaches the home', (
     tester,
   ) async {
     final app = PlayedRiderApp(tester);
@@ -43,7 +37,9 @@ void main() {
 
     expect(find.byType(RegistrationScreen), findsOneWidget);
     expect(find.text('إكمال التسجيل'), findsOneWidget);
-    await giveName(app, 'ليلى حداد');
+    await app.giveName();
+    await app.agree();
+    await app.agree();
 
     expect(find.byType(TemporaryHomeScreen), findsOneWidget);
     expect(find.textContaining('ليلى حداد'), findsOneWidget);
@@ -88,9 +84,13 @@ void main() {
     await app.start();
     expect(find.byType(RegistrationScreen), findsOneWidget);
 
+    // Only the server knows which step is missing.
+    expect(find.text('لا يوجد اتصال'), findsOneWidget);
     app.server.isOnline = true;
-    await tester.pump(const Duration(seconds: 3));
-    await giveName(app, 'ليلى حداد');
+    await app.tap('إعادة المحاولة');
+    await app.giveName();
+    await app.agree();
+    await app.agree();
     expect(find.byType(TemporaryHomeScreen), findsOneWidget);
     await app.stop();
   });
@@ -102,7 +102,9 @@ void main() {
     await app.start();
     await app.tap('متابعة');
     await app.signIn();
-    app.server.name = 'ليلى حداد';
+    app.server
+      ..name = 'ليلى حداد'
+      ..accountState = AccountState.active;
     await app.start();
 
     expect(find.byType(TemporaryHomeScreen), findsOneWidget);
@@ -117,11 +119,11 @@ void main() {
     await app.tap('متابعة');
     await app.signIn();
 
-    await giveName(app, '  ');
+    await app.giveName('  ');
     expect(find.text('اكتب اسمك.'), findsOneWidget);
     expect(app.server.of(Operations.registerRider), isEmpty);
 
-    await giveName(app, 'x');
+    await app.giveName('x');
     expect(find.textContaining('من 2 إلى 60'), findsOneWidget);
     expect(find.byType(FailureNotice), findsNothing);
     await app.stop();

@@ -1,7 +1,9 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:taxi_core/src/account/account.dart';
 import 'package:taxi_core/src/account/phone_number.dart';
+import 'package:taxi_core/src/client/taxi_client.dart';
 import 'package:taxi_core/src/server_address.dart';
 
 /// The real server of a trial: the one of a developer, which `tools/live_trial.py` starts, or an
@@ -69,6 +71,13 @@ abstract final class LiveServer {
     throw StateError('The page of the messages has no code');
   }
 
+  /// The newest deletion code of a number. It stands in a message of its own kind.
+  static Future<String> deletionCodeFor(PhoneNumber phone) async {
+    final text = await messageFor(phone, 'ntf.account_deletion_code');
+    return RegExp(r'\b\d{6}\b').firstMatch(text ?? '')?[0] ??
+        (throw StateError('The page of the messages has no deletion code'));
+  }
+
   /// The text of the newest SMS of one kind to a number, or null when there is none.
   static Future<String?> messageFor(PhoneNumber phone, String kind) async {
     final text = await ask(['message', phone.e164, kind]);
@@ -90,6 +99,14 @@ abstract final class LiveServer {
     } finally {
       client.close();
     }
+  }
+}
+
+/// Takes a rider through the whole registration: the name, and both documents as a person reads them.
+Future<void> finishRegistration(Account account, String name) async {
+  await account.register(name);
+  for (final type in [DocumentType.terms, DocumentType.privacyPolicy]) {
+    await account.accept(await account.readDocument(type));
   }
 }
 

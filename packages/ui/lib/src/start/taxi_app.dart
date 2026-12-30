@@ -79,6 +79,7 @@ class _RootState extends ConsumerState<_Root> {
         session: core.session.value,
         isWelcomeOpen: parts.welcome != null && !core.isWelcomed.value,
         hasRegistration: parts.registration != null,
+        hasDeletion: parts.deletion != null,
         isCodeSent: ref.read(signInProvider) != null,
       ),
       onException: (_, _, router) => router.go(Places.home),
@@ -86,6 +87,8 @@ class _RootState extends ConsumerState<_Root> {
         if (parts.welcome case final welcome?) _route(Places.welcome, welcome),
         if (parts.registration case final registration?)
           _route(Places.registration, registration),
+        if (parts.deletion case final deletion?)
+          _route(Places.deletion, deletion),
         GoRoute(
           path: Places.signIn,
           builder: (_, _) => const PhoneScreen(),
@@ -96,7 +99,10 @@ class _RootState extends ConsumerState<_Root> {
             ),
           ],
         ),
-        _route(Places.blocked, (_) => const BlockedScreen()),
+        _route(
+          Places.blocked,
+          (_) => BlockedScreen(hasDeletion: parts.deletion != null),
+        ),
         _route(Places.update, (_) => const UpdateScreen()),
         _route(Places.home, parts.home),
         ...parts.routes,

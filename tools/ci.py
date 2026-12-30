@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 """The pipeline of the repository, the same on a developer's computer and in CI.
 
-Usage, from any folder:  python tools/ci.py <stage> [<culture>]
+Usage, from any folder:  python tools/ci.py <stage> [<part>]
 
   spec      the checker of the documents
   server    restore in locked mode, build, format check, check of the database scripts, tests
             under two cultures. The tests start PostgreSQL in a container, so Docker must run.
-            With ar-SA or en-US behind it, the tests of that culture alone, as one job of CI does.
-            The two checks then run with the first culture
+            With ar-SA or en-US behind it, the build and the tests of that culture alone, and with
+            checks behind it, the build and the two checks alone. CI has a job for each of the three
   apps      packages in locked mode, format check, check of the generated client and texts, the
             rules of the apps, the fonts and the styles of the maps, analysis, tests of apps,
             packages and tools
@@ -95,12 +95,12 @@ def spec():
     run(sys.executable, "tools/spec_check.py")
 
 
-def server(cultures=CULTURES):
+def server(cultures=CULTURES, checks=True):
     run("dotnet", "restore", SOLUTION, "--locked-mode")
     run("dotnet", "tool", "restore")
     run("dotnet", "build", SOLUTION, "--configuration", "Release", "--no-restore")
-    # The two checks do not depend on a culture, so one job of CI runs them.
-    if CULTURES[0] in cultures:
+    # The two checks do not depend on a culture, so a job of its own runs them in CI.
+    if checks:
         # Neither of the two writes anything into the repository.
         run_together((".", ("dotnet", "format", SOLUTION, "--verify-no-changes", "--no-restore")),
                      (".", (sys.executable, "tools/db.py", "check")))
@@ -176,8 +176,9 @@ def main(arguments):
         flutter_version()
         return
     stages = STAGES.get(arguments[0] if arguments else None)
-    if len(arguments) == 2 and arguments[0] == "server" and arguments[1] in CULTURES:
-        stages = (functools.partial(server, arguments[1:]),)
+    if len(arguments) == 2 and arguments[0] == "server" and arguments[1] in (*CULTURES, "checks"):
+        only_checks = arguments[1] == "checks"
+        stages = (functools.partial(server, () if only_checks else arguments[1:], checks=only_checks),)
         functools.update_wrapper(stages[0], server)
     elif len(arguments) != 1 or stages is None:
         sys.exit(__doc__)

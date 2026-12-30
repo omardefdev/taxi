@@ -51,10 +51,64 @@ final class Account {
         ),
       );
 
-  /// Finishes the registration of a rider.
+  /// Gives a new rider the name. The account is active when both documents are accepted too.
   Future<void> register(String name) async {
     final profile = await _client.registerRider(RegisterRiderBody(name: name));
     await _session.setAccountState(profile.accountState);
+  }
+
+  /// The version of a document that is in force, in the language of the app.
+  Future<DocumentInForce> readDocument(DocumentType type) =>
+      _client.getDocument(
+        type: switch (type) {
+          DocumentType.terms => 'terms',
+          DocumentType.privacyPolicy => 'privacy-policy',
+          DocumentType.unknown => throw ArgumentError.value(type, 'type'),
+        },
+      );
+
+  /// What the rider has accepted of what is in force.
+  Future<List<DocumentConsent>> readConsents() async =>
+      _takeConsents(await _client.getRiderConsents());
+
+  /// Accepts the version that was on the screen. The last missing acceptance makes the account active.
+  Future<List<DocumentConsent>> accept(DocumentInForce shown) async =>
+      _takeConsents(
+        await _client.acceptDocument(
+          AcceptDocumentBody(type: shown.type, number: shown.number),
+        ),
+      );
+
+  Future<List<DocumentConsent>> _takeConsents(RiderConsents answer) async {
+    await _session.setAccountState(answer.accountState);
+    return answer.documents;
+  }
+
+  /// Changes the name of a rider.
+  Future<AccountProfile> changeName(String name) async {
+    final (profile, _) = await _ofRider(
+      await _client.changeRiderProfile(ChangeRiderProfileBody(name: name)),
+    );
+    return profile;
+  }
+
+  /// Asks for a deletion code by SMS. With a session it goes to the number of the account. Without
+  /// one, because staff blocked the account, the person types the number.
+  Future<CodeSent> requestDeletionCode({PhoneNumber? phone}) => phone == null
+      ? _client.requestDeletionCode()
+      : _client.requestDeletionCodeOfNumber(
+          RequestDeletionCodeBody(phone: phone.e164),
+        );
+
+  /// Deletes the account of a rider with the code of the SMS. There is no way back.
+  Future<void> deleteAccount(String code, {PhoneNumber? phone}) async {
+    await (phone == null
+        ? _client.deleteAccount(DeleteAccountBody(code: code))
+        : _client.deleteAccountOfNumber(
+            DeleteAccountOfNumberBody(phone: phone.e164, code: code),
+          ));
+    await _language.forgetNotSent();
+    await _session.endWithAccount();
   }
 
   /// Reads the profile, and with it the state and the language of the account. A choice of the

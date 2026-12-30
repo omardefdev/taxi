@@ -37,7 +37,7 @@ void main() {
     )!;
     await core.account.requestCode(phone);
     await core.account.verifyCode(phone, await LiveServer.codeFor(phone));
-    await core.account.register('ليلى حداد');
+    await finishRegistration(core.account, 'ليلى حداد');
     final client = core.client;
 
     // A place of the company, before the server reads its table for the first time

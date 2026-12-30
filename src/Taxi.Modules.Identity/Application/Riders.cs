@@ -1,7 +1,5 @@
 using Taxi.Modules.Identity.Domain;
 using Taxi.Shared.Errors;
-using Taxi.Shared.Events;
-using Taxi.Shared.Identity;
 using Taxi.Shared.Requests;
 
 namespace Taxi.Modules.Identity.Application;
@@ -9,7 +7,7 @@ namespace Taxi.Modules.Identity.Application;
 /// <summary>What a rider sees of the own account. It is no record, because it has a name.</summary>
 internal sealed class RiderProfile
 {
-    /// <summary>Null until the registration is done.</summary>
+    /// <summary>Null until the rider has said it.</summary>
     public required string? Name { get; init; }
 
     public required Language Language { get; init; }
@@ -20,14 +18,20 @@ internal sealed class RiderProfile
     {
         Name = rider.Name,
         Language = rider.Language,
-        AccountState = rider.State == RiderState.Registering ? AccountState.Registering : AccountState.Active,
+        AccountState = StateOf(rider),
     };
+
+    public static AccountState StateOf(Rider rider) =>
+        rider.State == RiderState.Registering ? AccountState.Registering : AccountState.Active;
 }
 
 /// <summary>The registration and the profile of a rider (F-01.2, F-01.3).</summary>
-internal sealed class Riders(IUnitOfWork work, IAccountStore accounts, IEventPublisher events)
+internal sealed class Riders(IUnitOfWork work, IAccountStore accounts, Registration registration)
 {
-    /// <summary>Gives a new rider a name and makes the account active. For an active rider it changes nothing.</summary>
+    /// <summary>
+    /// Gives a new rider a name. The account becomes active when both documents are accepted already. For an active rider
+    /// it changes nothing.
+    /// </summary>
     public async Task<RiderProfile> RegisterAsync(Caller caller, string? typedName, CancellationToken cancellationToken)
     {
         var validation = new Validation();
@@ -35,12 +39,10 @@ internal sealed class Riders(IUnitOfWork work, IAccountStore accounts, IEventPub
         validation.ThrowIfAny();
         return await ChangeAsync(
             caller,
-            rider =>
+            async rider =>
             {
-                if (rider.Register(name!))
-                {
-                    events.PublishChange(new RiderRegistered(rider.Id), rider.Id.ToString(), rider);
-                }
+                rider.Introduce(name!);
+                registration.FinishWhenComplete(rider, await registration.ReadAsync(rider.Id, cancellationToken));
             },
             cancellationToken);
     }
@@ -70,17 +72,18 @@ internal sealed class Riders(IUnitOfWork work, IAccountStore accounts, IEventPub
                 }
 
                 rider.Speak(language ?? rider.Language);
+                return Task.CompletedTask;
             },
             cancellationToken);
     }
 
-    private Task<RiderProfile> ChangeAsync(Caller caller, Action<Rider> change, CancellationToken cancellationToken) =>
+    private Task<RiderProfile> ChangeAsync(Caller caller, Func<Rider, Task> change, CancellationToken cancellationToken) =>
         work.RunAsync<RiderProfile>(
             null,
             async () =>
             {
                 var rider = await accounts.LockRiderAsync(caller.AccountId, cancellationToken);
-                change(rider);
+                await change(rider);
                 return RiderProfile.Of(rider);
             },
             cancellationToken);

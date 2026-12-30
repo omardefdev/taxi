@@ -14,14 +14,18 @@ internal static class MessagingSettings
     public static Setting<int> InboxDays { get; } = Setting.Number("cfg.messaging.inbox_days", 90, from: 7, to: 365);
 
     /// <summary>
-    /// The kinds that may go by SMS. The two codes go out at once, and every other one as the third step alone. Without
-    /// the verification code nobody could sign in, so it is always there.
+    /// The kinds that may go by SMS. The three codes go out at once, and every other one as the third step alone. Without
+    /// the verification code nobody could sign in, and without the deletion code nobody could delete an account, so both
+    /// are always there.
     /// </summary>
     public static Setting<IReadOnlyList<string>> SmsEvents { get; } = Setting.Names(
         "cfg.messaging.sms_events",
-        [SmsKinds.VerificationCode, SmsKinds.TripCode],
-        [SmsKinds.VerificationCode, SmsKinds.TripCode, .. NotificationKinds.All.Where(kind => kind.MayFollowBySms).Select(kind => kind.Key)],
-        [SmsKinds.VerificationCode]);
+        [SmsKinds.VerificationCode, SmsKinds.AccountDeletionCode, SmsKinds.TripCode],
+        [
+            SmsKinds.VerificationCode, SmsKinds.AccountDeletionCode, SmsKinds.TripCode,
+            .. NotificationKinds.All.Where(kind => kind.MayFollowBySms).Select(kind => kind.Key),
+        ],
+        [SmsKinds.VerificationCode, SmsKinds.AccountDeletionCode]);
 
     public static IReadOnlyList<Setting> All { get; } = [PushDelaySeconds, InboxDays, SmsEvents];
 }

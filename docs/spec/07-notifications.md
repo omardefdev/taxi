@@ -23,6 +23,7 @@ One row per event and recipient. The texts are drafts: staff with `perm.messagin
 | Key | Event | Recipient | Channels | Arabic text | English text |
 | --- | --- | --- | --- | --- | --- |
 | `ntf.otp_code` | A verification code is requested | Owner of the phone number | SMS | رمز التحقق: {code}. صالح لمدة {minutes}. لا تشاركه مع أحد. | Verification code: {code}. Valid for {minutes}. Do not share it. |
+| `ntf.account_deletion_code` | A deletion code is requested (F-12.2) | Owner of the phone number | SMS | رمز حذف حسابك: {code}. صالح لمدة {minutes}. لا تشاركه مع أحد. | Code to delete your account: {code}. Valid for {minutes}. Do not share it. |
 | `ntf.trip_code_rider` | T-03, and a new code from staff | Rider | SMS | رمز رحلتك {code}. أعطه للسائق[ {driverName}] عند الركوب.[ المركبة {plate}.] | Your trip code: {code}. Give it to the driver[ {driverName}] at pickup.[ Vehicle {plate}.] |
 | `ntf.trip_accepted_rider` | T-03 | Rider | Realtime, push | قبِل السائق[ {driverName}] رحلتك[، ويصل خلال {minutes}]. | Your driver[ {driverName}] accepted your trip[ and arrives in {minutes}]. |
 | `ntf.driver_arrived_rider` | T-05 | Rider | Realtime, push | وصل السائق إلى نقطة الانطلاق. | Your driver is at the pickup point. |

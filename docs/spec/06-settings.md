@@ -119,7 +119,7 @@ Every configurable value of the system. The server holds them, the panel changes
 
 | Key | Default | Unit | Scope | Changed by | Release | Source | Used by |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| `cfg.messaging.sms_events` | `ntf.otp_code,ntf.trip_code_rider` | list | global | Admin | 1 | BUILD-PLAN | F-12, C-05, C-16 |
+| `cfg.messaging.sms_events` | `ntf.otp_code,ntf.account_deletion_code,ntf.trip_code_rider` | list | global | Admin | 1 | BUILD-PLAN | F-12, C-05, C-16 |
 | `cfg.messaging.sms_primary` | test provider | provider | global | Admin | 1 | proposed, `Q-22` | C-16 |
 | `cfg.messaging.sms_fallback` | none | provider | global | Admin | 1 | proposed, `Q-22` | C-16 |
 | `cfg.messaging.sms_delivery_timeout_s` | 60 | seconds | global | Admin | 1 | proposed | C-16 |
@@ -293,6 +293,6 @@ A flag hides a feature in the apps and refuses its requests. `[proposed]` Every 
 | on or off | `cfg.security.mock_location_block` |
 | 2 to 60 | `cfg.messaging.push_delay_s` |
 | 7 to 365 | `cfg.messaging.inbox_days` |
-| The keys of kinds in `07-notifications.md`, with a comma between two of them and each one once: always the verification code, the trip code, and the kinds of the list that have a push | `cfg.messaging.sms_events` |
+| The keys of kinds in `07-notifications.md`, with a comma between two of them and each one once: always the verification code of a sign-in and the one of a deletion, and beside them the trip code and the kinds of the list that have a push. A list that was stored before a kind had to be in it gets that kind when it is read | `cfg.messaging.sms_events` |
 
 `[proposed]` Of the retention only `cfg.retention.ping_compaction_days` is built. `cfg.retention.track_days` and `cfg.retention.log_days` wait for PLAN-40, with the jobs that read them.

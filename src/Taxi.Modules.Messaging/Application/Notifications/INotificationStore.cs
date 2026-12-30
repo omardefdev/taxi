@@ -36,6 +36,9 @@ internal interface INotificationStore
 
     Task<int> CountUnreadAsync(Person person, CancellationToken cancellationToken);
 
+    /// <summary>Deletes every notification of a person at once, also one whose push is on its way.</summary>
+    Task DeleteAllAsync(Person person, CancellationToken cancellationToken);
+
     /// <summary>Deletes what is older than a moment: the ones of the lists, or the rows of the offers.</summary>
     Task<int> DeleteBeforeAsync(bool isListed, DateTimeOffset moment, CancellationToken cancellationToken);
 }

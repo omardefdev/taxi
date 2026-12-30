@@ -42,7 +42,7 @@ internal static class ProfileEndpoints
                 RegisterRiderBody body, IRequestContext request, Riders riders, CancellationToken cancellationToken) =>
                 TypedResults.Ok(await riders.RegisterAsync(request.RequireCaller(), body.Name, cancellationToken)))
             .WithName("RegisterRider")
-            .WithSummary("Finishes the registration with a name, and the account becomes Active. For an active rider it changes nothing.");
+            .WithSummary("Gives a new rider a name. The account becomes Active when both documents are accepted too. For an active rider it changes nothing.");
 
         rider.MapGet("/profile", async (IRequestContext request, Riders riders, CancellationToken cancellationToken) =>
                 TypedResults.Ok(await riders.GetAsync(request.RequireCaller(), cancellationToken)))

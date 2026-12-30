@@ -250,6 +250,18 @@ abstract class Texts {
   /// **'سجّل الدخول من جديد.'**
   String get sessionEndedText;
 
+  /// Note above the sign-in, once
+  ///
+  /// In ar, this message translates to:
+  /// **'حُذف الحساب'**
+  String get accountDeleted;
+
+  /// No description provided for @accountDeletedText.
+  ///
+  /// In ar, this message translates to:
+  /// **'حذفنا الاسم والرقم. تبقى الرحلات والفواتير من دونهما.'**
+  String get accountDeletedText;
+
   /// No description provided for @phoneNumber.
   ///
   /// In ar, this message translates to:
@@ -285,6 +297,12 @@ abstract class Texts {
   /// In ar, this message translates to:
   /// **'أرسلنا الرمز إلى {phone}'**
   String codeSentTo(String phone);
+
+  /// The deletion of an account asks for no number
+  ///
+  /// In ar, this message translates to:
+  /// **'أرسلنا الرمز إلى رقم حسابك.'**
+  String get codeSentToAccount;
 
   /// Read aloud, because the digits are hidden
   ///
@@ -363,6 +381,132 @@ abstract class Texts {
   /// In ar, this message translates to:
   /// **'الدخول برقم آخر'**
   String get otherNumber;
+
+  /// Title of the document
+  ///
+  /// In ar, this message translates to:
+  /// **'شروط الاستخدام'**
+  String get terms;
+
+  /// Title of the document
+  ///
+  /// In ar, this message translates to:
+  /// **'سياسة الخصوصية'**
+  String get privacyPolicy;
+
+  /// Above the text of a document
+  ///
+  /// In ar, this message translates to:
+  /// **'النسخة السارية: {number}'**
+  String versionInForce(int number);
+
+  /// Mark above a document that is no text of the company
+  ///
+  /// In ar, this message translates to:
+  /// **'نص تجريبي'**
+  String get sampleText;
+
+  /// Button below a document
+  ///
+  /// In ar, this message translates to:
+  /// **'أوافق'**
+  String get accept;
+
+  /// Another version came into force while the rider read
+  ///
+  /// In ar, this message translates to:
+  /// **'تغيّر النص'**
+  String get documentChanged;
+
+  /// No description provided for @documentChangedText.
+  ///
+  /// In ar, this message translates to:
+  /// **'هذه هي النسخة السارية الآن. اقرأها قبل أن توافق.'**
+  String get documentChangedText;
+
+  /// The company has not published the document
+  ///
+  /// In ar, this message translates to:
+  /// **'لا توجد نسخة سارية'**
+  String get documentMissing;
+
+  /// No description provided for @documentMissingText.
+  ///
+  /// In ar, this message translates to:
+  /// **'لا يمكن إكمال التسجيل قبل نشر هذا النص. أعد المحاولة لاحقاً.'**
+  String get documentMissingText;
+
+  /// Names the screen with the name and the language, and the button to it
+  ///
+  /// In ar, this message translates to:
+  /// **'الملف الشخصي'**
+  String get profile;
+
+  /// Button
+  ///
+  /// In ar, this message translates to:
+  /// **'حفظ الاسم'**
+  String get saveName;
+
+  /// Short message
+  ///
+  /// In ar, this message translates to:
+  /// **'حُفظ الاسم.'**
+  String get nameSaved;
+
+  /// Title of the deletion, and the button to it
+  ///
+  /// In ar, this message translates to:
+  /// **'حذف الحساب'**
+  String get deleteAccount;
+
+  /// What the deletion of an account removes
+  ///
+  /// In ar, this message translates to:
+  /// **'يُحذف اسمك ورقمك، والهواتف المرتبطة بالحساب، والإشعارات، والعناوين المحفوظة.'**
+  String get deletionGoes;
+
+  /// What the deletion of an account keeps
+  ///
+  /// In ar, this message translates to:
+  /// **'تبقى الرحلات والفواتير، بلا اسم وبلا رقم.'**
+  String get deletionStays;
+
+  /// No description provided for @deletionNewAccount.
+  ///
+  /// In ar, this message translates to:
+  /// **'يمكن التسجيل بالرقم نفسه من جديد، كحساب جديد. والحساب الموقوف يبقى موقوفاً بعد الحذف.'**
+  String get deletionNewAccount;
+
+  /// No description provided for @deletionIsFinal.
+  ///
+  /// In ar, this message translates to:
+  /// **'لا يمكن التراجع عن الحذف.'**
+  String get deletionIsFinal;
+
+  /// No description provided for @deletionCodeText.
+  ///
+  /// In ar, this message translates to:
+  /// **'نرسل رمز حذف الحساب إلى رقمك برسالة قصيرة.'**
+  String get deletionCodeText;
+
+  /// A blocked rider has no session, so the app does not know the number
+  ///
+  /// In ar, this message translates to:
+  /// **'اكتب رقم الحساب الذي تريد حذفه. نرسل إليه رمز حذف الحساب برسالة قصيرة.'**
+  String get deletionNumberText;
+
+  /// The last button of the deletion
+  ///
+  /// In ar, this message translates to:
+  /// **'حذف الحساب نهائياً'**
+  String get deleteForGood;
+
+  /// Button that leaves the deletion
+  ///
+  /// In ar, this message translates to:
+  /// **'الإبقاء على الحساب'**
+  String get keepAccount;
 
   /// No description provided for @updateApp.
   ///

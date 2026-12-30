@@ -84,6 +84,8 @@ void main() {
       expect((core.session.value as OpenSession).isRegistering, isTrue);
 
       time.wait<void>(core.account.register('ليلى حداد'));
+      expect((core.session.value as OpenSession).isRegistering, isTrue);
+      acceptAll(time, core);
       expect((core.session.value as OpenSession).isRegistering, isFalse);
       core.close();
 

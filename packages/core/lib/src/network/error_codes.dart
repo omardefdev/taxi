@@ -7,7 +7,10 @@ abstract final class ErrorCodes {
   static const driverNotRegistered = 'identity.driver_not_registered';
   static const codeExpired = 'identity.code_expired';
   static const codeWrong = 'identity.code_wrong';
+  static const openTripExists = 'identity.open_trip_exists';
   static const validationFailed = 'common.validation_failed';
+  static const notFound = 'common.not_found';
+  static const versionConflict = 'common.version_conflict';
   static const appUpdateRequired = 'common.app_update_required';
   static const rateLimited = 'common.rate_limited';
   static const temporarilyUnavailable = 'common.temporarily_unavailable';
@@ -20,7 +23,10 @@ abstract final class ErrorCodes {
     driverNotRegistered,
     codeExpired,
     codeWrong,
+    openTripExists,
     validationFailed,
+    notFound,
+    versionConflict,
     appUpdateRequired,
     rateLimited,
     temporarilyUnavailable,

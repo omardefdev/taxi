@@ -60,7 +60,7 @@
 
 ## 7. Interfaces
 
-- `POST /rider/account/deletion` (F-12)
+- `POST /rider/account/deletion` and `POST /auth/account-deletion` (F-12)
 - `/admin/retention` shows the last run and the result of each job
 
 PLAN-21 built steps 1 to 3 of section 3, as C-10.1 describes them:
@@ -72,6 +72,8 @@ PLAN-21 built steps 1 to 3 of section 3, as C-10.1 describes them:
 - The trace of a ride is the same before and after the compaction, for staff and for the fare. It serves BR-4.
 
 This completes BR-2, BR-3 and BR-4, AC-1 without its page, and the first half of AC-2. No compaction ran in an environment yet. PLAN-32 shows the route. PLAN-40 builds the alert of AC-2, the job of step 4 with `cfg.retention.track_days` and its refusal (AC-3), `cfg.retention.log_days`, the track that a complaint holds, and the page `/admin/retention`.
+
+PLAN-22 built the deletion of C-10.2 as F-12 describes it. It serves BR-6, and AC-5 for every table and for the fast store: a test plants a name and a number, takes the account through trips and messages, deletes it, and searches every column. It finds what a later table forgets too. What the server keeps of the number is a fingerprint with a key, from which nobody reads it. A verification code goes at once with its account, and all others wait for PLAN-40 (BR-5). The other rules of C-10.2 hold for each new part: AC-6 has a test for a registration and for a deletion.
 
 ## 8. Permissions
 
@@ -99,4 +101,4 @@ This completes BR-2, BR-3 and BR-4, AC-1 without its page, and the first half of
 ## 12. Open questions
 
 - `Q-38` confirms the periods. `Q-161` asks the authority whether a track has to keep more of a point. `Q-17` asks where backups may be kept, and `Q-68` how long.
-- `Q-69` asks the authority whether a deleted account may become anonymous.
+- `Q-69` asks the authority whether a deleted account may become anonymous. `Q-167`, `Q-168` and `Q-170` ask it about what stays, and `Q-171` asks the team about a registration that nobody finished.

@@ -15,6 +15,7 @@ enum AppEvent {
   sessionRefreshed,
   sessionEnded,
   signedOut,
+  accountDeleted,
   accountBlocked,
   updateRequired,
   channelConnected,

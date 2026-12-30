@@ -234,10 +234,10 @@ public sealed class NotificationSmsTests(DispatchServer fixture) : IClassFixture
 
     [Theory]
     [InlineData("ntf.trip_code_rider", "required")]
-    [InlineData("ntf.otp_code,ntf.offer_new_driver", "unknown_value")]
-    [InlineData("ntf.otp_code,ntf.trip_started_rider", "unknown_value")]
-    [InlineData("ntf.otp_code,ntf.trip_needs_attention_staff", "unknown_value")]
-    [InlineData("ntf.otp_code,ntf.otp_code", "malformed")]
+    [InlineData("ntf.otp_code,ntf.account_deletion_code,ntf.offer_new_driver", "unknown_value")]
+    [InlineData("ntf.otp_code,ntf.account_deletion_code,ntf.trip_started_rider", "unknown_value")]
+    [InlineData("ntf.otp_code,ntf.account_deletion_code,ntf.trip_needs_attention_staff", "unknown_value")]
+    [InlineData("ntf.otp_code,ntf.account_deletion_code,ntf.otp_code", "malformed")]
     [InlineData("", "required")]
     public async Task The_setting_takes_the_kinds_that_may_go_by_sms_and_never_loses_the_verification_code(string value, string error)
     {
@@ -247,7 +247,7 @@ public sealed class NotificationSmsTests(DispatchServer fixture) : IClassFixture
     }
 
     /// <summary>These kinds may go by SMS beside the codes.</summary>
-    private Task AllowAsync(params string[] kinds) => _host.SetAsync(Setting, string.Join(',', ["ntf.otp_code", "ntf.trip_code_rider", .. kinds]));
+    private Task AllowAsync(params string[] kinds) => _host.SetAsync(Setting, string.Join(',', ["ntf.otp_code", "ntf.account_deletion_code", "ntf.trip_code_rider", .. kinds]));
 
     /// <summary>The driver of the trip of the rider arrives. The rider has read what came before.</summary>
     private async Task ArriveAsync()

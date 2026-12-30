@@ -46,6 +46,34 @@ internal sealed partial class AppUser(IdentityServer server, string app, string 
         return Code().Match(messages[0]).Value;
     }
 
+    /// <summary>Asks for a deletion code: with the session, or with the number alone.</summary>
+    public Task<Answer> RequestDeletionCodeAsync(string? typedPhone = null) => typedPhone is null
+        ? PostNothingAsync("/rider/account/deletion/code")
+        : PostAsync("/auth/account-deletion/code", new { phone = typedPhone });
+
+    /// <summary>Asks for a deletion code and reads it from the newest message.</summary>
+    public async Task<string> NewDeletionCodeAsync(string? typedPhone = null)
+    {
+        var before = Messages().Count;
+        var answer = await RequestDeletionCodeAsync(typedPhone);
+        Assert.True(answer.Status == System.Net.HttpStatusCode.OK, answer.Text);
+        var messages = Messages();
+        Assert.Equal(before + 1, messages.Count);
+        return Code().Match(messages[0]).Value;
+    }
+
+    /// <summary>Deletes the account with a code: with the session, or with the number alone.</summary>
+    public Task<Answer> DeleteAccountAsync(string code, string? typedPhone = null) => typedPhone is null
+        ? PostAsync("/rider/account/deletion", new { code })
+        : PostAsync("/auth/account-deletion", new { phone = typedPhone, code });
+
+    /// <summary>Deletes the account with a new code.</summary>
+    public async Task DeleteAccountAsync(bool byNumber = false)
+    {
+        var phone = byNumber ? Phone : null;
+        Assert.Equal("204", Short(await DeleteAccountAsync(await NewDeletionCodeAsync(phone), phone)));
+    }
+
     public async Task<Answer> VerifyAsync(string code) =>
         Keep(await PostAsync("/auth/otp/verify", new { phone = Phone, code, deviceId = DeviceId }));
 
@@ -56,16 +84,21 @@ internal sealed partial class AppUser(IdentityServer server, string app, string 
         return answer;
     }
 
-    /// <summary>Signs in, and finishes the registration of a rider.</summary>
+    /// <summary>Signs in, and finishes the registration of a rider: with a name, and with the samples that the host has.</summary>
     public async Task<AppUser> EnterAsync()
     {
         if ((await SignInAsync()).Member("accountState") == "Registering")
         {
-            Assert.Equal("Active", (await PostAsync("/rider/registration", new { name = "ليلى حداد" })).Member("accountState"));
+            await PostAsync("/rider/registration", new { name = "ليلى حداد" });
+            Assert.Equal("Registering", (await AcceptAsync("Terms")).Member("accountState"));
+            Assert.Equal("Active", (await AcceptAsync("PrivacyPolicy")).Member("accountState"));
         }
 
         return this;
     }
+
+    /// <summary>Accepts a version of a document.</summary>
+    public Task<Answer> AcceptAsync(string type, int number = 1) => PostAsync("/rider/consents", new { type, number });
 
     public async Task<Answer> RefreshAsync() => Keep(await RefreshAsync(RefreshToken));
 
@@ -107,7 +140,7 @@ internal sealed partial class AppUser(IdentityServer server, string app, string 
 
     public static string Short(Answer answer) => $"{(int)answer.Status} {answer.Member("code")}".Trim();
 
-    private async Task<Answer> SendAsync(HttpMethod method, string path, object? body, string? accessToken = null)
+    public async Task<Answer> SendAsync(HttpMethod method, string path, object? body = null, string? accessToken = null)
     {
         using var content = body is null ? null : JsonContent.Create(body);
         return await SendAsync(method, path, content, accessToken, []);

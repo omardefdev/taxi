@@ -41,7 +41,7 @@ public sealed partial class NotificationTextTests
         Assert.Equal(
             rows,
             NotificationKinds.All.Select(kind => (kind.Key, ReaderOf(kind), WaysOf(kind), kind.Default.Arabic, kind.Default.English)));
-        Assert.Equal(14, rows.Count);
+        Assert.Equal(15, rows.Count);
     }
 
     [Fact]
@@ -99,6 +99,7 @@ public sealed partial class NotificationTextTests
         var examples = new[]
         {
             ("ntf.otp_code", "", "رمز التحقق: 123456. صالح لمدة 5 دقائق. لا تشاركه مع أحد.", "Verification code: 123456. Valid for 5 minutes. Do not share it."),
+            ("ntf.account_deletion_code", "", "رمز حذف حسابك: 123456. صالح لمدة 5 دقائق. لا تشاركه مع أحد.", "Code to delete your account: 123456. Valid for 5 minutes. Do not share it."),
             ("ntf.trip_code_rider", "", "رمز رحلتك 1234. أعطه للسائق أحمد عند الركوب. المركبة 123456.", "Your trip code: 1234. Give it to the driver Ahmad at pickup. Vehicle 123456."),
             ("ntf.trip_code_rider", "driverName", "رمز رحلتك 1234. أعطه للسائق عند الركوب. المركبة 123456.", "Your trip code: 1234. Give it to the driver at pickup. Vehicle 123456."),
             ("ntf.trip_code_rider", "plate", "رمز رحلتك 1234. أعطه للسائق أحمد عند الركوب.", "Your trip code: 1234. Give it to the driver Ahmad at pickup."),
@@ -125,7 +126,7 @@ public sealed partial class NotificationTextTests
                 Assert.Equal((arabic, english), (Fill(key, missing.Split(','), Language.Arabic), Fill(key, missing.Split(','), Language.English)));
             }
 
-            // Every other text of this plan has no value, or none that can be missing.
+            // Every other text has no value.
             var covered = examples.Select(example => example.Item1).ToHashSet(StringComparer.Ordinal);
             foreach (var kind in NotificationKinds.All.Where(kind => !covered.Contains(kind.Key)))
             {
@@ -299,27 +300,41 @@ public sealed partial class NotificationTextTests
     }
 
     [Fact]
-    public void The_setting_of_the_sms_takes_the_kinds_of_the_plan_and_always_the_verification_code()
+    public void The_setting_of_the_sms_takes_the_kinds_of_the_plan_and_always_both_verification_codes()
     {
-        Assert.Equal("ntf.otp_code,ntf.trip_code_rider", MessagingSettings.SmsEvents.DefaultText);
-        Assert.Null(MessagingSettings.SmsEvents.Check("ntf.otp_code"));
+        Assert.Equal("ntf.otp_code,ntf.account_deletion_code,ntf.trip_code_rider", MessagingSettings.SmsEvents.DefaultText);
+        Assert.Null(MessagingSettings.SmsEvents.Check("ntf.account_deletion_code,ntf.otp_code"));
         Assert.Null(MessagingSettings.SmsEvents.Check(
-            "ntf.driver_arrived_rider,ntf.otp_code," + string.Join(',', Listed.Except(["ntf.trip_started_rider", "ntf.driver_arrived_rider"]))));
+            "ntf.driver_arrived_rider,ntf.otp_code,ntf.account_deletion_code," + string.Join(',', Listed.Except(["ntf.trip_started_rider", "ntf.driver_arrived_rider"]))));
     }
 
     [Theory]
     [InlineData("", "required")]
     [InlineData("ntf.trip_code_rider", "required")]
-    [InlineData("ntf.otp_code,ntf.nothing", "unknown_value")]
-    [InlineData("ntf.otp_code,", "unknown_value")]
-    [InlineData("ntf.otp_code, ntf.trip_code_rider", "unknown_value")]
+    [InlineData("ntf.otp_code", "required")]
+    [InlineData("ntf.account_deletion_code,ntf.trip_code_rider", "required")]
+    [InlineData("ntf.otp_code,ntf.account_deletion_code,ntf.nothing", "unknown_value")]
+    [InlineData("ntf.otp_code,ntf.account_deletion_code,", "unknown_value")]
+    [InlineData("ntf.otp_code,ntf.account_deletion_code, ntf.trip_code_rider", "unknown_value")]
     // No kind without a second step, no offer, no alert.
-    [InlineData("ntf.otp_code,ntf.trip_started_rider", "unknown_value")]
-    [InlineData("ntf.otp_code,ntf.offer_new_driver", "unknown_value")]
-    [InlineData("ntf.otp_code,ntf.trip_needs_attention_staff", "unknown_value")]
-    [InlineData("ntf.otp_code,ntf.trip_code_rider,ntf.otp_code", "malformed")]
+    [InlineData("ntf.otp_code,ntf.account_deletion_code,ntf.trip_started_rider", "unknown_value")]
+    [InlineData("ntf.otp_code,ntf.account_deletion_code,ntf.offer_new_driver", "unknown_value")]
+    [InlineData("ntf.otp_code,ntf.account_deletion_code,ntf.trip_needs_attention_staff", "unknown_value")]
+    [InlineData("ntf.otp_code,ntf.account_deletion_code,ntf.trip_code_rider,ntf.otp_code", "malformed")]
     public void A_list_for_the_sms_that_the_plan_forbids_is_refused(string list, string code) =>
         Assert.Equal(code, MessagingSettings.SmsEvents.Check(list)?.Code);
+
+    /// <summary>A list that staff chose before a kind existed keeps their choice, and gets the kind that must be in it.</summary>
+    [Theory]
+    [InlineData("ntf.otp_code", "ntf.otp_code,ntf.account_deletion_code")]
+    [InlineData("ntf.driver_arrived_rider,ntf.otp_code", "ntf.driver_arrived_rider,ntf.otp_code,ntf.account_deletion_code")]
+    [InlineData("ntf.account_deletion_code,ntf.otp_code", "ntf.account_deletion_code,ntf.otp_code")]
+    [InlineData("ntf.nothing", "ntf.nothing,ntf.otp_code,ntf.account_deletion_code")]
+    public void A_stored_list_of_the_sms_gets_what_must_be_in_it(string stored, string read)
+    {
+        Assert.Equal(read, MessagingSettings.SmsEvents.Complete(stored));
+        Assert.Equal("33", MessagingSettings.PushDelaySeconds.Complete("33"));
+    }
 
     [Theory]
     [InlineData("1", false)]

@@ -24,6 +24,14 @@ internal sealed class IdentityDbContext(DbContextOptions<IdentityDbContext> opti
 
     public DbSet<PushToken> PushTokens => Set<PushToken>();
 
+    public DbSet<Document> Documents => Set<Document>();
+
+    public DbSet<Consent> Consents => Set<Consent>();
+
+    public DbSet<NumberFingerprint> NumberFingerprints => Set<NumberFingerprint>();
+
+    public DbSet<NumberKey> NumberKeys => Set<NumberKey>();
+
     public DbSet<StaffAccount> StaffAccounts => Set<StaffAccount>();
 
     public DbSet<StaffCredentials> StaffCredentials => Set<StaffCredentials>();
@@ -38,14 +46,26 @@ internal sealed class IdentityDbContext(DbContextOptions<IdentityDbContext> opti
     protected override void ConfigureModel(ModelBuilder modelBuilder)
     {
         // The accounts of a rider and of a driver know nothing of each other, so each table has its own rule.
-        modelBuilder.Entity<Rider>().HasIndex(rider => rider.Phone).IsUnique();
+        modelBuilder.Entity<Rider>(riders =>
+        {
+            riders.HasIndex(rider => rider.Phone).IsUnique();
+            // Only a deleted account has no number, and it has no name either.
+            riders.ToTable(table => table.HasCheckConstraint(
+                "ck_riders_deleted_at",
+                "CASE WHEN deleted_at IS NULL THEN phone IS NOT NULL ELSE phone IS NULL AND name IS NULL END"));
+        });
         modelBuilder.Entity<Driver>(drivers =>
         {
             drivers.HasIndex(driver => driver.Phone).IsUnique();
             // For the question of the catalog whether a driver has a vehicle.
             drivers.HasIndex(driver => driver.VehicleId).HasFilter("vehicle_id IS NOT NULL");
         });
-        modelBuilder.Entity<VerificationCode>().HasIndex(code => new { code.Phone, code.SentAt });
+        modelBuilder.Entity<VerificationCode>(codes =>
+        {
+            codes.HasIndex(code => new { code.Phone, code.SentAt });
+            // A row that the version of before writes is the code of a sign-in.
+            codes.Property(code => code.Purpose).HasDefaultValue(CodePurpose.SignIn).ValueGeneratedNever();
+        });
         modelBuilder.Entity<Device>().HasIndex(device => new { device.AccountKind, device.AccountId, device.AppDeviceId }).IsUnique();
         modelBuilder.Entity<Session>(session =>
         {
@@ -60,8 +80,43 @@ internal sealed class IdentityDbContext(DbContextOptions<IdentityDbContext> opti
             // A push token belongs to one device.
             token.HasIndex(row => new { row.Service, row.Value }).IsUnique();
         });
+        ConfigureDocuments(modelBuilder);
+        modelBuilder.Entity<NumberFingerprint>(fingerprints =>
+        {
+            fingerprints.HasKey(row => row.Fingerprint);
+            // For the removal of the rows that say nothing any more.
+            fingerprints.HasIndex(row => row.DeletedAt).HasFilter("NOT is_blocked");
+        });
+        modelBuilder.Entity<NumberKey>(keys =>
+        {
+            keys.Property(row => row.Id).ValueGeneratedNever();
+            keys.ToTable(table => table.HasCheckConstraint("ck_number_keys_id", $"id = {NumberKey.TheOne}"));
+        });
         ConfigureStaff(modelBuilder);
         modelBuilder.MapEvents();
+    }
+
+    private static void ConfigureDocuments(ModelBuilder modelBuilder)
+    {
+        modelBuilder.Entity<Document>(documents =>
+        {
+            documents.HasAlternateKey(row => new { row.Type, row.Number });
+            documents.ToTable(table =>
+            {
+                table.HasCheckConstraint("ck_documents_number", "number >= 1");
+                table.HasCheckConstraint(
+                    "ck_documents_texts",
+                    $"char_length(text_arabic) BETWEEN 1 AND {Document.LongestText} AND char_length(text_english) BETWEEN 1 AND {Document.LongestText}");
+            });
+        });
+        modelBuilder.Entity<Consent>(consents =>
+        {
+            consents.HasOne<Document>().WithMany().HasForeignKey(row => new { row.DocumentType, row.DocumentNumber })
+                .HasPrincipalKey(row => new { row.Type, row.Number }).OnDelete(DeleteBehavior.Restrict);
+            // One acceptance of a version for an account, also when two servers store it at one moment.
+            consents.HasIndex(row => new { row.AccountKind, row.AccountId, row.DocumentType, row.DocumentNumber }).IsUnique()
+                .HasDatabaseName("ix_consents_account_and_version");
+        });
     }
 
     private static void ConfigureStaff(ModelBuilder modelBuilder)

@@ -33,6 +33,9 @@ public sealed class IdentityServer(PostgresServer postgres) : IAsyncLifetime
     /// <summary>What every host of this server gets.</summary>
     internal Action<IWebHostBuilder>? Always { get; init; }
 
+    /// <summary>Whether the documents have their samples. A test of a document without any version switches it off.</summary>
+    internal bool HasSamples { get; init; } = true;
+
     /// <summary>What only the first host gets.</summary>
     internal Action<IWebHostBuilder>? First { get; init; }
 
@@ -43,7 +46,7 @@ public sealed class IdentityServer(PostgresServer postgres) : IAsyncLifetime
     {
         Connection = await postgres.CreateDatabaseAsync();
         _host = Start(First);
-        await _host.MigrateAsync();
+        await _host.MigrateAsync(HasSamples);
     }
 
     public async ValueTask DisposeAsync()
@@ -107,7 +110,21 @@ public sealed class IdentityServer(PostgresServer postgres) : IAsyncLifetime
     internal async Task<Guid> AccountOfAsync(AppUser user) => Assert.Single(await QueryAsync<Guid>(
         $"SELECT id FROM identity.{(user.IsRider ? "riders" : "drivers")} WHERE phone = '{user.Phone}'"));
 
+    /// <summary>Publishes a version of a document, as the page of PLAN-39 will do.</summary>
+    internal Task AddDocumentAsync(string type, int number, DateTimeOffset inForceFrom, bool isSample = false) => QueryAsync<int>(
+        $"""
+        INSERT INTO identity.documents (id, type, number, text_arabic, text_english, in_force_from, is_sample, created_at)
+        VALUES (gen_random_uuid(), '{type}', {number}, 'نص {number}', 'Text {number}', '{inForceFrom:O}', {isSample}, now()) RETURNING 1
+        """);
+
     internal Task<List<T>> QueryAsync<T>(string sql) => TestDatabase.QueryAsync<T>(Connection, sql);
+
+    /// <summary>Sends a statement that answers nothing.</summary>
+    internal async Task ExecuteAsync(string sql)
+    {
+        await using var command = DatabasePools.Of(Connection).CreateCommand(sql);
+        await command.ExecuteNonQueryAsync(TestContext.Current.CancellationToken);
+    }
 
     /// <summary>What later plans bring: paths of a rider, of a driver, and of both.</summary>
     private static void Map(IEndpointRouteBuilder endpoints)

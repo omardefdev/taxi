@@ -10,6 +10,7 @@ final class AppParts {
     required this.home,
     this.welcome,
     this.registration,
+    this.deletion,
     this.routes = const [],
     this.services = const [],
   });
@@ -22,6 +23,10 @@ final class AppParts {
 
   /// The registration of a new account. Null: the app never offers one (F-01 BR-9).
   final WidgetBuilder? registration;
+
+  /// The deletion of the account, for everybody who has one, also before the end of the registration
+  /// and after a block. Null: the app has none.
+  final WidgetBuilder? deletion;
 
   /// The screens behind the home. Only somebody with an account reaches them.
   final List<RouteBase> routes;

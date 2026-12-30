@@ -46,11 +46,28 @@ public sealed class IdentityModule : IModule
         services.AddScoped<ICodeStore, CodeStore>();
         services.AddScoped<ISessionStore, SessionStore>();
         services.AddScoped<IPushTokenStore, PushTokenStore>();
+        services.AddScoped<IDocumentStore, DocumentStore>();
+        services.AddScoped<INumberFingerprintStore, NumberFingerprintStore>();
+        services.AddSingleton<INumberKeys, NumberKeys>();
+        services.AddSingleton(provider =>
+        {
+            var environment = provider.GetRequiredService<IHostEnvironment>();
+            return new SampleRules(AreWritten: environment.IsDevelopment() || environment.IsStaging(), Count: !environment.IsProduction());
+        });
+        services.AddScoped<FirstRows>();
+        services.AddHostedService<FirstRowWriter>();
 
         services.AddScoped<CodeRequests>();
+        services.AddScoped<CodeUse>();
         services.AddScoped<SignIn>();
         services.AddScoped<Sessions>();
         services.AddScoped<Riders>();
+        services.AddScoped<Registration>();
+        services.AddScoped<Documents>();
+        services.AddScoped<SampleDocuments>();
+        services.AddScoped<Consents>();
+        services.AddScoped<NumberFingerprints>();
+        services.AddScoped<AccountDeletion>();
         services.AddScoped<Drivers>();
         services.AddScoped<IDriverAccounts>(provider => provider.GetRequiredService<Drivers>());
         services.AddScoped<IDriverVehicles, DriverVehicles>();
@@ -91,6 +108,8 @@ public sealed class IdentityModule : IModule
     {
         endpoints.MapAuth();
         endpoints.MapProfiles();
+        endpoints.MapDocuments();
+        endpoints.MapAccountDeletion();
         endpoints.MapPushTokens();
     }
 }

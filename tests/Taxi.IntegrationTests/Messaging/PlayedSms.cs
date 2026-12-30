@@ -8,8 +8,8 @@ using Taxi.Shared.Messaging;
 namespace Taxi.IntegrationTests.Messaging;
 
 /// <summary>
-/// A provider of SMS of a test. It keeps every message but the verification codes, which go on to the provider that the
-/// sign-in of the tests reads.
+/// A provider of SMS of a test. It keeps every message but the verification codes of both purposes, which go on to the
+/// provider that the sign-in of the tests reads.
 /// </summary>
 internal sealed class PlayedSms : ISmsProvider
 {
@@ -37,7 +37,7 @@ internal sealed class PlayedSms : ISmsProvider
 
     public async Task DeliverAsync(ReadySms message, CancellationToken cancellationToken)
     {
-        if (message.Kind == SmsKinds.VerificationCode)
+        if (message.Kind is SmsKinds.VerificationCode or SmsKinds.AccountDeletionCode)
         {
             await _codes!.DeliverAsync(message, cancellationToken);
             return;

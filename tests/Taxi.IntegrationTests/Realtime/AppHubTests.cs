@@ -185,6 +185,25 @@ public sealed class AppHubTests(RealtimeServer server) : IClassFixture<RealtimeS
         await AssertAliveAsync(other, ofOther);
     }
 
+    /// <summary>F-12 BR-8.</summary>
+    [Fact]
+    public async Task The_deletion_of_an_account_closes_every_connection_of_every_session()
+    {
+        var user = await UserAsync("rider");
+        var other = await UserAsync("rider");
+        var tablet = await user.OnAnotherDevice().EnterAsync();
+        await using var first = await ChannelClient.OfAsync(user);
+        await using var second = await ChannelClient.OfAsync(tablet);
+        await using var ofOther = await ChannelClient.OfAsync(other);
+
+        await user.DeleteAccountAsync();
+
+        await first.WaitForCloseAsync();
+        await second.WaitForCloseAsync();
+        Assert.Equal(Ended, await RefusalAsync(PathOf("rider"), tablet.AccessToken));
+        await AssertAliveAsync(other, ofOther);
+    }
+
     [Fact]
     public async Task The_sign_in_of_a_driver_on_another_phone_closes_the_connection_of_the_first()
     {

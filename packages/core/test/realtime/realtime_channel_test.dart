@@ -102,6 +102,8 @@ void main() {
         expect(phone.channel.attempts, isEmpty);
 
         time.wait<void>(core.account.register('ليلى حداد'));
+        expect(core.channel.value, ChannelState.closed);
+        acceptAll(time, core);
         expect(core.channel.value, ChannelState.connected);
 
         time.wait<void>(core.account.signOut());

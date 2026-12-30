@@ -3,6 +3,14 @@ using Taxi.Shared.Requests;
 
 namespace Taxi.Modules.Identity.Domain;
 
+/// <summary>What a code was sent for. It serves nothing else.</summary>
+internal enum CodePurpose
+{
+    SignIn,
+
+    AccountDeletion,
+}
+
 /// <summary>
 /// A code that was sent to a phone number. The rows of a number are also the count of its messages.
 /// The code itself is nowhere: the row has only a keyed hash of it.
@@ -13,6 +21,8 @@ internal sealed class VerificationCode
 
     /// <summary>The kind of account that the code opens. A code of the rider app opens no driver account.</summary>
     public AccountKind AccountKind { get; init; }
+
+    public CodePurpose Purpose { get; init; }
 
     public required PhoneNumber Phone { get; init; }
 
@@ -29,10 +39,18 @@ internal sealed class VerificationCode
     public DateTimeOffset? EndedAt { get; private set; }
 
     public static VerificationCode Create(
-        Guid id, AccountKind kind, PhoneNumber phone, byte[] codeHash, int attempts, TimeSpan lifetime, DateTimeOffset now) => new()
+        Guid id,
+        AccountKind kind,
+        CodePurpose purpose,
+        PhoneNumber phone,
+        byte[] codeHash,
+        int attempts,
+        TimeSpan lifetime,
+        DateTimeOffset now) => new()
         {
             Id = id,
             AccountKind = kind,
+            Purpose = purpose,
             Phone = phone,
             CodeHash = codeHash,
             AttemptsLeft = attempts,

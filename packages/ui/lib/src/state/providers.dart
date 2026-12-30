@@ -37,9 +37,24 @@ final class LateChannel extends Notifier<bool> {
 }
 
 /// The profile of the account, read again each time that a screen begins to show it.
-final profileProvider = FutureProvider.autoDispose<AccountProfile>(
-  (ref) => ref.watch(coreProvider).account.readProfile(),
-);
+final profileProvider =
+    AsyncNotifierProvider.autoDispose<ProfileOfAccount, AccountProfile>(
+      ProfileOfAccount.new,
+    );
+
+final class ProfileOfAccount extends AsyncNotifier<AccountProfile> {
+  @override
+  Future<AccountProfile> build() =>
+      ref.watch(coreProvider).account.readProfile();
+
+  /// Changes the name of a rider, and every screen shows the new one.
+  Future<void> changeName(String name) async {
+    final changed = await ref.read(coreProvider).account.changeName(name);
+    if (ref.mounted) {
+      state = AsyncData(changed);
+    }
+  }
+}
 
 /// What leaves the app: the dialer and the browser.
 final linksProvider = Provider<Links>((ref) => const PhoneLinks());

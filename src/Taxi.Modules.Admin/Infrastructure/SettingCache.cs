@@ -41,6 +41,8 @@ internal sealed partial class SettingCache(IServiceScopeFactory scopes, ILogger<
             return setting.DefaultText;
         }
 
+        // This version of the server can have a name that must be in a list, and that no list of before has.
+        text = setting.Complete(text);
         if (setting.Check(text) is null)
         {
             return text;

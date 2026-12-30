@@ -6,6 +6,7 @@ abstract final class Places {
   static const signIn = '/sign-in';
   static const code = '/sign-in/code';
   static const registration = '/registration';
+  static const deletion = '/deletion';
   static const blocked = '/blocked';
   static const update = '/update';
   static const home = '/home';
@@ -28,13 +29,18 @@ abstract final class Places {
     required SessionState session,
     required bool isWelcomeOpen,
     required bool hasRegistration,
+    required bool hasDeletion,
     required bool isCodeSent,
   }) => isUpdateNeeded
       ? update
       : switch (session) {
+          // Who may delete the account stands in the server, and the app adds no obstacle.
+          AccountBlocked() ||
+          OpenSession() when wanted == deletion && hasDeletion => deletion,
           AccountBlocked() => blocked,
           OpenSession(isRegistering: true) when hasRegistration => registration,
-          OpenSession() => _beforeHome.contains(wanted) ? home : wanted,
+          OpenSession() =>
+            wanted == deletion || _beforeHome.contains(wanted) ? home : wanted,
           SignedOut() when isWelcomeOpen => welcome,
           SignedOut() => isCodeSent && wanted == code ? code : signIn,
         };

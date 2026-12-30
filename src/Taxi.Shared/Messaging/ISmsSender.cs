@@ -44,6 +44,9 @@ public static class SmsKinds
     /// <summary>With the values <c>code</c> and <c>minutes</c>.</summary>
     public const string VerificationCode = "ntf.otp_code";
 
+    /// <summary>The code with which a rider deletes the account. With the values <c>code</c> and <c>minutes</c>.</summary>
+    public const string AccountDeletionCode = "ntf.account_deletion_code";
+
     /// <summary>
     /// The code with which a ride starts. With the value <c>code</c>, and with <c>driverName</c> and <c>plate</c> when they
     /// are known. A name that is too long for the text is left out.

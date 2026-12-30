@@ -77,6 +77,14 @@ final class Session implements AccessTokens {
     }
   }
 
+  /// The account is deleted. The server ended its sessions with it, so no request goes there. The
+  /// phone forgets the tokens and what it calls itself.
+  Future<void> endWithAccount() async {
+    AppLog.event(AppEvent.accountDeleted);
+    await _forget(const SignedOut(accountDeleted: true));
+    await _device.forget();
+  }
+
   /// Back from the screen of a blocked account to the sign-in.
   void leaveBlockedAccount() {
     if (_state.value is AccountBlocked) {
