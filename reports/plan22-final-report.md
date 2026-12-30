@@ -47,7 +47,7 @@
 | AC-22-v | Pass | `DeletionLeakTests` |
 | AC-22-w | Pass | Progress log, P-15 and P-16. Section 11 |
 | AC-22-x | Pass | 24 of 24 |
-| AC-22-y | Open while the checks run | Section 5 |
+| AC-22-y | After this file | Section 5. The merge and the state of the tree are in the answer to the owner |
 | AC-22-z | Not yet | The message that started the run does not name the test environment |
 
 42 rules were broken on purpose in copies outside the repository: 22 of the server, 20 of the apps, and one path of the proxy beside them. The tests noticed each one, three of them only after a test became sharper.
@@ -74,7 +74,13 @@
 
 ## 5. Pipeline
 
-The checks of the request come after this form of the file, and stand here at its end. On this computer `ci.py all` passed at its first run in 21 min 50 s, at `1c18e47`: `spec` 1 s, `server` 1,041 s, `apps` 130 s, `deploy` 138 s. The stage `apk` passed in 127 s.
+The request is [omardefdev/taxi#40](https://github.com/omardefdev/taxi/pull/40), and GitHub gives machines again.
+
+- **[First run](https://github.com/omardefdev/taxi/actions/runs/52850686798), at `2d994c2`:** `spec` 6 s, `secrets` 6 s, `apps` 143 s and `deploy` 216 s were green. Both jobs `server` were red after 693 and 692 s, in one test of PLAN-21, which also made [the last run on `main`](https://github.com/omardefdev/taxi/actions/runs/52824979383) red. The test reads two runs that began at one moment. Request 39 of another session repairs it, and this branch took that commit as it is.
+- **[Second run](https://github.com/omardefdev/taxi/actions/runs/52856970766), at `b628d5a`:** `spec` 9 s, `secrets` 7 s, `apps` 144 s, `deploy` 224 s and `server (en-US)` 852 s were green. **`server (ar-SA)` was stopped at its limit of 20 minutes.** Its build took twice as long as in the first run. Started anew at the same commit, it was green after 693 s. No test hung in a whole run on four cores here, so a slow machine is the likely cause, and not a proven one.
+- **So the format and the database check have a job of their own now** (D-554). They took 66 s of `server (ar-SA)`, and 127 s on the slow machine. The new tests of this plan take about half a minute of such a job.
+- The run of the last commit comes after this file. The request is merged with green checks alone, and the answer to the owner has the result.
+- **On this computer** `ci.py all` passed at its first run in 21 min 50 s, at `1c18e47`: `spec` 1 s, `server` 1,041 s, `apps` 130 s, `deploy` 138 s. `apk` passed in 127 s; on Linux it runs on `main` alone, so nobody saw it there before the merge. The scan for secrets found nothing.
 
 ## 6. Choices of PLAN-22 section 7
 
@@ -95,7 +101,7 @@ The checks of the request come after this form of the file, and stand here at it
 | 16, 17 | D-549 the trial, D-550 the helper of the tests and the tools |
 | 18 | D-551 the limit that moved |
 
-Beside them: D-552 a merge while GitHub gives no machine, and D-553 the restart of a host.
+Beside them: D-552 a merge while GitHub gives no machine, D-553 the restart of a host, and D-554 the parts of the job `server`.
 
 ## 7. Where this plan left its prompt or PLAN-22 section 3
 
@@ -104,6 +110,7 @@ Beside them: D-552 a merge while GitHub gives no machine, and D-553 the restart 
 - **P-17 came before the end of P-15**, because the rehearsal takes long and the documents do not need it.
 - The rehearsal ran in two copies at the same time, one for a host of its own and one for a shared host, as the guide allows.
 - One question more than the prompt names: `Q-175`.
+- **Two tests of earlier plans changed without a new rule**, because they failed by chance: the one of request 39, and one of PLAN-18 that failed once here. There a played answer had 3 real seconds, and on a busy computer it came too late. Both expect the same as before.
 
 ## 8. The first try
 
@@ -155,7 +162,7 @@ The rehearsal of a release passed in both boxes. A release with a migration held
 | When | Free ports at the end of the stage, of 16,384 | Time of the stage, both cultures |
 | --- | --- | --- |
 | Before the plan | 15,912 | 987 s, 2,678 tests each |
-| At the end | 15,432 | 1,041 s, 2,770 tests each |
+| At the end, three runs | 15,432, 15,417 and 15,352 | 1,041, 995 and 983 s, 2,770 tests each |
 
 ## 12. Questions
 
@@ -194,4 +201,4 @@ It stands here at the end.
 
 **PLAN-23 can start:** Q-10 and Q-95 come before it. PLAN-24: Q-126, Q-133. PLAN-25: Q-36, Q-109. PLAN-26: Q-147, Q-149, Q-151, Q-155, Q-156, Q-165. PLAN-34: Q-77, Q-81, Q-169. PLAN-37: Q-22, Q-152, Q-174, Q-175. PLAN-39: Q-44, Q-115, Q-154. Each has a default.
 
-**Timing:** start 2026-12-30 22:47 Damascus time, and the first form of this file on 2026-12-31.
+**Timing:** start 2026-12-30 22:47 Damascus time, and this file 2026-12-31 02:55. The pipeline used about 90 minutes of the owner until then: 33, 45 and 12.

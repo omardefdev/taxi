@@ -1134,8 +1134,8 @@ For the map, in both apps:
 | Job | When | Repeat it on your computer |
 | --- | --- | --- |
 | `spec` | Every request to `main`, and every push to `main` | `python tools/ci.py spec` |
-| `server (ar-SA)` | The same | `python tools/ci.py server ar-SA`: the build, the format, the scripts of the database, and the tests |
-| `server (en-US)` | The same | `python tools/ci.py server en-US`: the build and the tests |
+| `server (checks)` | The same | `python tools/ci.py server checks`: the build, the format, and the scripts of the database |
+| `server (ar-SA)`, `server (en-US)` | The same. Each one is stopped after 20 minutes | `python tools/ci.py server ar-SA`, and with `en-US`: the build and the tests. Without a part behind it, the stage runs all three |
 | `apps` | The same | `python tools/ci.py apps` |
 | `deploy` | The same. It builds our two images and looks into them, tries the proxy before played services, and starts the containers of an environment together | `python tools/ci.py deploy` |
 | `secrets` | The same. It scans the whole history with gitleaks, so a finding stays after a push. When it is no secret, the owner may allow its one line in `.gitleaksignore` (D-482). When it is one, tell him at once | `gitleaks git --redact .`, when it is installed. Do it before the first push of a branch |

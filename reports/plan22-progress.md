@@ -138,7 +138,7 @@ The steps lean on each other: a registration without documents, or a deletion wi
 
 ## P-17 The documents (AC-22-x)
 
-Decisions D-536 to D-553, questions Q-167 to Q-175. The checker says 24 of 24. One question more than the prompt names: `Q-175`, about the time of an answer at the deletion with a number alone.
+Decisions D-536 to D-553, and D-554 in P-18, questions Q-167 to Q-175. The checker says 24 of 24. One question more than the prompt names: `Q-175`, about the time of an answer at the deletion with a number alone.
 
 ## P-18 Pipeline, request and checks (AC-22-w, AC-22-y)
 
@@ -149,3 +149,7 @@ Decisions D-536 to D-553, questions Q-167 to Q-175. The checker says 24 of 24. O
 - **The second run of the stage `server` on this computer** left 15,417 ports free after 995 s, and failed in one test of PLAN-18 under `en-US`: `OfferRoundTests.An_offer_that_finds_its_driver_taken_is_left_out_and_the_next_one_gets_the_slot`. It passed in every earlier run. The test makes a second trip while a round asks the played route service, and the round waits 3 real seconds for that answer. The second trip takes 0.3 s on a quiet computer. In a scratch copy one of 2.9 s passed, and one of 3.4 s failed with the same message. That is how it can fail, and nobody saw how long it took in the failed run. `SearchHost` now lets this wait go by the clock of the test (`b6a4f48`): with 3.8 s and with 8.3 s the test passes, and it expects the same as before.
 - Neither repair belongs to a rule of this plan. P-0 and P-18 of the prompt allow them, and both change tests alone.
 - **With both repairs the stage `server` passed** in 983 s, with 2,770 tests under each culture. 15,352 ports were free at its end. The three runs of the stage at the end of this plan left 15,432, 15,417 and 15,352 free, and at least 5,000 are asked.
+- [The second run of the request](https://github.com/omardefdev/taxi/actions/runs/52856970766), at `b628d5a`: every job was green but `server (ar-SA)`, which GitHub stopped after 20 minutes in the middle of the integration tests. Its log names no test. Its build took 73 s against 35 s in the first run, and its two checks 127 s against 66 s. **Started anew at the same commit it passed in 693 s.**
+- The search for a hang: the 138 tests of the dispatch, which the repair touches, passed six times under load. All 1,977 integration tests passed on four cores in 658 s under `ar-SA`, and none took longer than 32 s. So the machine was slow, as far as anybody can see. It is not proven.
+- That run had the time of each test: 2,357 s in all, and 114 s of them are new tests of this plan. The longest new ones are races of 100, which the plan demands.
+- P-18 asks to make a job faster that took more than 17 minutes. The format check (40 s here) and the check of the database scripts (18 s here) need no culture, so they are a job of their own now, `server (checks)`: D-554. `python tools/ci.py server` runs everything as before. The tests of the tools passed, 280 of 280.
