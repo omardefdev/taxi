@@ -1,5 +1,6 @@
 using Taxi.Shared.Catalog;
 using Taxi.Shared.Primitives;
+using Taxi.Shared.Tracking;
 using Taxi.Shared.Trips;
 
 namespace Taxi.Modules.Trips.Domain;
@@ -51,7 +52,15 @@ internal sealed class StartAct() : TripAct(TripStep.Start)
 
 internal sealed class EndAct() : TripAct(TripStep.End)
 {
-    /// <summary>For the planned metres and the seconds of <see cref="Trip.SecondsUntil"/>, by the version of the trip.</summary>
+    /// <summary>
+    /// When the ride was over, by <see cref="EndPress.EndOf"/>. The moment of the act is the one at which its end arrived.
+    /// </summary>
+    public required DateTimeOffset RideEndedAt { get; init; }
+
+    /// <summary>What the measurement of the ride saw. It has no place.</summary>
+    public required MeasuredDistance Distance { get; init; }
+
+    /// <summary>For the metres of <see cref="Trip.MetresOf"/> and the seconds of <see cref="Trip.SecondsUntil"/>, by the version of the trip.</summary>
     public required Fare Fare { get; init; }
 }
 

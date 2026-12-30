@@ -27,7 +27,7 @@ internal sealed class StaffTrips(
     public async Task EndAsync(Actor actor, Guid tripId, string reason, CancellationToken cancellationToken)
     {
         actor.Require(Permissions.Trips.TripAssist);
-        await ride.EndAsync(PartyOf(actor), tripId, cancellationToken, reason, actor);
+        await ride.EndAsync(PartyOf(actor), tripId, press: null, cancellationToken, reason, actor);
     }
 
     public async Task ConfirmCashAsync(Actor actor, Guid tripId, ReceivedCash cash, string reason, CancellationToken cancellationToken)

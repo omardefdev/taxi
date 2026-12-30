@@ -88,16 +88,79 @@ public class TripGuardTests
     [InlineData(999, 0)]
     [InlineData(1_000, 1)]
     [InlineData(961_999, 961)]
-    public void The_end_counts_whole_seconds_and_the_planned_metres(int milliseconds, int seconds)
+    public void The_end_counts_whole_seconds_and_the_metres_that_count(int milliseconds, int seconds)
     {
         var trip = TripSample.In(TripState.InProgress);
         var at = trip.StartedAt!.Value.AddMilliseconds(milliseconds);
         Assert.Equal(seconds, trip.SecondsUntil(at));
 
-        trip.Take(new EndAct { Actor = Driver, At = at, Fare = TripSample.FareOf(390) });
+        trip.Take(TripSample.End(Driver, at, TripSample.FareOf(390), distance: TripSample.Matched(12_000)));
 
-        Assert.Equal((10_000, seconds, DistanceMethod.Planned, 390m), (trip.FinalMetres, trip.FinalSeconds, trip.DistanceMethod, trip.FinalFare));
+        Assert.Equal((12_000, seconds, DistanceMethod.Matched, 390m), (trip.FinalMetres, trip.FinalSeconds, trip.DistanceMethod, trip.FinalFare));
         Assert.Equal((100m, 200m, 80m, 0m, 0m), (trip.FlagFallPart, trip.DistancePart, trip.TimePart, trip.MinimumPart, trip.RoundingPart));
+    }
+
+    /// <summary>PLAN-21 sections 3.6 and 3.8: the metres that count, their method, and what else the trip keeps.</summary>
+    [Fact]
+    public void The_trip_keeps_what_the_measurement_saw()
+    {
+        var matched = Ended(TripSample.Matched(12_000));
+        Assert.Equal((DistanceMethod.Matched, 12_000, 12_000, 9_000, 90), Of(matched));
+        Assert.Equal((200, 180, 1), (matched.TracePoints, matched.CleanedPoints, matched.BridgedGaps));
+
+        var weak = Ended(TripSample.Matched(12_000) with { IsMatched = false, MatchConfidence = 40 });
+        Assert.Equal((DistanceMethod.CleanedPoints, 9_000, 12_000, 9_000, 40), Of(weak));
+
+        var alone = Ended(new() { TracePoints = 7, CleanedPoints = 1, IsMatched = false, CleanedMetres = 0, BridgedGaps = 0 });
+        Assert.Equal((DistanceMethod.CleanedPoints, 0, null, 0, null), Of(alone));
+
+        var none = Ended(new() { TracePoints = 0, CleanedPoints = 0, IsMatched = false, CleanedMetres = 0, BridgedGaps = 0 });
+        Assert.Equal((DistanceMethod.Planned, 10_000, null, null, null), Of(none));
+        Assert.Equal((0, 0, 0), (none.TracePoints, none.CleanedPoints, none.BridgedGaps));
+
+        // The version before PLAN-21 reads this column, and knows one method.
+        Assert.All([matched, weak, alone, none], trip => Assert.Equal(DistanceMethod.Planned, trip.MethodForBefore));
+
+        static (DistanceMethod?, int?, int?, int?, int?) Of(Trip trip) =>
+            (trip.DistanceMethod, trip.FinalMetres, trip.MatchedMetres, trip.CleanedMetres, trip.MatchConfidence);
+
+        static Trip Ended(Taxi.Shared.Tracking.MeasuredDistance distance)
+        {
+            var trip = TripSample.In(TripState.InProgress);
+            trip.Take(TripSample.End(Driver, TripSample.Next(trip), TripSample.FareOf(390), distance: distance));
+            return trip;
+        }
+    }
+
+    /// <summary>AC-21-d and C-15/AC-8. The seconds are those of the phone, and its clock is this far away from the right one.</summary>
+    [Theory]
+    [InlineData(0)]
+    [InlineData(-600)]
+    [InlineData(600)]
+    [InlineData(-800_000_000)]
+    public void A_ride_ends_at_its_press_whatever_the_clock_of_the_phone_says(int away)
+    {
+        // Twenty minutes of a ride, whose end arrives four minutes after its press.
+        var (started, arrived) = (TripSample.Start, TripSample.Start.AddMinutes(24));
+
+        Assert.Equal(started.AddMinutes(20), EndPress.EndOf(new(started.AddMinutes(20).AddSeconds(away), arrived.AddSeconds(away)), started, arrived));
+        // The network took a second of the way, which nobody can tell from the ride.
+        Assert.Equal(started.AddMinutes(20).AddSeconds(1), EndPress.EndOf(
+            new(started.AddMinutes(20).AddSeconds(away), arrived.AddSeconds(away - 1)), started, arrived));
+        Assert.Equal(started, EndPress.EndOf(new(started.AddSeconds(away), arrived.AddSeconds(away)), started, arrived));
+    }
+
+    [Fact]
+    public void Without_a_press_that_can_be_believed_the_ride_ends_at_the_arrival()
+    {
+        var (started, arrived) = (TripSample.Start, TripSample.Start.AddMinutes(24));
+
+        Assert.Equal(arrived, EndPress.EndOf(null, started, arrived));
+        // Before the start, after its own sending, and in years that no phone has.
+        Assert.Equal(arrived, EndPress.EndOf(new(started.AddMilliseconds(-1), arrived), started, arrived));
+        Assert.Equal(arrived, EndPress.EndOf(new(arrived.AddMinutes(1), arrived), started, arrived));
+        Assert.Equal(arrived, EndPress.EndOf(new(DateTimeOffset.MinValue, DateTimeOffset.MaxValue), started, arrived));
+        Assert.Equal(arrived, EndPress.EndOf(new(DateTimeOffset.MaxValue, DateTimeOffset.MinValue), started, arrived));
     }
 
     [Fact]
@@ -105,7 +168,7 @@ public class TripGuardTests
     {
         var trip = TripSample.In(TripState.InProgress);
 
-        Assert.Throws<InvalidOperationException>(() => trip.Take(new EndAct { Actor = Driver, At = TripSample.Next(trip), Fare = TripSample.FareOf(390, "USD") }));
+        Assert.Throws<InvalidOperationException>(() => trip.Take(TripSample.End(Driver, TripSample.Next(trip), TripSample.FareOf(390, "USD"))));
     }
 
     [Theory]
@@ -175,7 +238,7 @@ public class TripGuardTests
                 var trip = TripSample.In(state);
                 var at = TripSample.Next(trip);
                 TripAct act = step == TripStep.End
-                    ? new EndAct { Actor = Staff, At = at, HelpReason = text, Fare = TripSample.FareOf(380) }
+                    ? TripSample.End(Staff, at, TripSample.FareOf(380), text)
                     : new CompleteAct { Actor = Staff, At = at, HelpReason = text, Cash = new(new(300, "SYP"), "نقص") };
 
                 Assert.Equal(expected, Answer(() => trip.Take(act)!.ReasonText!));

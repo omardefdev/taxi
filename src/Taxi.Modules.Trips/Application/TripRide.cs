@@ -12,7 +12,7 @@ namespace Taxi.Modules.Trips.Application;
 /// the module that knows the fact of the guard, and takes the step at last. The state is asked again there.
 /// </summary>
 internal sealed class TripRide(
-    ITripStore store, TripSteps steps, IDriverPlaces places, ITripCodes codes, TripNews news, IFares fares, TimeProvider clock)
+    ITripStore store, TripSteps steps, IDriverPlaces places, ITripCodes codes, TripNews news, IDriverTraces traces, IFares fares, TimeProvider clock)
 {
     /// <summary>The driver is at the pickup point. Only his newest place decides, and nothing that he says.</summary>
     public async Task<Trip> ArriveAsync(TripActor driver, Guid tripId, CancellationToken cancellationToken)
@@ -66,20 +66,40 @@ internal sealed class TripRide(
         return (trip, verdict);
     }
 
-    /// <summary>The ride is over, and its final fare is calculated once, with the version of the estimate.</summary>
+    /// <summary>
+    /// The ride is over, and its final fare is calculated once, with the version of the estimate, the measured metres and
+    /// the seconds of the ride. No transaction is open while the measurement asks the route service.
+    /// </summary>
     /// <param name="actor">The driver, or a staff member who helps him.</param>
     /// <param name="tripId">The trip.</param>
+    /// <param name="press">When the driver pressed, or null: then the ride ends with the arrival of this step.</param>
     /// <param name="cancellationToken">Ends the step.</param>
     /// <param name="helpReason">For staff: why the driver does not do it.</param>
     /// <param name="staff">For staff: who acts, for the audit log.</param>
     public async Task<Trip> EndAsync(
-        TripActor actor, Guid tripId, CancellationToken cancellationToken, string? helpReason = null, Actor? staff = null)
+        TripActor actor,
+        Guid tripId,
+        EndPress? press,
+        CancellationToken cancellationToken,
+        string? helpReason = null,
+        Actor? staff = null)
     {
         var trip = await steps.CheckAsync(tripId, TripStep.End, actor, cancellationToken);
         var now = clock.GetUtcNow();
-        var fare = await fares.FindAsync(trip.FareRuleId, trip.PlannedMetres, trip.SecondsUntil(now), cancellationToken)
+        var (started, ended) = (trip.StartedAt!.Value, EndPress.EndOf(press, trip.StartedAt!.Value, now));
+        var distance = await traces.MeasureAsync(trip.DriverId!.Value, started, ended, cancellationToken);
+        var fare = await fares.FindAsync(trip.FareRuleId, trip.MetresOf(distance), trip.SecondsUntil(ended), cancellationToken)
             ?? throw new InvalidOperationException("Nobody knows the fare rule version of a trip.");
-        return await steps.TakeAsync(tripId, new EndAct { Actor = actor, At = now, Fare = fare, HelpReason = helpReason }, cancellationToken, staff);
+        var act = new EndAct
+        {
+            Actor = actor,
+            At = now,
+            RideEndedAt = ended,
+            Distance = distance,
+            Fare = fare,
+            HelpReason = helpReason,
+        };
+        return await steps.TakeAsync(tripId, act, cancellationToken, staff);
     }
 
     /// <summary>The cash is in the hand of the driver, and the trip is completed. The module Payments hears of it.</summary>

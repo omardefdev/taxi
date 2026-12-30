@@ -4,6 +4,7 @@ using Taxi.Modules.Trips.Application;
 using Taxi.Modules.Trips.Domain;
 using Taxi.Shared.Catalog;
 using Taxi.Shared.Primitives;
+using Taxi.Shared.Tracking;
 using Taxi.Shared.Trips;
 
 namespace Taxi.IntegrationTests.Trips;
@@ -23,6 +24,18 @@ internal static class TripRows
         Time = new(80, "SYP"),
         Minimum = new(0, "SYP"),
         Rounding = new(0, "SYP"),
+    };
+
+    /// <summary>A ride that was driven as it was planned.</summary>
+    public static readonly MeasuredDistance Distance = new()
+    {
+        TracePoints = 181,
+        CleanedPoints = 181,
+        IsMatched = true,
+        MatchedMetres = 10_000,
+        CleanedMetres = 9_990,
+        MatchConfidence = 90,
+        BridgedGaps = 0,
     };
 
     private static CancellationToken Cancellation => TestContext.Current.CancellationToken;
@@ -99,6 +112,10 @@ internal static class TripRows
         await using var scope = host.Services.CreateAsyncScope();
         return Assert.IsType<Trip>(await scope.ServiceProvider.GetRequiredService<ITripStore>().ReadAsync(trip, Cancellation));
     }
+
+    /// <summary>The end of a ride, without a question to another module.</summary>
+    public static EndAct End(TripActor actor, DateTimeOffset now, Fare? fare = null) =>
+        new() { Actor = actor, At = now, RideEndedAt = now, Distance = Distance, Fare = fare ?? Fare };
 
     public static AcceptAct Accept(Guid driver, DateTimeOffset now, VehicleInfo? vehicle = null) => new()
     {

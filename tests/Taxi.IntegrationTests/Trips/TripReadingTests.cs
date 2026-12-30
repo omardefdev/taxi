@@ -89,7 +89,7 @@ public sealed class TripReadingTests(IdentityServer server) : IClassFixture<Iden
         Assert.Equal(
             "380.00 100.00 200.00 80.00 0.00 0.00",
             string.Join(' ', "total flagFall distance time minimum rounding".Split(' ').Select(part => Text(arabic, "finalFare", part, "amount"))));
-        Assert.Equal(("10000", "0", "Planned"), (Text(arabic, "finalFare", "distanceMetres"), Text(arabic, "finalFare", "durationSeconds"), Text(arabic, "finalFare", "distanceMethod")));
+        Assert.Equal(("10000", "0", "Matched"), (Text(arabic, "finalFare", "distanceMetres"), Text(arabic, "finalFare", "durationSeconds"), Text(arabic, "finalFare", "distanceMethod")));
         Assert.Equal(("380.00", "0.00"), (Text(arabic, "collectedCash", "received", "amount"), Text(arabic, "collectedCash", "uncollected", "amount")));
     }
 

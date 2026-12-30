@@ -199,7 +199,7 @@ public sealed class StaffAlertTests(StaffServer server) : IClassFixture<StaffSer
         if (target == TripState.AwaitingPayment)
         {
             await TripRows.TakeAsync(Host, trip, new StartAct { Actor = actor, At = now, IsCodeRight = true });
-            await TripRows.TakeAsync(Host, trip, new EndAct { Actor = actor, At = now, Fare = TripRows.Fare });
+            await TripRows.TakeAsync(Host, trip, TripRows.End(actor, now));
         }
 
         return (trip, driver);

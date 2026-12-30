@@ -10,7 +10,8 @@ One line for each step, with what a later step or a second session needs. Start:
 | P-3 The ground | Done | `a3bc303` |
 | P-4 The points, by month | Done | `a433f5a` |
 | P-5 The match of a trace | Done | `186341a` |
-| P-6 The cleaning and the measured distance | Done | with this line |
+| P-6 The cleaning and the measured distance | Done | `e227abe` |
+| P-7 The end of a ride | Done | with this line |
 
 ## P-0 Preflight (AC-21-a)
 
@@ -145,3 +146,11 @@ Everything that P-2 started is gone: the map services, its database and its cont
 - `IDriverTraces.MeasureAsync` answers with numbers alone. The match keeps its own 3 s, so that a service that hangs has a failure and a warning. A route for a gap gets what is left of them, and is no failure when it comes late.
 - Without an answer to the match no route is asked. Of a weak match the metres stay with the trip, and the gaps of the cleaned points get the routes.
 - No test of an earlier plan changed.
+
+## P-7 The end of a ride (AC-21-d and AC-21-m, ends AC-21-e, AC-21-g, AC-21-h and AC-21-i)
+
+- `EndTripBody` has `pressedAt` and `sentAt`, both or none. `EndPress.EndOf` compares ages and no moments, so a phone can name any year.
+- `EndAct` carries the arrival, the end of the ride and the measurement. A test gets one from `TripRows.End` or from `TripSample.End`, with a ride that was driven as it was planned.
+- The median of an end with 360 points and a service that answers at once: 27.0 ms, worst 260 ms. Without the measurement it was 18.2 ms.
+- Known limit: the points of a phone whose clock is ahead count from their arrival on, as PLAN-17 decided. When such a phone sends its queue only after the press, these points are no part of the ride. `Q-134` asks which clock stamps a point.
+- Tests of earlier plans that changed: `TripGuardTests` ends its ride with 12 km, `TripReadingTests` reads the method `Matched`, and `StaffAlertTests`, `InvoiceTests` and `TripTableTests` take the end from the helper. None expects less than before.

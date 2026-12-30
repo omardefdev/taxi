@@ -1,6 +1,7 @@
 using Taxi.Shared.Catalog;
 using Taxi.Shared.Errors;
 using Taxi.Shared.Primitives;
+using Taxi.Shared.Tracking;
 using Taxi.Shared.Trips;
 
 namespace Taxi.Modules.Trips.Domain;
@@ -360,6 +361,9 @@ internal sealed class Trip : IRowVersioned
     /// <summary>The whole seconds from the start of the ride. A part of a second is dropped.</summary>
     public int SecondsUntil(DateTimeOffset moment) => (int)((moment - StartedAt!.Value).Ticks / TimeSpan.TicksPerSecond);
 
+    /// <summary>The metres that count for the fare: the measured ones, and the planned ones when the ride had no point.</summary>
+    public int MetresOf(MeasuredDistance distance) => distance.TracePoints == 0 ? PlannedMetres : distance.Metres;
+
     /// <summary>From when the driver may report that the rider did not come. Null before the arrival.</summary>
     public DateTimeOffset? NoShowPossibleFrom => ArrivedAt?.AddMinutes(NoShowWaitMinutes);
 
@@ -522,10 +526,21 @@ internal sealed class Trip : IRowVersioned
             throw new InvalidOperationException("The final fare has another currency than the trip.");
         }
 
-        (FinalMetres, FinalSeconds, MethodForBefore) = (PlannedMetres, SecondsUntil(act.At), Domain.DistanceMethod.Planned);
+        var distance = act.Distance;
+        (FinalMetres, FinalSeconds) = (MetresOf(distance), SecondsUntil(act.RideEndedAt));
+        MethodForBefore = Domain.DistanceMethod.Planned;
+        MeasuredMethod = distance switch
+        {
+            { TracePoints: 0 } => Domain.DistanceMethod.Planned,
+            { IsMatched: true } => Domain.DistanceMethod.Matched,
+            _ => Domain.DistanceMethod.CleanedPoints,
+        };
+        (TracePoints, CleanedPoints, BridgedGaps) = (distance.TracePoints, distance.CleanedPoints, distance.BridgedGaps);
+        (MatchedMetres, MatchConfidence) = (distance.MatchedMetres, distance.MatchConfidence);
+        CleanedMetres = distance.TracePoints == 0 ? null : distance.CleanedMetres;
         (FinalFare, FlagFallPart, DistancePart) = (fare.Total.Amount, fare.FlagFall.Amount, fare.Distance.Amount);
         (TimePart, MinimumPart, RoundingPart) = (fare.Time.Amount, fare.Minimum.Amount, fare.Rounding.Amount);
-        (EndedAt, EndReceivedAt) = (act.At, act.At);
+        (EndedAt, EndReceivedAt) = (act.RideEndedAt, act.At);
     }
 
     private string? Complete(CompleteAct act)
