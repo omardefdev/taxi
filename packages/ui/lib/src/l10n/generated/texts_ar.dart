@@ -94,6 +94,13 @@ class TextsAr extends Texts {
   String get sessionEndedText => 'سجّل الدخول من جديد.';
 
   @override
+  String get accountDeleted => 'حُذف الحساب';
+
+  @override
+  String get accountDeletedText =>
+      'حذفنا الاسم والرقم. تبقى الرحلات والفواتير من دونهما.';
+
+  @override
   String get phoneNumber => 'رقم الهاتف';
 
   @override
@@ -114,6 +121,9 @@ class TextsAr extends Texts {
   String codeSentTo(String phone) {
     return 'أرسلنا الرمز إلى $phone';
   }
+
+  @override
+  String get codeSentToAccount => 'أرسلنا الرمز إلى رقم حسابك.';
 
   @override
   String digitsTyped(int typed, int all) {
@@ -161,6 +171,76 @@ class TextsAr extends Texts {
 
   @override
   String get otherNumber => 'الدخول برقم آخر';
+
+  @override
+  String get terms => 'شروط الاستخدام';
+
+  @override
+  String get privacyPolicy => 'سياسة الخصوصية';
+
+  @override
+  String versionInForce(int number) {
+    return 'النسخة السارية: $number';
+  }
+
+  @override
+  String get sampleText => 'نص تجريبي';
+
+  @override
+  String get accept => 'أوافق';
+
+  @override
+  String get documentChanged => 'تغيّر النص';
+
+  @override
+  String get documentChangedText =>
+      'هذه هي النسخة السارية الآن. اقرأها قبل أن توافق.';
+
+  @override
+  String get documentMissing => 'لا توجد نسخة سارية';
+
+  @override
+  String get documentMissingText =>
+      'لا يمكن إكمال التسجيل قبل نشر هذا النص. أعد المحاولة لاحقاً.';
+
+  @override
+  String get profile => 'الملف الشخصي';
+
+  @override
+  String get saveName => 'حفظ الاسم';
+
+  @override
+  String get nameSaved => 'حُفظ الاسم.';
+
+  @override
+  String get deleteAccount => 'حذف الحساب';
+
+  @override
+  String get deletionGoes =>
+      'يُحذف اسمك ورقمك، والهواتف المرتبطة بالحساب، والإشعارات، والعناوين المحفوظة.';
+
+  @override
+  String get deletionStays => 'تبقى الرحلات والفواتير، بلا اسم وبلا رقم.';
+
+  @override
+  String get deletionNewAccount =>
+      'يمكن التسجيل بالرقم نفسه من جديد، كحساب جديد. والحساب الموقوف يبقى موقوفاً بعد الحذف.';
+
+  @override
+  String get deletionIsFinal => 'لا يمكن التراجع عن الحذف.';
+
+  @override
+  String get deletionCodeText => 'نرسل رمز حذف الحساب إلى رقمك برسالة قصيرة.';
+
+  @override
+  String get deletionNumberText =>
+      'اكتب رقم الحساب الذي تريد حذفه. نرسل إليه رمز حذف الحساب برسالة قصيرة.';
+
+  @override
+  String get deleteForGood => 'حذف الحساب نهائياً';
+
+  @override
+  String get keepAccount => 'الإبقاء على الحساب';
 
   @override
   String get updateApp => 'تحديث التطبيق';

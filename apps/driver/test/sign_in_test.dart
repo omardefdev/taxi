@@ -63,6 +63,22 @@ void main() {
     await app.stop();
   });
 
+  testWidgets('a driver gets no profile and no deletion, also after a block', (
+    tester,
+  ) async {
+    final app = PlayedDriverApp(tester)..server.name = 'سامر الخطيب';
+    await app.start();
+    await app.signIn();
+    for (final words in ['الملف الشخصي', 'حذف الحساب']) {
+      expect(find.text(words), findsNothing);
+    }
+    app.server.isBlocked = true;
+    await app.start();
+    expect(find.text('الحساب موقوف'), findsOneWidget);
+    expect(find.text('حذف الحساب'), findsNothing);
+    await app.stop();
+  });
+
   testWidgets('a driver never comes to a registration', (tester) async {
     final app = PlayedDriverApp(tester)..server.name = 'سامر الخطيب';
     await app.start();

@@ -74,7 +74,12 @@ base class PlayedApp {
     await tester.pumpAndSettle();
   }
 
-  Future<void> stop() => tester.pumpWidget(const SizedBox());
+  Future<void> stop() async {
+    server.letGo();
+    // A request starts with a timer.
+    await tester.pump(Duration.zero);
+    await tester.pumpWidget(const SizedBox());
+  }
 
   /// The app goes to the background and comes back.
   Future<void> leaveAndComeBack() async {

@@ -107,6 +107,11 @@
     "description": "Note above the sign-in"
   },
   "sessionEndedText": "سجّل الدخول من جديد.",
+  "accountDeleted": "حُذف الحساب",
+  "@accountDeleted": {
+    "description": "Note above the sign-in, once"
+  },
+  "accountDeletedText": "حذفنا الاسم والرقم. تبقى الرحلات والفواتير من دونهما.",
   "phoneNumber": "رقم الهاتف",
   "phoneNumberText": "نرسل إليك رمز التحقق برسالة قصيرة.",
   "phoneNumberWrong": "هذا الرقم غير صحيح. اكتب رقم هاتفك المحمول كاملاً، مثل {example}.",
@@ -126,6 +131,10 @@
         "type": "String"
       }
     }
+  },
+  "codeSentToAccount": "أرسلنا الرمز إلى رقم حسابك.",
+  "@codeSentToAccount": {
+    "description": "The deletion of an account asks for no number"
   },
   "digitsTyped": "أُدخل {typed} من {all}",
   "@digitsTyped": {
@@ -180,6 +189,80 @@
   "otherNumber": "الدخول برقم آخر",
   "@otherNumber": {
     "description": "Button"
+  },
+  "terms": "شروط الاستخدام",
+  "@terms": {
+    "description": "Title of the document"
+  },
+  "privacyPolicy": "سياسة الخصوصية",
+  "@privacyPolicy": {
+    "description": "Title of the document"
+  },
+  "versionInForce": "النسخة السارية: {number}",
+  "@versionInForce": {
+    "description": "Above the text of a document",
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "sampleText": "نص تجريبي",
+  "@sampleText": {
+    "description": "Mark above a document that is no text of the company"
+  },
+  "accept": "أوافق",
+  "@accept": {
+    "description": "Button below a document"
+  },
+  "documentChanged": "تغيّر النص",
+  "@documentChanged": {
+    "description": "Another version came into force while the rider read"
+  },
+  "documentChangedText": "هذه هي النسخة السارية الآن. اقرأها قبل أن توافق.",
+  "documentMissing": "لا توجد نسخة سارية",
+  "@documentMissing": {
+    "description": "The company has not published the document"
+  },
+  "documentMissingText": "لا يمكن إكمال التسجيل قبل نشر هذا النص. أعد المحاولة لاحقاً.",
+  "profile": "الملف الشخصي",
+  "@profile": {
+    "description": "Names the screen with the name and the language, and the button to it"
+  },
+  "saveName": "حفظ الاسم",
+  "@saveName": {
+    "description": "Button"
+  },
+  "nameSaved": "حُفظ الاسم.",
+  "@nameSaved": {
+    "description": "Short message"
+  },
+  "deleteAccount": "حذف الحساب",
+  "@deleteAccount": {
+    "description": "Title of the deletion, and the button to it"
+  },
+  "deletionGoes": "يُحذف اسمك ورقمك، والهواتف المرتبطة بالحساب، والإشعارات، والعناوين المحفوظة.",
+  "@deletionGoes": {
+    "description": "What the deletion of an account removes"
+  },
+  "deletionStays": "تبقى الرحلات والفواتير، بلا اسم وبلا رقم.",
+  "@deletionStays": {
+    "description": "What the deletion of an account keeps"
+  },
+  "deletionNewAccount": "يمكن التسجيل بالرقم نفسه من جديد، كحساب جديد. والحساب الموقوف يبقى موقوفاً بعد الحذف.",
+  "deletionIsFinal": "لا يمكن التراجع عن الحذف.",
+  "deletionCodeText": "نرسل رمز حذف الحساب إلى رقمك برسالة قصيرة.",
+  "deletionNumberText": "اكتب رقم الحساب الذي تريد حذفه. نرسل إليه رمز حذف الحساب برسالة قصيرة.",
+  "@deletionNumberText": {
+    "description": "A blocked rider has no session, so the app does not know the number"
+  },
+  "deleteForGood": "حذف الحساب نهائياً",
+  "@deleteForGood": {
+    "description": "The last button of the deletion"
+  },
+  "keepAccount": "الإبقاء على الحساب",
+  "@keepAccount": {
+    "description": "Button that leaves the deletion"
   },
   "updateApp": "تحديث التطبيق",
   "updateText": "هذا الإصدار من التطبيق لم يعد مدعوماً. يلزم الإصدار {version} أو أحدث.",

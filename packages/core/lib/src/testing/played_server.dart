@@ -32,6 +32,17 @@ final class PlayedServer implements HttpClientAdapter {
   /// How long every answer takes.
   Duration delay = Duration.zero;
 
+  Completer<void>? _held;
+
+  /// From now on no request gets its answer, so that a test sees what a screen shows meanwhile.
+  void hold() => _held ??= Completer();
+
+  /// The requests that were held get their answers.
+  void letGo() {
+    _held?.complete();
+    _held = null;
+  }
+
   final Map<String, String> settings = {
     for (final setting in Settings.all) setting.key: '${setting.fallback}',
   };
@@ -169,6 +180,9 @@ final class PlayedServer implements HttpClientAdapter {
       ],
     );
     requests.add(request);
+    if (_held case final held?) {
+      await held.future;
+    }
     if (delay > Duration.zero) {
       await Future<void>.delayed(delay);
     }

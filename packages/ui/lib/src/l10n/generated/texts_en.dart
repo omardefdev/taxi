@@ -96,6 +96,13 @@ class TextsEn extends Texts {
   String get sessionEndedText => 'Sign in again.';
 
   @override
+  String get accountDeleted => 'The account is deleted';
+
+  @override
+  String get accountDeletedText =>
+      'We deleted the name and the number. The trips and the invoices stay without them.';
+
+  @override
   String get phoneNumber => 'Phone number';
 
   @override
@@ -117,6 +124,10 @@ class TextsEn extends Texts {
   String codeSentTo(String phone) {
     return 'We sent the code to $phone';
   }
+
+  @override
+  String get codeSentToAccount =>
+      'We sent the code to the number of your account.';
 
   @override
   String digitsTyped(int typed, int all) {
@@ -164,6 +175,78 @@ class TextsEn extends Texts {
 
   @override
   String get otherNumber => 'Sign in with another number';
+
+  @override
+  String get terms => 'Terms of use';
+
+  @override
+  String get privacyPolicy => 'Privacy policy';
+
+  @override
+  String versionInForce(int number) {
+    return 'Version in force: $number';
+  }
+
+  @override
+  String get sampleText => 'Sample text';
+
+  @override
+  String get accept => 'I agree';
+
+  @override
+  String get documentChanged => 'The text has changed';
+
+  @override
+  String get documentChangedText =>
+      'This is the version in force now. Read it before you agree.';
+
+  @override
+  String get documentMissing => 'No version is in force';
+
+  @override
+  String get documentMissingText =>
+      'The registration cannot be finished before this text is published. Try again later.';
+
+  @override
+  String get profile => 'Profile';
+
+  @override
+  String get saveName => 'Save the name';
+
+  @override
+  String get nameSaved => 'The name is saved.';
+
+  @override
+  String get deleteAccount => 'Delete the account';
+
+  @override
+  String get deletionGoes =>
+      'Your name and your number go, and so do the phones of the account, the notifications and the saved addresses.';
+
+  @override
+  String get deletionStays =>
+      'The trips and the invoices stay, without a name and without a number.';
+
+  @override
+  String get deletionNewAccount =>
+      'The same number can register again, as a new account. A blocked account stays blocked after the deletion.';
+
+  @override
+  String get deletionIsFinal => 'The deletion cannot be undone.';
+
+  @override
+  String get deletionCodeText =>
+      'We send the deletion code to your number in a text message.';
+
+  @override
+  String get deletionNumberText =>
+      'Write the number of the account that you want to delete. We send the deletion code to it in a text message.';
+
+  @override
+  String get deleteForGood => 'Delete the account for good';
+
+  @override
+  String get keepAccount => 'Keep the account';
 
   @override
   String get updateApp => 'Update the app';

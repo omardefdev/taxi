@@ -1,89 +1,69 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:taxi_core/taxi_core.dart';
+import 'package:taxi_rider/components/name_form.dart';
+import 'package:taxi_rider/screens/document_screen.dart';
+import 'package:taxi_rider/state/registration_flow.dart';
 import 'package:taxi_ui/taxi_ui.dart';
 
-/// Asks a new rider for the name (S-R-03). PLAN-22 and PLAN-39 add the terms.
-class RegistrationScreen extends ConsumerStatefulWidget {
+/// The registration of a new rider: the name (S-R-03), then each document that is not accepted yet
+/// (S-R-04). It begins with the step that the server misses.
+class RegistrationScreen extends ConsumerWidget {
   const RegistrationScreen({super.key});
 
   @override
-  ConsumerState<RegistrationScreen> createState() => _RegistrationScreenState();
+  Widget build(BuildContext context, WidgetRef ref) {
+    final texts = Texts.of(context);
+    final registration = ref.watch(registrationProvider);
+    ref.listen(languageProvider, (_, _) {
+      // The words of a failure have the language of their request.
+      if (ref.read(registrationProvider).hasError) {
+        ref.invalidate(registrationProvider);
+      }
+    });
+    return switch (registration.value) {
+      // The home is on its way.
+      Registration(isComplete: true) => const Scaffold(),
+      Registration(hasName: true, missingDocument: final type?) =>
+        DocumentScreen(type, key: ValueKey(type)),
+      _ => ScreenFrame(
+        title: texts.registration,
+        children: [
+          LoadedPart(
+            value: registration,
+            onTryAgain: () => ref.invalidate(registrationProvider),
+            builder: (context, _) => Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: Gaps.medium,
+              children: [
+                Text(texts.nameText),
+                NameForm(
+                  label: texts.goOn,
+                  onName: ref.read(registrationProvider.notifier).giveName,
+                ),
+              ],
+            ),
+          ),
+          const WayOut(),
+        ],
+      ),
+    };
+  }
 }
 
-class _RegistrationScreenState extends ConsumerState<RegistrationScreen>
-    with Sending {
-  final _name = TextEditingController();
-  bool _isMissing = false;
+/// Nobody has to finish a registration: the sign-out, and the deletion of the account.
+class WayOut extends ConsumerWidget {
+  const WayOut({super.key});
 
   @override
-  void initState() {
-    super.initState();
-    _check().ignore();
-  }
-
-  /// The account may be finished on another phone already, or blocked. The session follows the
-  /// answer. Without one the registration simply goes on.
-  Future<void> _check() async {
-    try {
-      await ref.read(coreProvider).account.readProfile();
-    } on ApiFailure {
-      return;
-    }
-  }
-
-  @override
-  void dispose() {
-    _name.dispose();
-    super.dispose();
-  }
-
-  Future<void> _register() async {
-    final name = _name.text.trim();
-    if (name.isEmpty) {
-      setState(() => _isMissing = true);
-      return;
-    }
-    await send(() => ref.read(coreProvider).account.register(name));
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    forgetFailureWithLanguage();
-    final texts = Texts.of(context);
-    final refusedName = switch (failure) {
-      Refusal(:final problem) => problem.errors?['name']?.firstOrNull?.message,
-      _ => null,
-    };
-    return ScreenFrame(
-      title: texts.registration,
-      children: [
-        Text(texts.nameText),
-        TextField(
-          controller: _name,
-          enabled: !isSending,
-          textCapitalization: TextCapitalization.words,
-          textInputAction: TextInputAction.done,
-          onChanged: (_) => setState(() {
-            _isMissing = false;
-            failure = null;
-          }),
-          onSubmitted: (_) => _register(),
-          decoration: InputDecoration(
-            labelText: texts.name,
-            errorText: _isMissing ? texts.nameMissing : refusedName,
-          ),
-        ),
-        if (failure case final failure? when refusedName == null)
-          FailureNotice(failure),
-        MainButton(label: texts.goOn, isBusy: isSending, onPressed: _register),
-        TextButton(
-          onPressed: isSending
-              ? null
-              : () => ref.read(coreProvider).account.signOut().ignore(),
-          child: Text(texts.otherNumber),
-        ),
-      ],
-    );
-  }
+  Widget build(BuildContext context, WidgetRef ref) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    spacing: Gaps.small,
+    children: [
+      TextButton(
+        onPressed: () => ref.read(coreProvider).account.signOut().ignore(),
+        child: Text(Texts.of(context).otherNumber),
+      ),
+      const DeletionButton(),
+    ],
+  );
 }
