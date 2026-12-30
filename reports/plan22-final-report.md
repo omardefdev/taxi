@@ -22,13 +22,13 @@
 | The other modules | `identity.rider.deleted.v1`. Messaging removes the list, and nobody stands behind the account for any question |
 | The rider app | S-R-03, S-R-04, S-R-16, the deletion, and the way to it from the blocked account |
 | The trial | `python tools/live_trial.py apps` registers with both documents, deletes, registers the number again and deletes that account too |
-| The tests | @SERVER_TESTS@ of the server under each of two cultures, with @SERVER_NEW@ new cases, five races of 100 each and a search of every column of every table. 654 of the apps, with 128 new ones |
+| The tests | 2,770 of the server under each of two cultures, with 92 new cases, five races of 100 each and a search of every column of every table. 654 of the apps, with 128 new ones |
 
 ## 3. Acceptance criteria of PLAN-22
 
 | Criterion | Result | Evidence |
 | --- | --- | --- |
-| AC-22-a | Pass | `3ebea0f`. `ci.py all` passed at its first run before any change. GitHub gave the last run on `main` no machine |
+| AC-22-a | Pass | `3ebea0f`. `ci.py all` passed at its first run before any change. GitHub gave the last run on `main` no machine then. It came later: section 5 |
 | AC-22-b | Pass | Progress log, P-2. One fact was wrong: section 8 |
 | AC-22-c | Pass | `DocumentTests` |
 | AC-22-d, AC-22-e | Pass | `ConsentTests`, `DocumentTests` |
@@ -47,7 +47,7 @@
 | AC-22-v | Pass | `DeletionLeakTests` |
 | AC-22-w | Pass | Progress log, P-15 and P-16. Section 11 |
 | AC-22-x | Pass | 24 of 24 |
-| AC-22-y | @AC_Y@ | Section 5 |
+| AC-22-y | Open while the checks run | Section 5 |
 | AC-22-z | Not yet | The message that started the run does not name the test environment |
 
 42 rules were broken on purpose in copies outside the repository: 22 of the server, 20 of the apps, and one path of the proxy beside them. The tests noticed each one, three of them only after a test became sharper.
@@ -74,7 +74,7 @@
 
 ## 5. Pipeline
 
-@PIPELINE@
+The checks of the request come after this form of the file, and stand here at its end. On this computer `ci.py all` passed at its first run in 21 min 50 s, at `1c18e47`: `spec` 1 s, `server` 1,041 s, `apps` 130 s, `deploy` 138 s. The stage `apk` passed in 127 s.
 
 ## 6. Choices of PLAN-22 section 7
 
@@ -150,12 +150,12 @@ Each is there in Arabic and English. `python tools/pictures.py` puts them into `
 
 **Nothing went to the host of the owner before this file.** P-20 runs only when the message that starts the agent names the test environment, and this one did not. After the merge the release needs these commands, once and in this order, on the newest `main`: `python tools/deploy.py` with `state test`, `picture test`, `build`, `setup test`, `bring test`, `release test`, `state test` and `log test server 100`. Then `python tools/live_trial.py --environment test apps sending notifications`, and `trip`. The trial `apps` waits there up to 10 minutes for the limit of the messages. The team then installs the new test app: the one of before cannot finish a registration.
 
-@REHEARSAL@
+The rehearsal of a release passed in both boxes. A release with a migration held the server away for 8.6 s, one that fails and goes back for 19.1 s, and the way back took 9.4 s without the copy of the database. Its first release has every migration, so it could not begin with riders of the version of before. The progress log, P-16, and `RidersFromBeforeTests` are the proof for them.
 
 | When | Free ports at the end of the stage, of 16,384 | Time of the stage, both cultures |
 | --- | --- | --- |
 | Before the plan | 15,912 | 987 s, 2,678 tests each |
-| At the end | @PORTS@ | @SERVER_TIME@ |
+| At the end | 15,432 | 1,041 s, 2,770 tests each |
 
 ## 12. Questions
 
@@ -175,7 +175,7 @@ This plan stands on the defaults of two open questions: **Q-69**, that a deleted
 
 ## 13. What is on the computer now
 
-@COMPUTER@
+It stands here at the end.
 
 ## 14. What a later plan must know
 
@@ -194,4 +194,4 @@ This plan stands on the defaults of two open questions: **Q-69**, that a deleted
 
 **PLAN-23 can start:** Q-10 and Q-95 come before it. PLAN-24: Q-126, Q-133. PLAN-25: Q-36, Q-109. PLAN-26: Q-147, Q-149, Q-151, Q-155, Q-156, Q-165. PLAN-34: Q-77, Q-81, Q-169. PLAN-37: Q-22, Q-152, Q-174, Q-175. PLAN-39: Q-44, Q-115, Q-154. Each has a default.
 
-**Timing:** start 2026-12-30 22:47 Damascus time, and @END@. @MINUTES@
+**Timing:** start 2026-12-30 22:47 Damascus time, and the first form of this file on 2026-12-31.

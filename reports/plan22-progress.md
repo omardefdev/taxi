@@ -139,3 +139,9 @@ The steps lean on each other: a registration without documents, or a deletion wi
 ## P-17 The documents (AC-22-x)
 
 Decisions D-536 to D-553, questions Q-167 to Q-175. The checker says 24 of 24. One question more than the prompt names: `Q-175`, about the time of an answer at the deletion with a number alone.
+
+## P-18 Pipeline, request and checks (AC-22-w, AC-22-y)
+
+- `python tools/ci.py all` passed at its first run, at `1c18e47`: `spec` 1 s, `server` 1,041 s with 2,770 tests under each culture, `apps` 130 s, `deploy` 138 s, 1,310 s in all. Right after the stage `server` **15,432 of 16,384 ports were free**, and 15,912 before the plan.
+- The scan for secrets runs the archive that `ci.yml` names, checked by its hash, in the image of the .NET SDK that `deploy/server/Dockerfile` pins, without a network. No image of the scanner was pulled.
+- **GitHub gives machines again.** Run 52824979383 on `main` began at 00:25 and ended red: `server (ar-SA)` failed in one test of PLAN-21, `CompactionStopTests.A_partition_that_cannot_leave_stays_and_the_next_round_goes_on`, and every other job was green, `apk` too. The test reads two runs that began at one moment of its clock, so their order is chance. Request 39, from another session of the owner, repairs it in the test alone. This plan did not touch it.
