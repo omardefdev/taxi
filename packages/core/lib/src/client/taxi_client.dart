@@ -345,8 +345,13 @@ final class TaxiClient {
   );
 
   /// Ends the ride. The answer has the final fare.
-  Future<TripAnswer> endTrip({required String id}) =>
-      _sender.send(Operations.endTrip, TripAnswer.fromJson, path: {'id': id});
+  Future<TripAnswer> endTrip({required String id, EndTripBody? body}) =>
+      _sender.send(
+        Operations.endTrip,
+        TripAnswer.fromJson,
+        path: {'id': id},
+        body: body?.toJson(),
+      );
 
   /// Estimates the fare of a trip for each service type that is offered at the pickup point.
   Future<FareEstimates> estimateFares(EstimateFaresBody body) => _sender.send(
@@ -978,6 +983,8 @@ final class CurrentTripsAnswer {
 
 enum DistanceMethod {
   planned('Planned'),
+  matched('Matched'),
+  cleanedPoints('CleanedPoints'),
 
   /// A value that this version of the app does not know. It is never sent.
   unknown('');
@@ -1108,6 +1115,26 @@ enum DriverWish {
   String toJson() => this == unknown
       ? throw StateError('An unknown DriverWish is never sent.')
       : value;
+}
+
+final class EndTripBody {
+  const EndTripBody({this.pressedAt, this.sentAt});
+
+  factory EndTripBody.fromJson(Object? json, [String place = 'EndTripBody']) {
+    final object = JsonObject(json, place);
+    return EndTripBody(
+      pressedAt: object.optional('pressedAt', readTime),
+      sentAt: object.optional('sentAt', readTime),
+    );
+  }
+
+  final DateTime? pressedAt;
+  final DateTime? sentAt;
+
+  Map<String, Object?> toJson() => {
+    'pressedAt': ?pressedAt?.toUtc().toIso8601String(),
+    'sentAt': ?sentAt?.toUtc().toIso8601String(),
+  };
 }
 
 final class EstimateFaresBody {

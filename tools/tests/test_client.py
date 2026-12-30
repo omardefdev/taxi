@@ -133,6 +133,22 @@ class ClientTests(unittest.TestCase):
             "Future<Trip> requestTrip(GeoPoint body, {required String idempotencyKey}) =>",
             "headers: {'Idempotency-Key': idempotencyKey}, body: body.toJson(),")
 
+    def test_a_body_that_may_be_left_out_becomes_an_argument_with_a_name(self):
+        description = copy.deepcopy(DESCRIPTION)
+        operation = description["paths"]["/api/v1/trips"]["post"]
+        operation["requestBody"] = {"content": {"application/json": {"schema": {
+            "oneOf": [{"enum": [None], "nullable": True}, {"$ref": "#/components/schemas/GeoPoint"}]}}}}
+        words = " ".join(client.formatted(client.make(description)).decode("utf-8").split())
+        self.assertIn("Future<Trip> requestTrip({required String idempotencyKey, GeoPoint? body}) =>", words)
+        self.assertIn("headers: {'Idempotency-Key': idempotencyKey}, body: body?.toJson(),", words)
+
+        content = operation["requestBody"]["content"]["application/json"]
+        for schema in ({"$ref": "#/components/schemas/GeoPoint"}, {"oneOf": content["schema"]["oneOf"][1:]},
+                       {"oneOf": content["schema"]["oneOf"][1:] * 2}):
+            content["schema"] = schema
+            with self.subTest(schema), self.assertRaises(client.Unknown):
+                client.make(description)
+
     def test_a_text_and_a_number_of_a_query_go_as_they_are(self):
         self.assertHas(
             "Future<String> searchPlaces({ required String q, required double lat, double? lng, }) =>",

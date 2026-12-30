@@ -106,6 +106,32 @@ void main() {
     }, _described());
   });
 
+  test('the end of a ride sends its two times in UTC, or no body', () async {
+    final bodies = <Object?>[];
+    final client = TaxiClient(_Notes({}, bodies));
+    final pressed = DateTime.utc(2027, 1, 12, 9, 30, 5, 250);
+    for (final body in [
+      null,
+      EndTripBody(
+        pressedAt: pressed.toLocal(),
+        sentAt: pressed.add(const Duration(seconds: 4)),
+      ),
+    ]) {
+      await expectLater(
+        client.endTrip(id: 't', body: body),
+        throwsA(isA<_Noted>()),
+      );
+    }
+
+    expect(bodies, [
+      null,
+      {
+        'pressedAt': '2027-01-12T09:30:05.250Z',
+        'sentAt': '2027-01-12T09:30:09.250Z',
+      },
+    ]);
+  });
+
   test('an unknown value of an enumeration reads as unknown', () {
     final answer = SignedIn.fromJson({
       'tokens': _tokens.toJson(),
@@ -236,9 +262,10 @@ final class _Noted implements Exception {}
 
 /// Writes down which operation a method sends, and answers nothing.
 final class _Notes implements ApiSender {
-  _Notes(this.sent);
+  _Notes(this.sent, [this.bodies]);
 
   final Map<String, String> sent;
+  final List<Object?>? bodies;
 
   @override
   Future<T> send<T>(
@@ -250,6 +277,7 @@ final class _Notes implements ApiSender {
     Object? body,
   }) async {
     sent[operation.id] = '${operation.method} ${operation.path}';
+    bodies?.add(body);
     throw _Noted();
   }
 }
