@@ -29,7 +29,7 @@ public sealed class StaffAlertTests(StaffServer server) : IClassFixture<StaffSer
 
     private TaxiHost Host => server.Host;
 
-    /// <summary>C-02/AC-6 and F-09/AC-5 at the message, and the other three reasons.</summary>
+    /// <summary>C-02/AC-6 and F-09/AC-5 at the message, and the other five reasons.</summary>
     [Fact]
     public async Task Each_reason_reaches_the_two_roles_that_assign_trips_once_and_nobody_else()
     {
@@ -55,6 +55,8 @@ public sealed class StaffAlertTests(StaffServer server) : IClassFixture<StaffSer
                 await TellAsync(await UnpaidAsync(), TripAlertReason.PaymentNotConfirmed, "لم يؤكد السائق استلام النقد", "the driver did not confirm the cash"),
                 await TellAsync(await SilentAsync(), TripAlertReason.SignalLost, "انقطع موقع السائق", "the location of the driver is lost"),
                 await TellAsync(await LockedAsync(), TripAlertReason.CodeLocked, "رمز الرحلة مقفل ويلزم رمز جديد", "the trip code is locked and a new one is needed"),
+                await TellAsync(await EndedAsync(TripAttention.FareDifference), TripAlertReason.FareDifference, "الأجرة النهائية بعيدة عن التقديرية", "the final fare is far from the estimated fare"),
+                await TellAsync(await EndedAsync(TripAttention.NoUsablePoints), TripAlertReason.NoUsablePoints, "لا نقاط موقع صالحة للرحلة", "it has no usable location points"),
             };
             await EventHost.WaitUntilAsync(() => may.TrueForAll(role => AlertsOf(channels[role]).Count >= expected.Count));
 
@@ -74,7 +76,7 @@ public sealed class StaffAlertTests(StaffServer server) : IClassFixture<StaffSer
 
             // Nothing of it is kept but the messages that went out.
             Assert.Equal([0L], await server.QueryAsync<long>("SELECT count(*) FROM messaging.notifications WHERE kind LIKE '%attention%'"));
-            Assert.Equal([5L], await server.QueryAsync<long>(
+            Assert.Equal([7L], await server.QueryAsync<long>(
                 $"SELECT count(*) FROM messaging.outbox_events JOIN trips.trips trip ON trip.id::text = body -> 'data' ->> 'tripId' WHERE body ->> 'type' = '{Alert}'"));
         }
         finally
@@ -161,6 +163,25 @@ public sealed class StaffAlertTests(StaffServer server) : IClassFixture<StaffSer
         // A code that nobody can read is locked for the first who types one.
         await server.QueryAsync<int>($"UPDATE trips.trip_codes SET sealed = 'Q2ZESjg' WHERE trip_id = '{trip}' RETURNING 1");
         await Assert.ThrowsAsync<AppException>(() => server.CallAsync<TripRide>(ride => ride.StartAsync(TripActor.Driver(driver), trip, "1234", Cancellation)));
+        return trip;
+    }
+
+    /// <summary>A trip with this reason, which then goes on. A handler that fails on the reason would hold back its completion.</summary>
+    private async Task<Guid> EndedAsync(TripAttention reason)
+    {
+        var (trip, driver) = await TripAsync(TripState.AwaitingPayment);
+        var version = (await TripRows.ReadAsync(Host, trip)).RowVersion;
+        await server.CallAsync<IServiceProvider>(async services =>
+        {
+            services.GetRequiredService<IEventPublisher>().Publish(new TripAttentionNeeded(trip, reason), trip.ToString(), version);
+            await services.GetRequiredService<TripsDbContext>().SaveChangesAsync(Cancellation);
+        });
+        await TripRows.TakeAsync(Host, trip, new CompleteAct
+        {
+            Actor = TripActor.Driver(driver),
+            At = server.Clock.GetUtcNow(),
+            Cash = new(TripRows.Fare.Total),
+        });
         return trip;
     }
 

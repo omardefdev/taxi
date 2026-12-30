@@ -44,4 +44,10 @@ public enum TripAttention
 
     /// <summary>The trip code takes no attempt any more, or nobody can read it. Staff issue a new one (C-05 BR-5).</summary>
     CodeLocked,
+
+    /// <summary>The final fare is far from the estimated one (C-15 BR-6).</summary>
+    FareDifference,
+
+    /// <summary>The ride had no point that counts, so its planned metres did (C-15).</summary>
+    NoUsablePoints,
 }

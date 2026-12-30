@@ -97,6 +97,8 @@ internal sealed class TripsDbContext(DbContextOptions<TripsDbContext> options) :
         trips.Property(trip => trip.InvoiceNumber).ValueGeneratedOnUpdate();
         trips.HasIndex(trip => trip.InvoiceNumber).IsUnique();
         trips.ToTable(table => table.HasCheckConstraint("ck_trips_invoice_number", "invoice_number IS NULL OR state = 'Completed'"));
+        // The version before PLAN-21 reads this column and knows one text in it. The method stands in a column of its own.
+        trips.Property(trip => trip.MethodForBefore).HasColumnName("distance_method");
         // For the round that looks for a payment that nobody confirms.
         trips.HasIndex(trip => trip.EndedAt).HasFilter("state = 'AwaitingPayment' AND payment_attention_at IS NULL");
     }

@@ -324,3 +324,25 @@ VALUES ('20261229164125_EndedTripsStay', '10.0.16');
 
 COMMIT;
 
+START TRANSACTION;
+ALTER TABLE trips.trips ADD bridged_gaps integer;
+
+ALTER TABLE trips.trips ADD cleaned_metres integer;
+
+ALTER TABLE trips.trips ADD cleaned_points integer;
+
+ALTER TABLE trips.trips ADD end_received_at timestamp with time zone;
+
+ALTER TABLE trips.trips ADD match_confidence integer;
+
+ALTER TABLE trips.trips ADD matched_metres integer;
+
+ALTER TABLE trips.trips ADD measured_method text;
+
+ALTER TABLE trips.trips ADD trace_points integer;
+
+INSERT INTO trips.__ef_migrations_history (migration_id, product_version)
+VALUES ('20261230134226_MeasuredRides', '10.0.16');
+
+COMMIT;
+

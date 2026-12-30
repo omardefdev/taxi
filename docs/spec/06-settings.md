@@ -273,6 +273,9 @@ A flag hides a feature in the apps and refuses its requests. `[proposed]` Every 
 | Three capital letters, the code of ISO 4217 | `cfg.fare.currency` |
 | 1 to 10000 | `cfg.fare.rounding_unit` |
 | 1 to 60 | `cfg.fare.estimate_ttl_min` |
+| 0 to 100 | `cfg.fare.match_confidence_min_pct` |
+| 5 to 200 | `cfg.fare.difference_alert_pct` |
+| 7 to 90 | `cfg.retention.ping_compaction_days` |
 | 1 to 5 | `cfg.maps.search_min_chars` |
 | 3 to 20 | `cfg.maps.search_results` |
 | on or off | `cfg.maps.service_area_required` |

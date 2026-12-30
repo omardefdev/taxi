@@ -3,8 +3,8 @@ using Taxi.Shared.Settings;
 namespace Taxi.Modules.Tracking.Application;
 
 /// <summary>
-/// How the driver app records, keeps and sends its location, and how the server judges, writes and uses it (F-06
-/// section 9, F-07 section 9, C-11 section 9). Only the driver app receives the settings of the first kind, and no
+/// How the driver app records, keeps and sends its location, and how the server judges, writes, uses and keeps it (F-06
+/// section 9, F-07 section 9, C-10 section 9, C-11 section 9, C-15 section 9). Only the driver app receives the settings of the first kind, and no
 /// app one of the second.
 /// </summary>
 internal static class TrackingSettings
@@ -47,10 +47,18 @@ internal static class TrackingSettings
     /// <summary>Whether a mock location is refused.</summary>
     public static Setting<bool> BlocksMocks { get; } = Setting.Flag("cfg.security.mock_location_block", true);
 
+    /// <summary>The way on the roads counts for a fare from this confidence of the route service on, in percent. It is read when a ride ends.</summary>
+    public static Setting<int> LeastConfidence { get; } =
+        Setting.Number("cfg.fare.match_confidence_min_pct", 50, from: 0, to: 100);
+
+    /// <summary>A month of points becomes tracks when its last day ended more than so many days ago.</summary>
+    public static Setting<int> CompactionDays { get; } =
+        Setting.Number("cfg.retention.ping_compaction_days", 30, from: 7, to: 90);
+
     public static IReadOnlyList<Setting> All { get; } =
     [
         InTripSeconds, IdleShortestSeconds, IdleLongestSeconds, BatchPoints, QueueHours,
-        PresenceSeconds, MostAccuracyMetres, MostSpeedKmh, WriteSeconds, BlocksMocks,
+        PresenceSeconds, MostAccuracyMetres, MostSpeedKmh, WriteSeconds, BlocksMocks, LeastConfidence, CompactionDays,
     ];
 
     /// <summary>The second order keeps a driver present who stands still: his phone sends often enough for it.</summary>
