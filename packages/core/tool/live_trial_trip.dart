@@ -296,19 +296,26 @@ final class _Person {
       _send([_pointAt(place, DateTime.now().toUtc())]);
 
   /// Drives along a line in so many seconds. The phone measures a place in every second, and sends
-  /// what it has every five seconds.
+  /// what it has every five seconds. It never waits for an answer before it measures, as the driver
+  /// app does: a slow network would give several places one moment, and the server takes them for a
+  /// vehicle that is too fast. Every place has arrived when this ends.
   Future<List<GeoPoint>> drive(DrivenLine line, {required int seconds}) async {
-    final (places, waiting) = (<GeoPoint>[], <LocationPointBody>[]);
-    final time = Stopwatch()..start();
+    final places = <GeoPoint>[];
+    final begun = DateTime.now().toUtc();
+    var (waiting, sending) = (<LocationPointBody>[], Future<void>.value());
     for (var second = 1; second <= seconds; second++) {
-      await Future<void>.delayed(Duration(seconds: second) - time.elapsed);
+      final measuredAt = begun.add(Duration(seconds: second));
+      await Future<void>.delayed(measuredAt.difference(DateTime.now()));
       places.add(line.placeAfter((second - 1) / (seconds - 1)));
-      waiting.add(_pointAt(places.last, DateTime.now().toUtc()));
+      waiting.add(_pointAt(places.last, measuredAt));
       if (waiting.length == 5 || second == seconds) {
-        await _send(waiting);
-        waiting.clear();
+        final batch = waiting;
+        waiting = [];
+        // One after the other, because the server judges a place by the one before it.
+        sending = sending.then((_) => _send(batch));
       }
     }
+    await sending;
     return places;
   }
 
