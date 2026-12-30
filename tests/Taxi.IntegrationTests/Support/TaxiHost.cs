@@ -10,6 +10,8 @@ using Taxi.Modules.Admin.Application;
 using Taxi.Modules.Catalog.Infrastructure.Estimates;
 using Taxi.Modules.Catalog.Infrastructure.Maps;
 using Taxi.Modules.Dispatch.Infrastructure;
+using Taxi.Modules.Identity.Application;
+using Taxi.Modules.Identity.Infrastructure;
 using Taxi.Modules.Messaging.Infrastructure;
 using Taxi.Modules.Tracking.Application;
 using Taxi.Modules.Tracking.Infrastructure;
@@ -97,6 +99,8 @@ public class TaxiHost(string connection, Action<IWebHostBuilder>? configure = nu
         builder.ConfigureServices(services => services.Configure<MonthWatchOptions>(watch => watch.Interval = Timeout.InfiniteTimeSpan));
         // And for the compaction of the points.
         builder.ConfigureServices(services => services.Configure<CompactionWatchOptions>(watch => watch.Interval = Timeout.InfiniteTimeSpan));
+        // And for the rows that a new database needs. MigrateAsync writes the samples of the documents.
+        builder.ConfigureServices(services => services.Configure<FirstRowOptions>(rows => rows.IsOn = false));
         // A batch of locations waits for no other one. LocationWriterTests switches the wait on.
         builder.ConfigureServices(services => services.Configure<LocationWriterOptions>(writer => writer.Waits = false));
         // The practice of the search would be among the calls that a test counts. SearchPracticeTests switches it on.
@@ -123,9 +127,21 @@ public class TaxiHost(string connection, Action<IWebHostBuilder>? configure = nu
         client.DefaultRequestHeaders.Host = new Uri(PublicAddress).Authority;
     }
 
-    /// <summary>Applies the migrations, as the command <c>migrate</c> does.</summary>
-    public Task MigrateAsync() =>
-        Services.GetRequiredService<DatabaseMigrator>().MigrateAsync(TestContext.Current.CancellationToken);
+    /// <summary>
+    /// Applies the migrations, as the command <c>migrate</c> does, and writes the samples of the documents, as a server in
+    /// <c>Development</c> does. Without them no rider of a test could finish a registration.
+    /// </summary>
+    public async Task MigrateAsync(bool writesSamples = true)
+    {
+        await Services.GetRequiredService<DatabaseMigrator>().MigrateAsync(TestContext.Current.CancellationToken);
+        if (!writesSamples)
+        {
+            return;
+        }
+
+        await using var scope = Services.CreateAsyncScope();
+        await scope.ServiceProvider.GetRequiredService<SampleDocuments>().WriteAsync(TestContext.Current.CancellationToken);
+    }
 
     /// <summary>Changes a setting for the whole system, as staff do. This server uses it at once.</summary>
     public async Task SetAsync(string key, string value)

@@ -39,6 +39,9 @@ internal sealed record Answer(HttpStatusCode Status, MediaTypeHeaderValue? Media
     public string? Member(string name) =>
         Json.ValueKind == JsonValueKind.Object && Json.TryGetProperty(name, out var value) ? value.ToString() : null;
 
+    /// <summary>The seconds after which the same request may come again.</summary>
+    public double? PauseSeconds => Headers.RetryAfter?.Delta?.TotalSeconds;
+
     /// <summary>The refused fields as <c>field: code</c>.</summary>
     public IEnumerable<string> FieldErrors() =>
         from field in Json.GetProperty("errors").EnumerateObject()
