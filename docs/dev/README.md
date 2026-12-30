@@ -63,7 +63,7 @@ Run them in the root folder.
 | Build the maps, look at them, exchange them | `python tools/maps.py`, which prints its commands. See section 10 |
 | Run a list of addresses or of trips against the running map services | `python tools/maps.py cases [<file>]` |
 | Try places, addresses and routes through a real server, beside the running map services | `python tools/live_trial.py maps` |
-| Try one whole trip through the code of both apps, from the estimate to the rating and the history, beside the running map services. It takes two minutes, because a new fare rule has to begin | `python tools/live_trial.py trip` |
+| Try one whole trip through the code of both apps, from the estimate to the rating and the history, beside the running map services. The driver drives the planned line, and the way on the roads counts for the fare. It takes four minutes, because a new fare rule has to begin and the ride lasts two minutes | `python tools/live_trial.py trip` |
 | Add places of the company, list them, remove one | `dotnet run --project src/Taxi.Host -- add-places <file>`, `list-places`, `remove-place <identifier>`. See section 7 |
 | Check the letters, the styles with the order of their names, the pins, the lists and the credit of the maps, and that no output of them is in git | `python tools/maps.py check` |
 | Try the sending of the location on an emulator or on a phone with a cable, for half an hour | `python tools/device_trial.py`. See section 6 |
@@ -88,9 +88,11 @@ Run them in the root folder.
 | `src/Taxi.Shared/Trips` | What another module may ask of a trip, what it hears of one, the states, and the reasons with their texts |
 | `src/Taxi.Shared/Tracking` | What another module may ask about the places and the presence of drivers, and the message with a place for the rider |
 | `src/Taxi.Modules.Tracking` | The locations of the drivers. The clock of a phone and the verdicts are in `Domain/`, the writer in groups and the questions in `Application/`, the keys of the fast store in `Infrastructure/NewestPoints.cs` |
+| `src/Taxi.Modules.Tracking`, the way of a ride | `Domain/CleanedTrace.cs` cleans a trace, `Application/TraceMeasurement.cs` measures it, and `Infrastructure/TraceStore.cs` is the one reader of a trace, from the points and from the tracks |
+| `src/Taxi.Modules.Tracking`, the months | `Domain/PointMonth.cs` names a partition, and `Application/MonthsAhead.cs` makes the next ones. `Domain/LocationTrack.cs` and `TrackForm.cs` are a track and its bytes. `Application/Compaction.cs` has the steps of a compaction, and `Infrastructure/CompactionStore.cs` what each does in the database |
 | `src/Taxi.Modules.Dispatch` | Finds the driver of a trip. `Application/SearchRound.cs` leads the searches, `Candidates.cs` chooses who is asked, `Offers.cs` sends and ends the offers, `OfferAnswers.cs` has the acceptance, `StaffDispatch.cs` the offer of staff, and `SearchesOfTrips.cs` hears of the trips. `DriverWork.cs` says who is available, and `PresenceRound.cs` who went silent. `Domain/` has the numbers of a search, the states of an offer and the order of the candidates |
 | `src/Taxi.Shared/Dispatch` | The wish of a driver, the messages for his app, the three events of the dispatch, and `IStaffDispatch` for a page of staff |
-| `src/Taxi.Modules.Trips` | The trip. The one function that moves it is in `Domain/Trip.cs`, and who may take which step stands in `TripRules.cs` beside it. `Application/TripSteps.cs` is its only caller, and says in which order the locks are taken. The code of a trip is in `TripCodes.cs` with its table in `Infrastructure/TripCodeStore.cs`, its SMS in `CodeMessages.cs`, the rating in `TripRatings.cs`, the history and the invoice in `TripHistory.cs`, and what each party sees in `Domain/TripSight.cs`. The paths are in `Api/` |
+| `src/Taxi.Modules.Trips` | The trip. The one function that moves it is in `Domain/Trip.cs`, and who may take which step stands in `TripRules.cs` beside it. `Application/TripSteps.cs` is its only caller, and says in which order the locks are taken. The code of a trip is in `TripCodes.cs` with its table in `Infrastructure/TripCodeStore.cs`, its SMS in `CodeMessages.cs`, the rating in `TripRatings.cs`, the history and the invoice in `TripHistory.cs`, and what each party sees in `Domain/TripSight.cs`. `Domain/EndPress.cs` finds the end of a ride from the press of the driver. The paths are in `Api/` |
 | `src/Taxi.Modules.Messaging` | What people hear: the channel, the SMS, the notifications and their pushes. `Domain/NotificationKinds.cs` has every kind with its texts, `Domain/KindText.cs` reads a text. In `Application/Notifications/` are the handlers of the events, the lists, the round with its steps and the texts of staff. `Infrastructure/Fcm/` is the client of FCM |
 | `src/Taxi.Shared/Messaging` | `ISmsSender`, the two messages about notifications and alerts, and the texts for the page of staff |
 | `src/Taxi.Modules.Identity/Application/PushTokens.cs` | The push token of a device. What another module may ask of an account is in `AccountContacts.cs` and `FirstNames.cs` beside it, and the rule of a first name in `Domain/FirstName.cs` |
@@ -102,7 +104,8 @@ Run them in the root folder.
 | `tests/Taxi.UnitTests` | Logic without a host |
 | `tests/Taxi.IntegrationTests` | Tests that start the host in memory, with a real database in a container, and with a real fast store when a test asks for one |
 | `tests/Taxi.ArchitectureTests` | The rules of section 5 |
-| `tests/Taxi.IntegrationTests/Trips` | The tests of a trip. `TripHost` starts a server with a played route service and plays the dispatch. `TripRows` makes trips without a request, `ChosenDigits` chooses the codes, `PlayedSms` is a provider that fails or waits, and `Races` lets two sides meet a hundred times |
+| `tests/Taxi.IntegrationTests/Trips` | The tests of a trip. `TripHost` starts a server with a played route service and plays the dispatch. `TripRows` makes trips without a request, `ChosenDigits` chooses the codes, `PlayedSms` is a provider that fails or waits, and `Races` lets two sides meet a hundred times. `DriveAsync` of `TripHost` sends the points of a drive, and `PlayedRoads` beside the tests of the catalog plays the match and the routes |
+| `tests/Taxi.IntegrationTests/Tracking` | The tests of the points and the tracks. `PointHost` has a clock in the year 2031, away from the partitions of the real months, and `WatchedCompactionStore` stands between the steps of a compaction |
 | `tests/Taxi.IntegrationTests/Dispatch` | The tests of the dispatch. `SearchHost` starts a server that looks for drivers, and `SearchRows` makes searches and offers without the module `Trips` |
 | `tests/Taxi.IntegrationTests/Messaging` | The tests of the notifications. `NoticeHost` starts a server whose round and whose events run only when the test asks for them, with a played push service and questions that a test lets fail. `PlayedFcm` plays the two servers of Google |
 | `tests/Common` | Tests that every test project runs, such as the culture of the run, and the way to a file of the repository |
@@ -590,6 +593,15 @@ return await steps.TakeAsync(tripId, new ArriveAct { Actor = driver, At = clock.
 6. Of two callers at one moment one wins, and the other one gets `trips.invalid_transition`. `TripRaceTests` lets two sides meet a hundred times. Add a new pair there when a step can meet another one.
 7. **The locks have one order:** the row of the trip, by its change or by `ITripStore.LockAsync`, then the rows of its codes, then the turn in which a code or the number of an invoice is chosen. A turn holds up every other trip, so nothing comes after it but the end of the transaction. The trip event is added after the row of the trip is saved: it takes the place of its version, and before the row it ends in a deadlock with a start of the same moment. `CodeRaceTests` asks the database that no deadlock happened.
 
+### The end of a ride
+
+`TripRide.EndAsync` ends a ride for its driver and for staff. It checks the state, finds the end, asks for the distance, asks for the fare, and takes the step. No transaction is open while it asks.
+
+- **Two moments.** `EndedAt` is the end of the ride: so long before the arrival as `pressedAt` was before `sentAt`. `EndReceivedAt` is the arrival. The fare and the trace take the first one, and what waits for the payment the second one. `EndPress.EndOf` is the only place that knows the rule.
+- **The method** stands in `MeasuredMethod`. The column `distance_method` says `Planned` for every trip, because the version of before reads it and fails at another word. **A column that the version of before reads gets no new value.** Make a new column, and let a later plan remove the old one.
+- What the measurement saw stands in the trip too, for staff and for the field trial. No answer for an app has it.
+- In a test, `host.DriveAsync(driver, metres: 8_000)` drives, and `PlayedRoads` says what the route service makes of it. A ride without a point is `Planned` and tells an alert.
+
 ### The code of a trip
 
 A code lives in `trips.trip_codes`, one row for each. `ITripCodes` in the module Trips is the only way to it.
@@ -614,16 +626,24 @@ A code lives in `trips.trip_codes`, one row for each. `ITripCodes` in the module
 
 - **The dispatch** takes `ITripDispatch` of `Taxi.Shared/Trips`: `FindSearchAsync` for what a search needs, `AcceptAsync` to give the trip its driver, and `EndSearchAsync` when nobody was found. The answers are values, and the caller makes codes of its own from them. `FindSearchAsync` answers only while the trip searches, with its version, both points and the drivers who gave it back. Whether the driver is online and near, and whether the vehicle fits, is the question of the dispatch.
 - **A page of staff** takes `IStaffTrips`: cancel a trip, end a ride, confirm the cash, read the code, issue a new one. It asks for the permission itself and writes the entry of the audit log. The page gives the `Actor`, the reason and, for the cash, the amount.
+- **A page with the way of a ride** takes `IStaffTrips.OpenTraceAsync`. It asks for `perm.tracking.track.view`, works once the ride has ended, and gives the points with their moments, both fares, the method and both distances. It writes no audit entry. The answer holds places, so it goes into the page and nowhere else.
 - No other module changes a trip. When a plan needs one more act, it gets a method in one of the two interfaces and a step in the machine.
 
 ### What another module hears and asks of a trip
 
 - **Is this account in a trip?** `IOpenTrips` for a rider or a driver. For a list of drivers ask once, with `FindHeldTripsAsync`. It says which trip each of them holds.
 - **What happened?** The ten records in `Taxi.Shared/Trips/TripEvents.cs`, with a handler as in "An event and its handler". `CompletedTrips` in the module `Payments` is the example: it makes one payment, and an event that comes twice makes no second one. The events of one trip arrive in their order.
-- **Why does a trip need a person?** `trips.trip.attention_needed.v1` has the reason: `RiderNoShow`, `PaymentNotConfirmed`, `SignalLost` for a driver who is silent, or `CodeLocked`. A silence is told again after a location came in between, and a lock after a new code, so the same reason can come twice for a trip.
+- **Why does a trip need a person?** `trips.trip.attention_needed.v1` has the reason: `RiderNoShow`, `PaymentNotConfirmed`, `SignalLost` for a driver who is silent, `CodeLocked`, `FareDifference` for a final fare that is far from its estimate, or `NoUsablePoints` for a ride without a location that counts. The last two come with the end of a ride, once each. A silence is told again after a location came in between, and a lock after a new code, so the same reason can come twice for a trip.
 - An event holds identifiers, amounts and codes. It holds no place, no text of a person, no name and no trip code, and it never will. When a handler needs more, add a method to an interface in `Taxi.Shared/Trips`.
 - **The apps** hear `TripStatusChanged` with the new state, and read the rest with `GET /trips/{id}`.
 - `CancellationReasons` has the code, the texts and the actor of each reason.
+
+### The distance of a ride, from another module
+
+1. Take `IDriverTraces` of `Taxi.Shared/Tracking`. `MeasureAsync` takes the driver, the moment after which and the moment until which the points count. It answers with numbers and no place. `ReadAsync` gives the points themselves, for a page.
+2. It never fails because of the route service, and takes 3 seconds of waiting at most. `IsMatched` and `TracePoints` say which distance counts, and whether there was a trace at all.
+3. **The steps:** the trace is read, `CleanedTrace` takes out what is no movement, the route service matches the rest, the gaps get a route or their straight line, and the confidence decides between the two distances.
+4. The three numbers of the cleaning are in `CleanedTrace`, the radius and the size of a part in `RouteService`, and the 3 seconds and the five routes in `TraceMeasurement`. PLAN-44 judges them with real phones.
 
 ### The way of a point
 
@@ -639,6 +659,51 @@ A batch of the driver app goes through `LocationIngest` in the module `Tracking`
 - A new check is a new value of `PointVerdict` and a line in `PointRules`. Its limit is a setting, and `06-settings.md` has it.
 - In a test, `Points.Batch(…)` makes batches and `SendAndCountAsync` gives the numbers of the answer. A server of the tests writes each batch at once. A test of the groups sets `LocationWriterOptions.Waits` and moves its clock.
 - With the store the speed is judged between two batches too. Let a played driver need ten seconds for a hundred metres.
+
+### A statement over the points
+
+`tracking.location_pings` has one partition for each month of `measured_at`, by UTC.
+
+- A statement that names a range of `measured_at` reads the partitions of that range alone. One over `counts_at` asks each partition, because a phone can name any year. So it needs the index of the driver and `counts_at`.
+- `tracking.location_pings_elsewhere` holds the points of every month without a partition. It is a part of the table, so a statement over the table finds them.
+- **After some weeks a month is not there any more.** Its points are in the tracks. A question about an old ride goes through `ITraceStore`, and never to the table.
+- A new column of the points is lost with the compaction, unless a track keeps it. See "The tracks and their form".
+- The key holds `driver_id` and `measured_at`, and every other unique key needs `measured_at` too.
+
+### A new month
+
+`MonthsAhead` keeps this month and the two after it ready, and looks once in an hour. Nobody has to do anything.
+
+- `SELECT tracking.add_location_month('2027-05-01T00:00:00Z');` makes one by hand. It moves the points of that month out of `location_pings_elsewhere` in the same transaction, and answers false when the month is there already.
+- When the round does not run, the points go to `location_pings_elsewhere`, and nothing fails.
+
+### The tracks and their form
+
+A row of `tracking.location_tracks` is one driver, one hour of the moments that count, one month of the measured times, and a part. Part 0 comes from the partition of the month, and every other one from a run over `location_pings_elsewhere`.
+
+- `TrackForm` writes and reads the bytes. The first one is the version of the form. A new form gets a new version, and the reader keeps the old ones for a year and longer.
+- A track keeps of a point: its number in the month, the moment that counts, the place with six decimals, the verdict, and the mark of a mock location. Everything else is gone with the raw point (`Q-161`).
+- `LocationTrack.AreSame` compares points with tracks. What a track shall keep has to be compared there, or its loss is not seen.
+- The database refuses to remove a track that is younger than 365 days. A test leaves its tracks where they are.
+
+### The compaction
+
+`Compaction.RunAsync` is one round, and `CompactionWatch` starts it once in an hour. Between 01:00 and 05:00 Damascus time it takes each month that ended more than `cfg.retention.ping_compaction_days` ago:
+
+1. **Write** the tracks, one driver after the other.
+2. **Leave:** the partition goes out of the table and stands under `tracking.location_pings_leaving`. This gives up after 2 seconds, because every write waits meanwhile.
+3. **Compare** every point with the tracks. What differs is written once more.
+4. **Remove** the partition, together with the end of the run in `tracking.compaction_runs`.
+
+Then the due points of `location_pings_elsewhere` go the same way, each driver in one transaction. A round that stops anywhere is followed by one that goes on. `Failed` needs nobody: the next look tries again.
+
+**After `Differs`** the partition stays outside the table, and no run touches it again. A person has to look:
+
+1. The log has the line `The points of … differ from their tracks, so they stay`, and `tracking.compaction_runs` the numbers. The trace of these rides still comes from the raw points, so nobody misses anything.
+2. Find out why: a new version of `TrackForm`, a trigger, or a damaged disk. Do not remove the partition, and write no track by hand.
+3. When the cause is gone, remove the row of the run with `Differs`. The next round compares the month again, and writes what is wrong.
+
+Nobody is alerted until PLAN-40. In a test, `PointHost.CompactAsync(day)` runs one round in the night before a day, and `StepWatch` stops it after a step.
 
 ### Where a driver is, and whether he is present
 
@@ -743,7 +808,8 @@ It is a column of his account in the module `Identity`. `IDriverVehicles` of `Ta
 1. One round is a class of the `Application` with a method `RunAsync`. It takes the time from `TimeProvider`.
 2. A `BackgroundService` repeats the round, each time in a scope of its own. It waits first. A failure writes one warning without any data, and the next round tries again.
 3. Several servers may run the same round at one moment. Write it so that this harms nothing, or take a lock of the database.
-4. The time between two rounds is an option of the module and no setting of the staff. `TaxiHost` sets it to infinite, so no test meets a round that it did not ask for. A test runs `RunAsync` once, and one test gives the server a short time and sees that the work runs by itself.
+4. When only one server may work, take a lock of the session, as `CompactionStore` does. It ends with the connection, also when the server dies. The whole work then runs on this one connection.
+5. The time between two rounds is an option of the module and no setting of the staff. `TaxiHost` sets it to infinite, so no test meets a round that it did not ask for. A test runs `RunAsync` once, and one test gives the server a short time and sees that the work runs by itself.
 
 ### A page of the panel with a map
 
@@ -872,7 +938,8 @@ A test that depends on time moves `TestClock`. `IdentityServer` in `tests/Taxi.I
 2. `FindRouteAsync` takes 2 to 5 places in their order. `FindTravelTimesAsync` takes up to 100 places of departure and one of arrival, in one request.
 3. The answer is found, no road, or not available, and none of them is an exception. Decide what your module does in each case: an estimate refuses, and an order of drivers can take the straight line, `GeoPoint.MetresTo`.
 4. Store the `Line` as it is. `RouteLine.Read` makes places of it.
-5. In a test, `PlayedMaps` in `tests/Taxi.IntegrationTests/Catalog/` plays both services. Without it every map service is away, as `TaxiHost` sets it.
+5. `MatchAsync` finds the way of a trace. It takes 2 places or more, each with its second, its accuracy and a mark when it comes after a gap. The answer has pieces with their metres and their confidence, and says which places each piece begins and ends with. What lies between two pieces is not matched, and the caller bridges it. A trace of any length is one call: the parts are asked side by side, in 3 seconds together, with one failure and one warning.
+6. In a test, `PlayedMaps` in `tests/Taxi.IntegrationTests/Catalog/` plays both services. Without it every map service is away, as `TaxiHost` sets it.
 
 ### A call to another service
 
@@ -1094,6 +1161,14 @@ How to read a failure: open the failed job and go to the last line that begins w
 | `… points could not be written. The apps send them again` | The database refused a group of locations. The exception stands beside the line and has no place in it |
 | `PlaceLeakTests` or `A coordinate is in …` | A location of a driver is in a log, an event, an answer of an error or another table. Look for a class that became a record, and for a text in an exception |
 | `this host has no secret of the fast store yet` or `… is not in the registry of the host. Run first: …` | The host was set up before the version that you release. Nothing changed. Run the command of the message, then bring and release again |
+| `A place of a trace is in …` from `TraceLeakTests` | A place of a ride is in a log, an event, a message, a kept answer, an audit entry or the record of the runs. Look for a class that became a record, for a text in an exception, and for a new table |
+| `The points of location_pings_… differ from their tracks, so they stay` in the log | The compaction found a difference and removed nothing. A person has to look. See "The compaction" in section 7 |
+| `The compaction of location_pings_… failed, and the next round goes on with it` in the log | The exception stands beside it. A limit of 2 seconds for a lock is no fault. When the line comes in every night, look at the database |
+| `The next months of the points could not get their partitions` or `The compaction of the points could not begin` in the log | The round found no database, or another connection held the table for 2 seconds. It looks again in an hour, and the points are stored meanwhile |
+| `A track stays for 365 days` | The database refuses it. A test leaves its tracks |
+| `test_the_route_service_has_the_same_options_everywhere`, or `MatchTests` misses `--max-matching-size` | `maps/compose.yaml` starts the route service in two places and `deploy/compose.yaml` in one, all with the same options. `RouteService.MostMatchedPlaces` is the same number. Change all of them |
+| `Expected: DistanceMethod.matched` or `The metres are not those of the line that was driven` from the trial `trip` | The route service did not answer, or it runs without the option for 500 places. Look at `python tools/maps.py ask` |
+| `client.py: … has a body that may be left out, and is not null or one type` | The description of a body that may be missing has another form. Teach it to `read_body` in `tools/client.py`, with a test |
 | `In the log: …` or `In <schema>.<table>: …` from `ChannelLeakTests` | A token or the data of an event is there. The message names it and never shows it |
 | Only `ar-SA` fails | The code or the test formats, parses or compares with the culture of the machine |
 | `client.py: … is not what api/openapi.v1.json describes` | The interface changed and the client did not. Run `python tools/client.py write`, read the change and commit it |
@@ -1290,6 +1365,7 @@ Measured with the extract of 2026-12-22 on a computer with 32 processors. Sectio
 | Route | 4.5 ms | 30.6 ms | 5.5 ms | 10.1 ms |
 | Travel times from 100 places | 14.4 ms | 41.5 ms | | |
 
+- **For the way of a ride** the route service starts with `--max-matching-size 500`. Its default of 100 refuses a ride of ten minutes. 360 places took 34 ms, and 2,000 places in five parts 23 to 35 ms.
 - The route service needs the folder `routes`, the search service the folder `search` and the program in `sources`. Both only read them, and neither needs a port that others reach. `Maps__RouteService` and `Maps__SearchService` give the server their addresses. A server outside `Development` does not start without them.
 - The map service needs the folders `tiles` and `styles`, `maps/martin.yaml` and the two font files, and only reads them. `TAXI_MAPS_OUT` moves the outputs to another folder.
 - Give the public address once: `python tools/maps.py use <build> https://<name>/<path>`. Later exchanges keep it.
@@ -1430,6 +1506,8 @@ The three commands take the commit that you have checked out. `bring` sends only
 - The server is away from step 3 to the end of step 6. The command says for how many seconds, and the record keeps it as `pauseSeconds`. In the box of the rehearsal it is 8 to 10 seconds, with a migration or without one. A host with a small share of a processor needs several times as long.
 - **The database runs through a release.** Its container is made again only when `deploy/database/prepare.sh`, `db/bootstrap.sql`, its image or its part of `deploy/compose.yaml` changed. The host keeps those two files in `database/<hash>/`, one folder for all releases with the same ones. The first release after such a change, or after a change of the networks, takes longer, and so does the first one with this rule: the migrations start only after the stop.
 - **When a step fails,** the host brings the version of before back, and the database too when migrations had begun. A release without a pending migration keeps the database as it is. The command ends with an error and says what happened, and the record has a line. When the way back fails too, `back` tries it again. A map that does not answer stops a release, and never a way back.
+- **A release that makes the table of the locations anew** holds the server away for longer: 1.5 seconds for 100,000 points and 9.3 seconds for a million, on a computer with 32 processors. The release of PLAN-21 does it once. A way back without the copy keeps the split table, and the version of before works with it.
+- **The first compaction** of an environment comes when its oldest month ended more than `cfg.retention.ping_compaction_days` ago, by default 30 days. Points of December 2026 are due at the end of January 2027. `tracking.compaction_runs` says how it went.
 - One release runs at a time. A second one is refused.
 - **A change of `deploy/host/` needs `setup`** before the release, as above. A host with the older programs releases a newer version too, in the older way and with the longer pause.
 - **When the host stopped in the middle,** `python tools/deploy.py state test` says so, and `back` repairs it.

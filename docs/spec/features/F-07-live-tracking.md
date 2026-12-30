@@ -57,7 +57,7 @@
 
 ## 6. Data
 
-- `LocationPing`: driver, measured time, time of the sending and of the arrival, the moment that counts, point, speed, direction, accuracy, the mark of a mock location, and the verdict. PLAN-21 joins it with the trip.
+- `LocationPing`: driver, measured time, time of the sending and of the arrival, the moment that counts, point, speed, direction, accuracy, the mark of a mock location, and the verdict. The trace of a ride is found by its driver and its two moments, and no point names a trip (C-15). After some weeks the points of a month become tracks (C-10).
 - `Trip`: rider, driver, state, and the moment at which its driver was found silent. The newest location of each driver lives in the fast store for 12 hours, and the table has it too.
 
 ## 7. Interfaces

@@ -294,3 +294,5 @@ A flag hides a feature in the apps and refuses its requests. `[proposed]` Every 
 | 2 to 60 | `cfg.messaging.push_delay_s` |
 | 7 to 365 | `cfg.messaging.inbox_days` |
 | The keys of kinds in `07-notifications.md`, with a comma between two of them and each one once: always the verification code, the trip code, and the kinds of the list that have a push | `cfg.messaging.sms_events` |
+
+`[proposed]` Of the retention only `cfg.retention.ping_compaction_days` is built. `cfg.retention.track_days` and `cfg.retention.log_days` wait for PLAN-40, with the jobs that read them.

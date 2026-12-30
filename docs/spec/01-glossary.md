@@ -150,6 +150,15 @@ The identifier is the name to use in code. The Arabic term is the one to use on 
 | `RouteService` | Route service | خدمة المسارات | The program that finds a route and the travel times. Only the server asks it |
 | `SearchService` | Search service | خدمة البحث | The program that finds a place of the map by its name, and the name of a point. Only the server asks it |
 | `LocationTrack` | Location track | المسار المضغوط | Compressed locations of one driver in one hour |
+| `Trace` | Trace | أثر الرحلة | The points of a ride that count, in the order in which they were measured |
+| `CleanedPoints` | Cleaned points | النقاط المنقاة | The trace without false places and without the jumps of a vehicle that stands |
+| `MatchedMetres` | Matched distance | المسافة المطابقة | The length of the way on the roads that the route service finds for a trace |
+| `MatchConfidence` | Confidence | ثقة المطابقة | What the route service says of its match, from 0 to 100 |
+| `Gap` | Gap | فجوة الأثر | A time of more than a minute between two neighbours of a trace |
+| `PressedAt` | Moment of the press | لحظة الضغط | When the driver confirmed the end of a ride on his phone |
+| `PointMonth` | Monthly partition | القسم الشهري | The part of the table of the points that holds one month |
+| `Compaction` | Compaction | ضغط المسارات | The work that writes the points of a month into tracks, compares them, and removes the raw month |
+| `FareDifference` | Fare difference | فرق الأجرة | How far the final fare is from the estimated one, in percent of the estimate |
 
 ## Money terms
 

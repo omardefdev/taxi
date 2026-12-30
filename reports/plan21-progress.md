@@ -16,9 +16,10 @@ One line for each step, with what a later step or a second session needs. Start:
 | P-9 The tracks and the compaction | Done | `99312f1` |
 | P-10 The trace for staff | Done | `20ceb8a` |
 | P-11 At one moment, restarts and two servers | Done | `4b60764` |
-| P-12 Descriptions and client | Done | with this line |
-| P-13 The trial of a driven trip | Done | with this line |
-| P-14 Logs, the version of before, what must not change | Done | with this line |
+| P-12 Descriptions and client | Done | `8a61a3f` |
+| P-13 The trial of a driven trip | Done | `2017634` |
+| P-14 Logs, the version of before, what must not change | Done | `248ac9e` |
+| P-16 Guide, specification, decisions, questions | Done, before P-15 | with this line |
 
 ## P-0 Preflight (AC-21-a)
 
@@ -214,7 +215,14 @@ The map services ran for this step alone, with the build `syria-2026-12-22`.
 
 - `TraceLeakTests`: five rides with 121 places each or none, one with each method, one with a failing route service and one with an answer that nobody can read, both alerts, the act of staff before and after a compaction, a planted difference, and a compaction. No place is in the log at its finest level, in an answer, in a message beside `DriverLocationUpdated`, or in any table but the points and the tracks.
 - **The version of before**, `dff791e`, on a database that this version left with three ended rides: both parties read each of them, in the trip, in the history and in the invoice with the measured metres. The method reads as `Planned`, because the old column says so. It confirmed the cash of the matched ride, and took a new trip from its request to its completion, with a point.
+- Its own tests ran on the tables of this version too: 72 of its 73 tests of the points, and all 122 of its tests of a trip, an invoice, the history and the races. The one that failed is `PlaceLeakTests`: it reads every table but the one with the points, and finds the partitions.
 - `git diff --stat` against `main`: no screen, no page of the panel, no permission, no role, no state and no way between two states.
+
+## P-16 Guide, specification, decisions, questions (AC-21-x)
+
+- Written while the rehearsal of P-15 ran, because neither needs the other.
+- The decisions D-511 to D-535, and the questions Q-161 to Q-166. Q-161 belongs to the authority, and the others to the team. `Q-42` and `Q-59` stay open, with what was built on their defaults.
+- The checker: 24 of 24.
 
 ## Every new rule seen to fail once
 

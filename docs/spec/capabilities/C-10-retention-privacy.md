@@ -19,7 +19,7 @@
 ## 2. Actors and preconditions
 
 - System: runs the retention jobs. `Auditor`: reads their results.
-- The compaction needs a finished day of location points (PLAN-21).
+- The compaction needs a month that is over, with its partition (PLAN-21).
 
 ## 3. Main flow
 
@@ -48,16 +48,30 @@
 - **BR-8** (C-10.2) — No outside log service is used, and logs do not leave the systems of the service.
 - **BR-9** (C-10.2) — The apps and pages contain no analytics or advertising package of another company.
 - **BR-10** (C-10.2) [proposed] — An export of personal data from the panel is in the audit log.
+- **BR-11** (C-10.1) [proposed] — The month of a point is the one of its measured time, by UTC. A point of a month without a partition is stored in `location_pings_elsewhere`, and goes into a track of its own later.
+- **BR-12** (C-10.1) [proposed] — A track keeps of each point its moment to the millisecond, its place with six decimals, its verdict, the mark of a mock location and its order. It drops the accuracy, the speed, the direction, and the times of the measurement, of the sending and of the arrival. See `Q-161`.
+- **BR-13** (C-10.1) [proposed] — The database refuses the removal of a track whose hour is younger than 365 days, whoever asks for it.
 
 ## 6. Data
 
-- `LocationPing`, `LocationTrack`: driver, hour, compacted track.
+- `LocationPing`, `LocationTrack`: driver, hour, compacted track. `LocationTrack` also has the month, a part, and the number of its points.
+- The record of the compaction: the partition, both moments, the result `Compacted`, `Differs` or `Failed`, and the numbers of the points, the tracks and the bytes. It names no driver and no place.
 - `Rider`, `Trip`, `TripEvent`, `Payment`, `CashHandover`, `Complaint`, `AuditLog`, `OtpCode`.
 
 ## 7. Interfaces
 
 - `POST /rider/account/deletion` (F-12)
 - `/admin/retention` shows the last run and the result of each job
+
+PLAN-21 built steps 1 to 3 of section 3, as C-10.1 describes them:
+
+- `tracking.location_pings` has one partition for each month. A round makes this month and the next two ahead. A point of any other month is stored too.
+- Once in an hour a server looks whether a month is over for longer than `cfg.retention.ping_compaction_days`. A run begins between 01:00 and 05:00 Damascus time alone (`Q-164`), and of several servers one works.
+- A run writes the tracks, takes the partition out of the table, compares every point with the tracks, and removes the partition. Whatever stops it, the next run finds out how far it came. The step that takes the partition out gives up after 2 seconds, so that no write waits longer.
+- **A partition that differs from its tracks stays**, outside the table, and no later run touches it. The log has one error without a place, and the record has `Differs`. A person has to look.
+- The trace of a ride is the same before and after the compaction, for staff and for the fare. It serves BR-4.
+
+This completes BR-2, BR-3 and BR-4, AC-1 without its page, and the first half of AC-2. No compaction ran in an environment yet. PLAN-32 shows the route. PLAN-40 builds the alert of AC-2, the job of step 4 with `cfg.retention.track_days` and its refusal (AC-3), `cfg.retention.log_days`, the track that a complaint holds, and the page `/admin/retention`.
 
 ## 8. Permissions
 
@@ -84,5 +98,5 @@
 
 ## 12. Open questions
 
-- `Q-38` confirms the periods. `Q-17` asks where backups may be kept, and `Q-68` how long.
+- `Q-38` confirms the periods. `Q-161` asks the authority whether a track has to keep more of a point. `Q-17` asks where backups may be kept, and `Q-68` how long.
 - `Q-69` asks the authority whether a deleted account may become anonymous.

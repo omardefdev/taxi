@@ -85,7 +85,7 @@ R-01 to R-20 come from the compliance table of BUILD-PLAN, in its order. R-21 to
 
 **Plans:** PLAN-21, PLAN-40, PLAN-42
 
-**Evidence expected:** The route of a trip older than the compaction period, and the refused setting of fewer than 365 days.
+**Evidence expected:** The route of a trip older than the compaction period, and the refused setting of fewer than 365 days. PLAN-21 built the first half with made-up points: a ride of 31 days ago has the same trace after the compaction, and the database refuses to remove a track that is younger than 365 days. PLAN-40 builds the setting.
 
 **Company action:** None.
 

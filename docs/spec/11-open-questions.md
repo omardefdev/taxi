@@ -1,6 +1,6 @@
 # Open questions
 
-Every point that BUILD-PLAN leaves open and that somebody has to decide. Q-65 to Q-67 come from the reading of the regulation in PLAN-02, and Q-68 and Q-69 from the writing of its licensing file. Q-70 and Q-71 come from the first build of the apps in PLAN-03, Q-72 from the events of PLAN-04, Q-73 to Q-75 from the sign-in of PLAN-05, Q-76 to Q-81 from the staff accounts of PLAN-06, Q-82 to Q-84 from the apps of PLAN-07, Q-85 and Q-86 from the realtime channel of PLAN-08, Q-87 to Q-89 from the location of the driver in PLAN-09, Q-90 to Q-93 from the maps of PLAN-10, Q-94 to Q-97 from the routes and the search of PLAN-11, Q-98 to Q-100 from the map in the apps and in the panel of PLAN-12, Q-101 to Q-107 from the environments of PLAN-13, Q-108 to Q-113 from the records and the zones of PLAN-14, Q-114 to Q-120 from the fares of PLAN-15, Q-121 to Q-125 from the shared host of PLAN-13A, Q-126 to Q-133 from the trip of PLAN-16, Q-134 to Q-139 from the locations of PLAN-17, Q-140 to Q-146 from the dispatch of PLAN-18, Q-147 to Q-154 from the notifications of PLAN-19, and Q-155 to Q-160 from the code, the invoice and the rating of PLAN-20. Each one has a proposed default, and the specs are written with it. If the answer differs, the setting or the spec changes before the named plan starts.
+Every point that BUILD-PLAN leaves open and that somebody has to decide. Q-65 to Q-67 come from the reading of the regulation in PLAN-02, and Q-68 and Q-69 from the writing of its licensing file. Q-70 and Q-71 come from the first build of the apps in PLAN-03, Q-72 from the events of PLAN-04, Q-73 to Q-75 from the sign-in of PLAN-05, Q-76 to Q-81 from the staff accounts of PLAN-06, Q-82 to Q-84 from the apps of PLAN-07, Q-85 and Q-86 from the realtime channel of PLAN-08, Q-87 to Q-89 from the location of the driver in PLAN-09, Q-90 to Q-93 from the maps of PLAN-10, Q-94 to Q-97 from the routes and the search of PLAN-11, Q-98 to Q-100 from the map in the apps and in the panel of PLAN-12, Q-101 to Q-107 from the environments of PLAN-13, Q-108 to Q-113 from the records and the zones of PLAN-14, Q-114 to Q-120 from the fares of PLAN-15, Q-121 to Q-125 from the shared host of PLAN-13A, Q-126 to Q-133 from the trip of PLAN-16, Q-134 to Q-139 from the locations of PLAN-17, Q-140 to Q-146 from the dispatch of PLAN-18, Q-147 to Q-154 from the notifications of PLAN-19, Q-155 to Q-160 from the code, the invoice and the rating of PLAN-20, and Q-161 to Q-166 from the measured distance and the tracks of PLAN-21. Each one has a proposed default, and the specs are written with it. If the answer differs, the setting or the spec changes before the named plan starts.
 
 - **Owner:** `Company` decides about business, `Team` about technology, `Authority` about the licensing rules.
 - **Needed before:** the plan that cannot be finished without the answer.
@@ -8,18 +8,18 @@ Every point that BUILD-PLAN leaves open and that somebody has to decide. Q-65 to
 
 ## 1. Overview
 
-160 questions: 42 for the company, 105 for the team, 13 for the authority. Eight are closed: Q-26, Q-40, Q-73, Q-74, Q-83, Q-86, Q-98 and Q-99.
+166 questions: 42 for the company, 110 for the team, 14 for the authority. Eight are closed: Q-26, Q-40, Q-73, Q-74, Q-83, Q-86, Q-98 and Q-99.
 
 | Owner | Questions |
 | --- | --- |
 | Company | Q-02, Q-03, Q-04, Q-05, Q-06, Q-07, Q-08, Q-09, Q-11, Q-12, Q-14, Q-16, Q-22, Q-23, Q-24, Q-27, Q-29, Q-30, Q-31, Q-32, Q-33, Q-36, Q-37, Q-41, Q-42, Q-43, Q-44, Q-45, Q-46, Q-47, Q-48, Q-49, Q-50, Q-52, Q-53, Q-54, Q-55, Q-56, Q-57, Q-61, Q-62, Q-64 |
-| Team | Q-01, Q-10, Q-13, Q-15, Q-25, Q-26, Q-28, Q-34, Q-35, Q-38, Q-39, Q-40, Q-51, Q-58, Q-59, Q-60, Q-63, Q-68, Q-70, Q-71, Q-72, Q-73, Q-74, Q-75, Q-76, Q-77, Q-78, Q-79, Q-80, Q-81, Q-83, Q-84, Q-85, Q-86, Q-87, Q-88, Q-89, Q-90, Q-91, Q-92, Q-93, Q-94, Q-95, Q-96, Q-97, Q-98, Q-99, Q-100, Q-101, Q-102, Q-103, Q-104, Q-105, Q-106, Q-107, Q-109, Q-110, Q-111, Q-112, Q-113, Q-114, Q-116, Q-117, Q-118, Q-119, Q-120, Q-121, Q-122, Q-123, Q-124, Q-125, Q-126, Q-127, Q-128, Q-129, Q-130, Q-131, Q-132, Q-133, Q-134, Q-135, Q-136, Q-137, Q-138, Q-139, Q-140, Q-141, Q-142, Q-143, Q-144, Q-145, Q-146, Q-147, Q-148, Q-149, Q-150, Q-151, Q-152, Q-153, Q-155, Q-156, Q-157, Q-158, Q-159, Q-160 |
-| Authority | Q-17, Q-18, Q-19, Q-20, Q-21, Q-65, Q-66, Q-67, Q-69, Q-82, Q-108, Q-115, Q-154 |
+| Team | Q-01, Q-10, Q-13, Q-15, Q-25, Q-26, Q-28, Q-34, Q-35, Q-38, Q-39, Q-40, Q-51, Q-58, Q-59, Q-60, Q-63, Q-68, Q-70, Q-71, Q-72, Q-73, Q-74, Q-75, Q-76, Q-77, Q-78, Q-79, Q-80, Q-81, Q-83, Q-84, Q-85, Q-86, Q-87, Q-88, Q-89, Q-90, Q-91, Q-92, Q-93, Q-94, Q-95, Q-96, Q-97, Q-98, Q-99, Q-100, Q-101, Q-102, Q-103, Q-104, Q-105, Q-106, Q-107, Q-109, Q-110, Q-111, Q-112, Q-113, Q-114, Q-116, Q-117, Q-118, Q-119, Q-120, Q-121, Q-122, Q-123, Q-124, Q-125, Q-126, Q-127, Q-128, Q-129, Q-130, Q-131, Q-132, Q-133, Q-134, Q-135, Q-136, Q-137, Q-138, Q-139, Q-140, Q-141, Q-142, Q-143, Q-144, Q-145, Q-146, Q-147, Q-148, Q-149, Q-150, Q-151, Q-152, Q-153, Q-155, Q-156, Q-157, Q-158, Q-159, Q-160, Q-162, Q-163, Q-164, Q-165, Q-166 |
+| Authority | Q-17, Q-18, Q-19, Q-20, Q-21, Q-65, Q-66, Q-67, Q-69, Q-82, Q-108, Q-115, Q-154, Q-161 |
 
 | Needed for | Questions |
 | --- | --- |
 | Foundation (PLAN-01 to PLAN-13) | Q-01, Q-14, Q-15, Q-26, Q-34, Q-35, Q-39, Q-40, Q-43, Q-45, Q-73, Q-74, Q-83, Q-86, Q-93, Q-98, Q-99 |
-| Release 1 (PLAN-14 to PLAN-45) | Q-02, Q-03, Q-04, Q-05, Q-06, Q-08, Q-09, Q-10, Q-12, Q-16, Q-17, Q-18, Q-19, Q-20, Q-21, Q-22, Q-23, Q-25, Q-27, Q-28, Q-29, Q-30, Q-31, Q-32, Q-33, Q-36, Q-37, Q-38, Q-41, Q-42, Q-44, Q-59, Q-62, Q-63, Q-64, Q-65, Q-66, Q-67, Q-68, Q-69, Q-70, Q-71, Q-72, Q-75, Q-76, Q-77, Q-78, Q-79, Q-80, Q-81, Q-82, Q-84, Q-85, Q-87, Q-88, Q-89, Q-90, Q-91, Q-92, Q-94, Q-95, Q-96, Q-97, Q-100, Q-101, Q-102, Q-103, Q-104, Q-105, Q-106, Q-107, Q-108, Q-109, Q-110, Q-111, Q-112, Q-113, Q-114, Q-115, Q-116, Q-117, Q-118, Q-119, Q-120, Q-121, Q-122, Q-123, Q-124, Q-125, Q-126, Q-127, Q-128, Q-129, Q-130, Q-131, Q-132, Q-133, Q-134, Q-135, Q-136, Q-137, Q-138, Q-139, Q-140, Q-141, Q-142, Q-143, Q-144, Q-145, Q-146, Q-147, Q-148, Q-149, Q-150, Q-151, Q-152, Q-153, Q-154, Q-155, Q-156, Q-157, Q-158, Q-159, Q-160 |
+| Release 1 (PLAN-14 to PLAN-45) | Q-02, Q-03, Q-04, Q-05, Q-06, Q-08, Q-09, Q-10, Q-12, Q-16, Q-17, Q-18, Q-19, Q-20, Q-21, Q-22, Q-23, Q-25, Q-27, Q-28, Q-29, Q-30, Q-31, Q-32, Q-33, Q-36, Q-37, Q-38, Q-41, Q-42, Q-44, Q-59, Q-62, Q-63, Q-64, Q-65, Q-66, Q-67, Q-68, Q-69, Q-70, Q-71, Q-72, Q-75, Q-76, Q-77, Q-78, Q-79, Q-80, Q-81, Q-82, Q-84, Q-85, Q-87, Q-88, Q-89, Q-90, Q-91, Q-92, Q-94, Q-95, Q-96, Q-97, Q-100, Q-101, Q-102, Q-103, Q-104, Q-105, Q-106, Q-107, Q-108, Q-109, Q-110, Q-111, Q-112, Q-113, Q-114, Q-115, Q-116, Q-117, Q-118, Q-119, Q-120, Q-121, Q-122, Q-123, Q-124, Q-125, Q-126, Q-127, Q-128, Q-129, Q-130, Q-131, Q-132, Q-133, Q-134, Q-135, Q-136, Q-137, Q-138, Q-139, Q-140, Q-141, Q-142, Q-143, Q-144, Q-145, Q-146, Q-147, Q-148, Q-149, Q-150, Q-151, Q-152, Q-153, Q-154, Q-155, Q-156, Q-157, Q-158, Q-159, Q-160, Q-161, Q-162, Q-163, Q-164, Q-165, Q-166 |
 | Release 2 (PLAN-46 to PLAN-59) | Q-07, Q-24, Q-46, Q-47, Q-48, Q-49 |
 | Release 3 (PLAN-60 to PLAN-74) | Q-11, Q-13, Q-50, Q-51, Q-52, Q-53, Q-54, Q-55, Q-56, Q-57, Q-58, Q-60, Q-61 |
 
@@ -596,6 +596,8 @@ Every point that BUILD-PLAN leaves open and that somebody has to decide. Q-65 to
 
 **Proposed default:** Tracks 365 days, technical logs 90 days, trips and financial records without an end.
 
+**Built on the default:** PLAN-21 built `cfg.retention.ping_compaction_days` alone, and the guard that keeps a track for 365 days. PLAN-40 builds the two other settings.
+
 **Owner:** Team
 
 **Needed before:** PLAN-40
@@ -651,6 +653,8 @@ Every point that BUILD-PLAN leaves open and that somebody has to decide. Q-65 to
 **Why it matters:** BUILD-PLAN calculates the final fare from the actual distance. A large difference leads to complaints.
 
 **Proposed default:** Yes. The app shows both amounts, and staff are alerted above a difference of 30 percent.
+
+**Built on the default:** PLAN-21. The final fare counts the driven way, also when it is far above or below the estimate. The answer of a trip has both amounts. Above `cfg.fare.difference_alert_pct`, 30 percent, staff hear `FareDifference`, once. The setting is from 5 to 200 percent. This is no answer of the company.
 
 **Owner:** Company
 
@@ -893,6 +897,8 @@ Every point that BUILD-PLAN leaves open and that somebody has to decide. Q-65 to
 **Proposed default:** The values in [06-settings.md](06-settings.md). The field trial (PLAN-44) corrects them.
 
 **Built on the default:** PLAN-17. The speed is a setting from 60 to 300 km/h. The accuracy of both points is taken off their distance, a time below one second counts as one second, and a point before that is older than 20 seconds does not count. These numbers are in the code, and the verdicts in the table tell the field trial how often each check failed.
+
+**Built on the default:** PLAN-21. The confidence is a setting from 0 to 100 percent, and 50 counts. Three numbers more are in the code: 20 metres for a step, 60 seconds for a gap, and a radius of 5 to 30 metres for the match. Each trip keeps both distances and the confidence. The confidence of made-up traces was 84 to 98, also beside a parallel road, and says nothing about the places of a phone.
 
 **Owner:** Team
 
@@ -1968,6 +1974,8 @@ Every point that BUILD-PLAN leaves open and that somebody has to decide. Q-65 to
 
 **Proposed default:** The rule of PLAN-17: the later reading, and never later than the arrival. PLAN-27 looks at the phones of the drivers, and when their clocks differ it sends the age of each point beside its time.
 
+**What PLAN-21 adds:** the age of a press needs no right clock, because both of its moments come from one phone. The points of a wrong clock stand in the month that the clock names, or in `location_pings_elsewhere`, and count by their moment as before. One case stays: the points of a phone whose clock is ahead count from their arrival on. When it sends its queue only after the press, they are no part of the ride.
+
 **Owner:** Team
 
 **Needed before:** PLAN-27
@@ -2039,6 +2047,8 @@ Every point that BUILD-PLAN leaves open and that somebody has to decide. Q-65 to
 **Why it matters:** Such a point is no part of a distance, and it still says where a person was. Staff need it to see a false location, and the field trial needs it to judge the checks.
 
 **Proposed default:** Yes, as long as an accepted one, and it goes with the same deletion.
+
+**Built on the default:** PLAN-21. A track keeps a refused point with its verdict, as long as an accepted one.
 
 **Owner:** Team
 
@@ -2337,5 +2347,89 @@ Every point that BUILD-PLAN leaves open and that somebody has to decide. Q-65 to
 **Owner:** Team
 
 **Needed before:** PLAN-30
+
+**Status:** Open
+
+### Q-161 — What a track keeps of a point
+
+**Question:** Does a track have to keep more of a location than its moment, its place, its verdict and the mark of a mock location?
+
+**Why it matters:** After some weeks the raw points are removed, and nothing brings back what a track lacks: the accuracy, the speed, the direction and the three times of a point. The regulation asks for the traffic and location data of a year, and does not say which fields.
+
+**Proposed default:** No. The way and its times are there, for every driver and not only for rides.
+
+**Owner:** Authority
+
+**Needed before:** PLAN-40
+
+**Status:** Open
+
+### Q-162 — A final fare that was measured wrongly
+
+**Question:** What do staff do for a rider whose final fare was measured wrongly?
+
+**Why it matters:** A match can add a way that nobody drove, and a phone can lose its points. Staff see it, and no path changes a final fare after the end of a ride (C-15/BR-7).
+
+**Proposed default:** The system changes nothing. Staff settle it with the rider outside the system.
+
+**Owner:** Team
+
+**Needed before:** PLAN-38
+
+**Status:** Open
+
+### Q-163 — How old a press may be
+
+**Question:** Is there a limit for the time between the press that ends a ride and its sending?
+
+**Why it matters:** A phone without a network sends the end later, and the server believes the time between the two moments. A driver who changes the clock of the phone in between can make his ride end earlier, and never later than the arrival.
+
+**Proposed default:** No limit, but the start of the ride: a press before it is not believed.
+
+**Owner:** Team
+
+**Needed before:** PLAN-29
+
+**Status:** Open
+
+### Q-164 — The hours of a compaction
+
+**Question:** In which hours may a compaction begin?
+
+**Why it matters:** One of its steps can hold up the writing of locations for two seconds, and it reads a whole month. A month of 300 drivers needs about half an hour by calculation.
+
+**Proposed default:** Between 01:00 and 05:00 Damascus time. A run that began goes on after that, month by month only inside these hours.
+
+**Owner:** Team
+
+**Needed before:** PLAN-42
+
+**Status:** Open
+
+### Q-165 — The driven way in a past trip
+
+**Question:** Does an app show the line of the way that was really driven in a past trip?
+
+**Why it matters:** The final fare follows the driven way since PLAN-21, and the app shows the planned line beside its metres. A driven line says exactly where two people were.
+
+**Proposed default:** No. The app shows the planned line and the metres that counted.
+
+**Owner:** Team
+
+**Needed before:** PLAN-26
+
+**Status:** Open
+
+### Q-166 — A trace without its beginning or its end
+
+**Question:** Do staff hear of a ride whose trace lacks its beginning or its end?
+
+**Why it matters:** Nothing is added before the first and after the last point, so such a ride is measured too short. Nobody is told, unless the fare is far from its estimate.
+
+**Proposed default:** No. The alert for a large difference tells the cases that matter.
+
+**Owner:** Team
+
+**Needed before:** PLAN-32
 
 **Status:** Open
