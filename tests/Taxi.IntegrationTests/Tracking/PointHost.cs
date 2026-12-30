@@ -109,6 +109,9 @@ internal sealed class PointHost(TestDatabase database, TaxiHost host, TestClock 
         WHERE inhparent = 'tracking.location_pings'::regclass AND inhrelid::regclass::text ~ '_(2031|2032)_|_elsewhere$' ORDER BY 1
         """);
 
+    /// <summary>A moment as <see cref="PointsAsync"/> writes it, whatever the culture and its calendar are.</summary>
+    public static string Text(DateTimeOffset moment) => moment.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture);
+
     /// <summary>Each point of a driver as <c>measured time, partition</c>, in the order of the times.</summary>
     public Task<List<string>> PointsAsync(Guid driver) => database.QueryAsync<string>(
         $"""

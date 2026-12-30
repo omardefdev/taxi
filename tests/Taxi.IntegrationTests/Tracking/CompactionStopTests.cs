@@ -70,7 +70,7 @@ public sealed class CompactionStopTests(TestDatabase database) : IClassFixture<T
             var late = PointHost.Ping(driver, pings[step * 10].MeasuredAt.AddSeconds(2), new(33.7, 36.3 + (step * 0.01)), receivedAt: _host.Now);
             pings.Add(late);
             Assert.Equal((1, 0), (await _host.AddAsync(late), await _host.AddAsync(late)));
-            seen.Add((await _host.PointsAsync(driver)).Single(point => point.StartsWith($"{late.MeasuredAt:yyyy-MM-dd HH:mm:ss}", StringComparison.Ordinal)).Split(' ')[2]);
+            seen.Add((await _host.PointsAsync(driver)).Single(point => point.StartsWith(PointHost.Text(late.MeasuredAt), StringComparison.Ordinal)).Split(' ')[2]);
             Assert.Equal(Written(pings), await TraceAsync(driver, april));
         };
 

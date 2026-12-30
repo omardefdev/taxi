@@ -46,7 +46,7 @@ public sealed class CompactionTests(TestDatabase database) : IClassFixture<TestD
         }
 
         // The month after it is not due, and its point stands where it was.
-        Assert.Equal([$"{april.End:yyyy-MM-dd HH:mm:ss} 2032_05"], await _host.PointsAsync(drivers[0]));
+        Assert.Equal([PointHost.Text(april.End) + " 2032_05"], await _host.PointsAsync(drivers[0]));
 
         // What the record says is what the table holds.
         var stored = Assert.Single(await database.QueryAsync<string>(
