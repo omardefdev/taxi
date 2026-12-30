@@ -118,8 +118,18 @@ internal sealed class SearchHost : IAsyncDisposable
 
     /// <summary>
     /// What happens once while a round asks the route service: after it chose who may get an offer, and before it sends one.
+    /// The round waits for it by the clock of the test. By real time it would go on without the travel times after 3 seconds,
+    /// and on a busy computer that comes before the end of what happens here.
     /// </summary>
-    public Func<Task>? WhileAsking { get; set; }
+    public Func<Task>? WhileAsking
+    {
+        get;
+        set
+        {
+            field = value;
+            Clock.MovesPauses = value is not null;
+        }
+    }
 
     /// <summary>The questions for travel times that the route service got.</summary>
     public IReadOnlyList<string> Questions =>
