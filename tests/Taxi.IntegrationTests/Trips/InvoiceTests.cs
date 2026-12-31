@@ -1,6 +1,7 @@
 using System.Globalization;
 using Microsoft.Extensions.DependencyInjection;
 using Taxi.IntegrationTests.Catalog;
+using Taxi.IntegrationTests.Dispatch;
 using Taxi.IntegrationTests.Events;
 using Taxi.IntegrationTests.Identity;
 using Taxi.IntegrationTests.Staff;
@@ -12,8 +13,11 @@ using static Taxi.IntegrationTests.Trips.TripHost;
 
 namespace Taxi.IntegrationTests.Trips;
 
-/// <summary>AC-20-m: the invoice of a completed trip (F-10.2, PLAN-20 section 3.8). Nobody hands an event over here.</summary>
-public sealed class InvoiceTests(IdentityServer server) : IClassFixture<IdentityServer>, IAsyncLifetime
+/// <summary>
+/// AC-20-m: the invoice of a completed trip (F-10.2, PLAN-20 section 3.8). Nobody hands an event over here, and so neither
+/// does the server that the tests of the class share.
+/// </summary>
+public sealed class InvoiceTests(DispatchServer fixture) : IClassFixture<DispatchServer>, IAsyncLifetime
 {
     private static readonly string[] Parts = ["flagFall", "distance", "time", "minimum", "rounding"];
 
@@ -22,7 +26,7 @@ public sealed class InvoiceTests(IdentityServer server) : IClassFixture<Identity
     private static CancellationToken Cancellation => TestContext.Current.CancellationToken;
 
     public async ValueTask InitializeAsync() =>
-        _host = await StartAsync(server, builder => builder.ConfigureServices(services => services.Configure(EventHost.NoDelivery)));
+        _host = await StartAsync(fixture.Apps, builder => builder.ConfigureServices(services => services.Configure(EventHost.NoDelivery)));
 
     public ValueTask DisposeAsync() => _host.DisposeAsync();
 
