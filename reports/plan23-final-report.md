@@ -22,7 +22,7 @@
 | The trip points | `tripPointsProvider`, in the memory alone. They go with the sign-out |
 | The saved addresses, S-R-13 | The list and the form, with a question before a home is replaced and before a deletion |
 | The trial | `python tools/live_trial.py apps` saves two addresses, is refused a second home, changes, deletes, and finds an empty list after the number registered again |
-| The tests | 2,825 of the server under each of two cultures, 55 more than before, with four races of 100 each. 838 of the apps, 184 more than before |
+| The tests | 2,827 of the server under each of two cultures, 57 more than before, with four races of 100 each. 838 of the apps, 184 more than before |
 
 ## 3. Acceptance criteria of PLAN-23
 
@@ -71,9 +71,10 @@
 
 The request is [omardefdev/taxi#42](https://github.com/omardefdev/taxi/pull/42).
 
-- **[First run](https://github.com/omardefdev/taxi/actions/runs/52957511174), at `4a59604`:** `spec` 7 s, `secrets` 9 s, `server (checks)` 171 s, `apps` 186 s, `deploy` 249 s and `server (en-US)` 686 s were green. **`server (ar-SA)` was red after 985 s,** in one test of PLAN-04. The support of that test had a race, which section 7 names. That is above the 14 minutes that the prompt asks to name, and below its 17. The machine was a slow one: its build took 72 s, and 52 and 56 s in the last run on `main`. There the same two jobs took 696 s (`ar-SA`) and 786 s (`en-US`), so the machines differ by more than the 55 new tests add. Nobody measured what those add alone.
+- **[First run](https://github.com/omardefdev/taxi/actions/runs/52957511174), at `4a59604`:** `spec` 7 s, `secrets` 9 s, `server (checks)` 171 s, `apps` 186 s, `deploy` 249 s and `server (en-US)` 686 s were green. **`server (ar-SA)` was red after 985 s,** in one test of PLAN-04. The support of that test had a race, which section 7 names. That is above the 14 minutes that the prompt asks to name, and below its 17. The machine was a slow one: its build took 72 s, and 52 and 56 s in the last run on `main`. There the same two jobs took 696 s (`ar-SA`) and 786 s (`en-US`), so the machines differ by more than the new tests add. Nobody measured what those add alone.
+- **[Second run](https://github.com/omardefdev/taxi/actions/runs/52963932719), at `d2c41b1`:** `spec` 5 s, `secrets` 7 s, `server (checks)` 155 s, `deploy` 208 s, `apps` 242 s and `server (en-US)` 711 s were green. **`server (ar-SA)` was red after 757 s,** in another test, of PLAN-22: it took six digits in the number of a migration for a code of a rider. That is a chance of about one in 600 runs, and no leak.
 - The run of the last commit comes after this file. The request is merged with green checks alone, and the answer to the owner has the result.
-- **On this computer every stage passed:** `spec` 1 s, `apps` 211 s, `deploy` 293 s, `apk` 140 s, and `server` in its three parts, twice whole, the second time with the repair. The stage `server` needed several runs before: section 11.
+- **On this computer every stage passed:** `spec` 1 s, `apps` 211 s, `deploy` 293 s, `apk` 140 s, and `server` in its three parts, three times whole, the last time with every repair. The stage `server` needed several runs before: section 11.
 - The scan for secrets found nothing in the commits of the branch, before each push.
 
 ## 6. Choices of PLAN-23 section 7
@@ -102,7 +103,7 @@ Beside them: D-562 the owner alone, D-578 the trial of the map on a device, D-57
 - **The release build of the rider app needed a rule for its shrinking.** The package of the location brings parts of Google Play services, which D-220 forbids there. The app leaves them out, and only a release build fails without `proguard-rules.pro`. The stage `apk` builds debug alone.
 - **`tools/map_trial.py` takes the driver app alone now.** It opened the temporary screen of the map, which the rider app no longer has. It could not end the registration of a rider since PLAN-22 either. It needs a device, and this plan uses none. Condition 2 of the gate G0 names both apps, so a person looks at the main map by hand until `Q-184` is answered.
 - **The marker is tried in one mode of the theme**, because the apps have only the light one.
-- **The support of two older tests is repaired, because their tests failed by chance.** Neither test expects anything else than before. `TaxiHost` made clients in a list that does not bear two threads. The played crash of `EventProbes` could end the connection of a second worker too. Both were shown in the scratch copy first. 20,000 clients broke the list in the first round, and ten rounds passed after the repair. With a slow worker 24 of 24 rounds of the crash hung, and none of 24 after it.
+- **Four older tests failed by chance and are repaired.** None expects less than before. `PlaceLeakTests` took a random hash for a place, about once in 430,000 hashes. `DeletionLeakTests` and `LeakTests` took the number of a migration for a code. Each has a check now that the search still finds what it looks for. In two others the support had a race. `TaxiHost` made clients in a list that does not bear two threads. The played crash of `EventProbes` could end the connection of a second worker too. Both were shown in the scratch copy first. 20,000 clients broke the list in the first round, and ten rounds passed after the repair. With a slow worker 24 of 24 rounds of the crash hung, and none of 24 after it.
 - **Without a connection the home hides the words about the location**, because both notices together pushed a button below the edge.
 
 ## 8. The first try
@@ -116,7 +117,7 @@ Sixteen tries are in the progress log. One fact of PLAN-23 section 2 was wrong: 
 | The package of the location | It brings Google Play services and a service of the type `location`. The app has neither |
 | The view of both points | It was made for the height of the sheet before, so a higher one hid a point. The home shows it again when its sheet changes |
 | 130 percent on 360 by 640 | The sheet of the home is higher than its share, so it scrolls |
-| A test of an earlier plan | `PlaceLeakTests` took a random hash for a place, about once in 430,000. It is repaired |
+| A test of an earlier plan | `PlaceLeakTests` failed by chance: section 7 |
 
 **What the package does, as its source says, and no test shows:** Android says "refused for good" only as the answer to a question. A question that is cancelled never answers, so the member asks again when the app comes back. On iOS the package reads in the background unless it is told not to, and the member tells it.
 
@@ -145,7 +146,7 @@ Each is there in Arabic and English. `python tools/pictures.py` puts them into `
 | Whole, at `4a59604` | 14,917 | 1,163 s, 2,825 tests each |
 | **At the end of the plan,** whole, at `efff4d3` | 15,334 | 1,045 s, 2,825 tests each |
 
-**Six runs of this day failed or were cut off,** five with one to seven failed tests and one by a restart of the computer. The tests that failed changed from run to run, all of them belong to earlier plans, and nearly all missed a limit of real time. Older classes ran as fast on the branch as on the version of before, so this plan is not the cause. The computer runs 32 classes at one time, beside other projects in the same Docker. With `DOTNET_PROCESSOR_COUNT=8` or 4 before the same command, every test passed in `en-US`. `ar-SA` passed after two containers of another project no longer ran: one had ended by itself, and one was stopped at the word of the owner. GitHub runs 4.
+**Seven runs of this day failed or were cut off,** five with one to seven failed tests and two by a restart of the computer. The tests that failed changed from run to run, all of them belong to earlier plans, and nearly all missed a limit of real time. Older classes ran as fast on the branch as on the version of before, so this plan is not the cause. The computer runs 32 classes at one time, beside other projects in the same Docker. With `DOTNET_PROCESSOR_COUNT=8` or 4 before the same command, every test passed in `en-US`. `ar-SA` passed after two containers of another project no longer ran: one had ended by itself, and one was stopped at the word of the owner. GitHub runs 4.
 
 ## 12. Questions
 
@@ -181,4 +182,4 @@ Nothing that the plan started still runs. The scratch folder of this plan was `b
 
 **PLAN-24 can start:** Q-126, Q-133 and Q-179 come before it. PLAN-25: Q-36, Q-109. PLAN-26: Q-147, Q-149, Q-151, Q-155, Q-156, Q-165. PLAN-27: Q-87, Q-88, Q-134, Q-183. PLAN-34: Q-77, Q-81, Q-169. PLAN-38: Q-09, Q-25, Q-41, Q-162, Q-178. PLAN-40: Q-177 beside its others. PLAN-43: Q-113, Q-122, Q-180. PLAN-44: Q-176, Q-181, Q-182, Q-184 beside its others. Each has a default.
 
-**Timing:** start 2026-12-31 09:47 Damascus time. The run stood still from 10:02 to 10:25, and for about 20 minutes after 12:20. The first push was at 14:36, and this file is of 15:25. The first run on GitHub used about 38 minutes of the pipeline.
+**Timing:** start 2026-12-31 09:47 Damascus time. The run stood still from 10:02 to 10:25, and for about 20 minutes after 12:20. The first push was at 14:36, and this file is of 15:25. The first two runs on GitHub used about 73 minutes of the pipeline.
