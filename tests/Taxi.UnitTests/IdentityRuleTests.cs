@@ -1,3 +1,4 @@
+using Taxi.Modules.Identity.Application;
 using Taxi.Modules.Identity.Domain;
 using Taxi.Shared.Primitives;
 using Taxi.Shared.Requests;
@@ -152,6 +153,19 @@ public class IdentityRuleTests
         Assert.Equal((id, Start), (address.Id, address.CreatedAt));
         // A record would write the place into every log line that names it.
         Assert.Equal(typeof(SavedAddress).FullName, address.ToString());
+    }
+
+    [Theory]
+    [InlineData("0", false)]
+    [InlineData("1", true)]
+    [InlineData("50", true)]
+    [InlineData("51", false)]
+    [InlineData("-1", false)]
+    [InlineData("", false)]
+    public void A_rider_keeps_one_to_fifty_addresses_at_most(string most, bool isAllowed)
+    {
+        Assert.Equal(isAllowed, AddressSettings.Most.Check(most) is null);
+        Assert.Equal(20, AddressSettings.Most.Default);
     }
 
     private static SavedAddress NewAddress(Guid rider, AddressType type, DateTimeOffset now) =>
