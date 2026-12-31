@@ -31,6 +31,7 @@ public sealed class IdentityModule : IModule
     {
         services.AddModuleDbContext<IdentityDbContext>(Name);
         services.AddSettings(AuthSettings.All);
+        services.AddSettings(AddressSettings.All);
 
         services.AddSingleton(provider => new IdentityKeys(
             [.. ReadKeys(provider, ConfiguredKeys.Signing, DevelopmentKey.SigningFile).Select(key => new KeySet(key))]));

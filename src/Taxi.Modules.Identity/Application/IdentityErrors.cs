@@ -96,10 +96,33 @@ internal static class IdentityErrors
         new("لديك رحلة مفتوحة", "You have an open trip"),
         new("لا يمكن حذف الحساب قبل انتهاء الرحلة.", "The account can be deleted after the trip has ended."));
 
+    /// <summary>F-03 BR-8: a rider has one home and one work at most.</summary>
+    public static readonly ErrorCode AddressTypeTaken = new(
+        "identity.address_type_taken",
+        409,
+        new("لديك عنوان من هذا النوع", "You have an address of this type"),
+        new("يُحفظ منزل واحد وعمل واحد. عدّل العنوان الموجود أو اختر نوعاً آخر.", "One home and one work can be saved. Change the address that you have, or choose another type."));
+
+    /// <summary>F-03 BR-10. <see cref="AddressLimitOf"/> says the limit too.</summary>
+    public static readonly ErrorCode AddressLimitReached = new(
+        "identity.address_limit_reached",
+        409,
+        new("لا يمكن حفظ عنوان آخر", "No other address can be saved"),
+        new("احذف عنواناً محفوظاً ثم أعد المحاولة.", "Delete a saved address, then try again."));
+
     /// <summary>The answer also has the number of the attempts that are left.</summary>
     public static readonly ErrorCode CodeWrong = new(
         "identity.code_wrong",
         422,
         new("الرمز غير صحيح", "The code is wrong"),
         new("تحقق من الرمز في الرسالة وأعد المحاولة.", "Look at the code in the message and try again."));
+
+    /// <summary>The refusal at the limit of the saved addresses. It names the limit, because no app receives the setting.</summary>
+    public static AppException AddressLimitOf(int most) => new(new ErrorCode(
+        AddressLimitReached.Code,
+        AddressLimitReached.Status,
+        AddressLimitReached.Title,
+        new(
+            $"الحد الأعلى للعناوين المحفوظة هو {most}. {AddressLimitReached.Detail.Arabic}",
+            $"The limit of saved addresses is {most}. {AddressLimitReached.Detail.English}")));
 }

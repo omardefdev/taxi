@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
+using NetTopologySuite.Geometries;
 using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 using Taxi.Modules.Identity.Infrastructure;
 
@@ -393,6 +394,51 @@ namespace Taxi.Modules.Identity.Infrastructure.Migrations
                         {
                             t.HasCheckConstraint("ck_riders_deleted_at", "CASE WHEN deleted_at IS NULL THEN phone IS NOT NULL ELSE phone IS NULL AND name IS NULL END");
                         });
+                });
+
+            modelBuilder.Entity("Taxi.Modules.Identity.Domain.SavedAddress", b =>
+                {
+                    b.Property<Guid>("RiderId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("rider_id");
+
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("ChangedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("changed_at");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("description");
+
+                    b.Property<Point>("Place")
+                        .IsRequired()
+                        .HasColumnType("geography (point, 4326)")
+                        .HasColumnName("place");
+
+                    b.Property<string>("Type")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("type");
+
+                    b.HasKey("RiderId", "Id")
+                        .HasName("pk_saved_addresses");
+
+                    b.HasIndex("RiderId", "Type")
+                        .IsUnique()
+                        .HasDatabaseName("ix_saved_addresses_home_and_work")
+                        .HasFilter("type IN ('Home', 'Work')");
+
+                    b.ToTable("saved_addresses", "identity");
                 });
 
             modelBuilder.Entity("Taxi.Modules.Identity.Domain.Session", b =>
@@ -836,6 +882,16 @@ namespace Taxi.Modules.Identity.Infrastructure.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_push_tokens_devices_device_id");
+                });
+
+            modelBuilder.Entity("Taxi.Modules.Identity.Domain.SavedAddress", b =>
+                {
+                    b.HasOne("Taxi.Modules.Identity.Domain.Rider", null)
+                        .WithMany()
+                        .HasForeignKey("RiderId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_saved_addresses_riders_rider_id");
                 });
 
             modelBuilder.Entity("Taxi.Modules.Identity.Domain.Session", b =>

@@ -116,6 +116,47 @@ public class IdentityRuleTests
                 .Select(moment => DocumentVersion.InForce(versions, DocumentType.Terms, moment, samplesCount)?.Number);
     }
 
+    [Fact]
+    public void The_home_and_the_work_come_before_the_others_and_the_newest_first()
+    {
+        var rider = Guid.NewGuid();
+        SavedAddress[] kept =
+        [
+            NewAddress(rider, AddressType.Other, Start),
+            NewAddress(rider, AddressType.Work, Start.AddDays(3)),
+            NewAddress(rider, AddressType.Other, Start.AddDays(1)),
+            NewAddress(rider, AddressType.Home, Start.AddDays(2)),
+        ];
+
+        Assert.Equal([kept[3], kept[1], kept[2], kept[0]], SavedAddress.InOrder(kept));
+        Assert.True(SavedAddress.IsOnce(AddressType.Home));
+        Assert.True(SavedAddress.IsOnce(AddressType.Work));
+        Assert.False(SavedAddress.IsOnce(AddressType.Other));
+    }
+
+    [Fact]
+    public void A_change_of_an_address_takes_what_is_given_and_a_repeat_changes_nothing()
+    {
+        var address = NewAddress(Guid.NewGuid(), AddressType.Other, Start);
+        var (id, place) = (address.Id, address.Place);
+
+        address.Change(null, null, null, Start.AddHours(1));
+        address.Change(AddressType.Other, place, "", Start.AddHours(1));
+        Assert.Equal(Start, address.ChangedAt);
+
+        address.Change(AddressType.Work, null, null, Start.AddHours(2));
+        Assert.Equal((AddressType.Work, place, "", Start.AddHours(2)), (address.Type, address.Place, address.Description, address.ChangedAt));
+        address.Change(null, new GeoPoint(-90, 180), "x", Start.AddHours(3));
+        address.Change(null, new GeoPoint(-90, 180), "x", Start.AddHours(4));
+        Assert.Equal((AddressType.Work, new GeoPoint(-90, 180), "x", Start.AddHours(3)), (address.Type, address.Place, address.Description, address.ChangedAt));
+        Assert.Equal((id, Start), (address.Id, address.CreatedAt));
+        // A record would write the place into every log line that names it.
+        Assert.Equal(typeof(SavedAddress).FullName, address.ToString());
+    }
+
+    private static SavedAddress NewAddress(Guid rider, AddressType type, DateTimeOffset now) =>
+        SavedAddress.Create(rider, Guid.NewGuid(), type, new GeoPoint(33.5, 36.25), "", now);
+
     private static VerificationCode NewCode(int attempts) => VerificationCode.Create(
         Guid.NewGuid(), AccountKind.Rider, CodePurpose.SignIn, PhoneNumber.Parse("+963944123456"), [1], attempts, TimeSpan.FromSeconds(120), Start);
 }

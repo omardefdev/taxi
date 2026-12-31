@@ -278,6 +278,8 @@ The `sequence` of both is 1, because neither changes, and `tripId` of the envelo
 | 409 | `identity.last_administrator` | No other administrator could sign in afterwards |
 | 409 | `identity.setup_not_needed` | The staff account has a password and a second step, so there is nothing to set up |
 | 409 | `identity.open_trip_exists` | The account has an open trip and cannot be deleted |
+| 409 | `identity.address_type_taken` | The rider has a home or a work already, and one of each is kept |
+| 409 | `identity.address_limit_reached` | The rider has as many saved addresses as the setting allows. The detail names the limit |
 | 409 | `payments.tip_closed` | The time for a tip has ended |
 | 409 | `common.version_conflict` | The record changed since it was read |
 | 413 | `common.payload_too_large` | The body is larger than the limit |
