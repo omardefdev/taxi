@@ -52,6 +52,7 @@ void main() {
 
     core = await trial.refresh(core);
     expect((await core.account.readProfile()).name, name);
+    await _keepAddresses(trial, core);
     final deletionCode = await trial.deleteAccount(
       core,
       phone,
@@ -70,20 +71,27 @@ void main() {
       everyElement(isFalse),
     );
     trial.say('the same number is a new account, without a name');
+    await finishRegistration(core.account, name);
+    expect((await core.client.listSavedAddresses()).items, isEmpty);
+    trial.say('the new account has no saved address');
     final lastCode = await trial.deleteAccount(core, phone);
     trial.expectNothingInTheLog([
       phone.e164,
       ...[code, deletionCode, nextCode, lastCode],
       name,
+      ..._wordsOfAddresses,
     ]);
     await LiveServer.ask([
       'search',
       // The number without its country, which a log could write in more than one way.
       phone.e164.substring(4),
       name,
+      ..._wordsOfAddresses,
       ...trial.tokens,
     ]);
-    trial.say('no number, no name and no token in the log of the server');
+    trial.say(
+      'no number, no name, no saved address and no token in the log of the server',
+    );
     // An environment has the limit of the messages, and the last code may wait for its window.
   }, timeout: const Timeout(Duration(minutes: 15)));
 
@@ -472,4 +480,74 @@ Future<Refusal> _refusalOf(Future<void> request) async {
     return refusal;
   }
   return fail('The server did not refuse');
+}
+
+// Invented, as every place of a trial. Nothing else in a log has these numbers and these words.
+const _house = GeoPoint(lat: 33.486291, lng: 36.247816);
+const _shop = GeoPoint(lat: 33.509418, lng: 36.287953);
+const _wordsOfHouse = 'بيت الاختبار الحي';
+const _wordsOfShop = 'متجر الاختبار الحي';
+
+final _wordsOfAddresses = [
+  _wordsOfHouse,
+  _wordsOfShop,
+  for (final GeoPoint(:lat, :lng) in const [_house, _shop]) ...['$lat', '$lng'],
+];
+
+/// The rider keeps two addresses, reads, changes and deletes. What is left goes with the account. It prints
+/// no place and no word of an address.
+Future<void> _keepAddresses(_Trial trial, TaxiCore core) async {
+  final client = core.client;
+  Future<List<SavedAddressAnswer>> list() async =>
+      (await client.listSavedAddresses()).items;
+
+  expect(await list(), isEmpty);
+  final other = SaveAddressBody(
+    id: newIdentifier(),
+    type: AddressType.other,
+    place: _shop,
+    description: _wordsOfShop,
+  );
+  final home = SaveAddressBody(
+    id: newIdentifier(),
+    type: AddressType.home,
+    place: _house,
+    description: _wordsOfHouse,
+  );
+  await client.saveAddress(other);
+  await client.saveAddress(home);
+  // As after an answer that was lost.
+  expect((await client.saveAddress(home)).id, home.id);
+  final [first, second] = await list();
+  expect([first.id, second.id], [home.id, other.id]);
+  expect(first.type, AddressType.home);
+  expect(first.description == _wordsOfHouse, isTrue);
+  expect(
+    first.place.lat == _house.lat && first.place.lng == _house.lng,
+    isTrue,
+  );
+  trial.say('a home and another address are saved, and the list has both');
+
+  final refusal = await _refusalOf(
+    client.saveAddress(
+      SaveAddressBody(
+        id: newIdentifier(),
+        type: AddressType.home,
+        place: _shop,
+      ),
+    ),
+  );
+  expect(refusal.code, ErrorCodes.addressTypeTaken);
+  trial.say('a second home: ${refusal.code}, "${refusal.problem.title}"');
+
+  final changed = await client.changeSavedAddress(
+    const ChangeSavedAddressBody(place: _shop),
+    id: home.id,
+  );
+  expect(changed.id, home.id);
+  expect(changed.place.lat == _shop.lat, isTrue);
+  expect(changed.description == _wordsOfHouse, isTrue);
+  await client.deleteSavedAddress(id: other.id);
+  expect((await list()).single.id, home.id);
+  trial.say('one address is changed and one is deleted, and the home is left');
 }
