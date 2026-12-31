@@ -106,6 +106,7 @@ Seven rules of the server were broken there too:
 | `tools/tests/test_app_rules.py` | APP-1 as PLAN-23 section 3.8 changes it |
 | `PlaceLeakTests.cs` | It looks for a place in a way that a random hash cannot meet |
 | `Support/TaxiHost.cs`, which is no test itself | It makes one client after the other: see P-18, the fourth run |
+| `Identity/DeletionLeakTests.cs` and `Identity/LeakTests.cs` | They look for a code in a way that the number of a migration cannot meet: see P-19, the second run on GitHub |
 | `Events/EventProbes.cs`, which is no test itself | The played crash ends the connection that holds the event, and no other one: see P-18, the first run on GitHub |
 
 ## What the plan did not name
@@ -167,3 +168,12 @@ Each has a server and a database of its own on this computer.
 - The final report is `reports/plan23-final-report.md`.
 - Removed from this computer: `build/plan23`, the four images of today that the stage `deploy` built, and one database of the tests, which the restart at 13:06 had left stopped.
 - Left: everything of earlier plans and of other projects.
+
+### The second run on GitHub, 52963932719 at `d2c41b1`
+
+`spec` 5 s, `secrets` 7 s, `server (checks)` 155 s, `deploy` 208 s, `apps` 242 s and `server (en-US)` 711 s were green. **`server (ar-SA)` was red after 757 s.** The test of the first run passed. Another one failed: `DeletionLeakTests.Nothing_of_a_deletion_is_where_it_does_not_belong` of PLAN-22.
+
+**It is a chance of the test, and no leak.** The test looks for its nine random codes of six digits in every table. It met one in a `migration_id` of the schema `tracking`, which is a number of 14 digits that our own code holds and no request writes.
+
+- A measurement in a scratch copy wrote down each group of six digits that the test reads. About 190 of them come from the numbers of the migrations and 14 from invented phone numbers. The log has none. So the test failed about once in 600 runs. `LeakTests` of PLAN-06 looks in the same way, with one code.
+- Both take the number of a migration out now, and nothing else. A new check in each shows that a code is still found in an event, in a text, in another number of 14 digits and beside another digit. With the old search both new checks fail.
