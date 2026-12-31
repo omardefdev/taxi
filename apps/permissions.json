@@ -2,6 +2,8 @@
   "rider": {
     "android.permission.INTERNET": "The app speaks to the server of the company and to its map service. Nobody is asked for it.",
     "android.permission.ACCESS_NETWORK_STATE": "The map library looks whether the phone has a network, and stops the app without this permission. Nobody is asked for it.",
+    "android.permission.ACCESS_FINE_LOCATION": "Where the rider is, for the mark on the map, for the pickup point and for the order of the results of a search. The rider is asked after the home has said what the location is for, and only for the time in which the app is used. Everything works without it.",
+    "android.permission.ACCESS_COARSE_LOCATION": "Android asks for it together with the precise location, in the same question.",
     "dev.taxi.rider.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION": "The library androidx.core declares it for this app alone, so that no other app can send messages to its receivers. Nobody is asked for it."
   },
   "driver": {

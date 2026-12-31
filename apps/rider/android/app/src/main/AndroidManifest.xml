@@ -3,10 +3,11 @@
     <!-- Every permission is in apps/permissions.json with its reason. The stage apk compares. -->
     <uses-permission android:name="android.permission.INTERNET"/>
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
-    <!-- The package of the map brings these too, and the map works without (PLAN-12 section 3.3). -->
+    <!-- The own location of the rider, while a screen of the app shows it (PLAN-23 section 3.8). -->
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>
+    <!-- The package of the map brings this one too, and the map works without (PLAN-12 section 3.3). -->
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" tools:node="remove"/>
-    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" tools:node="remove"/>
-    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" tools:node="remove"/>
     <!-- No backup and no copy to a new phone: a session belongs to one phone. And nothing without
          TLS: only src/debug allows it. -->
     <application
@@ -39,6 +40,11 @@
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
         </activity>
+        <!-- The package of the location binds to its own service. This app never starts it in the
+             foreground, so it has no type of one. -->
+        <service
+            android:name="com.baseflow.geolocator.GeolocatorLocationService"
+            tools:remove="android:foregroundServiceType" />
         <!-- Don't delete the meta-data below.
              This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->
         <meta-data

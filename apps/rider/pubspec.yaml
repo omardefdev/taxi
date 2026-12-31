@@ -17,6 +17,8 @@ dependencies:
     path: ../../packages/core
   taxi_maps:
     path: ../../packages/maps
+  taxi_own_location:
+    path: ../../packages/own_location
   taxi_ui:
     path: ../../packages/ui
 
