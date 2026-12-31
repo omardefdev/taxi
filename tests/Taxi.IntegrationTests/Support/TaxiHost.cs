@@ -58,6 +58,8 @@ public class TaxiHost(string connection, Action<IWebHostBuilder>? configure = nu
 
     public static string NewKey() => Convert.ToBase64String(RandomNumberGenerator.GetBytes(32));
 
+    private readonly Lock _making = new();
+
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment("Testing");
@@ -125,6 +127,18 @@ public class TaxiHost(string connection, Action<IWebHostBuilder>? configure = nu
         ArgumentNullException.ThrowIfNull(client);
         base.ConfigureClient(client);
         client.DefaultRequestHeaders.Host = new Uri(PublicAddress).Authority;
+    }
+
+    /// <summary>
+    /// The factory keeps its clients in a list that does not bear two threads. Two clients of one moment could leave an
+    /// empty place in it, and the end of the host then failed, long after the test.
+    /// </summary>
+    public new HttpClient CreateClient()
+    {
+        lock (_making)
+        {
+            return base.CreateClient();
+        }
     }
 
     /// <summary>

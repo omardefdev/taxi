@@ -105,6 +105,7 @@ Seven rules of the server were broken there too:
 | `packages/core/test/client/taxi_client_test.dart`, `DescriptionTests.cs` | Four more operations |
 | `tools/tests/test_app_rules.py` | APP-1 as PLAN-23 section 3.8 changes it |
 | `PlaceLeakTests.cs` | It looks for a place in a way that a random hash cannot meet |
+| `Support/TaxiHost.cs`, which is no test itself | It makes one client after the other: see P-18, the fourth run |
 
 ## What the plan did not name
 
@@ -135,3 +136,9 @@ Each has a server and a database of its own on this computer.
 - The scan for secrets passed over the first 16 commits of the branch: the archive that `ci.yml` names, checked by its hash, in the image of the .NET SDK that `deploy/server/Dockerfile` pins, without a network. A commit after them needs the scan again before the first push.
 - The first run of all stages, at `c701392`: `spec` 1 s, `apps` 211 s, `deploy` 293 s, the three at one time, and `apk` 140 s passed. **`server` failed after 762 s:** one of 2,825 tests in `ar-SA`, `NotificationLifeTests.Two_servers_at_one_moment_hand_each_push_over_once` of PLAN-19, could not open a connection to the database in time. This plan changes nothing that it tests. The computer had 4.9 GB of its memory free, because the Gradle of the builds before still held 3 GB. That is the likely cause, and not a proven one. The Gradle and a program of a test that had hung are stopped since.
 - One release build of the rider app, with a made-up address, passed in 140 s.
+- The second run of `server`, alone from our side, from 12:45 on: 7 of 2,825 tests failed in `ar-SA`, each with a time that was too short, in five modules that this plan does not change. **Other projects of the owner worked in the same Docker at that time.** Its machine had stood still for want of memory for 2.8 percent of the last five minutes when the run ended. Nothing of them was touched. The seven classes with all failures of both runs passed right after it, 80 of 80 tests.
+- From then on the three parts of the stage run one after the other as they do on GitHub, `checks`, `ar-SA` and `en-US`, with a measurement of the memory beside them.
+- The third run: `checks` passed in 50 s. **The computer was started anew at 13:06, in the middle of `ar-SA`,** so that part has no result. The repository and every file were whole after it. Both cultures run again since.
+- The fourth run, both cultures at `d2b72b3`, 762 and 560 s: one failure in each, both in tests of earlier plans.
+  - `ar-SA`: `PointMonthTests.A_round_that_cannot_have_the_lock_gives_up_and_every_write_passes` allows 10 s and took 13.7 s. The Docker machine had less than 2 GB free at that time, with other projects of the owner in it. The test is as it was.
+  - `en-US`: `ManyDriversTests` passed, and the end of its server failed. **This was a real fault of the support of the tests, older than this plan.** The factory of the test servers keeps its clients in a list that does not bear two threads, and 30 drivers sign in at one moment there. In the scratch copy 20,000 clients made at one moment gave the same exception at the same line in the first round. `TaxiHost` now makes one client after the other, and ten such rounds pass. No test expects anything else than before.
