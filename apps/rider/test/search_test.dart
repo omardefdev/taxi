@@ -6,6 +6,7 @@ import 'package:taxi_maps/taxi_maps.dart';
 import 'package:taxi_maps/testing.dart';
 import 'package:taxi_rider/screens/main_map_screen.dart';
 import 'package:taxi_rider/screens/pin_screen.dart';
+import 'package:taxi_rider/state/place_names.dart';
 import 'package:taxi_rider/state/place_search.dart';
 import 'package:taxi_ui/testing.dart';
 
@@ -232,6 +233,33 @@ void main() {
         // The other field has the cursor now.
         await app.search(app.texts.destination, 'x');
         await app.giveUp();
+        await app.stop();
+      });
+
+      testWidgets('an older name never comes to the pin after a newer one', (
+        tester,
+      ) async {
+        await open(tester);
+        await app.tap(app.texts.whereTo);
+        await app.tap(app.texts.chooseOnMap);
+        await app.rest();
+        const older = AddressFound(name: 'اسم قديم', complete: true);
+        app.server
+          ..nameOf = ((point, _) =>
+              point.lat == park.place.lat ? older : PlayedRiderApp.street)
+          ..delay = const Duration(seconds: 2);
+        app.map.restOver(park.place);
+        await tester.pump(PinNaming.pause);
+        app.server.delay = Duration.zero;
+        app.map.restOver(PlayedMapApp.endPlace);
+        await tester.pump(PinNaming.pause);
+        await tester.pump(const Duration(seconds: 2));
+        await tester.pumpAndSettle();
+        expect(
+          find.text(PlayedRiderApp.isolated(PlayedRiderApp.street.name!)),
+          findsOneWidget,
+        );
+        expect(find.text(PlayedRiderApp.isolated(older.name!)), findsNothing);
         await app.stop();
       });
 

@@ -90,6 +90,33 @@ void main() {
         await app.stop();
       });
 
+      testWidgets('an older name never takes the place of a newer one', (
+        tester,
+      ) async {
+        final app = play(tester);
+        const older = AddressFound(name: 'اسم قديم', complete: true);
+        await app.enter();
+        await app.rest();
+        app.server.nameOf = (point, _) =>
+            point.lat == other.lat ? older : PlayedRiderApp.street;
+        final before = app.server.of(Operations.findAddress).length;
+        app.server.delay = const Duration(seconds: 2);
+        app.map.restOver(other);
+        await tester.pump(PinNaming.pause);
+        app.server.delay = Duration.zero;
+        app.map.restOver(pin);
+        await tester.pump(PinNaming.pause);
+        await tester.pump();
+        await tester.pump();
+        expect(find.text(street), findsOneWidget);
+        await tester.pump(const Duration(seconds: 2));
+        await tester.pumpAndSettle();
+        expect(app.server.of(Operations.findAddress), hasLength(before + 2));
+        expect(find.text(street), findsOneWidget);
+        expect(find.text(PlayedRiderApp.isolated(older.name!)), findsNothing);
+        await app.stop();
+      });
+
       testWidgets('without a name the point is a point on the map', (
         tester,
       ) async {
