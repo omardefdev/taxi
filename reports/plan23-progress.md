@@ -160,3 +160,10 @@ Each has a server and a database of its own on this computer.
 
 - Beside one empty transaction the old way passed, and 360 rounds on this fast computer passed as well: the first worker looks again after a second and saves the test, unless it is one of the two.
 - With a worker that is 200 ms slow, in the scratch copy, **24 of 24 rounds hung with the old way, and none of 24 with the repaired one.**
+- The whole stage `server` at `efff4d3`, before the push: **passed.** `checks` 58 s, `ar-SA` 430 s, `en-US` 557 s, each culture with 2,825 of 2,825. 15,334 ports were free after it. Before the plan it was 15,513 with 2,770 tests. This ends AC-23-w.
+
+## P-19
+
+- The final report is `reports/plan23-final-report.md`.
+- Removed from this computer: `build/plan23`, the four images of today that the stage `deploy` built, and one database of the tests, which the restart at 13:06 had left stopped.
+- Left: everything of earlier plans and of other projects.
