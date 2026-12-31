@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:taxi_core/taxi_core.dart';
 import 'package:taxi_core/testing.dart';
 import 'package:taxi_rider/components/name_form.dart';
+import 'package:taxi_rider/screens/main_map_screen.dart';
 import 'package:taxi_ui/taxi_ui.dart';
 import 'package:taxi_ui/testing.dart';
 
@@ -44,7 +45,7 @@ void main() {
         );
         await app.agree();
 
-        expect(find.byType(TemporaryHomeScreen), findsOneWidget);
+        expect(find.byType(MainMapScreen), findsOneWidget);
         final accepted = app.server.of(Operations.acceptDocument);
         expect(accepted.map((request) => request.body), [
           {'type': 'Terms', 'number': 1},
@@ -54,7 +55,7 @@ void main() {
           language.code,
         });
         await app.start();
-        expect(find.byType(TemporaryHomeScreen), findsOneWidget);
+        expect(find.byType(MainMapScreen), findsOneWidget);
         await app.stop();
       });
 
@@ -276,7 +277,7 @@ void main() {
       while (find.text('أوافق').evaluate().isNotEmpty) {
         await app.agree();
       }
-      expect(find.byType(TemporaryHomeScreen), findsOneWidget);
+      expect(find.byType(MainMapScreen), findsOneWidget);
       expect(
         app.server.of(Operations.acceptDocument),
         hasLength(both.length - accepted.length),
@@ -299,7 +300,7 @@ void main() {
 
     expect(find.text(secondTerms.arabic), findsOneWidget);
     await app.agree();
-    expect(find.byType(TemporaryHomeScreen), findsOneWidget);
+    expect(find.byType(MainMapScreen), findsOneWidget);
     await app.stop();
   });
 

@@ -1,29 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:taxi_core/taxi_core.dart';
 import 'package:taxi_rider/components/name_form.dart';
 import 'package:taxi_ui/taxi_ui.dart';
-
-/// The way from the temporary home to the profile. PLAN-23 gives it a place in the real home.
-class ProfilePart extends StatelessWidget {
-  const ProfilePart({super.key});
-
-  static const _place = '/profile';
-
-  /// The screen behind the button, for the routes of the app.
-  static final RouteBase route = GoRoute(
-    path: _place,
-    builder: (_, _) => const ProfileScreen(),
-  );
-
-  @override
-  Widget build(BuildContext context) => OutlinedButton.icon(
-    icon: const Icon(Icons.person_outline),
-    label: Text(Texts.of(context).profile),
-    onPressed: () => context.push(_place).ignore(),
-  );
-}
 
 /// The name, the language, the sign-out, and the way to the deletion of the account (S-R-16).
 class ProfileScreen extends ConsumerWidget {

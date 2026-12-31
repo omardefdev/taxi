@@ -369,4 +369,157 @@ class TextsAr extends Texts {
   String addressMalformed(String value) {
     return 'القيمة $value ليست عنواناً صحيحاً.';
   }
+
+  @override
+  String get pickupPoint => 'نقطة الانطلاق';
+
+  @override
+  String get destination => 'نقطة الوصول';
+
+  @override
+  String get whereTo => 'إلى أين؟';
+
+  @override
+  String get pointOnMap => 'نقطة على الخريطة';
+
+  @override
+  String get moveMapText => 'حرّك الخريطة حتى يقف الدبوس عند نقطة الانطلاق.';
+
+  @override
+  String get startFromHere => 'الانطلاق من هنا';
+
+  @override
+  String get startOver => 'البدء من جديد';
+
+  @override
+  String get clearPickup => 'مسح نقطة الانطلاق';
+
+  @override
+  String get clearDestination => 'مسح نقطة الوصول';
+
+  @override
+  String get ownLocation => 'موقعي';
+
+  @override
+  String get backToOwnLocation => 'العودة إلى موقعي';
+
+  @override
+  String get ownLocationAwaited => 'جارٍ تحديد موقعك';
+
+  @override
+  String get ownLocationWhy => 'موقعك على الخريطة';
+
+  @override
+  String get ownLocationWhyText =>
+      'نضع نقطة الانطلاق حيث أنت، ولا نحفظ موقعك. ويمكنك المتابعة من دونه.';
+
+  @override
+  String get allowLocation => 'السماح بالموقع';
+
+  @override
+  String get ownLocationRefusedText =>
+      'يمكنك السماح بالموقع من إعدادات الهاتف. وكل شيء يعمل من دونه.';
+
+  @override
+  String get ownLocationOffText =>
+      'شغّل الموقع من إعدادات الهاتف لنضع نقطة الانطلاق حيث أنت.';
+
+  @override
+  String get search => 'البحث عن نقطة';
+
+  @override
+  String get point => 'النقطة';
+
+  @override
+  String get chooseOnMap => 'تحديد على الخريطة';
+
+  @override
+  String get takePoint => 'اختيار هذه النقطة';
+
+  @override
+  String get nothingFound => 'لا توجد نتائج';
+
+  @override
+  String get nothingFoundText => 'جرّب كلمة أخرى، أو حدّد النقطة على الخريطة.';
+
+  @override
+  String get searchNotAvailable => 'البحث غير متاح الآن';
+
+  @override
+  String get searchNotAvailableText =>
+      'قد تنقص نتائج. حدّد النقطة على الخريطة، أو اختر عنواناً محفوظاً.';
+
+  @override
+  String get savedAddresses => 'العناوين المحفوظة';
+
+  @override
+  String get noAddresses => 'لا توجد عناوين محفوظة';
+
+  @override
+  String get noAddressesText => 'احفظ منزلك أو عملك أو أي مكان تزوره كثيراً.';
+
+  @override
+  String get addAddress => 'إضافة عنوان';
+
+  @override
+  String get newAddress => 'عنوان جديد';
+
+  @override
+  String get changeAddress => 'تعديل العنوان';
+
+  @override
+  String get addressType => 'نوع العنوان';
+
+  @override
+  String get homeAddress => 'المنزل';
+
+  @override
+  String get workAddress => 'العمل';
+
+  @override
+  String get otherAddress => 'أخرى';
+
+  @override
+  String get addressDescription => 'وصف العنوان';
+
+  @override
+  String get addressDescriptionText => 'مثل: بيت أهلي. يمكنك تركه فارغاً.';
+
+  @override
+  String get changePoint => 'تغيير النقطة';
+
+  @override
+  String get saveAddress => 'حفظ العنوان';
+
+  @override
+  String get addressSaved => 'حُفظ العنوان.';
+
+  @override
+  String get replaceAddress => 'استبدال العنوان القديم؟';
+
+  @override
+  String replaceAddressText(String type) {
+    return 'لديك عنوان محفوظ من هذا النوع: $type. تحل النقطة الجديدة محل القديمة.';
+  }
+
+  @override
+  String get replace => 'استبدال';
+
+  @override
+  String get keepOld => 'إبقاء القديم';
+
+  @override
+  String get deleteAddress => 'حذف العنوان';
+
+  @override
+  String get deleteAddressText => 'هل تريد حذف هذا العنوان؟';
+
+  @override
+  String get delete => 'حذف';
+
+  @override
+  String get cancel => 'إلغاء';
+
+  @override
+  String get addressDeleted => 'حُذف العنوان.';
 }

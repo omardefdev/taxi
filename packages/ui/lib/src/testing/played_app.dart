@@ -113,10 +113,22 @@ base class PlayedApp {
     await tester.pumpAndSettle();
   }
 
+  /// Goes from the home to where the person changes the language and signs out. The temporary home has both.
+  Future<void> openAccount() async {}
+
   /// Changes the language with the switch in the bar.
   Future<void> switchLanguage() => tap(
     core.language.value == AppLanguage.arabic ? texts.english : texts.arabic,
   );
+
+  /// Presses a button that shows a sign alone, by the words that a screen reader says.
+  Future<void> tapSign(String label) async {
+    final target = find.byTooltip(label);
+    await tester.ensureVisible(target);
+    await tester.pumpAndSettle();
+    await tester.tap(target);
+    await tester.pumpAndSettle();
+  }
 
   Future<void> sendNumber([String typed = number]) async {
     await tester.enterText(find.byType(PhoneField), typed);

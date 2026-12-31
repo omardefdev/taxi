@@ -6,6 +6,8 @@ void main() {
   const blocked = AccountBlocked(title: 't', detail: 'd');
   const registering = OpenSession(isRegistering: true);
   const active = OpenSession(isRegistering: false);
+  // The home of the rider is the main map, and the search and the addresses stand behind it.
+  const behindHome = {'/home/trips', '/search/destination', '/addresses'};
   const all = [
     Places.welcome,
     Places.signIn,
@@ -15,7 +17,7 @@ void main() {
     Places.blocked,
     Places.update,
     Places.home,
-    '/home/trips',
+    ...behindHome,
   ];
 
   Set<String> reached(
@@ -49,7 +51,7 @@ void main() {
     expect(reached(registering), {Places.registration, Places.deletion});
     expect(reached(active, isCodeSent: true), {
       Places.home,
-      '/home/trips',
+      ...behindHome,
       Places.deletion,
     });
   });
@@ -67,8 +69,8 @@ void main() {
   test('an app without a registration and a deletion never goes there', () {
     Set<String> ofDriver(SessionState session) =>
         reached(session, hasRegistration: false, hasDeletion: false);
-    expect(ofDriver(registering), {Places.home, '/home/trips'});
-    expect(ofDriver(active), {Places.home, '/home/trips'});
+    expect(ofDriver(registering), {Places.home, ...behindHome});
+    expect(ofDriver(active), {Places.home, ...behindHome});
     expect(ofDriver(blocked), {Places.blocked});
   });
 

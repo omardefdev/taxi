@@ -118,18 +118,15 @@ List<PlayedScreen> playedScreens(AppKind app) => [
     await app.tester.pump(LateChannel.patience);
     await app.tester.pumpAndSettle();
   }),
-  PlayedScreen('home-unexpected', (app) async {
-    app.server.name = _name;
-    await _signedIn(app);
-    for (final operation in [
-      Operations.getRiderProfile,
-      Operations.getDriverProfile,
-    ]) {
-      app.server.instead[operation] = (request) =>
+  // The main map of the rider shows nothing of the profile.
+  if (app == AppKind.driver)
+    PlayedScreen('home-unexpected', (app) async {
+      app.server.name = _name;
+      await _signedIn(app);
+      app.server.instead[Operations.getDriverProfile] = (request) =>
           request.refuse('common.unexpected_error');
-    }
-    await app.start();
-  }),
+      await app.start();
+    }),
 ];
 
 const _name = 'ليلى حداد';

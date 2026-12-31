@@ -35,6 +35,7 @@ void testLeaks(PlayedAppOf played, List<PlayedScreen> screens) {
       await app.sendCode(PlayedApp.inArabicIndicDigits(PlayedServer.rightCode));
       app.server.expireAccess();
       await app.start();
+      await app.openAccount();
       await app.switchLanguage();
       await app.leaveAndComeBack();
       await app.tap(app.texts.signOut);
@@ -81,6 +82,7 @@ void testLeaks(PlayedAppOf played, List<PlayedScreen> screens) {
       channel.refuseWith = 403;
       channel.drop();
       await tester.pump(const Duration(seconds: 2));
+      await app.openAccount();
       await app.tap(app.texts.signOut);
     });
 

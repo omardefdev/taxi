@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:taxi_core/taxi_core.dart';
+import 'package:taxi_rider/screens/main_map_screen.dart';
 import 'package:taxi_rider/screens/registration_screen.dart';
 import 'package:taxi_rider/screens/welcome_screen.dart';
 import 'package:taxi_ui/taxi_ui.dart';
@@ -41,15 +42,15 @@ void main() {
     await app.agree();
     await app.agree();
 
-    expect(find.byType(TemporaryHomeScreen), findsOneWidget);
-    expect(find.textContaining('ليلى حداد'), findsOneWidget);
+    expect(find.byType(MainMapScreen), findsOneWidget);
+    expect(app.server.name, 'ليلى حداد');
     expect(app.server.of(Operations.requestCode).single.body, {
       'phone': PlayedApp.numberInFull,
     });
 
     // The next start goes to the home at once.
     await app.start();
-    expect(find.byType(TemporaryHomeScreen), findsOneWidget);
+    expect(find.byType(MainMapScreen), findsOneWidget);
     await app.stop();
   });
 
@@ -58,8 +59,9 @@ void main() {
     await app.start();
     await app.tap('متابعة');
     await app.signIn();
-    expect(find.byType(TemporaryHomeScreen), findsOneWidget);
+    expect(find.byType(MainMapScreen), findsOneWidget);
 
+    await app.openProfile();
     await app.tap('الخروج');
     expect(find.byType(PhoneField), findsOneWidget);
     expect(find.textContaining('انتهت الجلسة'), findsNothing);
@@ -91,7 +93,7 @@ void main() {
     await app.giveName();
     await app.agree();
     await app.agree();
-    expect(find.byType(TemporaryHomeScreen), findsOneWidget);
+    expect(find.byType(MainMapScreen), findsOneWidget);
     await app.stop();
   });
 
@@ -107,7 +109,7 @@ void main() {
       ..accountState = AccountState.active;
     await app.start();
 
-    expect(find.byType(TemporaryHomeScreen), findsOneWidget);
+    expect(find.byType(MainMapScreen), findsOneWidget);
     await app.stop();
   });
 
@@ -167,7 +169,7 @@ void main() {
 
       expect(app.server.of(Operations.requestCode).single.language, 'en');
       expect(app.server.language, Language.en);
-      expect(find.textContaining('Hello'), findsOneWidget);
+      expect(find.text('Where to?'), findsOneWidget);
       await app.stop();
     },
   );
@@ -182,7 +184,7 @@ void main() {
     await app.tap('متابعة');
     await app.signIn();
 
-    expect(find.textContaining('Hello'), findsOneWidget);
+    expect(find.text('Where to?'), findsOneWidget);
     expect(app.server.language, Language.en);
     await app.stop();
   });
