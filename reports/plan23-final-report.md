@@ -144,7 +144,8 @@ Each is there in Arabic and English. `python tools/pictures.py` puts them into `
 | Before the plan | 15,513 | 1,016 s, 2,770 tests each |
 | `ar-SA` at `290aefb`, `en-US` at `28a86d9` | 15,043 and 15,729 | 670 and 582 s, 2,825 tests each |
 | Whole, at `4a59604` | 14,917 | 1,163 s, 2,825 tests each |
-| **At the end of the plan,** whole, at `efff4d3` | 15,334 | 1,045 s, 2,825 tests each |
+| Whole, at `efff4d3` | 15,334 | 1,045 s, 2,825 tests each |
+| **At the end of the plan:** `checks` at `aa480dd`, both cultures at `9e0720e` | 15,540 | 1,214 s, 2,827 tests each |
 
 **Seven runs of this day failed or were cut off,** five with one to seven failed tests and two by a restart of the computer. The tests that failed changed from run to run, all of them belong to earlier plans, and nearly all missed a limit of real time. Older classes ran as fast on the branch as on the version of before, so this plan is not the cause. The computer runs 32 classes at one time, beside other projects in the same Docker. With `DOTNET_PROCESSOR_COUNT=8` or 4 before the same command, every test passed in `en-US`. `ar-SA` passed after two containers of another project no longer ran: one had ended by itself, and one was stopped at the word of the owner. GitHub runs 4.
 
@@ -165,7 +166,7 @@ This plan stands on the defaults of three open questions: **Q-01**, where the sa
 
 ## 13. What is on the computer now
 
-Nothing that the plan started still runs. The scratch folder of this plan was `build/plan23` inside the repository, and it is gone. So are the images that the stage `deploy` built here, and a database that a run of the tests left when the computer restarted. The folders `C:\taxi-plan21` and `C:\taxi-plan22` of earlier plans stay, as the prompt says. Images and two empty networks that an earlier plan left on 2026-12-25 stay too. The pictures of the screens stand in `build/`. One image that the repository pins, the one of the .NET SDK, was used for the scan. Nothing was installed, and no setting of Windows changed.
+Nothing that the plan started still runs. The scratch folder of this plan was `build/plan23` inside the repository, and it is gone. So are the images that the stage `deploy` built here, and two databases that runs of the tests left when the computer restarted. The folders `C:\taxi-plan21` and `C:\taxi-plan22` of earlier plans stay, as the prompt says. Images and two empty networks that an earlier plan left on 2026-12-25 stay too. The pictures of the screens stand in `build/`. One image that the repository pins, the one of the .NET SDK, was used for the scan. Nothing was installed, and no setting of Windows changed.
 
 ## 14. What a later plan must know
 
@@ -182,4 +183,4 @@ Nothing that the plan started still runs. The scratch folder of this plan was `b
 
 **PLAN-24 can start:** Q-126, Q-133 and Q-179 come before it. PLAN-25: Q-36, Q-109. PLAN-26: Q-147, Q-149, Q-151, Q-155, Q-156, Q-165. PLAN-27: Q-87, Q-88, Q-134, Q-183. PLAN-34: Q-77, Q-81, Q-169. PLAN-38: Q-09, Q-25, Q-41, Q-162, Q-178. PLAN-40: Q-177 beside its others. PLAN-43: Q-113, Q-122, Q-180. PLAN-44: Q-176, Q-181, Q-182, Q-184 beside its others. Each has a default.
 
-**Timing:** start 2026-12-31 09:47 Damascus time. The run stood still from 10:02 to 10:25, and for about 20 minutes after 12:20. The first push was at 14:36, and this file is of 15:25. The first two runs on GitHub used about 73 minutes of the pipeline.
+**Timing:** start 2026-12-31 09:47 Damascus time. The run stood still from 10:02 to 10:25, and for about 20 minutes after 12:20. The first push was at 14:36, and this file is of 17:45. The computer was off from 15:49 to 17:10, and Docker ran again at 17:21. The first two runs on GitHub used about 73 minutes of the pipeline.
