@@ -1,6 +1,6 @@
 # Open questions
 
-Every point that BUILD-PLAN leaves open and that somebody has to decide. Q-65 to Q-67 come from the reading of the regulation in PLAN-02, and Q-68 and Q-69 from the writing of its licensing file. Q-70 and Q-71 come from the first build of the apps in PLAN-03, Q-72 from the events of PLAN-04, Q-73 to Q-75 from the sign-in of PLAN-05, Q-76 to Q-81 from the staff accounts of PLAN-06, Q-82 to Q-84 from the apps of PLAN-07, Q-85 and Q-86 from the realtime channel of PLAN-08, Q-87 to Q-89 from the location of the driver in PLAN-09, Q-90 to Q-93 from the maps of PLAN-10, Q-94 to Q-97 from the routes and the search of PLAN-11, Q-98 to Q-100 from the map in the apps and in the panel of PLAN-12, Q-101 to Q-107 from the environments of PLAN-13, Q-108 to Q-113 from the records and the zones of PLAN-14, Q-114 to Q-120 from the fares of PLAN-15, Q-121 to Q-125 from the shared host of PLAN-13A, Q-126 to Q-133 from the trip of PLAN-16, Q-134 to Q-139 from the locations of PLAN-17, Q-140 to Q-146 from the dispatch of PLAN-18, Q-147 to Q-154 from the notifications of PLAN-19, Q-155 to Q-160 from the code, the invoice and the rating of PLAN-20, Q-161 to Q-166 from the measured distance and the tracks of PLAN-21, and Q-167 to Q-175 from the acceptance and the account deletion of PLAN-22. Each one has a proposed default, and the specs are written with it. If the answer differs, the setting or the spec changes before the named plan starts.
+Every point that BUILD-PLAN leaves open and that somebody has to decide. Q-65 to Q-67 come from the reading of the regulation in PLAN-02, and Q-68 and Q-69 from the writing of its licensing file. Q-70 and Q-71 come from the first build of the apps in PLAN-03, Q-72 from the events of PLAN-04, Q-73 to Q-75 from the sign-in of PLAN-05, Q-76 to Q-81 from the staff accounts of PLAN-06, Q-82 to Q-84 from the apps of PLAN-07, Q-85 and Q-86 from the realtime channel of PLAN-08, Q-87 to Q-89 from the location of the driver in PLAN-09, Q-90 to Q-93 from the maps of PLAN-10, Q-94 to Q-97 from the routes and the search of PLAN-11, Q-98 to Q-100 from the map in the apps and in the panel of PLAN-12, Q-101 to Q-107 from the environments of PLAN-13, Q-108 to Q-113 from the records and the zones of PLAN-14, Q-114 to Q-120 from the fares of PLAN-15, Q-121 to Q-125 from the shared host of PLAN-13A, Q-126 to Q-133 from the trip of PLAN-16, Q-134 to Q-139 from the locations of PLAN-17, Q-140 to Q-146 from the dispatch of PLAN-18, Q-147 to Q-154 from the notifications of PLAN-19, Q-155 to Q-160 from the code, the invoice and the rating of PLAN-20, Q-161 to Q-166 from the measured distance and the tracks of PLAN-21, Q-167 to Q-175 from the acceptance and the account deletion of PLAN-22, and Q-176 to Q-184 from the main map and the saved addresses of PLAN-23. Each one has a proposed default, and the specs are written with it. If the answer differs, the setting or the spec changes before the named plan starts.
 
 - **Owner:** `Company` decides about business, `Team` about technology, `Authority` about the licensing rules.
 - **Needed before:** the plan that cannot be finished without the answer.
@@ -8,18 +8,18 @@ Every point that BUILD-PLAN leaves open and that somebody has to decide. Q-65 to
 
 ## 1. Overview
 
-175 questions: 42 for the company, 116 for the team, 17 for the authority. Eight are closed: Q-26, Q-40, Q-73, Q-74, Q-83, Q-86, Q-98 and Q-99.
+184 questions: 42 for the company, 123 for the team, 19 for the authority. Eight are closed: Q-26, Q-40, Q-73, Q-74, Q-83, Q-86, Q-98 and Q-99.
 
 | Owner | Questions |
 | --- | --- |
 | Company | Q-02, Q-03, Q-04, Q-05, Q-06, Q-07, Q-08, Q-09, Q-11, Q-12, Q-14, Q-16, Q-22, Q-23, Q-24, Q-27, Q-29, Q-30, Q-31, Q-32, Q-33, Q-36, Q-37, Q-41, Q-42, Q-43, Q-44, Q-45, Q-46, Q-47, Q-48, Q-49, Q-50, Q-52, Q-53, Q-54, Q-55, Q-56, Q-57, Q-61, Q-62, Q-64 |
-| Team | Q-01, Q-10, Q-13, Q-15, Q-25, Q-26, Q-28, Q-34, Q-35, Q-38, Q-39, Q-40, Q-51, Q-58, Q-59, Q-60, Q-63, Q-68, Q-70, Q-71, Q-72, Q-73, Q-74, Q-75, Q-76, Q-77, Q-78, Q-79, Q-80, Q-81, Q-83, Q-84, Q-85, Q-86, Q-87, Q-88, Q-89, Q-90, Q-91, Q-92, Q-93, Q-94, Q-95, Q-96, Q-97, Q-98, Q-99, Q-100, Q-101, Q-102, Q-103, Q-104, Q-105, Q-106, Q-107, Q-109, Q-110, Q-111, Q-112, Q-113, Q-114, Q-116, Q-117, Q-118, Q-119, Q-120, Q-121, Q-122, Q-123, Q-124, Q-125, Q-126, Q-127, Q-128, Q-129, Q-130, Q-131, Q-132, Q-133, Q-134, Q-135, Q-136, Q-137, Q-138, Q-139, Q-140, Q-141, Q-142, Q-143, Q-144, Q-145, Q-146, Q-147, Q-148, Q-149, Q-150, Q-151, Q-152, Q-153, Q-155, Q-156, Q-157, Q-158, Q-159, Q-160, Q-162, Q-163, Q-164, Q-165, Q-166, Q-169, Q-171, Q-172, Q-173, Q-174, Q-175 |
-| Authority | Q-17, Q-18, Q-19, Q-20, Q-21, Q-65, Q-66, Q-67, Q-69, Q-82, Q-108, Q-115, Q-154, Q-161, Q-167, Q-168, Q-170 |
+| Team | Q-01, Q-10, Q-13, Q-15, Q-25, Q-26, Q-28, Q-34, Q-35, Q-38, Q-39, Q-40, Q-51, Q-58, Q-59, Q-60, Q-63, Q-68, Q-70, Q-71, Q-72, Q-73, Q-74, Q-75, Q-76, Q-77, Q-78, Q-79, Q-80, Q-81, Q-83, Q-84, Q-85, Q-86, Q-87, Q-88, Q-89, Q-90, Q-91, Q-92, Q-93, Q-94, Q-95, Q-96, Q-97, Q-98, Q-99, Q-100, Q-101, Q-102, Q-103, Q-104, Q-105, Q-106, Q-107, Q-109, Q-110, Q-111, Q-112, Q-113, Q-114, Q-116, Q-117, Q-118, Q-119, Q-120, Q-121, Q-122, Q-123, Q-124, Q-125, Q-126, Q-127, Q-128, Q-129, Q-130, Q-131, Q-132, Q-133, Q-134, Q-135, Q-136, Q-137, Q-138, Q-139, Q-140, Q-141, Q-142, Q-143, Q-144, Q-145, Q-146, Q-147, Q-148, Q-149, Q-150, Q-151, Q-152, Q-153, Q-155, Q-156, Q-157, Q-158, Q-159, Q-160, Q-162, Q-163, Q-164, Q-165, Q-166, Q-169, Q-171, Q-172, Q-173, Q-174, Q-175, Q-178, Q-179, Q-180, Q-181, Q-182, Q-183, Q-184 |
+| Authority | Q-17, Q-18, Q-19, Q-20, Q-21, Q-65, Q-66, Q-67, Q-69, Q-82, Q-108, Q-115, Q-154, Q-161, Q-167, Q-168, Q-170, Q-176, Q-177 |
 
 | Needed for | Questions |
 | --- | --- |
 | Foundation (PLAN-01 to PLAN-13) | Q-01, Q-14, Q-15, Q-26, Q-34, Q-35, Q-39, Q-40, Q-43, Q-45, Q-73, Q-74, Q-83, Q-86, Q-93, Q-98, Q-99 |
-| Release 1 (PLAN-14 to PLAN-45) | Q-02, Q-03, Q-04, Q-05, Q-06, Q-08, Q-09, Q-10, Q-12, Q-16, Q-17, Q-18, Q-19, Q-20, Q-21, Q-22, Q-23, Q-25, Q-27, Q-28, Q-29, Q-30, Q-31, Q-32, Q-33, Q-36, Q-37, Q-38, Q-41, Q-42, Q-44, Q-59, Q-62, Q-63, Q-64, Q-65, Q-66, Q-67, Q-68, Q-69, Q-70, Q-71, Q-72, Q-75, Q-76, Q-77, Q-78, Q-79, Q-80, Q-81, Q-82, Q-84, Q-85, Q-87, Q-88, Q-89, Q-90, Q-91, Q-92, Q-94, Q-95, Q-96, Q-97, Q-100, Q-101, Q-102, Q-103, Q-104, Q-105, Q-106, Q-107, Q-108, Q-109, Q-110, Q-111, Q-112, Q-113, Q-114, Q-115, Q-116, Q-117, Q-118, Q-119, Q-120, Q-121, Q-122, Q-123, Q-124, Q-125, Q-126, Q-127, Q-128, Q-129, Q-130, Q-131, Q-132, Q-133, Q-134, Q-135, Q-136, Q-137, Q-138, Q-139, Q-140, Q-141, Q-142, Q-143, Q-144, Q-145, Q-146, Q-147, Q-148, Q-149, Q-150, Q-151, Q-152, Q-153, Q-154, Q-155, Q-156, Q-157, Q-158, Q-159, Q-160, Q-161, Q-162, Q-163, Q-164, Q-165, Q-166, Q-167, Q-168, Q-169, Q-170, Q-171, Q-172, Q-173, Q-174, Q-175 |
+| Release 1 (PLAN-14 to PLAN-45) | Q-02, Q-03, Q-04, Q-05, Q-06, Q-08, Q-09, Q-10, Q-12, Q-16, Q-17, Q-18, Q-19, Q-20, Q-21, Q-22, Q-23, Q-25, Q-27, Q-28, Q-29, Q-30, Q-31, Q-32, Q-33, Q-36, Q-37, Q-38, Q-41, Q-42, Q-44, Q-59, Q-62, Q-63, Q-64, Q-65, Q-66, Q-67, Q-68, Q-69, Q-70, Q-71, Q-72, Q-75, Q-76, Q-77, Q-78, Q-79, Q-80, Q-81, Q-82, Q-84, Q-85, Q-87, Q-88, Q-89, Q-90, Q-91, Q-92, Q-94, Q-95, Q-96, Q-97, Q-100, Q-101, Q-102, Q-103, Q-104, Q-105, Q-106, Q-107, Q-108, Q-109, Q-110, Q-111, Q-112, Q-113, Q-114, Q-115, Q-116, Q-117, Q-118, Q-119, Q-120, Q-121, Q-122, Q-123, Q-124, Q-125, Q-126, Q-127, Q-128, Q-129, Q-130, Q-131, Q-132, Q-133, Q-134, Q-135, Q-136, Q-137, Q-138, Q-139, Q-140, Q-141, Q-142, Q-143, Q-144, Q-145, Q-146, Q-147, Q-148, Q-149, Q-150, Q-151, Q-152, Q-153, Q-154, Q-155, Q-156, Q-157, Q-158, Q-159, Q-160, Q-161, Q-162, Q-163, Q-164, Q-165, Q-166, Q-167, Q-168, Q-169, Q-170, Q-171, Q-172, Q-173, Q-174, Q-175, Q-176, Q-177, Q-178, Q-179, Q-180, Q-181, Q-182, Q-183, Q-184 |
 | Release 2 (PLAN-46 to PLAN-59) | Q-07, Q-24, Q-46, Q-47, Q-48, Q-49 |
 | Release 3 (PLAN-60 to PLAN-74) | Q-11, Q-13, Q-50, Q-51, Q-52, Q-53, Q-54, Q-55, Q-56, Q-57, Q-58, Q-60, Q-61 |
 
@@ -51,6 +51,8 @@ Every point that BUILD-PLAN leaves open and that somebody has to decide. Q-65 to
 **Why it matters:** BUILD-PLAN gives them no module. Two modules that own one table break the module borders.
 
 **Proposed default:** Catalog owns the map services and the places table. Identity owns `SavedAddress`. No tenth module is added. Used in F-03, F-04.
+
+**Built on the default:** PLAN-11 has the map services in Catalog, and PLAN-23 the saved addresses in Identity, `identity.saved_addresses`.
 
 **Owner:** Team
 
@@ -189,6 +191,8 @@ Every point that BUILD-PLAN leaves open and that somebody has to decide. Q-65 to
 **Why it matters:** The matrix says "with types" and names none.
 
 **Proposed default:** Home, Work and Other.
+
+**Built on the default:** PLAN-23 has the three types, `Home`, `Work` and `Other`, at the server, in the database and in the rider app.
 
 **Owner:** Team
 
@@ -1416,6 +1420,8 @@ Every point that BUILD-PLAN leaves open and that somebody has to decide. Q-65 to
 
 **Proposed default:** The place is among the results after its whole first word, for 9 of 10 places of the list of the company, with the position of a person in the same city. The search still starts at 2 letters, and the rule of the places table stays: its exact name comes first (F-03/AC-3).
 
+**Built on the default:** PLAN-23 shows what the search finds from the letters of `cfg.maps.search_min_chars` on, and changed nothing of the search at the server. The app sends the position of the person with each question, which the measure needs.
+
 **Owner:** Team
 
 **Needed before:** PLAN-23
@@ -2561,5 +2567,131 @@ Every point that BUILD-PLAN leaves open and that somebody has to decide. Q-65 to
 **Owner:** Team
 
 **Needed before:** PLAN-37
+
+**Status:** Open
+
+### Q-176 — The precise location of a rider
+
+**Question:** May the rider app ask for the precise location, or for the approximate one alone?
+
+**Why it matters:** R-08 allows the location and says nothing of its accuracy. A pickup point needs a place that is right to some metres. An approximate one is right to a few kilometres.
+
+**Proposed default:** The precise one, while the app is in use and never in the background. The app works without it, and takes an approximate one when the person gives only that.
+
+**Owner:** Authority
+
+**Needed before:** PLAN-44
+
+**Status:** Open
+
+### Q-177 — How long a saved address stays
+
+**Question:** Does a saved address stay as long as its account lives?
+
+**Why it matters:** It tells where a person lives and works. No other rule removes it.
+
+**Proposed default:** Yes, until its owner deletes it, or the account.
+
+**Owner:** Authority
+
+**Needed before:** PLAN-40
+
+**Status:** Open
+
+### Q-178 — Staff and the saved addresses
+
+**Question:** May staff read a saved address of a rider for a complaint?
+
+**Why it matters:** A complaint can speak of a pickup point. The trip has its two places already.
+
+**Proposed default:** No. No path and no page of staff shows a saved address.
+
+**Owner:** Team
+
+**Needed before:** PLAN-38
+
+**Status:** Open
+
+### Q-179 — The name of the point of a saved address
+
+**Question:** Does a saved address keep the name that the map gave its point?
+
+**Why it matters:** Without it the app asks for the name again when it shows the form of the address. With it the name grows old and has one language.
+
+**Proposed default:** No. The description of the rider names it.
+
+**Owner:** Team
+
+**Needed before:** PLAN-24
+
+**Status:** Open
+
+### Q-180 — A limit for the questions of a search
+
+**Question:** Does the server limit how many questions of a search one rider asks?
+
+**Why it matters:** Each pause in the typing of a text is a question to the search service.
+
+**Proposed default:** No. The app waits between two questions, and PLAN-43 measures the load.
+
+**Owner:** Team
+
+**Needed before:** PLAN-43
+
+**Status:** Open
+
+### Q-181 — A location far from the map
+
+**Question:** What does the main map do with a location far from the map of the company?
+
+**Why it matters:** A rider who is abroad sees an empty map, because no tiles exist there.
+
+**Proposed default:** The map goes there as to every other location, and the pin sets a point there. The search, the saved addresses and the pin lead back. A request there is refused with its estimate (PLAN-24).
+
+**Owner:** Team
+
+**Needed before:** PLAN-44
+
+**Status:** Open
+
+### Q-182 — The last destinations
+
+**Question:** Does the home show the last destinations of a rider?
+
+**Why it matters:** It would save typing. It would also keep where a person goes.
+
+**Proposed default:** No. Nothing of a search is kept. A rider saves an address instead.
+
+**Owner:** Team
+
+**Needed before:** PLAN-44
+
+**Status:** Open
+
+### Q-183 — The own location in the driver app
+
+**Question:** Does the driver app read its own location through the member `taxi_own_location`?
+
+**Why it matters:** It has a member of its own, which sends the location also while the app is hidden. Two readers of one phone would ask twice.
+
+**Proposed default:** No. The driver app has its own.
+
+**Owner:** Team
+
+**Needed before:** PLAN-27
+
+**Status:** Open
+
+### Q-184 — The trial of the main map on a device
+
+**Question:** Who teaches `tools/map_trial.py` the way to the map of the rider app?
+
+**Why it matters:** The trial opened the temporary screen of the map, which the rider app does not have any more. It also did not know the two documents of a registration since PLAN-22. Condition 2 of the gate G0 names it for both apps.
+
+**Proposed default:** PLAN-44, with a phone in the hand. Until then the trial takes the driver app alone, and a person looks at the main map by hand.
+
+**Owner:** Team
+
+**Needed before:** PLAN-44
 
 **Status:** Open

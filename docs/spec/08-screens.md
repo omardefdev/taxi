@@ -140,9 +140,21 @@ Every table page also has the states "no permission" and "too many rows for an e
 | --- | --- | --- |
 | `/registration`, first step | S-R-03 | Loading, offline, a refused name. The sign-out and the deletion stand below |
 | `/registration`, one step for each document | S-R-04 | Loading, offline, sample text, another version came into force, no version in force. The language changes on the screen. "New version" for an account that is active comes with PLAN-39 |
-| `/profile` | S-R-16 with the name, the language, the sign-out and the way to the deletion | Loading, offline, a refused name, the name is saved. The temporary home leads to it until PLAN-23 |
+| `/profile` | S-R-16 with the name, the language, the sign-out and the way to the deletion | Loading, offline, a refused name, the name is saved. The main map leads to it |
 | `/deletion` | The deletion of S-R-16 | What goes and what stays, the number of a blocked rider, the code with its attempts and its end, an open trip, the limit of the messages, offline |
 | `/blocked` | The state "blocked account" of S-R-02 | It leads to the deletion in the rider app alone |
+
+**Built by PLAN-23, in the rider app:**
+
+| Place in the app | Screen | States as they are built |
+| --- | --- | --- |
+| `/home` | S-R-05. The map fills the screen, with the ways to the profile, to the saved addresses and back to the own location at its top. A sheet below has the pickup point under the pin with its name, and the way to the destination. With both points it shows both markers and both names, and offers to clear each and to begin anew | Loading of the map, the map cannot be shown, offline, the channel is late. For the location: nobody was asked, refused, switched off on the phone, on its way, found, and known only about. The state "outside the service area" and the link to an open trip come with PLAN-24 |
+| `/search/pickup`, `/search/destination` | S-R-06 with a field for each point, the results, the saved addresses and the way to the pin | Before a text, loading with the results of before, results, nothing found, the search is not available, an error, offline. The pin and the saved addresses stay in each |
+| Behind the search, without a place of its own | The pin of S-R-06 | With a name, and without one |
+| `/addresses` | S-R-13 | Loading, no address yet, an error, offline, the question before a deletion |
+| Behind the list and behind the search, without a place of its own | The form of an address of S-R-13 | A new one, a changed one, the search for its point, a refused description, the question before a home or a work is replaced, the limit is reached |
+
+No place of the app has a point, a text or an address in it.
 
 **Built by PLAN-14:**
 

@@ -89,7 +89,7 @@ PLAN-22 built F-12.2 at the server and in the rider app:
 - One step of the server deletes the account, with a session or with the number alone. It takes the name, the number, the sessions, the devices, the push tokens and the codes. The module Messaging removes the list when it hears `identity.rider.deleted.v1`.
 - **What stays:** the trips with their events and ratings, the payments, the acceptances of the documents, and the entries of the audit log. Each names the account by its identifier. The state and the language stay in the row of the account.
 - **What goes by itself:** estimates within minutes, and the kept answers of requests after `cfg.security.idempotency_ttl_h`.
-- This gives AC-6, AC-8 and AC-10, and AC-7 and AC-9 as far as something exists. The report of AC-7 comes with PLAN-36. The saved addresses of BR-8 and AC-9 come with PLAN-23, which removes them at the same event. PLAN-34 lets staff lift a kept block (`Q-169`).
+- This gives AC-6, AC-8 and AC-10, and AC-7 and AC-9 as far as something exists. The report of AC-7 comes with PLAN-36. PLAN-23 added the saved addresses of BR-8 and AC-9: the database removes them in the same step as the name and the number, and the number that registers again has an empty list. PLAN-34 lets staff lift a kept block (`Q-169`).
 - No person has deleted an account yet, and no SMS with such a code has reached a phone.
 
 ## 8. Permissions

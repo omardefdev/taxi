@@ -29,6 +29,16 @@ These rules hold for every interface of the system. What BUILD-PLAN decides is m
 - `[proposed]` Resource names are plural nouns in lower case with hyphens. An action that is not a plain update is a sub-resource with a verb: `POST /trips/{id}/cancel`.
 - `[proposed]` Property names are `camelCase`. Enumerations are strings that equal the glossary identifiers, for example `InProgress`. A client treats an unknown value as "not supported" and does not fail.
 - `[proposed]` A new optional property or a new path is a compatible change. Removing or changing one needs `/api/v2`, and `v1` stays until the minimum app version has moved past it.
+- `[proposed]` The paths of the saved addresses. Only a rider whose account is active calls them:
+
+| Path | What it does |
+| --- | --- |
+| `GET /rider/saved-addresses` | `items` with the addresses of the rider: the home, the work, then the others, the newest first. No pages |
+| `POST /rider/saved-addresses` | Saves an address with `id`, `type`, `place` and `description`, and answers 200 with it. The app makes the `id`, a UUID, at the press. A repeat with the same one changes nothing and answers with the address as it stands |
+| `PATCH /rider/saved-addresses/{id}` | Changes `type`, `place` or `description`, one of them or more, and answers with the address |
+| `DELETE /rider/saved-addresses/{id}` | 204. An address that is gone, and one of another rider, is `common.not_found` |
+
+- `[proposed]` An address in an answer has `id`, `type`, `place`, `description`, `createdAt` and `changedAt`. A description is one line of at most 100 characters without a control character. It may be empty, and the spaces at its ends go. None of the four takes an `Idempotency-Key`.
 - `[proposed]` The paths of a trip:
 
 | Path | Caller | What it does |
@@ -409,6 +419,9 @@ The checker reads these three forms. Areas, modules, resources, names and events
 - `[proposed]` After the deletion of an account the phone keeps nothing of it: the tokens, the device identifier and a choice of the language that was not sent are gone. The app asks the server for no sign-out, because the sessions ended with the account.
 - `[proposed]` Every text for a person is in the ARB files, with the same keys in both languages. A number shows Western digits. A phone number, a code and a trace number are written from left to right inside an Arabic text.
 - `[proposed]` The map asks for no location and shows none by itself. A screen that knows a position gives it to the map. The map library writes nothing into the log of the phone, because it would name the tiles that it could not load, and a tile is a place.
+- `[proposed]` The rider app reads the location of the phone only while the main map, the search or the pin is in front. It asks the person after a press of the button for it, and never for the location in the background. The location leaves the phone as the position of a question to this server alone.
+- `[proposed]` The rider app stores no place, no text of a search, no result, no description of a saved address and no own location, and writes none of them into the log of the phone. The trip points live in its memory and go with the sign-out. The saved addresses are read from the server each time.
+- `[proposed]` The rider app asks one question for a text that a person types, 300 ms after the last letter, and one for the name of a point, 400 ms after the map came to rest. Only the answer to the newest question is shown.
 - `[proposed]` A failure that the app does not know shows the trace number, so that the support can find it.
 - `[proposed]` Every permission of an app is in `apps/permissions.json` with its reason. A build with another one fails.
 

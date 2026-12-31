@@ -139,6 +139,8 @@ R-01 to R-20 come from the compliance table of BUILD-PLAN, in its order. R-21 to
 
 **Company action:** None. `Q-20` asks whether the notification permission is allowed.
 
+**Built so far:** Both apps ask for the location. The rider app does so since PLAN-23, for the precise one while the app is in use, after a press of its button, and it works without it. `apps/permissions.json` has each permission with its reason, and the stage `apk` compares the built apps with it. `Q-176` asks whether the precise location is allowed.
+
 **Status:** to be confirmed with the authority
 
 ## R-09 — Privacy policy and terms with acceptance

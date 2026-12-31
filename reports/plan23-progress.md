@@ -6,7 +6,19 @@ One line for each step, with what a later step or a second session needs. Start:
 | --- | --- | --- |
 | P-0 Preflight | Done | with the commit of P-2 |
 | P-1 Branch and input commit | Done | `a28531d` |
-| P-2 First try | Done | with this line |
+| P-2 First try | Done | `git log`, with "P-2" |
+| P-3 The codes, the setting, the table | Done. First a test that took a random hash for a place, alone | `24fea85`, `e3f6a39` |
+| P-4 The saved addresses at the server | Done | `e315a3d` |
+| P-5 The deletion, the races, the leaks | Done | `4761649` |
+| P-6 The core of the apps | Done | `5b59534` |
+| P-7 The member for the location | Done | `cb5be41` |
+| P-8 The two permissions | Done | `2e06565` |
+| P-9 The marker | Done. The apps have one mode of the theme, the light one, so its picture is tried in that one | `33edc91` |
+| P-10 to P-13 The main map, the search, the trip points, the saved addresses | Done, in one commit: the search opens the pin and the form of an address, and the form opens the search | `3af159f` |
+| P-14 Places, leaks, pictures, rules | Done | `fc51843` |
+| P-15 The trial | Done, see below | `git log`, with "P-15" |
+| P-16 What must not have changed | Done, see below | with P-17 |
+| P-17 Guide, specification, decisions, questions | Done: D-555 to D-580, Q-176 to Q-184, the checker passes with 24 of 24 | `git log`, with "P-17" |
 
 The owner sent the prompt first and the plan after it. No message names the test environment, and none holds a word about a merge without checks of GitHub, or about a change or a restart of the neighbour.
 
@@ -41,7 +53,7 @@ Everything ran in `build/plan23`, inside the repository: a copy of `5df693c` in 
 | 6 | The search of the whole database | It reads the tables from the catalogue of the database, so it finds the new one by itself. A point stands there as the bytes of its two numbers and never as digits, so a test has to look for both |
 | 7 | The package of the location | See below |
 | 8 | What it brings | **A conflict that the plan does not name.** The package brings Google Play services and a service of the type `location`, and `tools/apk_check.py` forbids both in the rider app (D-220). The rule stays. The app leaves the group `com.google.android.gms` out, which the package foresees, and takes the type from the service, which it never starts in the foreground. `ACCESS_WIFI_STATE` of the map is still removed. The built app has `INTERNET`, `ACCESS_NETWORK_STATE` and the two of the location. **A release build then failed**, because its shrinking misses the classes: one rule for it (`proguard-rules.pro`) repairs that. The stage `apk` builds no release, so it would not have said so |
-| 9 | A new member | It needs its line in the workspace, in `PACKAGES` of `tools/ci.py`, and in `tools/app_rules.py` with its tests. A forbidden import in it makes APP-1 fail |
+| 9 | A new member | It needs its line in the workspace, in `PACKAGES` of `tools/ci.py`, and in `tools/app_rules.py` with its tests. A forbidden package in it makes APP-1 fail, tried with the real member too. An import that its `pubspec.yaml` does not name is found by the analysis and not by APP-1, as in every member |
 | 10 | The map | The pin stands in the middle of the part that the sheet leaves, and follows it. **Two faults of the first design:** the view of both points was made for the sheet of before, so a higher one hid a point; and a view that comes between two frames waited until something else moved. The home now shows both again when its sheet changes, until the rider moves the map, and the map asks for its own frame |
 | 11 | The pause of the search | The client cannot end a question. The screen leaves the older answer alone |
 | 12 | The name of a point | The server answers in the language of the request, and a point without a name is an answer without one. With the search service stopped `complete` is false. When the language changes, the app asks again |
@@ -53,3 +65,26 @@ Everything ran in `build/plan23`, inside the repository: a copy of `5df693c` in 
 **The package of the location, `geolocator_android` 5.3.1, as its source says.** Asking for the permission of now gives `denied` for a person who was never asked, who refused, and who refused for good. Only the answer to a question says `deniedForever`. A question that is cancelled never answers. An approximate permission is `reduced`. The switch of the phone has a stream of its own. A stream of locations needs the service of the package, bound and not in the foreground. It does nothing by itself when the app is hidden, so the member ends the stream. On iOS the package lets an app read in the background unless it is told not to, so the member tells it. **No test of this plan shows** what a real phone answers, how long the first location takes without Google Play services, and what the settings of a phone look like.
 
 **A fact of PLAN-23 section 2 that is wrong:** the test environment runs `5df693cf842d`, with PLAN-22, since 2026-12-31. It does not run `1eb3a2394da2` any more. A release of this plan brings this plan alone.
+
+The two copies in `build/plan23` stay until P-19, because the later checks use them.
+
+## Every new rule and check was seen to fail once
+
+All of it in the scratch copy: APP-1 with the package of a queue in the new member, and with the member in the driver app. The index and both triggers, by the forbidden SQL and by a migration without them. The permissions, by a manifest without its line. The release build, without `proguard-rules.pro`. The home, for the notice below the edge, by its picture.
+
+## The tests of earlier plans that changed, and why
+
+| Test | Change |
+| --- | --- |
+| `apps/rider/test/sign_in_test.dart`, `account_test.dart`, `registration_test.dart`, `played_rider_app.dart` | They stood on the temporary home. They say the same of the main map. The greeting with the name is gone with that home, so two of them look at the profile or at the server for the name |
+| `apps/rider/test/map_screen_test.dart` | Removed with the button of the temporary map. The driver app keeps the same test of the same screen |
+| `playedScreens`, `testLeaks` and `played_app.dart` in `packages/ui` | They open the account through a step that each app answers. The state "unexpected failure of the profile" stays for the driver app, whose home shows the profile |
+| `packages/ui/test/navigation_test.dart` | More places behind the home |
+| `packages/maps/test/taxi_map_test.dart` | The pictures of the markers are all kinds that exist |
+| `packages/core/test/client/taxi_client_test.dart`, `DescriptionTests.cs` | Four more operations |
+| `tools/tests/test_app_rules.py` | APP-1 as PLAN-23 section 3.8 changes it |
+| `PlaceLeakTests.cs` | It looks for a place in a way that a random hash cannot meet |
+
+## What the plan did not name
+
+- **`tools/map_trial.py` knew the rider app by its temporary screen of the map.** It also looked for the button of that screen right after the name of a new rider, so since PLAN-22 it could not pass the two documents. It needs a phone or an emulator, and this plan uses neither. It now takes the driver app alone and says why, and `Q-184` asks who teaches it the main map. Condition 2 of the gate G0 names both apps, so for the rider app a person looks at the main map by hand until then.
