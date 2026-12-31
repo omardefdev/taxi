@@ -276,6 +276,8 @@ void main() {
         await app.start();
         await app.giveUp();
         expect(find.text(app.texts.noConnection), findsOneWidget);
+        // One notice at a time leaves room for the map.
+        expect(find.text(app.texts.ownLocationWhy), findsNothing);
         await app.movePinTo(pin);
         await app.giveUp();
         expect(find.text(pointOnMap(app)), findsOneWidget);
@@ -283,6 +285,7 @@ void main() {
         app.server.isOnline = true;
         await app.tap(app.texts.tryAgain);
         expect(find.text(app.texts.noConnection), findsNothing);
+        expect(find.text(app.texts.ownLocationWhy), findsOneWidget);
         await app.stop();
       });
 

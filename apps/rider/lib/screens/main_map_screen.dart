@@ -264,7 +264,8 @@ class _MainMapScreenState extends ConsumerState<MainMapScreen> {
               label: texts.startFromHere,
               onPressed: _pin == null ? null : () => _keeper.setPickup(_pin),
             ),
-          if (!areBoth) const LocationNotice(),
+          // Both notices together would push its button below the edge.
+          if (!areBoth && !isOffline) const LocationNotice(),
         ],
       ),
     );
