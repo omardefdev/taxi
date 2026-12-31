@@ -48,6 +48,7 @@ public sealed class IdentityModule : IModule
         services.AddScoped<ISessionStore, SessionStore>();
         services.AddScoped<IPushTokenStore, PushTokenStore>();
         services.AddScoped<IDocumentStore, DocumentStore>();
+        services.AddScoped<ISavedAddressStore, SavedAddressStore>();
         services.AddScoped<INumberFingerprintStore, NumberFingerprintStore>();
         services.AddSingleton<INumberKeys, NumberKeys>();
         services.AddSingleton(provider =>
@@ -63,6 +64,7 @@ public sealed class IdentityModule : IModule
         services.AddScoped<SignIn>();
         services.AddScoped<Sessions>();
         services.AddScoped<Riders>();
+        services.AddScoped<SavedAddresses>();
         services.AddScoped<Registration>();
         services.AddScoped<Documents>();
         services.AddScoped<SampleDocuments>();
@@ -109,6 +111,7 @@ public sealed class IdentityModule : IModule
     {
         endpoints.MapAuth();
         endpoints.MapProfiles();
+        endpoints.MapSavedAddresses();
         endpoints.MapDocuments();
         endpoints.MapAccountDeletion();
         endpoints.MapPushTokens();

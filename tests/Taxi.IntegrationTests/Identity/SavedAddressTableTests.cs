@@ -104,7 +104,9 @@ public sealed class SavedAddressTableTests(IdentityServer server, PostgresServer
 
         await own.Host.MigrateAsync();
         Assert.Equal(before, await RidersAsync());
-        await own.ExecuteAsync(Insert(await own.AccountOfAsync(active), "Home"));
+        Assert.Equal("""{"items":[]}""", (await active.AskAsync("/rider/saved-addresses")).Text);
+        Assert.Equal("200", AppUser.Short(await active.PostAsync(
+            "/rider/saved-addresses", new { id = Guid.NewGuid(), type = "Home", place = new { lat = 33.8, lng = 38.6 } })));
         await active.DeleteAccountAsync();
         Assert.Equal([0L], await own.QueryAsync<long>("SELECT count(*) FROM identity.saved_addresses"));
 

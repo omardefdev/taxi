@@ -42,6 +42,12 @@ abstract final class Operations {
     '/api/v1/rider/profile',
     needsSession: true,
   );
+  static const changeSavedAddress = ApiOperation(
+    'ChangeSavedAddress',
+    'PATCH',
+    '/api/v1/rider/saved-addresses/{id}',
+    needsSession: true,
+  );
   static const confirmCashPayment = ApiOperation(
     'ConfirmCashPayment',
     'POST',
@@ -59,6 +65,12 @@ abstract final class Operations {
     'POST',
     '/api/v1/auth/account-deletion',
     needsSession: false,
+  );
+  static const deleteSavedAddress = ApiOperation(
+    'DeleteSavedAddress',
+    'DELETE',
+    '/api/v1/rider/saved-addresses/{id}',
+    needsSession: true,
   );
   static const endTrip = ApiOperation(
     'EndTrip',
@@ -168,6 +180,12 @@ abstract final class Operations {
     '/api/v1/rider/notifications',
     needsSession: true,
   );
+  static const listSavedAddresses = ApiOperation(
+    'ListSavedAddresses',
+    'GET',
+    '/api/v1/rider/saved-addresses',
+    needsSession: true,
+  );
   static const listTrips = ApiOperation(
     'ListTrips',
     'GET',
@@ -246,6 +264,12 @@ abstract final class Operations {
     '/api/v1/trips',
     needsSession: true,
   );
+  static const saveAddress = ApiOperation(
+    'SaveAddress',
+    'POST',
+    '/api/v1/rider/saved-addresses',
+    needsSession: true,
+  );
   static const searchPlaces = ApiOperation(
     'SearchPlaces',
     'GET',
@@ -289,9 +313,11 @@ abstract final class Operations {
     cancelTrip,
     changeDriverProfile,
     changeRiderProfile,
+    changeSavedAddress,
     confirmCashPayment,
     deleteAccount,
     deleteAccountOfNumber,
+    deleteSavedAddress,
     endTrip,
     estimateFares,
     findAddress,
@@ -310,6 +336,7 @@ abstract final class Operations {
     listCurrentTrips,
     listDriverNotifications,
     listRiderNotifications,
+    listSavedAddresses,
     listTrips,
     rateTrip,
     readDriverNotifications,
@@ -323,6 +350,7 @@ abstract final class Operations {
     requestDeletionCode,
     requestDeletionCodeOfNumber,
     requestTrip,
+    saveAddress,
     searchPlaces,
     sendLocations,
     signOut,
@@ -387,6 +415,17 @@ final class TaxiClient {
         body: body.toJson(),
       );
 
+  /// Changes the type, the place or the description of a saved address, or more than one of them.
+  Future<SavedAddressAnswer> changeSavedAddress(
+    ChangeSavedAddressBody body, {
+    required String id,
+  }) => _sender.send(
+    Operations.changeSavedAddress,
+    SavedAddressAnswer.fromJson,
+    path: {'id': id},
+    body: body.toJson(),
+  );
+
   /// Confirms the cash that the driver received, and completes the trip.
   Future<TripAnswer> confirmCashPayment(
     ConfirmCashBody body, {
@@ -407,6 +446,13 @@ final class TaxiClient {
   /// Deletes the rider account of a number for good, also one that staff blocked.
   Future<void> deleteAccountOfNumber(DeleteAccountOfNumberBody body) => _sender
       .send(Operations.deleteAccountOfNumber, readNothing, body: body.toJson());
+
+  /// Deletes a saved address. One that is gone answers `common.not_found`.
+  Future<void> deleteSavedAddress({required String id}) => _sender.send(
+    Operations.deleteSavedAddress,
+    readNothing,
+    path: {'id': id},
+  );
 
   /// Ends the ride. The answer has the final fare.
   Future<TripAnswer> endTrip({required String id, EndTripBody? body}) =>
@@ -525,6 +571,12 @@ final class TaxiClient {
     query: {'limit': ?limit, 'cursor': ?cursor},
   );
 
+  /// The saved addresses of the caller: the home, the work, then the others, the newest first. All of them at once.
+  Future<SavedAddressesAnswer> listSavedAddresses() => _sender.send(
+    Operations.listSavedAddresses,
+    SavedAddressesAnswer.fromJson,
+  );
+
   /// The past trips of the caller, the newest request first. An open trip is not among them.
   Future<TripHistoryAnswer> listTrips({int? limit, String? cursor}) =>
       _sender.send(
@@ -614,6 +666,13 @@ final class TaxiClient {
     Operations.requestTrip,
     TripAnswer.fromJson,
     headers: {'Idempotency-Key': idempotencyKey},
+    body: body.toJson(),
+  );
+
+  /// Keeps an address. An identifier that the caller has already changes nothing, and answers with the address as it stands.
+  Future<SavedAddressAnswer> saveAddress(SaveAddressBody body) => _sender.send(
+    Operations.saveAddress,
+    SavedAddressAnswer.fromJson,
     body: body.toJson(),
   );
 
@@ -741,6 +800,31 @@ final class AddressFound {
     'description': ?description,
     'complete': complete,
   };
+}
+
+enum AddressType {
+  home('Home'),
+  work('Work'),
+  other('Other'),
+
+  /// A value that this version of the app does not know. It is never sent.
+  unknown('');
+
+  const AddressType(this.value);
+  factory AddressType.fromJson(Object? json, [String place = 'AddressType']) {
+    final value = readText(json, place);
+    return values.firstWhere(
+      (known) => known.value == value,
+      orElse: () => unknown,
+    );
+  }
+
+  /// As it stands in JSON.
+  final String value;
+
+  String toJson() => this == unknown
+      ? throw StateError('An unknown AddressType is never sent.')
+      : value;
 }
 
 final class AppConfig {
@@ -929,6 +1013,32 @@ final class ChangeRiderProfileBody {
   Map<String, Object?> toJson() => {
     'name': ?name,
     'language': ?language?.toJson(),
+  };
+}
+
+final class ChangeSavedAddressBody {
+  const ChangeSavedAddressBody({this.type, this.place, this.description});
+
+  factory ChangeSavedAddressBody.fromJson(
+    Object? json, [
+    String place = 'ChangeSavedAddressBody',
+  ]) {
+    final object = JsonObject(json, place);
+    return ChangeSavedAddressBody(
+      type: object.optional('type', AddressType.fromJson),
+      place: object.optional('place', GeoPoint.fromJson),
+      description: object.optional('description', readText),
+    );
+  }
+
+  final AddressType? type;
+  final GeoPoint? place;
+  final String? description;
+
+  Map<String, Object?> toJson() => {
+    'type': ?type?.toJson(),
+    'place': ?place?.toJson(),
+    'description': ?description,
   };
 }
 
@@ -2566,6 +2676,102 @@ final class RouteFound {
     'distanceMetres': distanceMetres,
     'durationSeconds': durationSeconds,
     'line': line,
+  };
+}
+
+final class SaveAddressBody {
+  const SaveAddressBody({
+    required this.id,
+    required this.type,
+    required this.place,
+    this.description,
+  });
+
+  factory SaveAddressBody.fromJson(
+    Object? json, [
+    String place = 'SaveAddressBody',
+  ]) {
+    final object = JsonObject(json, place);
+    return SaveAddressBody(
+      id: object.required('id', readText),
+      type: object.required('type', AddressType.fromJson),
+      place: object.required('place', GeoPoint.fromJson),
+      description: object.optional('description', readText),
+    );
+  }
+
+  final String id;
+  final AddressType type;
+  final GeoPoint place;
+  final String? description;
+
+  Map<String, Object?> toJson() => {
+    'id': id,
+    'type': type.toJson(),
+    'place': place.toJson(),
+    'description': ?description,
+  };
+}
+
+final class SavedAddressAnswer {
+  const SavedAddressAnswer({
+    required this.id,
+    required this.type,
+    required this.place,
+    required this.description,
+    required this.createdAt,
+    required this.changedAt,
+  });
+
+  factory SavedAddressAnswer.fromJson(
+    Object? json, [
+    String place = 'SavedAddressAnswer',
+  ]) {
+    final object = JsonObject(json, place);
+    return SavedAddressAnswer(
+      id: object.required('id', readText),
+      type: object.required('type', AddressType.fromJson),
+      place: object.required('place', GeoPoint.fromJson),
+      description: object.required('description', readText),
+      createdAt: object.required('createdAt', readTime),
+      changedAt: object.required('changedAt', readTime),
+    );
+  }
+
+  final String id;
+  final AddressType type;
+  final GeoPoint place;
+  final String description;
+  final DateTime createdAt;
+  final DateTime changedAt;
+
+  Map<String, Object?> toJson() => {
+    'id': id,
+    'type': type.toJson(),
+    'place': place.toJson(),
+    'description': description,
+    'createdAt': createdAt.toUtc().toIso8601String(),
+    'changedAt': changedAt.toUtc().toIso8601String(),
+  };
+}
+
+final class SavedAddressesAnswer {
+  const SavedAddressesAnswer({required this.items});
+
+  factory SavedAddressesAnswer.fromJson(
+    Object? json, [
+    String place = 'SavedAddressesAnswer',
+  ]) {
+    final object = JsonObject(json, place);
+    return SavedAddressesAnswer(
+      items: object.required('items', readList(SavedAddressAnswer.fromJson)),
+    );
+  }
+
+  final List<SavedAddressAnswer> items;
+
+  Map<String, Object?> toJson() => {
+    'items': [for (final value in items) value.toJson()],
   };
 }
 
