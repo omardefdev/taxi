@@ -8,6 +8,8 @@ abstract final class ErrorCodes {
   static const codeExpired = 'identity.code_expired';
   static const codeWrong = 'identity.code_wrong';
   static const openTripExists = 'identity.open_trip_exists';
+  static const addressTypeTaken = 'identity.address_type_taken';
+  static const addressLimitReached = 'identity.address_limit_reached';
   static const validationFailed = 'common.validation_failed';
   static const notFound = 'common.not_found';
   static const versionConflict = 'common.version_conflict';
@@ -24,6 +26,8 @@ abstract final class ErrorCodes {
     codeExpired,
     codeWrong,
     openTripExists,
+    addressTypeTaken,
+    addressLimitReached,
     validationFailed,
     notFound,
     versionConflict,

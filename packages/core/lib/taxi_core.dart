@@ -17,6 +17,7 @@ export 'package:taxi_core/src/realtime/channel_state.dart';
 export 'package:taxi_core/src/realtime/live_value.dart';
 export 'package:taxi_core/src/realtime/realtime_event.dart';
 export 'package:taxi_core/src/server_address.dart' hide wholeAddress;
+export 'package:taxi_core/src/session/new_identifier.dart';
 export 'package:taxi_core/src/session/session_state.dart';
 export 'package:taxi_core/src/settings/app_settings.dart';
 export 'package:taxi_core/src/settings/map_settings.dart';

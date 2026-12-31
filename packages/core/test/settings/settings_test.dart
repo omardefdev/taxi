@@ -50,6 +50,7 @@ void main() {
             '+963112345678',
             ['0112345678', 'tel:1', '+0'],
           ),
+          (Settings.searchMinLetters, '5', ['', '0', '6', 'two']),
           (Settings.inTripSeconds, '15', ['', '1', '16', '5.5']),
           (Settings.idleMovingSeconds, '60', ['', '4', '61']),
           (Settings.idleStandingSeconds, '120', ['', '9', '121']),
