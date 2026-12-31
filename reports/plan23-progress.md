@@ -85,7 +85,7 @@ Twelve rules of the apps were broken in copies, each alone, after the same tests
 | The member reads while the app is hidden, and while nobody listens | 1, 2 |
 | A place stands in the log of the app | 8 |
 
-Six rules of the server were broken there too:
+Seven rules of the server were broken there too:
 
 | Broken rule | Tests that failed |
 | --- | --- |
@@ -133,5 +133,5 @@ Each has a server and a database of its own on this computer.
 ## P-18 Where it stands
 
 - The scan for secrets passed over the first 16 commits of the branch: the archive that `ci.yml` names, checked by its hash, in the image of the .NET SDK that `deploy/server/Dockerfile` pins, without a network. A commit after them needs the scan again before the first push.
-- **Nothing is pushed yet.** The run of all stages began on 2026-12-31 at 12:16. Its results are in `build/plan23/logs/final/summary.txt`, which git ignores.
-- What is left, in this order: read that run, and repeat a stage that failed. One release build of the rider app. The stage `server` once more, alone, with the free ports counted. The push and the request. Then P-19 with the final report.
+- The first run of all stages, at `c701392`: `spec` 1 s, `apps` 211 s, `deploy` 293 s, the three at one time, and `apk` 140 s passed. **`server` failed after 762 s:** one of 2,825 tests in `ar-SA`, `NotificationLifeTests.Two_servers_at_one_moment_hand_each_push_over_once` of PLAN-19, could not open a connection to the database in time. This plan changes nothing that it tests. The computer had 4.9 GB of its memory free, because the Gradle of the builds before still held 3 GB. That is the likely cause, and not a proven one. The Gradle and a program of a test that had hung are stopped since.
+- One release build of the rider app, with a made-up address, passed in 140 s.
