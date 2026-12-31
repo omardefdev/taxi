@@ -128,6 +128,26 @@ public sealed partial class PlaceLeakTests(DispatchServer fixture) : IClassFixtu
         }
     }
 
+    /// <summary>A random hash held the digits of the longitude once, and the test failed for it.</summary>
+    [Fact]
+    public void The_search_finds_each_form_of_a_place_and_takes_no_random_bytes_for_one()
+    {
+        var (lat, lng) = (Text(Hidden.Lat), Text(Hidden.Lng));
+        Assert.All(
+            [
+                $"{{\"lat\":{lat}}}", $"POINT({lng} {lat})", $"{lat}0000001", lat.Replace('.', ','), lng.Replace(".", "", StringComparison.Ordinal),
+                $"\\\\x0101000020E6100000{AsBytes[1]}{AsBytes[0]}", AsBytes[0].ToLowerInvariant(),
+            ],
+            text => Assert.True(IsHidden(text), text));
+        var digits = lng.Replace(".", "", StringComparison.Ordinal);
+        Assert.All(
+            [
+                $"{{\"code_hash\":\"\\\\x9f{digits}c0a7e21b6d5f43988a10fe77b2c4d6e8f90a1b2c3d4e5f60718293a4b5\"}}",
+                $"0f1a2b3c-4b1c-4d2e-8f1a-9{digits}c0a", "4bf92f35" + digits + "a6a3ce929d0e0e47",
+            ],
+            text => Assert.False(IsHidden(text), text));
+    }
+
     private static async Task RoundsAsync(TripHost host)
     {
         await host.CallAsync<PresenceRound>(round => round.RunAsync(Cancellation));
@@ -143,8 +163,11 @@ public sealed partial class PlaceLeakTests(DispatchServer fixture) : IClassFixtu
 
     private static string Text(double degrees) => degrees.ToString(CultureInfo.InvariantCulture);
 
-    /// <summary>With a point, with the comma of another culture, or without either. Six decimals, however the number was rounded.</summary>
-    private static bool IsHidden(string text) => HiddenDigits().IsMatch(text)
+    /// <summary>
+    /// With a point, with the comma of another culture, or without either. Six decimals, however the number was rounded.
+    /// The digits of a hash and of an identifier are no number, and a place among bytes is found by its own.
+    /// </summary>
+    private static bool IsHidden(string text) => HiddenDigits().IsMatch(RandomBytes().Replace(text, "#"))
         || Array.Exists(AsBytes, bytes => text.Contains(bytes, StringComparison.OrdinalIgnoreCase));
 
     private static void AssertClean(string place, IReadOnlyList<string> texts) =>
@@ -152,4 +175,7 @@ public sealed partial class PlaceLeakTests(DispatchServer fixture) : IClassFixtu
 
     [GeneratedRegex(@"[0-9]{2,3}[.,]?(050637|050419)", RegexOptions.CultureInvariant)]
     private static partial Regex HiddenDigits();
+
+    [GeneratedRegex("[0-9a-f]{32,}|[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}", RegexOptions.CultureInvariant | RegexOptions.IgnoreCase)]
+    private static partial Regex RandomBytes();
 }
