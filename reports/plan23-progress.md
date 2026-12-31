@@ -106,6 +106,7 @@ Seven rules of the server were broken there too:
 | `tools/tests/test_app_rules.py` | APP-1 as PLAN-23 section 3.8 changes it |
 | `PlaceLeakTests.cs` | It looks for a place in a way that a random hash cannot meet |
 | `Support/TaxiHost.cs`, which is no test itself | It makes one client after the other: see P-18, the fourth run |
+| `Events/EventProbes.cs`, which is no test itself | The played crash ends the connection that holds the event, and no other one: see P-18, the first run on GitHub |
 
 ## What the plan did not name
 
@@ -148,3 +149,14 @@ Each has a server and a database of its own on this computer.
 - The sixth run at `28a86d9`, with 8 at one time: **`en-US` passed, 2,825 of 2,825 in 582 s, with 15,729 free ports after it.** `ar-SA` took 522 s, and one test failed: `EventServerTests.An_event_of_another_server_is_handled_within_two_seconds_too`, for the third time today. It passed on `5df693c` and on the branch in the measurement. It gives a server that looks once in a second two seconds of real time, so a computer that stands still for one second breaks it. In this run the Docker machine went down to 1.3 GB of free memory and stood still for 15 percent of ten seconds. The limit of the test stays as it is.
 - The seventh run: `ar-SA` alone with 4 at one time, as on the machines of GitHub. **It passed, 2,825 of 2,825 in 670 s, with 15043 free ports after it.** Near its beginning the owner had two containers of another project stopped.
 - So every stage has passed here on the code of this branch: `spec`, `apps`, `deploy` and `apk` at `c701392`, `server checks` and `en-US` at `28a86d9`, and `ar-SA` at `290aefb`. Between them only `Support/TaxiHost.cs` of the server tests and the reports changed.
+- **The stage `server` once more, at `4a59604`: passed.** `checks` 74 s, `ar-SA` 645 s, `en-US` 444 s, each culture with 2,825 of 2,825. 14,917 ports were free after it.
+- The scan for secrets passed over all 21 commits, and the branch was pushed at 14:36. The request is number 42.
+
+### The first run on GitHub, 52957511174 at `4a59604`
+
+`spec` 7 s, `secrets` 9 s, `server (checks)` 171 s, `apps` 186 s, `deploy` 249 s and `server (en-US)` 686 s were green. **`server (ar-SA)` was red after 985 s,** on a slow machine whose build took 72 s. One of 2,825 tests failed: `EventDeliveryTests.A_crash_between_the_handler_and_its_mark_delivers_the_event_again_and_changes_nothing` of PLAN-04.
+
+**The cause is a race in the support of that test.** It plays a crash by ending every connection that stands idle in a transaction, and expects one. A second worker that looks for an event at this moment stands in such a transaction too. Then both end, the test finds two, both workers pause for an hour, and nobody tries again. The played crash now ends only a transaction that holds something, and still expects one.
+
+- Beside one empty transaction the old way passed, and 360 rounds on this fast computer passed as well: the first worker looks again after a second and saves the test, unless it is one of the two.
+- With a worker that is 200 ms slow, in the scratch copy, **24 of 24 rounds hung with the old way, and none of 24 with the repaired one.**
