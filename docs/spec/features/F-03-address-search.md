@@ -53,7 +53,8 @@
 
 ## 6. Data
 
-- `SavedAddress`: rider, type, point, description.
+- `SavedAddress`: rider, identifier, type, point, description, the moment of its making and of its last change. The module Identity keeps it in `identity.saved_addresses`. It has no name from the map.
+- The trip points and the own location live in the memory of the rider app alone.
 - The places table: name in Arabic and English, point. It is a new entity.
 - Search texts are not stored.
 
@@ -62,6 +63,13 @@
 - `GET /maps/search`, `GET /maps/reverse`
 - `GET /rider/saved-addresses`, `POST /rider/saved-addresses`, `PATCH /rider/saved-addresses/{id}`, `DELETE /rider/saved-addresses/{id}`
 - `/admin/places` for the places table, since PLAN-14. The commands of the server stay for a whole file of places.
+
+PLAN-11 built the search at the server, and PLAN-23 the rest of this feature:
+
+- **At the server:** the four paths of the saved addresses with BR-8 to BR-11. The database itself keeps one home and one work, and it removes the addresses in the moment in which their account is deleted. AC-6 to AC-9 hold there.
+- **In the rider app:** the main map (S-R-05) with the pin as the pickup point, the search with both fields and the pin (S-R-06), and the saved addresses (S-R-13). This gives AC-4 to AC-8 on the screens, against a played server.
+- **The own location** is optional. The app asks for it after a press of its button alone, reads it while the map, the search or the pin is in front, and stores it nowhere. A location that is accurate to 100 metres sets the pickup point, and an approximate one only moves the map there.
+- **What waits:** AC-1 for the owner of `Q-95`, whose measure is a matter of the server. The search and the location on a real phone for PLAN-44. No person has saved an address yet.
 
 ## 8. Permissions
 
@@ -91,4 +99,5 @@
 
 ## 12. Open questions
 
-- `Q-01` decides which module owns the search, the places table and `SavedAddress`. `Q-10` confirms the address types.
+- `Q-01` decides which module owns the search, the places table and `SavedAddress`. `Q-10` confirms the address types. `Q-95` asks for the measure of AC-1.
+- PLAN-23 asks whether the app may read the precise location (`Q-176`), how long a saved address stays (`Q-177`), whether staff may read one (`Q-178`), whether it keeps the name of its point (`Q-179`), whether the server limits the questions of a search (`Q-180`), what the map does with a location far away (`Q-181`), and whether the home shows the last destinations (`Q-182`).

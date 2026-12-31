@@ -59,7 +59,7 @@ Run them in the root folder.
 | Write or check the class of the texts of the apps | `python tools/texts.py write`, `check` |
 | Check the rules APP-1 to APP-5 | `python tools/app_rules.py` |
 | A picture of every screen, in both languages | `python tools/pictures.py`, with larger texts `python tools/pictures.py 130`. Then look into `build/pictures` |
-| Try the code of the apps against a real server: the registration with both documents and the deletion of the account, the sign-in, the realtime channel and the sending of the location while the server stops and starts, and the way of a notification to its list and its push | `python tools/live_trial.py`, or one part with `apps`, `sending` or `notifications`. The last one takes a minute, because a driver has to fall silent. Docker must run |
+| Try the code of the apps against a real server: the registration with both documents, two saved addresses with a refused second home, and the deletion of the account with an empty list after it, the sign-in, the realtime channel and the sending of the location while the server stops and starts, and the way of a notification to its list and its push | `python tools/live_trial.py`, or one part with `apps`, `sending` or `notifications`. The last one takes a minute, because a driver has to fall silent. Docker must run |
 | Build the maps, look at them, exchange them | `python tools/maps.py`, which prints its commands. See section 10 |
 | Run a list of addresses or of trips against the running map services | `python tools/maps.py cases [<file>]` |
 | Try places, addresses and routes through a real server, beside the running map services | `python tools/live_trial.py maps` |
@@ -67,7 +67,7 @@ Run them in the root folder.
 | Add places of the company, list them, remove one | `dotnet run --project src/Taxi.Host -- add-places <file>`, `list-places`, `remove-place <identifier>`. See section 7 |
 | Check the letters, the styles with the order of their names, the pins, the lists and the credit of the maps, and that no output of them is in git | `python tools/maps.py check` |
 | Try the sending of the location on an emulator or on a phone with a cable, for half an hour | `python tools/device_trial.py`. See section 6 |
-| Try the map of both apps on an emulator or on a phone with a cable, in nine minutes | `python tools/map_trial.py`, or one app with `rider` or `driver`. See section 6 |
+| Try the map of the driver app on an emulator or on a phone with a cable | `python tools/map_trial.py`. See section 6. The rider app has its map on its home, and the trial does not know the way there (`Q-184`) |
 | Try the maps, the lists and the forms of the panel in a browser of this computer, in three minutes | `python tools/browser_trial.py`. See section 6 |
 
 `tools/ci.py` prints every command before it runs, so a failed step can be repeated alone.
@@ -97,7 +97,8 @@ Run them in the root folder.
 | `src/Taxi.Shared/Messaging` | `ISmsSender`, the two messages about notifications and alerts, and the texts for the page of staff |
 | `src/Taxi.Modules.Identity/Application/PushTokens.cs` | The push token of a device. What another module may ask of an account is in `AccountContacts.cs` and `FirstNames.cs` beside it, and the rule of a first name in `Domain/FirstName.cs` |
 | `src/Taxi.Modules.Identity`, the registration and the deletion of a rider | `Domain/Document.cs` says which version is in force. In `Application/`, `SampleDocuments.cs` has the sample texts, `Consents.cs` the acceptance and the one place that makes an account active, `CodeRequests.cs` and `CodeUse.cs` the codes with their purpose, `AccountDeletion.cs` the one step of a deletion, and `NumberFingerprints.cs` what stays of a number. `Infrastructure/NumberKeys.cs` has the number key, and `FirstRows.cs` what a server writes at its start |
-| `apps/rider/lib/screens` | The registration, a document, the profile and the deletion. Their steps are in `lib/state` beside it |
+| `src/Taxi.Modules.Identity`, the saved addresses | `Domain/SavedAddress.cs` with its types, its order and the rules of a description, `Application/SavedAddresses.cs` with the steps, `Application/AddressSettings.cs` with the limit, and `Api/SavedAddressEndpoints.cs`. The triggers are in the migration `SavedAddressesGoWithTheAccount` |
+| `apps/rider/lib/screens` | The main map, the search, the pin, the saved addresses with their form, the registration, a document, the profile and the deletion. What they know is in `lib/state` beside it, and what several of them show in `lib/components`. `lib/rider_places.dart` has the places behind the home |
 | `src/Taxi.Modules.Payments` | One payment for each trip that was completed. The module makes it from the event |
 | `src/Taxi.Shared/Requests`, `src/Taxi.Host/Requests`, `src/Taxi.Persistence/Requests` | A request that is sent twice: the interface, the check before the endpoint, and the kept answers with their removal |
 | `src/Taxi.Shared/Api/CursorList.cs` | The part of a list that an app asks for, and its cursor |
@@ -115,6 +116,7 @@ Run them in the root folder.
 | `packages/core` | `taxi_core`: the client of the interface, the realtime channel, the session, the settings, the errors, the log of the phone. No screen |
 | `packages/ui` | `taxi_ui`: the theme, the components, the texts of both apps, the screens that both share, the start and the navigation |
 | `packages/driver_location` | `taxi_driver_location`: records the location of the driver, keeps the points on the phone and sends them, also while the app is hidden. Only the driver app names it. No screen |
+| `packages/own_location` | `taxi_own_location`: where the phone of the rider is, only while a screen shows it. It keeps nothing. Only the rider app names it. No screen |
 | `packages/maps` | `taxi_maps`: the map of both apps with markers, a line, a pin and its credit line. One file of it, `lib/src/library/maplibre.dart`, names the map library |
 | `maps/` | The sources of the maps: the area, the list of the downloads, the source of the styles, the layers that a build has, the version of the search program and its data, the two lists of cases, the configuration of the service and the compose file of all three. `maps/out/` holds what the tool makes, and git ignores it |
 | `apps/permissions.json` | Every permission of each app, with its reason |
@@ -144,12 +146,12 @@ Run them in the root folder.
 
 ### Dart workspace
 
-- The root `pubspec.yaml` lists the five members. There is one `pubspec.lock` and one `analysis_options.yaml`, both in the root.
+- The root `pubspec.yaml` lists the seven members, two apps and five packages. There is one `pubspec.lock` and one `analysis_options.yaml`, both in the root.
 - After a change of a dependency, run `flutter pub get` and commit `pubspec.lock`.
 - An app imports packages and never the other app. A package never imports an app. The analysis refuses an import that the `pubspec.yaml` of the member does not name.
 - **A package of others:** first look at its page. It must be maintained, free for commercial use, and work on Android and iOS, and it must speak to no other service. Then add it to its member, and to the list `MEMBERS` in `tools/app_rules.py`. The stage `apk` shows whether it brings a permission along.
 - `flutter test` in a member uses a server that the test plays, `PlayedServer`, and a clock that the test moves. No test needs a network or waits for real seconds. The helpers are in `package:taxi_core/testing.dart` and `package:taxi_ui/testing.dart`, which no app may import.
-- A new member gets `resolution: workspace`, a line in the root `pubspec.yaml`, and a line in `PACKAGES` of `tools/ci.py`.
+- A new member gets `resolution: workspace`, a line in the root `pubspec.yaml`, a line in `PACKAGES` of `tools/ci.py`, and one in `MEMBERS` of `tools/app_rules.py`.
 
 ## 4. The module contract
 
@@ -209,7 +211,7 @@ They are tests, so a change that breaks a module border fails the job `server`. 
 
 | Rule | Says | Exception |
 | --- | --- | --- |
-| APP-1 | A member names only the packages of its line in `MEMBERS`. Only `taxi_core` names a package of the network or of the storage. Only `taxi_driver_location` names the package of the location and the package of its queue, and only the driver app names `taxi_driver_location`. Only `taxi_maps` names the map library, and only its file `lib/src/library/maplibre.dart` imports it. An app never names the other app, and nobody imports `testing.dart` or the inside of another member. Nothing loads a picture or a font from another site | None |
+| APP-1 | A member names only the packages of its line in `MEMBERS`. Only `taxi_core` names a package of the network or of the storage. Only `taxi_driver_location` and `taxi_own_location` name the package of the location, and only the first one names the package of a queue. Only the driver app names `taxi_driver_location`, and only the rider app names `taxi_own_location`. Only `taxi_maps` names the map library, and only its file `lib/src/library/maplibre.dart` imports it. An app never names the other app, and nobody imports `testing.dart` or the inside of another member. Nothing loads a picture or a font from another site | None |
 | APP-2 | No side has a fixed name, so every screen turns with its language: `start` and `end`, never `left` and `right` | None |
 | APP-3 | No text for a person stands in the code. Both ARB files have the same keys and the same placeholders | The credit line of the map in `taxi_maps`, which its licence fixes |
 | APP-4 | A colour, a text style and a font size stand only in `packages/ui/lib/src/theme/` | None |
@@ -291,15 +293,28 @@ By hand: start the server and the driver app as above, sign in, switch "إرسا
 
 ### The map on a device
 
-By hand: start the server, the map services and an app as above, sign in, and press "الخريطة" on the home. Move the map, and set the start and the end under the pin.
+By hand: start the server, the map services and an app as above, and sign in. The home of the rider app is the map. In the driver app press "الخريطة" on the home, move the map, and set the start and the end under the pin.
 
-`python tools/map_trial.py` does it for both apps in both languages, with a server of its own:
+`python tools/map_trial.py` does it for the driver app in both languages, with a server of its own. **It does not know the rider app any more,** whose temporary screen is gone since PLAN-23. Look at the main map by hand, as the next part says (`Q-184`).
 
 - It takes pictures of the first view, of a street and of a route, into `build/map_trial`. **Look at each:** the Arabic names are joined and run from right to left, the line lies below the names, and both markers and the credit are there.
 - It counts what the app asks of the map service, and reads from Android how many bytes of the app left the device by a way of their own. That number has to be 0.
 - It stops the map service and starts it, and exchanges the build and goes back. So the trial needs two builds, and nobody else may use the map services meanwhile.
 - `--environment <name>` takes the test apps to an environment: the sign-in, the first view and a street. See section 11.
 - **Emulator:** start it with `-gpu host`. With the drawing by software, which an emulator without a window takes by itself, the map has no names.
+
+### The location of a rider on a device
+
+**Nobody has tried it yet:** the tests play the phone. PLAN-44 has a phone. By hand, with the rider app as above:
+
+1. Sign in. The home says what the location is for. Before the press of «السماح بالموقع» Android asks nothing.
+2. Press it, and allow the precise location. The own mark comes, the map goes there, and the pickup point has a name.
+3. Do it again with the approximate location, with "deny", and with "deny" twice. The home shows another sentence each time, and the pin works in all of them. `adb shell pm reset-permissions` or a new installation begins anew.
+4. Switch the location of the phone off and on while the app is open.
+5. Hide the app, and look at `adb shell dumpsys location`: no request of `dev.taxi.rider` is left. The same holds on the profile.
+6. An emulator takes its place from its own window, "Extended controls", "Location".
+
+What only a phone can show: how long the first location takes without Google Play services, whether it is accurate to 100 metres inside a house, what the questions of an older Android look like, and the 4 seconds of N-38.
 
 ### The map of the panel in a browser
 
@@ -819,10 +834,18 @@ When the server stops after step 3, `trips.trip.accepted.v1` does step 4 later, 
 A rider can delete the account. Afterwards the row in `identity.riders` has neither a name nor a number, and everything else of the system names the identifier alone.
 
 1. **Store no name and no number of a rider outside `Identity`.** Ask `IFirstNames` or `IAccountContacts` when you need one. Both know nobody after a deletion, and that is an answer and no failure.
-2. What belongs to the person and not to a trip or to a financial record goes at `RiderDeleted`. Handle it with `AddInboxEventHandler`, as `DeletedRiders` in the module Messaging does. The saved addresses of PLAN-23 are the next ones.
+2. What belongs to the person and not to a trip or to a financial record goes at `RiderDeleted`. Handle it with `AddInboxEventHandler`, as `DeletedRiders` in the module Messaging does. **In the module `Identity` itself the database does it,** as with the saved addresses: see the next part.
 3. An event of a trip can come after the deletion. A handler that finds nobody does nothing, and never fails.
 4. `The_name_and_the_number_stand_nowhere_any_more` in `DeletedRiderTests` searches every column of every table and the fast store. It finds a new table by itself, when the run of the test fills it. So let it do what your module stores.
 5. `SearchHost`, `TripHost` and `NoticeHost` make riders through the interface. `AppUser.EnterAsync` registers one with the name and both acceptances.
+
+### A saved address
+
+- `identity.saved_addresses` has one row for an address. `SavedAddresses` in the `Application` is the only code that reads and writes it, and only for the rider of the session. No other module asks for an address, and no page of staff shows one.
+- **The database removes the addresses with their account.** The trigger `riders_lose_saved_addresses` runs in the statement that gives the row of the account its deletion, and `saved_addresses_need_an_account` refuses an address after it. So a deletion needs no line for them, and an older version of the server removes them too. What a later plan keeps in `Identity` for a person goes the same way.
+- A step that counts or adds locks the row of the rider first. Two new addresses then meet one after the other.
+- The app makes the identifier. A second `POST` with it answers with what stands there, so it needs no `Idempotency-Key`, and no kept answer has a place in it.
+- Never put a place or a description into a log, an exception, an event or a record. `SavedAddressLeakTests` looks into all of them.
 
 ### The first name of a person, from another module
 
@@ -999,14 +1022,14 @@ The table takes 2,000 places. A running server finds a new place after 30 second
 
 1. A screen of both apps stands in `packages/ui/lib/src/screens/`, a screen of one app in `apps/<app>/lib/screens/`.
 2. Build it with `ScreenFrame`. What it loads comes from a provider and goes through `LoadedPart`, which shows loading, offline and error by itself. A form uses the mixin `Sending`, and shows a failure with `FailureNotice`.
-3. A screen behind the home goes into `routes` of `AppParts`, in `rider_app.dart` or `driver_app.dart`. A screen that the state of the account decides gets its place in `Places`, and `navigation_test.dart` gets its case. `Places.of` is the one function that says who may be where, and no button leads around it. When only the server knows what is missing, one place is enough and its screen asks, as `registration_screen.dart` in the rider app does. A place that not every app has gets a part in `AppParts`, as the deletion has.
+3. A screen behind the home goes into `routes` of `AppParts`, in `rider_app.dart` or `driver_app.dart`. A screen that the state of the account decides gets its place in `Places`, and `navigation_test.dart` gets its case. `Places.of` is the one function that says who may be where, and no button leads around it. When only the server knows what is missing, one place is enough and its screen asks, as `registration_screen.dart` in the rider app does. A place that not every app has gets a part in `AppParts`, as the deletion has. The places behind the home of the rider app are in `rider_places.dart`, and `places_test.dart` tries who reaches them. **No place has a point, a text or an identifier in it:** open such a screen with `Navigator.push` and give it what it needs.
 4. Use `Gaps`, `Sizes` and the text styles of the theme. An icon that points somewhere is a `TurningIcon`.
 5. Add each of its states to `playedScreens` in `packages/ui/lib/src/testing/played_screens.dart`. From then on the tests try it in both languages at 130 percent on 360 by 640 and search it for leaks.
 6. Run `python tools/pictures.py` and look at it in both languages.
 
 ### A map on a screen
 
-`packages/maps/lib/src/temporary/map_screen.dart` is the example. PLAN-23 and PLAN-27 replace it.
+`apps/rider/lib/components/map_with_sheet.dart` is the example. `packages/maps/lib/src/temporary/map_screen.dart` stays for the driver app until PLAN-27.
 
 1. Put `TaxiMap` where the map stands, and give it what it shows: `markers`, `line`, `hasPin`, and with `covered` the part that a sheet lies on. Give the whole set again when it changes. The map finds what is new, and a marker with the same `id` stays.
 2. The line of the server becomes places with `readRouteLine`. Null means that the text is no line.
@@ -1018,6 +1041,35 @@ The table takes 2,000 places. A running server finds a new place after 30 second
 8. Test it with `PlayedMapApp` in `package:taxi_maps/testing.dart`. Its `map` tells what was asked, and sends loaded, at rest and failed. The pictures of `tools/pictures.py` have a plain area in its place.
 
 A new version of `maplibre_gl` changes one line in `packages/maps/pubspec.yaml` and the version of the library of Android in both `build.gradle.kts`. Then run the stage `apk` and `python tools/map_trial.py`.
+
+### A screen with a map and a sheet
+
+`MapWithSheet` in the rider app puts a map, round buttons at its top and a sheet at its bottom together. The main map and the pin use it.
+
+1. Give the parts of the sheet as `sheet`. It is as high as they are, 60 percent of the screen at most, and scrolls from there on. The middle of the map, and with it the pin, is the middle of the part that stays free.
+2. The sheet tells its height after the frame that built it. A view of several places that you show at the same moment is one for the old height. Show it again in `onCovered`, as the main map does with both trip points, and stop when the person moves the map.
+3. Never write one side of the screen: the buttons turn with the language.
+4. PLAN-24 puts the services and the fare of a trip into the sheet of the main map. Look at the pictures with 130 percent then, because a phone of 360 by 640 has little room.
+
+### The location of the phone on a screen
+
+1. Watch `ownLocationStateProvider` in the `build` of the screen. **The phone is read only while a screen that watches it is on top** and the app is in front. A screen that only listens uses `ref.listen(…, weak: true)`: a plain `listen` goes on below another screen, and the phone would be read there too.
+2. The six states are classes without words of their own, so no place comes into a log through them. `OwnLocationFound.isPrecise` says whether the location is accurate to 100 metres.
+3. Only `LocationNotice` lets the phone ask, after its words. Never call `ask()` from anything but a press.
+4. Everything has to work without a location.
+5. Test it with `PlayedRiderApp`, whose `location` is a `PlayedOwnLocationSource`: `find(…)` gives a place, and it plays each block and each answer to the question.
+
+### The search on a screen
+
+1. `placeSearchProvider` asks for a text. Call `type(text, position)` with each change. It waits 300 ms, asks once, and shows the answer to the newest text alone. The client cannot stop a question that is on its way.
+2. `PlaceChoice` shows the way to the pin, the state of the search, the results and the saved addresses. A screen gives it what a tap does.
+3. `PinNaming` asks for the name of the point under a pin, 400 ms after the map came to rest. A point without a name is a point all the same.
+4. The words of a result come from the map and can have the other direction. Put them through `DirectionOfText.own(…)`, as `PointRow` does.
+5. A test moves the clock: `app.rest()` waits for a name, and `app.giveUp()` until the app stops repeating a question without an answer.
+
+### The trip points
+
+`tripPointsProvider` in `apps/rider/lib/state/trip_points.dart` has the pickup point and the destination. Each is a `ChosenPlace`, whose class says where it came from and what the app knows of it. The main map holds the provider, so both go with it. **Never store them.** PLAN-24 watches it on the main map: with `areBoth` it asks for the estimate. A pickup point can be missing although a pin stands there, when the location is known only about.
 
 ### A text of an app
 
@@ -1119,13 +1171,14 @@ For the map, in both apps:
 
 - iOS 15.5 or newer as the oldest one, which `maplibre_gl` asks for (`Q-100`);
 - a way to switch the log of the library off, as `MainActivity.kt` does it on Android, and a search of the log of the phone for a tile;
-- no text for a question about the location in the rider app, as long as the map shows none. The library holds code for it, so look whether the store asks for a text all the same;
+- `NSLocationWhenInUseUsageDescription` in `apps/rider/ios/Runner/Info.plist`, in both languages, because the rider app asks for its own location since PLAN-23. No `UIBackgroundModes` and no text for "always": the member tells the package that it reads nothing in the background. `NSLocationTemporaryUsageDescriptionDictionary` is not needed, because the app takes an approximate location as one;
 - the pictures of `tools/map_trial.py` by hand, because the tool drives Android only.
 
 ### A permission of an app
 
 1. R-08 allows location, phone and storage. Another one needs a decision of the owner first.
 2. Add it to the manifest in `apps/<app>/android/app/src/main/`, and to `apps/permissions.json` with the reason. The stage `apk` compares the two, also when a package brought it.
+3. Look at a release build as well: `flutter build apk --release` with an address, as in "The test apps". The stage `apk` builds debug, and only a release build shrinks the code. A class that you left out on purpose needs its line in `proguard-rules.pro`, as the parts of Google Play services in the rider app.
 
 ## 8. CI
 
@@ -1209,6 +1262,9 @@ How to read a failure: open the failed job and go to the last line that begins w
 | `APP-1 …` to `APP-5 …` | A rule of the apps, see section 5. The line names the file and the place |
 | `APP-1 …: only packages/maps/lib/src/library/maplibre.dart may import …` | Take the map from `taxi_maps`. What it lacks goes into `MapLibrary`, so that the tests can play it |
 | `Asked before a style`, `Twice: …`, `This was never added` or `No picture: …` in a test | `taxi_maps` asked the played map for something that a real map refuses |
+| `APP-1 …: … may not name the package taxi_own_location` or `… geolocator` | The location of a rider belongs to the rider app and to `packages/own_location`, and the one of a driver to `packages/driver_location` |
+| `Missing class com.google.android.gms…` in a release build | `apps/rider/android/app/proguard-rules.pro` is gone, or a package names one more part of Google Play services |
+| `23505` with `ix_saved_addresses_home_and_work`, or `A deleted account has no saved address` | A step stored an address without the lock of its rider, or for an account that is gone |
 | `APP-3 …: the text … is missing` | One of the two ARB files lacks the key |
 | `In the log of the phone`, `In the plain store as …` | A test found a phone number, a code, a name, a token, a coordinate or the data of an event there. Never write one down |
 | `apk_check.py: … the permission … is not in apps/permissions.json` | The app or a package asks for a new permission. See "A permission of an app" in section 7 |
@@ -1547,6 +1603,7 @@ The three commands take the commit that you have checked out. `bring` sends only
 - **When a step fails,** the host brings the version of before back, and the database too when migrations had begun. A release without a pending migration keeps the database as it is. The command ends with an error and says what happened, and the record has a line. When the way back fails too, `back` tries it again. A map that does not answer stops a release, and never a way back.
 - **A release that makes the table of the locations anew** holds the server away for longer: 1.5 seconds for 100,000 points and 9.3 seconds for a million, on a computer with 32 processors. The release of PLAN-21 does it once. A way back without the copy keeps the split table, and the version of before works with it.
 - **The release of PLAN-22** adds tables and columns to `identity`, and changes no row. At its first start the server writes the number key, and outside `Production` a sample of the terms and of the privacy policy. The rider app of before PLAN-22 cannot finish a registration there, because it shows no documents: install the new test app. A rider who was active goes on with either app. A way back keeps working with the new tables: the version of before registers a rider without an acceptance, and does not see the block of a deleted account.
+- **The release of PLAN-23** adds the table of the saved addresses and two triggers to `identity`, and changes no row. An environment that lacks PLAN-22 gets it with this release: see the line before. The rider app of before goes on as it was. Install the new test app for the main map. A way back keeps the table, and the version of before removes the addresses of an account with it, because the database does it.
 - **The first compaction** of an environment comes when its oldest month ended more than `cfg.retention.ping_compaction_days` ago, by default 30 days. Points of December 2026 are due at the end of January 2027. `tracking.compaction_runs` says how it went.
 - One release runs at a time. A second one is refused.
 - **A change of `deploy/host/` needs `setup`** before the release, as above. A host with the older programs releases a newer version too, in the older way and with the longer pause.
@@ -1710,7 +1767,7 @@ On the shared host a played neighbour is there first: a small shop with a proxy 
 The gate has three conditions, all at the test environment and with a real phone that uses its mobile network. The record is `reports/gate-g0.md`, and the owner alone declares the gate.
 
 1. Connect the phone with a cable, allow USB debugging, and switch its Wi-Fi off. The cable carries the questions of the tool alone.
-2. `python tools/map_trial.py --environment test`: both test apps, a sign-in with a code from the door of the team, and the map in Arabic. Look at the pictures in `build/map_trial`.
+2. `python tools/map_trial.py --environment test`: the driver test app, a sign-in with a code from the door of the team, and the map in Arabic. Look at the pictures in `build/map_trial`. The rider test app needs a person until the trial knows its main map (`Q-184`): sign in, and look at the home.
 3. `python tools/device_trial.py --environment test`: the driver test app sends its location for ten minutes, hidden and with the screen off. `location-report` must show 95 percent or more.
 
 `--keep` leaves the test apps on the phone. Without it the trials remove them. `--any-network` takes the network that is there, for example a Wi-Fi: it shows whether the apps work, and the result says that it proves nothing for the gate (D-332).

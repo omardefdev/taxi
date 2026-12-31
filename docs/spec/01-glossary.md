@@ -136,6 +136,13 @@ The identifier is the name to use in code. The Arabic term is the one to use on 
 | — | Covered | داخل منطقة | A point that an active zone holds |
 | — | Served | داخل منطقة الخدمة | A point where a trip may start |
 | `SavedAddress` | Saved address | العنوان المحفوظ | A point the rider keeps with a type and a description |
+| `AddressType` | Address type | نوع العنوان | `Home` (المنزل), `Work` (العمل) or `Other` (أخرى) |
+| — | Description of an address | وصف العنوان | The rider's own word for a saved address |
+| — | Main map | الخريطة الرئيسية | The home of the rider app: the map with the pickup point and the way to the destination |
+| `OwnLocation` | Own location | موقعي | Where the phone of the rider is now, as the phone says it |
+| `TripPoints` | Trip points | نقطتا الرحلة | The pickup point and the destination that the rider chose in the app |
+| `ChosenPlace` | Chosen place | المكان المختار | A point with what the app knows of it: a name, a description, or the type of a saved address |
+| — | Point on the map | نقطة على الخريطة | What the app calls a point that has no name |
 | `Pin` | Pin | الدبوس | The marker that sets a point on the map by hand |
 | `Map` | The map | الخريطة | The part, the screen and the page that show the map |
 | `MapMarker` | Marker | العلامة | A sign on the map that shows where something is: the start, the end, a vehicle or a place |

@@ -103,6 +103,22 @@ void main() {
     });
   });
 
+  testWidgets('a view that comes at the end of a frame needs no other reason '
+      'for the next one', (tester) async {
+    final wanted = Wanted();
+    final app = await openMap(tester, wanted);
+    app.map.asked.clear();
+    WidgetsBinding.instance
+      ..addPostFrameCallback(
+        (_) => wanted.controller.show(const MapView.place(there, zoom: 14)),
+      )
+      ..scheduleFrame();
+    await tester.pumpAndSettle();
+    expect(app.map.asked, ['move']);
+    expect(app.map.camera!.place, same(there));
+    await app.stop();
+  });
+
   group('the markers', () {
     testWidgets('are shown, changed and emptied, and one that stays is not '
         'made again', (tester) async {
@@ -110,7 +126,9 @@ void main() {
       final app = await openMap(tester, wanted);
       expect(app.map.markers!.keys, ['start', 'car-7']);
       expect(app.map.markers!['car-7']!.direction, 90);
-      expect(app.map.pictures, {'start', 'end', 'vehicle', 'place'});
+      expect(app.map.pictures, {
+        for (final kind in MarkerKind.values) kind.name,
+      });
       app.map.asked.clear();
 
       await change(tester, () => wanted.markers = [start, vehicle(135, there)]);

@@ -131,6 +131,16 @@ public sealed partial class DeletionLeakTests(IdentityServer server) : IClassFix
             Assert.Equal("403 identity.account_blocked", AppUser.Short(await user.VerifyAsync(Keep(await user.NewCodeAsync()))));
     }
 
+    /// <summary>The number of a migration held the digits of a random code once, and the test failed for it.</summary>
+    [Fact]
+    public void The_search_finds_a_code_and_takes_no_number_of_a_migration_for_one()
+    {
+        Assert.All(
+            ["identity.outbox_events.body {\"code\": \"122719\"}", "Your code is 122719.", "identity.riders.migration 20261227190000", "9122719"],
+            text => Assert.True(HasCode(text, "122719"), text));
+        Assert.False(HasCode("tracking.__ef_migrations_history.migration_id 20261227190000_Places", "122719"));
+    }
+
     /// <summary>The number key itself, as the server opens it.</summary>
     private async Task<byte[]> KeyAsync(TaxiHost host)
     {
@@ -151,10 +161,11 @@ public sealed partial class DeletionLeakTests(IdentityServer server) : IClassFix
         Assert.DoesNotContain(lines, line => codes.Exists(code => HasCode(line, code)));
     }
 
-    /// <summary>Six digits also turn up by chance in an identifier, in a hash and in the parts of a second.</summary>
+    /// <summary>Six digits also turn up by chance in an identifier, in a hash, in the parts of a second and in the number of a migration.</summary>
     private static bool HasCode(string text, string code) => ByChance().Replace(text, " ").Contains(code, StringComparison.Ordinal);
 
     [GeneratedRegex(
-        @"[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}|[0-9a-f]{16,}|:[0-9]{2}\.[0-9]+|[0-9]+\.[0-9]+", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+        @"[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}|[0-9a-f]{16,}|:[0-9]{2}\.[0-9]+|[0-9]+\.[0-9]+|(?<=\bmigration_id )[0-9]{14}",
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex ByChance();
 }

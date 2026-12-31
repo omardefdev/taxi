@@ -9,6 +9,22 @@ const playedTexts = {
       'At least one field is missing or malformed.',
     ),
   ),
+  'identity.address_type_taken': PlayedText(
+    409,
+    title: ('لديك عنوان من هذا النوع', 'You have an address of this type'),
+    detail: (
+      'يُحفظ منزل واحد وعمل واحد. عدّل العنوان الموجود أو اختر نوعاً آخر.',
+      'One home and one work can be saved. Change the address that you have, or choose another type.',
+    ),
+  ),
+  'identity.address_limit_reached': PlayedText(
+    409,
+    title: ('لا يمكن حفظ عنوان آخر', 'No other address can be saved'),
+    detail: (
+      'احذف عنواناً محفوظاً ثم أعد المحاولة.',
+      'Delete a saved address, then try again.',
+    ),
+  ),
   'common.not_found': PlayedText(
     404,
     title: ('غير موجود', 'Not found'),

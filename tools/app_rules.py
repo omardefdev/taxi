@@ -17,7 +17,7 @@ from dart_source import line_of, read
 
 ROOT = Path(__file__).resolve().parent.parent
 CORE, UI, MAPS = "packages/core", "packages/ui", "packages/maps"
-LOCATION = "packages/driver_location"
+LOCATION, OWN_LOCATION = "packages/driver_location", "packages/own_location"
 APPS = ("apps/rider", "apps/driver")
 
 # APP-1. What a member may name in its pubspec.yaml, beside Flutter itself. A new package gets its line
@@ -30,10 +30,14 @@ MEMBERS = {
                    "material_ui", "taxi_core", "url_launcher"},
     # The one member with the package of the map.
     MAPS: FLUTTER | {"flutter_riverpod", "go_router", "maplibre_gl", "material_ui", "taxi_core", "taxi_ui"},
-    # The one member with the package of the location and the package of the queue. Only the driver
-    # app names it, so nothing of them comes into the rider app.
+    # The location of a driver: recorded, kept and sent also while the app is hidden. Only the driver app
+    # names it, so nothing of its queue comes into the rider app.
     LOCATION: FLUTTER | {"clock", "fake_async", "geolocator", "sqflite", "sqflite_common_ffi", "taxi_core"},
-    APPS[0]: FLUTTER | {"flutter_riverpod", "go_router", "material_ui", "taxi_core", "taxi_maps", "taxi_ui"},
+    # The location of a rider: read only while a screen shows it, and stored nowhere (PLAN-23 section 3.8).
+    # Only the rider app names it.
+    OWN_LOCATION: FLUTTER | {"clock", "geolocator", "taxi_core"},
+    APPS[0]: FLUTTER | {"flutter_riverpod", "go_router", "material_ui", "taxi_core", "taxi_maps",
+                        "taxi_own_location", "taxi_ui"},
     APPS[1]: FLUTTER | {"flutter_riverpod", "go_router", "material_ui", "taxi_core", "taxi_driver_location",
                         "taxi_maps", "taxi_ui"},
 }

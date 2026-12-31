@@ -30,6 +30,10 @@ void main() {
         const ChangeDriverProfileBody(language: Language.en),
       ),
       () => client.changeRiderProfile(const ChangeRiderProfileBody(name: 'x')),
+      () => client.changeSavedAddress(
+        const ChangeSavedAddressBody(type: AddressType.work),
+        id: 'a',
+      ),
       () => client.confirmCashPayment(
         const ConfirmCashBody(
           received: Money(amount: '380.00', currency: 'SYP'),
@@ -41,6 +45,7 @@ void main() {
       () => client.deleteAccountOfNumber(
         const DeleteAccountOfNumberBody(phone: 'p', code: '1'),
       ),
+      () => client.deleteSavedAddress(id: 'a'),
       () => client.endTrip(id: 't'),
       () => client.estimateFares(
         const EstimateFaresBody(
@@ -73,6 +78,7 @@ void main() {
       client.listCurrentTrips,
       client.listDriverNotifications,
       client.listRiderNotifications,
+      client.listSavedAddresses,
       client.listTrips,
       () => client.rateTrip(const RateTripBody(stars: 5), id: 't'),
       () => client.readDriverNotifications(
@@ -94,6 +100,13 @@ void main() {
           paymentMethod: PaymentMethod.cash,
         ),
         idempotencyKey: 'k',
+      ),
+      () => client.saveAddress(
+        const SaveAddressBody(
+          id: 'a',
+          type: AddressType.home,
+          place: GeoPoint(lat: 33.5, lng: 36.3),
+        ),
       ),
       () => client.searchPlaces(q: 'x'),
       () => client.sendLocations(

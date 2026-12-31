@@ -39,6 +39,13 @@ abstract final class Settings {
   /// The number behind the help button. Empty hides the button (C-12 BR-9).
   static const supportPhone = Setting('cfg.app.support_phone', '', _phone);
 
+  /// How many letters a text has before the rider app searches for it.
+  static const searchMinLetters = Setting(
+    'cfg.maps.search_min_chars',
+    2,
+    _searchMinLetters,
+  );
+
   /// The seconds between two points of a driver in a trip. The server sends this one and the next
   /// four only to the driver app.
   static const inTripSeconds = Setting(
@@ -81,6 +88,7 @@ abstract final class Settings {
     refreshMinutes,
     pollSeconds,
     supportPhone,
+    searchMinLetters,
     inTripSeconds,
     idleMovingSeconds,
     idleStandingSeconds,
@@ -100,6 +108,8 @@ abstract final class Settings {
 
   static String? _phone(String text) =>
       RegExp(r'^(\+[1-9][0-9]{6,14})?$').hasMatch(text) ? text : null;
+
+  static int? _searchMinLetters(String text) => _whole(text, from: 1, to: 5);
 
   static int? _inTripSeconds(String text) => _whole(text, from: 2, to: 15);
 

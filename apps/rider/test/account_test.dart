@@ -52,10 +52,11 @@ void main() {
         expect(app.server.name, 'سارة حداد');
         expect(app.button.onPressed, isNull);
 
-        // The home behind it greets with the new one.
+        // The next look at it has the new one.
         await tester.tap(find.byType(BackButton));
         await tester.pumpAndSettle();
-        expect(find.textContaining('سارة حداد'), findsOneWidget);
+        await app.openProfile();
+        expect(find.widgetWithText(TextField, 'سارة حداد'), findsOneWidget);
         await app.stop();
       });
 

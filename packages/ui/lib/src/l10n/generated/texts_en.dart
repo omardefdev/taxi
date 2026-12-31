@@ -375,4 +375,161 @@ class TextsEn extends Texts {
   String addressMalformed(String value) {
     return 'The value $value is no address.';
   }
+
+  @override
+  String get pickupPoint => 'Pickup point';
+
+  @override
+  String get destination => 'Destination';
+
+  @override
+  String get whereTo => 'Where to?';
+
+  @override
+  String get pointOnMap => 'Point on the map';
+
+  @override
+  String get moveMapText =>
+      'Move the map until the pin stands at your pickup point.';
+
+  @override
+  String get startFromHere => 'Pick me up here';
+
+  @override
+  String get startOver => 'Start over';
+
+  @override
+  String get clearPickup => 'Clear the pickup point';
+
+  @override
+  String get clearDestination => 'Clear the destination';
+
+  @override
+  String get ownLocation => 'My location';
+
+  @override
+  String get backToOwnLocation => 'Back to my location';
+
+  @override
+  String get ownLocationAwaited => 'Finding your location';
+
+  @override
+  String get ownLocationWhy => 'Your location on the map';
+
+  @override
+  String get ownLocationWhyText =>
+      'We put the pickup point where you are, and we do not keep your location. You can go on without it.';
+
+  @override
+  String get allowLocation => 'Allow the location';
+
+  @override
+  String get ownLocationRefusedText =>
+      'You can allow the location in the settings of the phone. Everything works without it.';
+
+  @override
+  String get ownLocationOffText =>
+      'Switch the location on in the settings of the phone, and we put the pickup point where you are.';
+
+  @override
+  String get search => 'Search for a point';
+
+  @override
+  String get point => 'Point';
+
+  @override
+  String get chooseOnMap => 'Choose on the map';
+
+  @override
+  String get takePoint => 'Take this point';
+
+  @override
+  String get nothingFound => 'Nothing was found';
+
+  @override
+  String get nothingFoundText =>
+      'Try another word, or choose the point on the map.';
+
+  @override
+  String get searchNotAvailable => 'The search is not available now';
+
+  @override
+  String get searchNotAvailableText =>
+      'Some places may be missing. Choose the point on the map, or a saved address.';
+
+  @override
+  String get savedAddresses => 'Saved addresses';
+
+  @override
+  String get noAddresses => 'No saved addresses yet';
+
+  @override
+  String get noAddressesText =>
+      'Keep your home, your work, or any place that you often go to.';
+
+  @override
+  String get addAddress => 'Add an address';
+
+  @override
+  String get newAddress => 'New address';
+
+  @override
+  String get changeAddress => 'Change the address';
+
+  @override
+  String get addressType => 'Type of the address';
+
+  @override
+  String get homeAddress => 'Home';
+
+  @override
+  String get workAddress => 'Work';
+
+  @override
+  String get otherAddress => 'Other';
+
+  @override
+  String get addressDescription => 'Description of the address';
+
+  @override
+  String get addressDescriptionText =>
+      'For example: my parents\' house. You can leave it empty.';
+
+  @override
+  String get changePoint => 'Change the point';
+
+  @override
+  String get saveAddress => 'Save the address';
+
+  @override
+  String get addressSaved => 'The address is saved.';
+
+  @override
+  String get replaceAddress => 'Replace the old address?';
+
+  @override
+  String replaceAddressText(String type) {
+    return 'You already have an address of this type: $type. The new point takes the place of the old one.';
+  }
+
+  @override
+  String get replace => 'Replace';
+
+  @override
+  String get keepOld => 'Keep the old one';
+
+  @override
+  String get deleteAddress => 'Delete the address';
+
+  @override
+  String get deleteAddressText => 'Do you want to delete this address?';
+
+  @override
+  String get delete => 'Delete';
+
+  @override
+  String get cancel => 'Cancel';
+
+  @override
+  String get addressDeleted => 'The address is deleted.';
 }

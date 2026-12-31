@@ -458,3 +458,53 @@ VALUES ('20261230201029_DocumentsAndConsentsStay', '10.0.16');
 
 COMMIT;
 
+START TRANSACTION;
+CREATE TABLE identity.saved_addresses (
+    rider_id uuid NOT NULL,
+    id uuid NOT NULL,
+    type text NOT NULL,
+    place geography (point, 4326) NOT NULL,
+    description character varying(100) NOT NULL,
+    created_at timestamp with time zone NOT NULL,
+    changed_at timestamp with time zone NOT NULL,
+    CONSTRAINT pk_saved_addresses PRIMARY KEY (rider_id, id),
+    CONSTRAINT fk_saved_addresses_riders_rider_id FOREIGN KEY (rider_id) REFERENCES identity.riders (id) ON DELETE RESTRICT
+);
+
+CREATE UNIQUE INDEX ix_saved_addresses_home_and_work ON identity.saved_addresses (rider_id, type) WHERE type IN ('Home', 'Work');
+
+INSERT INTO identity.__ef_migrations_history (migration_id, product_version)
+VALUES ('20261231075441_SavedAddresses', '10.0.16');
+
+COMMIT;
+
+START TRANSACTION;
+CREATE FUNCTION identity.remove_saved_addresses() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+    DELETE FROM identity.saved_addresses WHERE rider_id = NEW.id;
+    RETURN NULL;
+END
+$$;
+
+CREATE TRIGGER riders_lose_saved_addresses
+    AFTER UPDATE ON identity.riders
+    FOR EACH ROW WHEN (NEW.deleted_at IS NOT NULL) EXECUTE FUNCTION identity.remove_saved_addresses();
+
+CREATE FUNCTION identity.refuse_saved_address_without_account() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+    IF (SELECT deleted_at FROM identity.riders WHERE id = NEW.rider_id FOR SHARE) IS NOT NULL THEN
+        RAISE EXCEPTION 'A deleted account has no saved address.' USING ERRCODE = 'insufficient_privilege';
+    END IF;
+    RETURN NEW;
+END
+$$;
+
+CREATE TRIGGER saved_addresses_need_an_account
+    BEFORE INSERT OR UPDATE ON identity.saved_addresses
+    FOR EACH ROW EXECUTE FUNCTION identity.refuse_saved_address_without_account();
+
+INSERT INTO identity.__ef_migrations_history (migration_id, product_version)
+VALUES ('20261231075525_SavedAddressesGoWithTheAccount', '10.0.16');
+
+COMMIT;
+

@@ -75,7 +75,7 @@ class RuleTests(unittest.TestCase):
         self.assertBroken("APP-1", "packages/core/pubspec.yaml", "dependencies:\n  taxi_ui:\n    path: ../ui\n")
         self.assertHolds("packages/core/pubspec.yaml", "dependencies:\n  dio: ^5.0.0\n")
 
-    def test_APP_1_the_location_belongs_to_one_member_and_to_the_driver_app(self):
+    def test_APP_1_the_location_of_a_driver_belongs_to_one_member_and_to_the_driver_app(self):
         member = "dependencies:\n  taxi_driver_location:\n    path: x\n"
         self.assertHolds("apps/driver/pubspec.yaml", member)
         self.assertBroken("APP-1", "apps/rider/pubspec.yaml", member)
@@ -84,17 +84,32 @@ class RuleTests(unittest.TestCase):
             self.assertHolds("packages/driver_location/pubspec.yaml", named)
             for other in ("packages/core", "packages/ui", "packages/maps", "apps/rider", "apps/driver"):
                 self.assertBroken("APP-1", other + "/pubspec.yaml", named)
-        for other in ("packages/core", "packages/ui", "packages/maps"):
+        for package in ("sqflite", "sqflite_common_ffi"):
+            self.assertBroken("APP-1", "packages/own_location/pubspec.yaml",
+                              "dependencies:\n  {}: ^1.0.0\n".format(package))
+        for other in ("packages/core", "packages/ui", "packages/maps", "packages/own_location"):
             self.assertBroken("APP-1", other + "/pubspec.yaml", member)
+
+    def test_APP_1_the_location_of_a_rider_belongs_to_one_member_and_to_the_rider_app(self):
+        member = "dependencies:\n  taxi_own_location:\n    path: x\n"
+        self.assertHolds("apps/rider/pubspec.yaml", member)
+        for other in ("packages/core", "packages/ui", "packages/maps", "packages/driver_location", "apps/driver"):
+            self.assertBroken("APP-1", other + "/pubspec.yaml", member)
+        self.assertHolds("packages/own_location/pubspec.yaml", "dependencies:\n  geolocator: ^1.0.0\n")
+        # It shows nothing by itself, and it stores nothing.
+        self.assertBroken("APP-1", "packages/own_location/pubspec.yaml",
+                          "dependencies:\n  taxi_ui:\n    path: x\n",
+                          "dependencies:\n  shared_preferences: ^1.0.0\n")
 
     def test_APP_1_the_map_belongs_to_one_member_and_to_both_apps(self):
         for app in app_rules.APPS:
             self.assertHolds(app + "/pubspec.yaml", "dependencies:\n  taxi_maps:\n    path: x\n")
-        for other in ("packages/core", "packages/ui", "packages/driver_location"):
+        for other in ("packages/core", "packages/ui", "packages/driver_location", "packages/own_location"):
             self.assertBroken("APP-1", other + "/pubspec.yaml", "dependencies:\n  taxi_maps:\n    path: x\n")
         library = "dependencies:\n  maplibre_gl: 1.0.0\n"
         self.assertHolds("packages/maps/pubspec.yaml", library)
-        for other in ("packages/core", "packages/ui", "packages/driver_location", *app_rules.APPS):
+        for other in ("packages/core", "packages/ui", "packages/driver_location", "packages/own_location",
+                      *app_rules.APPS):
             self.assertBroken("APP-1", other + "/pubspec.yaml", library)
 
     def test_APP_1_one_file_imports_the_library_of_the_map(self):

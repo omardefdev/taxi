@@ -131,11 +131,22 @@ public sealed partial class LeakTests(IdentityServer server) : IClassFixture<Ide
         return forms;
     }
 
+    /// <summary>The number of a migration held the digits of a random code once, and the test failed for it.</summary>
+    [Fact]
+    public void The_search_finds_a_code_and_takes_no_number_of_a_migration_for_one()
+    {
+        Assert.All(
+            ["""{"body":{"code":"122719"}}""", "Your code is 122719.", """{"migration":"20261227190000"}""", "9122719"],
+            text => Assert.True(HasCode(text, "122719"), text));
+        Assert.False(HasCode("""{"migration_id":"20261227190000_Places"}""", "122719"));
+    }
+
     /// <summary>Six digits also turn up by chance in an identifier, in a hash and in the parts of a second. Those are taken out first.</summary>
     private static bool HasCode(string text, string code) => ByChance().Replace(text, " ").Contains(code, StringComparison.Ordinal);
 
     [GeneratedRegex(
-        @"[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}|[0-9a-f]{16,}|:[0-9]{2}\.[0-9]+", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+        @"[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}|[0-9a-f]{16,}|:[0-9]{2}\.[0-9]+|(?<=""migration_id"":"")[0-9]{14}",
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex ByChance();
 
     private static IEnumerable<string> Found(IReadOnlyList<string> texts, IEnumerable<KeyValuePair<string, string>> secrets) =>

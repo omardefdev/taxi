@@ -60,7 +60,7 @@ PLAN-22 built the half of the riders who register:
 
 - A version has a number, both texts, its start and the mark of a sample. The highest number whose start has come is in force. The database refuses a change and a removal of a version and of an acceptance (BR-5, BR-6).
 - `GET /public/documents/terms` and `/privacy-policy` give the version in force in the language of the request. `POST /rider/consents` takes the number that the app showed. Another one is `common.version_conflict`.
-- An account is active only with both acceptances, and before that every other path answers `identity.consent_required`. This gives AC-1 without the main map, and AC-6 on the screen of a registration.
+- An account is active only with both acceptances, and before that every other path answers `identity.consent_required`. This gives AC-1, whose main map came with PLAN-23, and AC-6 on the screen of a registration.
 - **The texts are samples.** Outside `Production` a server writes one of each document that has none. It binds nobody, and `Production` never counts one. The texts of the company come with `Q-44`.
 - PLAN-39 completes the rest: writing and publishing a version with its summary, the notice to the users, the gate for an account that is active (BR-3, BR-4), the drivers (BR-8), and AC-2 to AC-5 and AC-7. Until then an account that was active before PLAN-22 has no acceptance and goes on.
 

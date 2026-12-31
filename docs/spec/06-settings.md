@@ -278,6 +278,7 @@ A flag hides a feature in the apps and refuses its requests. `[proposed]` Every 
 | 7 to 90 | `cfg.retention.ping_compaction_days` |
 | 1 to 5 | `cfg.maps.search_min_chars` |
 | 3 to 20 | `cfg.maps.search_results` |
+| 1 to 50 | `cfg.maps.saved_addresses_max` |
 | on or off | `cfg.maps.service_area_required` |
 | 10 to 100 | `cfg.admin.page_size` |
 | 1 to 5 | `cfg.trip.max_active_per_rider` |

@@ -434,5 +434,206 @@
         "type": "String"
       }
     }
+  },
+  "pickupPoint": "نقطة الانطلاق",
+  "@pickupPoint": {
+    "description": "The first of the two trip points"
+  },
+  "destination": "نقطة الوصول",
+  "@destination": {
+    "description": "The second of the two trip points"
+  },
+  "whereTo": "إلى أين؟",
+  "@whereTo": {
+    "description": "Leads from the main map to the search for the destination"
+  },
+  "pointOnMap": "نقطة على الخريطة",
+  "@pointOnMap": {
+    "description": "What the app calls a point that has no name"
+  },
+  "moveMapText": "حرّك الخريطة حتى يقف الدبوس عند نقطة الانطلاق.",
+  "@moveMapText": {
+    "description": "Below the pickup point while nobody has set it"
+  },
+  "startFromHere": "الانطلاق من هنا",
+  "@startFromHere": {
+    "description": "Takes the point under the pin as the pickup point"
+  },
+  "startOver": "البدء من جديد",
+  "@startOver": {
+    "description": "Clears both trip points"
+  },
+  "clearPickup": "مسح نقطة الانطلاق",
+  "@clearPickup": {
+    "description": "A button with a sign alone"
+  },
+  "clearDestination": "مسح نقطة الوصول",
+  "@clearDestination": {
+    "description": "A button with a sign alone"
+  },
+  "ownLocation": "موقعي",
+  "@ownLocation": {
+    "description": "Where the phone of the rider is now"
+  },
+  "backToOwnLocation": "العودة إلى موقعي",
+  "@backToOwnLocation": {
+    "description": "A button with a sign alone: it moves the map"
+  },
+  "ownLocationAwaited": "جارٍ تحديد موقعك",
+  "@ownLocationAwaited": {
+    "description": "The phone may be read, and no location has come yet"
+  },
+  "ownLocationWhy": "موقعك على الخريطة",
+  "@ownLocationWhy": {
+    "description": "Above the words that say what the location is for, before the phone asks"
+  },
+  "ownLocationWhyText": "نضع نقطة الانطلاق حيث أنت، ولا نحفظ موقعك. ويمكنك المتابعة من دونه.",
+  "@ownLocationWhyText": {
+    "description": "What the location is for, before the phone asks"
+  },
+  "allowLocation": "السماح بالموقع",
+  "@allowLocation": {
+    "description": "Lets the phone ask for the permission"
+  },
+  "ownLocationRefusedText": "يمكنك السماح بالموقع من إعدادات الهاتف. وكل شيء يعمل من دونه.",
+  "@ownLocationRefusedText": {
+    "description": "The rider refused for good, so the phone asks no more"
+  },
+  "ownLocationOffText": "شغّل الموقع من إعدادات الهاتف لنضع نقطة الانطلاق حيث أنت.",
+  "@ownLocationOffText": {
+    "description": "The location is switched off for the whole phone"
+  },
+  "search": "البحث عن نقطة",
+  "@search": {
+    "description": "The title of the search"
+  },
+  "point": "النقطة",
+  "@point": {
+    "description": "The place of a saved address"
+  },
+  "chooseOnMap": "تحديد على الخريطة",
+  "@chooseOnMap": {
+    "description": "Leads to the pin"
+  },
+  "takePoint": "اختيار هذه النقطة",
+  "@takePoint": {
+    "description": "Takes the point under the pin"
+  },
+  "nothingFound": "لا توجد نتائج",
+  "@nothingFound": {
+    "description": "The search answered, and it has no place for the text"
+  },
+  "nothingFoundText": "جرّب كلمة أخرى، أو حدّد النقطة على الخريطة.",
+  "@nothingFoundText": {
+    "description": "Below «nothing was found»"
+  },
+  "searchNotAvailable": "البحث غير متاح الآن",
+  "@searchNotAvailable": {
+    "description": "A part of the search did not answer"
+  },
+  "searchNotAvailableText": "قد تنقص نتائج. حدّد النقطة على الخريطة، أو اختر عنواناً محفوظاً.",
+  "@searchNotAvailableText": {
+    "description": "A part of the search did not answer"
+  },
+  "savedAddresses": "العناوين المحفوظة",
+  "@savedAddresses": {
+    "description": "The points that a rider keeps"
+  },
+  "noAddresses": "لا توجد عناوين محفوظة",
+  "@noAddresses": {
+    "description": "The list is empty"
+  },
+  "noAddressesText": "احفظ منزلك أو عملك أو أي مكان تزوره كثيراً.",
+  "@noAddressesText": {
+    "description": "The list is empty"
+  },
+  "addAddress": "إضافة عنوان",
+  "@addAddress": {
+    "description": "Begins a new saved address"
+  },
+  "newAddress": "عنوان جديد",
+  "@newAddress": {
+    "description": "The title of the form"
+  },
+  "changeAddress": "تعديل العنوان",
+  "@changeAddress": {
+    "description": "The title of the form, and a button with a sign alone"
+  },
+  "addressType": "نوع العنوان",
+  "@addressType": {
+    "description": "Home, work or other"
+  },
+  "homeAddress": "المنزل",
+  "@homeAddress": {
+    "description": "A type of a saved address"
+  },
+  "workAddress": "العمل",
+  "@workAddress": {
+    "description": "A type of a saved address"
+  },
+  "otherAddress": "أخرى",
+  "@otherAddress": {
+    "description": "A type of a saved address"
+  },
+  "addressDescription": "وصف العنوان",
+  "@addressDescription": {
+    "description": "The rider's own word for the address"
+  },
+  "addressDescriptionText": "مثل: بيت أهلي. يمكنك تركه فارغاً.",
+  "@addressDescriptionText": {
+    "description": "Below the field"
+  },
+  "changePoint": "تغيير النقطة",
+  "@changePoint": {
+    "description": "Chooses another place for a saved address"
+  },
+  "saveAddress": "حفظ العنوان",
+  "@saveAddress": {
+    "description": "Sends the form, and a button with a sign alone beside a result"
+  },
+  "addressSaved": "حُفظ العنوان.",
+  "@addressSaved": {
+    "description": "A short message"
+  },
+  "replaceAddress": "استبدال العنوان القديم؟",
+  "@replaceAddress": {
+    "description": "A rider has one home and one work at most"
+  },
+  "replaceAddressText": "لديك عنوان محفوظ من هذا النوع: {type}. تحل النقطة الجديدة محل القديمة.",
+  "@replaceAddressText": {
+    "description": "A rider has one home and one work at most",
+    "placeholders": {
+      "type": {
+        "type": "String"
+      }
+    }
+  },
+  "replace": "استبدال",
+  "@replace": {
+    "description": "Answers the question about the old address"
+  },
+  "keepOld": "إبقاء القديم",
+  "@keepOld": {
+    "description": "Answers the question about the old address"
+  },
+  "deleteAddress": "حذف العنوان",
+  "@deleteAddress": {
+    "description": "A button with a sign alone, and the title of its question"
+  },
+  "deleteAddressText": "هل تريد حذف هذا العنوان؟",
+  "@deleteAddressText": {
+    "description": "The question before a deletion"
+  },
+  "delete": "حذف",
+  "@delete": {
+    "description": "Answers the question before a deletion"
+  },
+  "cancel": "إلغاء",
+  "@cancel": {
+    "description": "Answers a question with no"
+  },
+  "addressDeleted": "حُذف العنوان.",
+  "@addressDeleted": {
+    "description": "A short message"
   }
 }

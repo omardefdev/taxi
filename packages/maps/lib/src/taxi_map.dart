@@ -161,6 +161,8 @@ class _TaxiMapState extends ConsumerState<TaxiMap> {
   /// A screen may change what covers the map, or how large it is, together with the view. So the view
   /// waits for the end of the frame. Without a keeper it waits in the controller.
   Future<void> _move() async {
+    // Between two frames nobody else may ask for the next one.
+    WidgetsBinding.instance.ensureVisualUpdate();
     await WidgetsBinding.instance.endOfFrame;
     if (!mounted) {
       return;

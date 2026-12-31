@@ -24,6 +24,8 @@ internal sealed class IdentityDbContext(DbContextOptions<IdentityDbContext> opti
 
     public DbSet<PushToken> PushTokens => Set<PushToken>();
 
+    public DbSet<SavedAddress> SavedAddresses => Set<SavedAddress>();
+
     public DbSet<Document> Documents => Set<Document>();
 
     public DbSet<Consent> Consents => Set<Consent>();
@@ -79,6 +81,15 @@ internal sealed class IdentityDbContext(DbContextOptions<IdentityDbContext> opti
             token.HasOne<Device>().WithOne().HasForeignKey<PushToken>(row => row.DeviceId).OnDelete(DeleteBehavior.Restrict);
             // A push token belongs to one device.
             token.HasIndex(row => new { row.Service, row.Value }).IsUnique();
+        });
+        modelBuilder.Entity<SavedAddress>(addresses =>
+        {
+            // Two riders may have the same identifier, because an app makes it.
+            addresses.HasKey(row => new { row.RiderId, row.Id });
+            addresses.HasOne<Rider>().WithMany().HasForeignKey(row => row.RiderId).OnDelete(DeleteBehavior.Restrict);
+            addresses.HasIndex(row => new { row.RiderId, row.Type }).IsUnique().HasFilter("type IN ('Home', 'Work')")
+                .HasDatabaseName("ix_saved_addresses_home_and_work");
+            addresses.Property(row => row.Description).HasMaxLength(SavedAddress.LongestDescription);
         });
         ConfigureDocuments(modelBuilder);
         modelBuilder.Entity<NumberFingerprint>(fingerprints =>

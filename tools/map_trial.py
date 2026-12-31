@@ -1,16 +1,17 @@
 #!/usr/bin/env python3
-"""Tries the map of both apps on an Android device, with a real server and the real map services
+"""Tries the map of the driver app on an Android device, with a real server and the real map services
 (AC-12-m, AC-12-n).
 
 Usage, from any folder, after `python tools/maps.py start`, with one emulator or one phone on a cable:
 
-  python tools/map_trial.py [--device <serial>] [rider] [driver]
-  python tools/map_trial.py --environment <name> [--device <serial>] [--keep] [--any-network] [rider] [driver]
+  python tools/map_trial.py [--device <serial>] [driver]
+  python tools/map_trial.py --environment <name> [--device <serial>] [--keep] [--any-network] [driver]
 
 An emulator without a window draws the names only with the graphics card: start it with `-gpu host`.
 
-For each app it installs the debug build, signs a person of the trial in, and opens the temporary map
-screen. It takes nine minutes for both, and does this:
+It installs the debug build, signs a person of the trial in, and opens the temporary map screen. That screen
+is in the driver app alone: the map of the rider app is its home (PLAN-23), and nobody has taught this trial the
+way there on a device (Q-184). It does this:
 
   pictures    the first view, a street and a route with its two markers, in Arabic and in English. They
               are in build/map_trial, which git ignores. Somebody has to look at them
@@ -439,7 +440,10 @@ def main():
     parser.add_argument("--any-network", action="store_true")
     parser.add_argument("apps", nargs="*", choices=[*APPS, []])
     arguments = parser.parse_args()
-    apps = [app for app in APPS if app in (arguments.apps or APPS)]
+    if "rider" in arguments.apps:
+        sys.exit("map_trial.py: the map of the rider app is its home, and this trial does not know the way there. "
+                 "See docs/dev/README.md, section 6")
+    apps = ["driver"]
     if arguments.environment:
         FOLDER.mkdir(parents=True, exist_ok=True)
         at_environment(arguments, apps)

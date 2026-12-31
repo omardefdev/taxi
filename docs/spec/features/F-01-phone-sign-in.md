@@ -72,7 +72,7 @@
 - `POST /rider/registration`, `GET /rider/profile`, `PATCH /rider/profile`
 - `GET /public/documents/{type}`, `GET /rider/consents`, `POST /rider/consents` (C-06)
 - `GET /driver/profile`, `PATCH /driver/profile` for the language only
-- PLAN-22 completed F-01.2 at the server and in the rider app: AC-6 and AC-8, with a sample in place of the texts of the company (`Q-44`). The main map of AC-1 comes with PLAN-23
+- PLAN-22 completed F-01.2 at the server and in the rider app: AC-6 and AC-8, with a sample in place of the texts of the company (`Q-44`). PLAN-23 built the main map, so AC-1 holds on the screen after a sign-in and after a registration
 
 ## 8. Permissions
 

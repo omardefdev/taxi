@@ -46,6 +46,12 @@ flutter {
     source = "../.."
 }
 
+// The rider app holds no part of Google Play services (PLAN-12). The package of the location brings one, and
+// without it the package asks Android itself.
+configurations.configureEach {
+    exclude(group = "com.google.android.gms")
+}
+
 dependencies {
     // MainActivity switches the log of the map library off. The package maplibre_gl brings the library
     // itself, in this version.

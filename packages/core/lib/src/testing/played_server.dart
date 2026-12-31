@@ -64,6 +64,22 @@ final class PlayedServer implements HttpClientAdapter {
     durationSeconds: 540,
     line: sampleLine,
   );
+
+  /// What the search finds for a text. A test gives other places, or another rule.
+  PlacesFound Function(String text) find = findNothing;
+
+  static PlacesFound findNothing(String text) =>
+      const PlacesFound(items: [], complete: true);
+
+  /// What a point is called. A point has no name before a test gives one.
+  AddressFound Function(GeoPoint point, String language) nameOf = nameNothing;
+
+  static AddressFound nameNothing(GeoPoint point, String language) =>
+      const AddressFound(complete: true);
+
+  /// The saved addresses of the rider, in the order in which they came.
+  final List<SavedAddressAnswer> addresses = [];
+  int mostAddresses = 20;
   String minimumVersion = '1.0.0';
   String? downloadUrl;
 
@@ -257,6 +273,24 @@ final class PlayedServer implements HttpClientAdapter {
         final route? => PlayedAnswer.json(route),
         null => request.refuse(ErrorCodes.routeNotFound),
       },
+      Operations.searchPlaces => PlayedAnswer.json(
+        find(request.uri.queryParameters['q']!),
+      ),
+      Operations.findAddress => PlayedAnswer.json(
+        nameOf(
+          GeoPoint(
+            lat: double.parse(request.uri.queryParameters['lat']!),
+            lng: double.parse(request.uri.queryParameters['lng']!),
+          ),
+          request.language!,
+        ),
+      ),
+      Operations.listSavedAddresses => PlayedAnswer.json(
+        SavedAddressesAnswer(items: _addressesInOrder()),
+      ),
+      Operations.saveAddress => _saveAddress(request),
+      Operations.changeSavedAddress => _changeAddress(request),
+      Operations.deleteSavedAddress => _deleteAddress(request),
       _ => throw StateError('${request.operation} is not played'),
     };
   }
@@ -335,9 +369,125 @@ final class PlayedServer implements HttpClientAdapter {
     accountState = null;
     language = null;
     accepted.clear();
+    addresses.clear();
     _tokens = null;
     deletedAccounts++;
     return const PlayedAnswer(204, []);
+  }
+
+  /// The home, the work, then the others, the newest first.
+  List<SavedAddressAnswer> _addressesInOrder() => [
+    for (final type in const [AddressType.home, AddressType.work])
+      ...addresses.where((address) => address.type == type),
+    ...addresses.reversed.where((address) => address.type == AddressType.other),
+  ];
+
+  PlayedAnswer _saveAddress(PlayedRequest request) {
+    final body = SaveAddressBody.fromJson(request.body);
+    if (addresses.where((address) => address.id == body.id).firstOrNull
+        case final known?) {
+      return PlayedAnswer.json(known);
+    }
+    final description = (body.description ?? '').trim();
+    if (_refuseAddress(request, body.id, body.type, description)
+        case final refusal?) {
+      return refusal;
+    }
+    if (addresses.length >= mostAddresses) {
+      return request.refuse(
+        ErrorCodes.addressLimitReached,
+        detailBefore: (
+          'الحد الأعلى للعناوين المحفوظة هو $mostAddresses.',
+          'The limit of saved addresses is $mostAddresses.',
+        ),
+      );
+    }
+    final now = clock.now().toUtc();
+    final saved = SavedAddressAnswer(
+      id: body.id,
+      type: body.type,
+      place: body.place,
+      description: description,
+      createdAt: now,
+      changedAt: now,
+    );
+    addresses.add(saved);
+    return PlayedAnswer.json(saved);
+  }
+
+  PlayedAnswer _changeAddress(PlayedRequest request) {
+    final body = ChangeSavedAddressBody.fromJson(request.body);
+    final index = _addressOf(request);
+    if (index < 0) {
+      return request.refuse(ErrorCodes.notFound);
+    }
+    final before = addresses[index];
+    final description = body.description?.trim() ?? before.description;
+    final type = body.type ?? before.type;
+    if (_refuseAddress(request, before.id, type, description)
+        case final refusal?) {
+      return refusal;
+    }
+    return PlayedAnswer.json(
+      addresses[index] = SavedAddressAnswer(
+        id: before.id,
+        type: type,
+        place: body.place ?? before.place,
+        description: description,
+        createdAt: before.createdAt,
+        changedAt: clock.now().toUtc(),
+      ),
+    );
+  }
+
+  PlayedAnswer _deleteAddress(PlayedRequest request) {
+    final index = _addressOf(request);
+    if (index < 0) {
+      return request.refuse(ErrorCodes.notFound);
+    }
+    addresses.removeAt(index);
+    return const PlayedAnswer(204, []);
+  }
+
+  int _addressOf(PlayedRequest request) => addresses.indexWhere(
+    (address) => address.id == request.uri.pathSegments.last,
+  );
+
+  /// One home and one work, and a description of one line with a hundred characters at most.
+  PlayedAnswer? _refuseAddress(
+    PlayedRequest request,
+    String id,
+    AddressType type,
+    String description,
+  ) {
+    final isEnglish = request.language == 'en';
+    final ProblemField? wrong = description.length > 100
+        ? ProblemField(
+            code: 'out_of_range',
+            message: isEnglish
+                ? 'The value must be 0 to 100.'
+                : 'القيمة المسموحة من 0 إلى 100.',
+          )
+        : description.contains(RegExp(r'[\x00-\x1f]'))
+        ? ProblemField(
+            code: 'malformed',
+            message: isEnglish
+                ? 'The value does not have the right form.'
+                : 'القيمة ليست بالصيغة الصحيحة.',
+          )
+        : null;
+    if (wrong != null) {
+      return request.refuse(
+        ErrorCodes.validationFailed,
+        errors: {
+          'description': [wrong],
+        },
+      );
+    }
+    final isTaken =
+        type != AddressType.other &&
+        addresses.any((address) => address.type == type && address.id != id);
+    return isTaken ? request.refuse(ErrorCodes.addressTypeTaken) : null;
   }
 
   PlayedAnswer _document(PlayedRequest request) {
@@ -577,7 +727,8 @@ final class PlayedRequest {
     (app) => app.headerValue == headers[AppKind.headerName.toLowerCase()],
   );
 
-  /// The refusal of the real server for this code, in the language of the request.
+  /// The refusal of the real server for this code, in the language of the request. [detailBefore] is what
+  /// the server says about this one refusal before the words of the code, in Arabic and in English.
   PlayedAnswer refuse(
     String code, {
     Duration? retryAfter,
@@ -585,14 +736,20 @@ final class PlayedRequest {
     String? minimumVersion,
     String? downloadUrl,
     Map<String, List<ProblemField>>? errors,
+    (String, String)? detailBefore,
   }) {
+    final before = switch (detailBefore) {
+      (final arabic, final english) =>
+        language == 'en' ? '$english ' : '$arabic ',
+      null => '',
+    };
     final text = playedTexts[code] ?? playedTexts['common.unexpected_error']!;
     return PlayedAnswer.json(
       ProblemDocument(
         type: 'urn:taxi:error:$code',
         title: text.titleIn(language!),
         status: text.status,
-        detail: text.detailIn(language!),
+        detail: '$before${text.detailIn(language!)}',
         code: code,
         traceId: PlayedServer.traceId,
         errors: errors,

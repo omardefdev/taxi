@@ -711,6 +711,300 @@ abstract class Texts {
   /// In ar, this message translates to:
   /// **'القيمة {value} ليست عنواناً صحيحاً.'**
   String addressMalformed(String value);
+
+  /// The first of the two trip points
+  ///
+  /// In ar, this message translates to:
+  /// **'نقطة الانطلاق'**
+  String get pickupPoint;
+
+  /// The second of the two trip points
+  ///
+  /// In ar, this message translates to:
+  /// **'نقطة الوصول'**
+  String get destination;
+
+  /// Leads from the main map to the search for the destination
+  ///
+  /// In ar, this message translates to:
+  /// **'إلى أين؟'**
+  String get whereTo;
+
+  /// What the app calls a point that has no name
+  ///
+  /// In ar, this message translates to:
+  /// **'نقطة على الخريطة'**
+  String get pointOnMap;
+
+  /// Below the pickup point while nobody has set it
+  ///
+  /// In ar, this message translates to:
+  /// **'حرّك الخريطة حتى يقف الدبوس عند نقطة الانطلاق.'**
+  String get moveMapText;
+
+  /// Takes the point under the pin as the pickup point
+  ///
+  /// In ar, this message translates to:
+  /// **'الانطلاق من هنا'**
+  String get startFromHere;
+
+  /// Clears both trip points
+  ///
+  /// In ar, this message translates to:
+  /// **'البدء من جديد'**
+  String get startOver;
+
+  /// A button with a sign alone
+  ///
+  /// In ar, this message translates to:
+  /// **'مسح نقطة الانطلاق'**
+  String get clearPickup;
+
+  /// A button with a sign alone
+  ///
+  /// In ar, this message translates to:
+  /// **'مسح نقطة الوصول'**
+  String get clearDestination;
+
+  /// Where the phone of the rider is now
+  ///
+  /// In ar, this message translates to:
+  /// **'موقعي'**
+  String get ownLocation;
+
+  /// A button with a sign alone: it moves the map
+  ///
+  /// In ar, this message translates to:
+  /// **'العودة إلى موقعي'**
+  String get backToOwnLocation;
+
+  /// The phone may be read, and no location has come yet
+  ///
+  /// In ar, this message translates to:
+  /// **'جارٍ تحديد موقعك'**
+  String get ownLocationAwaited;
+
+  /// Above the words that say what the location is for, before the phone asks
+  ///
+  /// In ar, this message translates to:
+  /// **'موقعك على الخريطة'**
+  String get ownLocationWhy;
+
+  /// What the location is for, before the phone asks
+  ///
+  /// In ar, this message translates to:
+  /// **'نضع نقطة الانطلاق حيث أنت، ولا نحفظ موقعك. ويمكنك المتابعة من دونه.'**
+  String get ownLocationWhyText;
+
+  /// Lets the phone ask for the permission
+  ///
+  /// In ar, this message translates to:
+  /// **'السماح بالموقع'**
+  String get allowLocation;
+
+  /// The rider refused for good, so the phone asks no more
+  ///
+  /// In ar, this message translates to:
+  /// **'يمكنك السماح بالموقع من إعدادات الهاتف. وكل شيء يعمل من دونه.'**
+  String get ownLocationRefusedText;
+
+  /// The location is switched off for the whole phone
+  ///
+  /// In ar, this message translates to:
+  /// **'شغّل الموقع من إعدادات الهاتف لنضع نقطة الانطلاق حيث أنت.'**
+  String get ownLocationOffText;
+
+  /// The title of the search
+  ///
+  /// In ar, this message translates to:
+  /// **'البحث عن نقطة'**
+  String get search;
+
+  /// The place of a saved address
+  ///
+  /// In ar, this message translates to:
+  /// **'النقطة'**
+  String get point;
+
+  /// Leads to the pin
+  ///
+  /// In ar, this message translates to:
+  /// **'تحديد على الخريطة'**
+  String get chooseOnMap;
+
+  /// Takes the point under the pin
+  ///
+  /// In ar, this message translates to:
+  /// **'اختيار هذه النقطة'**
+  String get takePoint;
+
+  /// The search answered, and it has no place for the text
+  ///
+  /// In ar, this message translates to:
+  /// **'لا توجد نتائج'**
+  String get nothingFound;
+
+  /// Below «nothing was found»
+  ///
+  /// In ar, this message translates to:
+  /// **'جرّب كلمة أخرى، أو حدّد النقطة على الخريطة.'**
+  String get nothingFoundText;
+
+  /// A part of the search did not answer
+  ///
+  /// In ar, this message translates to:
+  /// **'البحث غير متاح الآن'**
+  String get searchNotAvailable;
+
+  /// A part of the search did not answer
+  ///
+  /// In ar, this message translates to:
+  /// **'قد تنقص نتائج. حدّد النقطة على الخريطة، أو اختر عنواناً محفوظاً.'**
+  String get searchNotAvailableText;
+
+  /// The points that a rider keeps
+  ///
+  /// In ar, this message translates to:
+  /// **'العناوين المحفوظة'**
+  String get savedAddresses;
+
+  /// The list is empty
+  ///
+  /// In ar, this message translates to:
+  /// **'لا توجد عناوين محفوظة'**
+  String get noAddresses;
+
+  /// The list is empty
+  ///
+  /// In ar, this message translates to:
+  /// **'احفظ منزلك أو عملك أو أي مكان تزوره كثيراً.'**
+  String get noAddressesText;
+
+  /// Begins a new saved address
+  ///
+  /// In ar, this message translates to:
+  /// **'إضافة عنوان'**
+  String get addAddress;
+
+  /// The title of the form
+  ///
+  /// In ar, this message translates to:
+  /// **'عنوان جديد'**
+  String get newAddress;
+
+  /// The title of the form, and a button with a sign alone
+  ///
+  /// In ar, this message translates to:
+  /// **'تعديل العنوان'**
+  String get changeAddress;
+
+  /// Home, work or other
+  ///
+  /// In ar, this message translates to:
+  /// **'نوع العنوان'**
+  String get addressType;
+
+  /// A type of a saved address
+  ///
+  /// In ar, this message translates to:
+  /// **'المنزل'**
+  String get homeAddress;
+
+  /// A type of a saved address
+  ///
+  /// In ar, this message translates to:
+  /// **'العمل'**
+  String get workAddress;
+
+  /// A type of a saved address
+  ///
+  /// In ar, this message translates to:
+  /// **'أخرى'**
+  String get otherAddress;
+
+  /// The rider's own word for the address
+  ///
+  /// In ar, this message translates to:
+  /// **'وصف العنوان'**
+  String get addressDescription;
+
+  /// Below the field
+  ///
+  /// In ar, this message translates to:
+  /// **'مثل: بيت أهلي. يمكنك تركه فارغاً.'**
+  String get addressDescriptionText;
+
+  /// Chooses another place for a saved address
+  ///
+  /// In ar, this message translates to:
+  /// **'تغيير النقطة'**
+  String get changePoint;
+
+  /// Sends the form, and a button with a sign alone beside a result
+  ///
+  /// In ar, this message translates to:
+  /// **'حفظ العنوان'**
+  String get saveAddress;
+
+  /// A short message
+  ///
+  /// In ar, this message translates to:
+  /// **'حُفظ العنوان.'**
+  String get addressSaved;
+
+  /// A rider has one home and one work at most
+  ///
+  /// In ar, this message translates to:
+  /// **'استبدال العنوان القديم؟'**
+  String get replaceAddress;
+
+  /// A rider has one home and one work at most
+  ///
+  /// In ar, this message translates to:
+  /// **'لديك عنوان محفوظ من هذا النوع: {type}. تحل النقطة الجديدة محل القديمة.'**
+  String replaceAddressText(String type);
+
+  /// Answers the question about the old address
+  ///
+  /// In ar, this message translates to:
+  /// **'استبدال'**
+  String get replace;
+
+  /// Answers the question about the old address
+  ///
+  /// In ar, this message translates to:
+  /// **'إبقاء القديم'**
+  String get keepOld;
+
+  /// A button with a sign alone, and the title of its question
+  ///
+  /// In ar, this message translates to:
+  /// **'حذف العنوان'**
+  String get deleteAddress;
+
+  /// The question before a deletion
+  ///
+  /// In ar, this message translates to:
+  /// **'هل تريد حذف هذا العنوان؟'**
+  String get deleteAddressText;
+
+  /// Answers the question before a deletion
+  ///
+  /// In ar, this message translates to:
+  /// **'حذف'**
+  String get delete;
+
+  /// Answers a question with no
+  ///
+  /// In ar, this message translates to:
+  /// **'إلغاء'**
+  String get cancel;
+
+  /// A short message
+  ///
+  /// In ar, this message translates to:
+  /// **'حُذف العنوان.'**
+  String get addressDeleted;
 }
 
 class _TextsDelegate extends LocalizationsDelegate<Texts> {

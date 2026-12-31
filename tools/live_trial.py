@@ -7,9 +7,11 @@ Usage, from any folder:
   python tools/live_trial.py apps      signs in a new rider and a driver through packages/core, tries a
                                        wrong code and an unknown driver (AC-07-p), and tries the
                                        realtime channel while the server stops and starts (AC-08-o).
-                                       The rider accepts both documents, deletes the account with a
-                                       code, signs in again as somebody new, and deletes that account
-                                       too, so no rider of this trial stays (AC-22-w)
+                                       The rider accepts both documents, saves a home and another
+                                       address, is refused a second home, changes one and deletes one
+                                       (AC-23-v). The rider deletes the account with a code, signs in
+                                       again as somebody new without an address, and deletes that
+                                       account too, so no rider of this trial stays (AC-22-w)
   python tools/live_trial.py sending   sends the location of a driver through packages/driver_location,
                                        with a played phone and a real queue, while the server stops
                                        and starts and the driver changes the phone (AC-09-r)

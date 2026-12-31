@@ -126,7 +126,8 @@ internal sealed class CountingHandler(Recorder recorder) : IHandles<RecordChange
 
 /// <summary>
 /// Ends the connection on which the dispatcher holds the event. For the database this is what a
-/// crash of the server is: the transaction is open and its other side is gone.
+/// crash of the server is: the transaction is open and its other side is gone. Another worker can look for an event at
+/// this moment. Its transaction holds nothing, so it has no number, and it is not the one that crashes.
 /// </summary>
 internal sealed class CrashingHandler(NpgsqlDataSource source, Recorder recorder) : IHandles<RecordChanged>
 {
@@ -135,7 +136,7 @@ internal sealed class CrashingHandler(NpgsqlDataSource source, Recorder recorder
         await using var command = source.CreateCommand(
             """
             SELECT count(pg_terminate_backend(pid)) FROM pg_stat_activity
-            WHERE datname = current_database() AND state = 'idle in transaction'
+            WHERE datname = current_database() AND state = 'idle in transaction' AND backend_xid IS NOT NULL
             """);
         Assert.Equal(1L, await command.ExecuteScalarAsync(cancellationToken));
         recorder.Crashed = true;
