@@ -72,6 +72,27 @@ The two copies in `build/plan23` stay until P-19, because the later checks use t
 
 All of it in the scratch copy: APP-1 with the package of a queue in the new member, and with the member in the driver app. The index and both triggers, by the forbidden SQL and by a migration without them. The permissions, by a manifest without its line. The release build, without `proguard-rules.pro`. The home, for the notice below the edge, by its picture.
 
+Twelve rules of the apps were broken in copies, each alone, after the same tests had passed whole:
+
+| Broken rule | Tests that failed |
+| --- | --- |
+| The search takes an older answer, asks for every letter, asks below the least letters | 2, 2, 4 |
+| The pin takes half of an answer for a name | 2 |
+| **A name that comes late takes the place of a newer one** | **None at first.** Two tests are new, one for the pin and one for the home. The home has two guards, and its test fails when both are gone. Now 4 and 2 |
+| The home takes an approximate location for the pickup point, and reads the phone below another screen | 2, 2 |
+| The trip points outlive a sign-out | 1 |
+| A home that only the server knows is not asked about | 2 |
+| The member reads while the app is hidden, and while nobody listens | 1, 2 |
+| A place stands in the log of the app | 8 |
+
+Six rules of the server were broken there too:
+
+| Broken rule | Tests that failed |
+| --- | --- |
+| The index over home and work, the trigger of the deletion, the repeat of an identifier, the limit | 9 of 46, and each of the four has its own among them |
+| The addresses of all riders in place of the own ones | `Only_the_owner_reaches_an_address`, and most others |
+| No lock of the rider, and an address for a deleted account | All four races, and the test of the table |
+
 ## The tests of earlier plans that changed, and why
 
 | Test | Change |
@@ -88,3 +109,23 @@ All of it in the scratch copy: APP-1 with the package of a queue in the new memb
 ## What the plan did not name
 
 - **`tools/map_trial.py` knew the rider app by its temporary screen of the map.** It also looked for the button of that screen right after the name of a new rider, so since PLAN-22 it could not pass the two documents. It needs a phone or an emulator, and this plan uses neither. It now takes the driver app alone and says why, and `Q-184` asks who teaches it the main map. Condition 2 of the gate G0 names both apps, so for the rider app a person looks at the main map by hand until then.
+
+## P-15 The trials
+
+Each has a server and a database of its own on this computer.
+
+| Trial | Result | Time |
+| --- | --- | --- |
+| `apps`, twice | Passed | 95 and 74 s |
+| `sending` | Passed | 60 s |
+| `notifications` | Passed | 106 s |
+| `maps` | Passed | 115 s |
+| `trip` | Passed when it ran alone | 249 s |
+
+`trip` failed once before, with "temporarily unavailable" at the estimate. It ran beside `maps`, which stops the service for the routes on purpose and starts it again. So these two never run together. The map services did not run before, and were stopped after the trials.
+
+## P-16 What must not have changed
+
+- `git diff` against `main`: nothing in `apps/driver`, no page of the panel, no permission and no role of staff, no state of a trip, nothing in a module of the server but `Identity`. `docs/client/`, `docs/licensing/`, the plan of the build and the reports of earlier plans are as they were.
+- `python tools/db.py check` passes in 26 s, and all 18 files of the tests of the tools pass.
+- **The version of before on the new database,** `5df693c`: it answers a rider who has addresses, deletes the account of one, and nothing of that rider's addresses is left. The new version then finds the address of the rider who stayed.
