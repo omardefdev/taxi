@@ -1,0 +1,20 @@
+name: taxi_own_location
+description: The location of the rider's phone, while a screen of the rider app shows it.
+publish_to: none
+resolution: workspace
+
+environment:
+  sdk: ^3.14.3
+
+dependencies:
+  clock: ^1.1.2
+  flutter:
+    sdk: flutter
+  # Only lib/src/phone_own_location_source.dart names it.
+  geolocator: ^14.2.0
+  taxi_core:
+    path: ../core
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter

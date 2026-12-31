@@ -1,5 +1,5 @@
 name: taxi_workspace
-description: The Dart workspace of the two apps and the four packages.
+description: The Dart workspace of the two apps and the five packages.
 publish_to: none
 
 # The one place of the Flutter version. CI installs it, and `pub get` refuses another one.
@@ -12,6 +12,7 @@ workspace:
   - apps/driver
   - packages/core
   - packages/driver_location
+  - packages/own_location
   - packages/ui
   - packages/maps
 
