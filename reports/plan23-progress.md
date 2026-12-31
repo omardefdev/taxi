@@ -129,3 +129,9 @@ Each has a server and a database of its own on this computer.
 - `git diff` against `main`: nothing in `apps/driver`, no page of the panel, no permission and no role of staff, no state of a trip, nothing in a module of the server but `Identity`. `docs/client/`, `docs/licensing/`, the plan of the build and the reports of earlier plans are as they were.
 - `python tools/db.py check` passes in 26 s, and all 18 files of the tests of the tools pass.
 - **The version of before on the new database,** `5df693c`: it answers a rider who has addresses, deletes the account of one, and nothing of that rider's addresses is left. The new version then finds the address of the rider who stayed.
+
+## P-18 Where it stands
+
+- The scan for secrets passed over the first 16 commits of the branch: the archive that `ci.yml` names, checked by its hash, in the image of the .NET SDK that `deploy/server/Dockerfile` pins, without a network. A commit after them needs the scan again before the first push.
+- **Nothing is pushed yet.** The run of all stages began on 2026-12-31 at 12:16. Its results are in `build/plan23/logs/final/summary.txt`, which git ignores.
+- What is left, in this order: read that run, and repeat a stage that failed. One release build of the rider app. The stage `server` once more, alone, with the free ports counted. The push and the request. Then P-19 with the final report.
