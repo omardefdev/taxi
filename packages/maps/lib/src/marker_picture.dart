@@ -58,6 +58,10 @@ final class MarkerPicture implements MapPicture {
       case MarkerKind.place:
         circle(9, colors.surface);
         circle(7, colors.tertiary);
+      case MarkerKind.own:
+        circle(15, colors.primary.withValues(alpha: 0.25));
+        circle(8, colors.surface);
+        circle(6, colors.primary);
       case MarkerKind.vehicle:
         circle(15, colors.surface);
         circle(13, colors.inverseSurface);

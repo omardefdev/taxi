@@ -2,7 +2,15 @@ import 'package:flutter/foundation.dart';
 import 'package:taxi_core/taxi_core.dart';
 
 /// What a marker stands for (PLAN-12 section 3.4).
-enum MarkerKind { start, end, vehicle, place }
+enum MarkerKind {
+  start,
+  end,
+  vehicle,
+  place,
+
+  /// Where the phone is (PLAN-23 section 3.8). The map asks for no location: a screen gives it.
+  own,
+}
 
 /// One marker. Two with the same [id] are the same marker in two moments.
 @immutable
