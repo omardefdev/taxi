@@ -16,7 +16,9 @@ One line for each step, with what a later step or a second session needs. Start:
 | P-15 The trial | Done | `7072d57` |
 | P-16 What must not have changed | Done | `7072d57` |
 | P-17 Guide, specification, decisions, questions | Done | `5289723` |
-| P-18 Pipeline, request and checks | In work | |
+| P-18 Pipeline, request and checks | Done | `89f8d42` |
+| P-19 Final report and merge | This file ends before the merge | the last commit of the branch |
+| P-20 The test environment | Not yet: no message of the owner names it | |
 
 The owner sent the prompt alone. No message names the test environment in words of its own, and none holds a word about a merge without checks of GitHub, or about a change or a restart of the neighbour.
 
@@ -156,3 +158,10 @@ The first run of `waiting` in the copy of P-2 failed at its end, by a fault of t
 - 16,199 of 16,384 ports were free before the run, and 15,141 right after the stage `server`. In P-3 it was 15,168.
 - The scan for secrets passed over every commit of the branch before the first push: the archive that `ci.yml` names, checked by its hash, in the image of the .NET SDK that `deploy/server/Dockerfile` pins, without a network.
 - The request holds 71 files. The largest new one is `apps/rider/test/trip_screen_test.dart` with 585 lines.
+- The branch was pushed at 05:22, and the request is number 43. The first try to open it ended with a fault of GitHub's own server, and no request existed then. The second one opened it.
+- The run 53075312296 at `89f8d42` is green in every job: `spec` 5 s, `secrets` 11 s, `server (checks)` 222 s, `server (ar-SA)` 714 s, `server (en-US)` 689 s, `apps` 301 s, `deploy` 237 s.
+
+## P-19 Final report and merge (AC-24-y)
+
+- The containers, the map services, the helpers of Gradle and the four images of this plan are gone, and no program of it runs. The scratch folder goes with the push of this commit.
+- The merge, the run on `main` and the state of the tree stand in the answer to the owner.
