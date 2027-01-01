@@ -11,6 +11,7 @@ import 'package:taxi_core/src/network/api_failure.dart';
 import 'package:taxi_core/src/network/api_operation.dart';
 import 'package:taxi_core/src/network/error_codes.dart';
 import 'package:taxi_core/src/network/json_reader.dart';
+import 'package:taxi_core/src/network/server_time.dart';
 import 'package:taxi_core/src/server_address.dart';
 
 /// What the base asks the session for.
@@ -72,6 +73,11 @@ final class ApiBase implements ApiSender {
   /// The session of the app. It needs the client itself, so it comes after it.
   late final AccessTokens tokens;
 
+  final _serverTime = ServerTimeMeter();
+
+  /// Measured by every answer of the server.
+  ValueListenable<ServerTime> get serverTime => _serverTime.current;
+
   /// Learns of every refusal, from whichever request it comes.
   late final void Function(Refusal refusal) onRefusal;
 
@@ -87,7 +93,7 @@ final class ApiBase implements ApiSender {
     final request = _Request(operation, _address, path, query, headers, body);
     _refuseWhileLimited(request);
     try {
-      return read(await _withSession(request));
+      return _readAnswer<T>(request, read, await _withSession(request));
     } on Refusal catch (refusal) {
       _remember(request, refusal);
       onRefusal(refusal);
@@ -107,7 +113,21 @@ final class ApiBase implements ApiSender {
   /// the app has already forgotten.
   ApiSender withToken(String accessToken) => _WithToken(this, accessToken);
 
-  void close() => _dio.close(force: true);
+  void close() {
+    _dio.close(force: true);
+    _serverTime.close();
+  }
+
+  /// What an app can read came from the server, so it tells the time. The page of a proxy does not.
+  T _readAnswer<T>(
+    _Request request,
+    T Function(Object? json) read,
+    Object? json,
+  ) {
+    final value = read(json);
+    _serverTime.learnFrom(request.answered);
+    return value;
+  }
 
   /// The request with the token of the session. An expired one is renewed once, and then the
   /// request goes out once more.
@@ -181,6 +201,12 @@ final class ApiBase implements ApiSender {
       throw const NoAnswer();
     }
 
+    final arrivedAt = clock.now();
+    request.answered = AnswerTime(
+      answer.headers.value('date'),
+      askedAt: arrivedAt.subtract(watch.elapsed),
+      arrivedAt: arrivedAt,
+    );
     final status = answer.statusCode!;
     try {
       final json = _decode(answer.data);
@@ -189,6 +215,7 @@ final class ApiBase implements ApiSender {
         return json;
       }
       final problem = ProblemDocument.fromJson(json);
+      _serverTime.learnFrom(request.answered);
       AppLog.request(
         request.operation,
         took: watch.elapsed,
@@ -280,6 +307,9 @@ final class _Request {
   final Map<String, String> headers;
   final String? body;
 
+  /// The time of its newest answer.
+  late AnswerTime answered;
+
   /// How often it went out again without an answer.
   int repeats = 0;
 
@@ -302,10 +332,19 @@ final class _WithToken implements ApiSender {
     Map<String, Object?> query = const {},
     Map<String, String> headers = const {},
     Object? body,
-  }) async => read(
-    await _base._exchange(
-      _Request(operation, _base._address, path, query, headers, body),
-      _accessToken,
-    ),
-  );
+  }) async {
+    final request = _Request(
+      operation,
+      _base._address,
+      path,
+      query,
+      headers,
+      body,
+    );
+    return _base._readAnswer<T>(
+      request,
+      read,
+      await _base._exchange(request, _accessToken),
+    );
+  }
 }

@@ -14,6 +14,9 @@ final settingsProvider = _follow((core) => core.settings);
 
 final languageProvider = _follow((core) => core.language);
 
+/// The time of the server. Only what compares a moment of the server with now asks for it.
+final serverTimeProvider = _follow((core) => core.serverTime);
+
 /// What the realtime channel does now.
 final channelProvider = _follow((core) => core.channel);
 

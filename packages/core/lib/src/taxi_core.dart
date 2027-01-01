@@ -11,6 +11,7 @@ import 'package:taxi_core/src/client/taxi_client.dart';
 import 'package:taxi_core/src/language/app_language.dart';
 import 'package:taxi_core/src/language/language_choice.dart';
 import 'package:taxi_core/src/network/api_base.dart';
+import 'package:taxi_core/src/network/server_time.dart';
 import 'package:taxi_core/src/realtime/channel_connector.dart';
 import 'package:taxi_core/src/realtime/channel_state.dart';
 import 'package:taxi_core/src/realtime/live_value.dart';
@@ -122,6 +123,10 @@ final class TaxiCore {
 
   /// The language of the app.
   ValueListenable<AppLanguage> get language => _language.current;
+
+  /// The time of the server. A moment that the server named is compared with it, and never with the clock
+  /// of the phone alone.
+  ValueListenable<ServerTime> get serverTime => _base.serverTime;
 
   /// What the realtime channel does now.
   ValueListenable<ChannelState> get channel => _channel.state;

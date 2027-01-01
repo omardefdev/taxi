@@ -8,6 +8,7 @@ import 'package:taxi_core/src/app_kind.dart';
 import 'package:taxi_core/src/client/taxi_client.dart';
 import 'package:taxi_core/src/network/api_operation.dart';
 import 'package:taxi_core/src/network/error_codes.dart';
+import 'package:taxi_core/src/network/server_time.dart';
 import 'package:taxi_core/src/settings/settings.dart';
 import 'package:taxi_core/src/testing/played_texts.dart';
 
@@ -31,6 +32,16 @@ final class PlayedServer implements HttpClientAdapter {
 
   /// How long every answer takes.
   Duration delay = Duration.zero;
+
+  /// How far the clock of this server is ahead of the clock of the phone, which the test moves. A phone
+  /// whose clock somebody changes is this field with another value.
+  Duration clockAhead = Duration.zero;
+
+  /// Whether the answers have the header `Date`.
+  bool tellsTime = true;
+
+  /// The time of this server.
+  DateTime get now => clock.now().add(clockAhead).toUtc();
 
   Completer<void>? _held;
 
@@ -179,10 +190,7 @@ final class PlayedServer implements HttpClientAdapter {
   ) async {
     final uri = options.uri;
     final request = PlayedRequest(
-      Operations.all.firstWhere(
-        (known) =>
-            known.method == options.method && _isPath(known.path, uri.path),
-      ),
+      _operationOf(options.method, uri.path),
       uri: uri,
       headers: {
         for (final MapEntry(:key, :value) in options.headers.entries)
@@ -214,6 +222,7 @@ final class PlayedServer implements HttpClientAdapter {
       answer.bytes,
       answer.status,
       headers: {
+        if (tellsTime) 'date': [writeHttpDate(now)],
         for (final MapEntry(:key, :value) in answer.headers.entries)
           key: [value],
       },
@@ -304,7 +313,6 @@ final class PlayedServer implements HttpClientAdapter {
   }
 
   PlayedAnswer _sendCode(PlayedRequest request, {required bool deletes}) {
-    final now = clock.now();
     if (_newCodeAt case final next? when next.isAfter(now)) {
       return request.refuse(
         ErrorCodes.rateLimited,
@@ -344,7 +352,7 @@ final class PlayedServer implements HttpClientAdapter {
     String typed, {
     required bool deletes,
   }) {
-    final isOpen = _codeEndsAt?.isAfter(clock.now()) ?? false;
+    final isOpen = _codeEndsAt?.isAfter(now) ?? false;
     if (!isOpen || attemptsLeft == 0 || _deletes != deletes) {
       return request.refuse(ErrorCodes.codeExpired);
     }
@@ -402,7 +410,6 @@ final class PlayedServer implements HttpClientAdapter {
         ),
       );
     }
-    final now = clock.now().toUtc();
     final saved = SavedAddressAnswer(
       id: body.id,
       type: body.type,
@@ -435,7 +442,7 @@ final class PlayedServer implements HttpClientAdapter {
         place: body.place ?? before.place,
         description: description,
         createdAt: before.createdAt,
-        changedAt: clock.now().toUtc(),
+        changedAt: now,
       ),
     );
   }
@@ -645,12 +652,20 @@ final class PlayedServer implements HttpClientAdapter {
   AccountState _stateFor(PlayedRequest request) =>
       request.app == AppKind.rider ? accountState! : AccountState.active;
 
-  /// Whether [path] is a path of an operation, whose parameters stand in braces.
-  static bool _isPath(String known, String path) =>
-      known == path ||
-      known.contains('{') &&
-          RegExp('^${known.replaceAll(RegExp(r'\{[^}]+\}'), '[^/]+')}\$')
-              .hasMatch(path);
+  /// A path without a parameter comes before one with it: `/trips/current` is no identifier of a trip.
+  static ApiOperation _operationOf(String method, String path) {
+    final known = Operations.all.where(
+      (operation) => operation.method == method,
+    );
+    return known.where((operation) => operation.path == path).firstOrNull ??
+        known.firstWhere((operation) => _hasPath(operation, path));
+  }
+
+  /// Whether [path] is a path of an operation whose parameters stand in braces.
+  static bool _hasPath(ApiOperation operation, String path) =>
+      operation.path.contains('{') &&
+      RegExp('^${operation.path.replaceAll(RegExp(r'\{[^}]+\}'), '[^/]+')}\$')
+          .hasMatch(path);
 
   PlayedTokens _newTokens() {
     _isAccessExpired = false;

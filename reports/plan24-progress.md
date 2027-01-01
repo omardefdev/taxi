@@ -39,7 +39,7 @@ Everything ran in `build/plan24`, inside the repository: a copy of `f7718fb` in 
 | --- | --- | --- |
 | 1 | The scratch folder | No stage reads it: every stage below ran with a whole copy of the repository in it |
 | 2 | The processors | The test program runs one class for each processor at one time, and it takes their number from `DOTNET_PROCESSOR_COUNT`. One class alone: 27.7 s without the variable, and 22.5 s with 8. `tools/ci.py` needs `os.cpu_count()` and nothing else. A machine of the pipeline has 4 processors, so nothing changes there |
-| 3 | The header | Every answer of the running server has `Date` in the form of RFC 9110, `Fri, 01 Jan 2027 00:31:45 GMT`: 200, 201, 204, 403, 409, 422, 429, 503, and the settings for an app. The settings of the proxy say nothing of this header, so it hands it on. The servers of most integration tests are in the memory and send none: only Kestrel writes it. The core reads every answer in `ApiBase`, with its headers. `HttpDate.parse` of `dart:io` reads the form |
+| 3 | The header | Every answer of the running server has `Date` in the form of RFC 9110, `Fri, 01 Jan 2027 00:31:45 GMT`: 200, 201, 204, 403, 409, 422, 429, 503, and the settings for an app. The settings of the proxy say nothing of this header, so it hands it on. The servers of most integration tests are in the memory and send none: only Kestrel writes it. The core reads every answer in `ApiBase`, with its headers. A short reader in the core reads the one form, without a package |
 | 4 | A wrong clock | The played server got a clock of its own, apart from the moved one of the phone. A count-down needs the moment in the time of the phone: the moment of the server, less the difference |
 | 5 | The estimate | See below |
 | 6 | The request | See below |
