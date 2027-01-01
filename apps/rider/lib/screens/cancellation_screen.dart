@@ -154,7 +154,7 @@ class _CancellationScreenState extends ConsumerState<CancellationScreen>
         onPressed: _isComplete ? _send : null,
       ),
       TextButton(
-        onPressed: () => Navigator.of(context).pop(),
+        onPressed: isSending ? null : () => Navigator.of(context).pop(),
         child: Text(texts.keepTrip),
       ),
     ];

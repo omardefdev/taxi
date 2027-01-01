@@ -200,6 +200,12 @@ void main() {
     await app.tester.tap(find.text(app.texts.riderDriverLate));
     await app.tester.tap(find.byType(MainButton));
     await app.tester.pump();
+    // "Keep the trip" would promise what may no longer hold.
+    await app.tester.tap(find.text(app.texts.keepTrip));
+    await app.tester.pump();
+    await app.tester.pump(const Duration(seconds: 1));
+    await app.tester.pump();
+    expect(find.byType(CancellationScreen), findsOneWidget);
     app.server.letGo();
     await app.rest();
     expect(sent(app).single.body, {'reason': 'rider_changed_mind'});
