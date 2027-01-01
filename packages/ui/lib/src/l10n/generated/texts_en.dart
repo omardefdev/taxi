@@ -532,4 +532,175 @@ class TextsEn extends Texts {
 
   @override
   String get addressDeleted => 'The address is deleted.';
+
+  @override
+  String syrianPounds(int count, String amount) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$amount Syrian pounds',
+      one: '$amount Syrian pound',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String otherCurrency(String amount, String currency) {
+    return '$amount $currency';
+  }
+
+  @override
+  String metres(String count) {
+    return '$count m';
+  }
+
+  @override
+  String kilometres(String count) {
+    return '$count km';
+  }
+
+  @override
+  String minutes(int count) {
+    return '$count min';
+  }
+
+  @override
+  String passengers(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count passengers',
+      one: '1 passenger',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String estimatedFare(String amount) {
+    return 'Estimated fare: $amount';
+  }
+
+  @override
+  String plannedRoute(String distance, String duration) {
+    return 'Route: $distance, $duration';
+  }
+
+  @override
+  String get paymentInCash => 'Payment method: cash';
+
+  @override
+  String get finalFareText => 'The final fare follows the actual trip.';
+
+  @override
+  String get requestTrip => 'Request the trip';
+
+  @override
+  String get estimateAwaited => 'Working out the estimated fare';
+
+  @override
+  String get estimateEnded => 'The estimated fare has ended';
+
+  @override
+  String get estimateEndedText =>
+      'Ask for a new estimated fare before you request the trip.';
+
+  @override
+  String get newEstimate => 'New estimated fare';
+
+  @override
+  String get estimateIsNew => 'This is a new estimated fare';
+
+  @override
+  String get estimateIsNewText =>
+      'The estimated fare of before no longer holds, and no trip was requested. Read the new one, then request the trip.';
+
+  @override
+  String get noServiceType => 'There is no service at this point';
+
+  @override
+  String get otherPickupText => 'Choose another pickup point.';
+
+  @override
+  String get otherPointText => 'Change one of the two points.';
+
+  @override
+  String get changePickup => 'Change the pickup point';
+
+  @override
+  String get openTrip => 'Open trip';
+
+  @override
+  String get lastTrip => 'Your last trip';
+
+  @override
+  String get showTrip => 'Show the trip';
+
+  @override
+  String get tripRequested => 'Requested';
+
+  @override
+  String get tripSearching => 'Searching for a driver';
+
+  @override
+  String get tripAccepted => 'Driver accepted';
+
+  @override
+  String get tripArrived => 'Driver arrived';
+
+  @override
+  String get tripInProgress => 'Trip in progress';
+
+  @override
+  String get tripAwaitingPayment => 'Awaiting payment';
+
+  @override
+  String get tripCompleted => 'The trip is completed';
+
+  @override
+  String get tripCancelled => 'The trip was cancelled';
+
+  @override
+  String get tripCancelledByStaff => 'The administration cancelled your trip';
+
+  @override
+  String get noDriverFound => 'No driver is available now';
+
+  @override
+  String get noDriverFoundText =>
+      'You can request again with a new estimated fare.';
+
+  @override
+  String get searchingAgain =>
+      'The driver cancelled the trip, and we are looking for another driver';
+
+  @override
+  String searchTime(String time) {
+    return 'Search time: $time';
+  }
+
+  @override
+  String serviceType(String name) {
+    return 'Service type: $name';
+  }
+
+  @override
+  String tripNumber(String number) {
+    return 'Trip number: $number';
+  }
+
+  @override
+  String get cancelRequest => 'Cancel the request';
+
+  @override
+  String get cancelRequestText =>
+      'The search for a driver stops, and the trip points stay as they are.';
+
+  @override
+  String get keepSearching => 'Keep searching';
+
+  @override
+  String get requestAgain => 'Request again';
+
+  @override
+  String get backToMap => 'Back to the map';
 }

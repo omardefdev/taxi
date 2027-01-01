@@ -7,6 +7,7 @@ export 'package:taxi_core/src/client/realtime_events.dart'
     hide Realtime, RealtimeEnvelope;
 export 'package:taxi_core/src/client/taxi_client.dart';
 export 'package:taxi_core/src/language/app_language.dart';
+export 'package:taxi_core/src/language/currencies.dart';
 export 'package:taxi_core/src/log/app_log.dart';
 export 'package:taxi_core/src/network/api_failure.dart';
 export 'package:taxi_core/src/network/api_operation.dart';

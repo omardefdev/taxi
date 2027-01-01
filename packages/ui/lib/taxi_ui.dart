@@ -16,6 +16,7 @@ export 'package:taxi_ui/src/components/sign_out_button.dart';
 export 'package:taxi_ui/src/components/turning_icon.dart';
 export 'package:taxi_ui/src/l10n/generated/texts.dart';
 export 'package:taxi_ui/src/language/direction_of_text.dart';
+export 'package:taxi_ui/src/language/number_texts.dart';
 export 'package:taxi_ui/src/language/text_direction.dart';
 export 'package:taxi_ui/src/language/time_text.dart';
 export 'package:taxi_ui/src/screens/build_problem_screen.dart';
