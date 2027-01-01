@@ -7,7 +7,8 @@ import 'package:taxi_ui/testing.dart';
 
 import 'played_rider_app.dart';
 
-/// The trip points: how the rider comes to them, and what the home shows of both (AC-23-r).
+/// The trip points: how the rider comes to them, and what the home shows of both (AC-23-r). With both of them
+/// the map shows the route of the estimate too (PLAN-24 section 3.3).
 void main() {
   const start = PlayedMapApp.startPlace;
   const cafe = PlayedRiderApp.cafe;
@@ -61,7 +62,8 @@ void main() {
   void expectWhole(WidgetTester tester, GeoPoint one, GeoPoint two) {
     final TaxiMap(:covered) = tester.widget(find.byType(TaxiMap));
     final visible = covered.deflateSize(tester.getSize(find.byType(TaxiMap)));
-    final whole = MapView.whole([one, two]).cameraFor(visible);
+    final whole = MapView.whole([one, ...app.map.line!, two])
+        .cameraFor(visible);
     expect(app.map.camera!.place.lat, whole.place.lat);
     expect(app.map.camera!.place.lng, whole.place.lng);
     expect(app.map.camera!.zoom, moreOrLessEquals(whole.zoom!, epsilon: 0.5));
@@ -119,28 +121,36 @@ void main() {
 
     testWidgets('both points stay free of the sheet until the rider moves the '
         'map in ${language.name}', (tester) async {
+      // So high that the sheet does not reach its limit.
+      tester.view
+        ..physicalSize = const Size(400, 1400)
+        ..devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
       await open(tester, language);
       await app.movePinTo(start);
       await app.tap(app.texts.whereTo);
       await app.search(app.texts.destination);
+      // Without a route the sheet is low, and a new notice makes it higher.
+      app.server.trips.isRouteServiceAway = true;
       await app.tap(cafeName);
-      final before = app.map.camera!.zoom!;
-
-      // The words of the channel make the sheet higher.
-      app.phone.channel
-        ..isReachable = false
-        ..drop();
-      await tester.pump(const Duration(seconds: 10));
       await app.rest();
-      expect(find.text(app.texts.connectionLost), findsOneWidget);
-      expect(app.map.camera!.zoom, lessThan(before));
+      final low = app.map.covered.bottom;
+      expectWhole(tester, start, cafe.place);
+
+      // The service types make the sheet higher, and the route comes onto the map.
+      app.server.trips.isRouteServiceAway = false;
+      await app.tap(app.texts.tryAgain);
+      await app.rest();
+      expect(app.map.covered.bottom, greaterThan(low));
+      expect(app.map.line, isNotEmpty);
       expectWhole(tester, start, cafe.place);
 
       app.map.restOver(PlayedMapApp.endPlace);
-      app.phone.channel.isReachable = true;
-      await tester.pump(const Duration(minutes: 1));
+      app.server.trips.isRouteServiceAway = true;
+      await tester.pump(const Duration(minutes: 6));
+      await app.tap(app.texts.newEstimate);
       await app.rest();
-      expect(find.text(app.texts.connectionLost), findsNothing);
+      expect(app.map.covered.bottom, low);
       expect(app.map.camera!.place, same(PlayedMapApp.endPlace));
       await app.stop();
     });
@@ -203,20 +213,25 @@ void main() {
     await app.stop();
   });
 
-  testWidgets('the home shows nothing that belongs to a request', (
-    tester,
-  ) async {
-    await open(tester, AppLanguage.arabic);
-    await app.movePinTo(start);
-    await app.tap(app.texts.whereTo);
-    await app.search(app.texts.destination);
-    await app.tap(cafeName);
-    await app.rest();
-    expect(app.map.line, isEmpty);
-    expect(find.byType(FilledButton), findsNothing);
-    expect(app.server.of(Operations.findRoute), isEmpty);
-    await app.stop();
-  });
+  testWidgets(
+    'with one point the home shows nothing that belongs to a request',
+    (tester) async {
+      await open(tester, AppLanguage.arabic);
+      await app.movePinTo(start);
+      expect(app.map.line, isEmpty);
+      expect(find.text(app.texts.requestTrip), findsNothing);
+      expect(app.estimates, 0);
+      await app.tap(app.texts.whereTo);
+      await app.search(app.texts.destination);
+      await app.tap(cafeName);
+      await app.tapSign(app.texts.clearPickup);
+      await app.rest();
+      expect(app.map.line, isEmpty);
+      expect(find.text(app.texts.requestTrip), findsNothing);
+      expect(app.server.of(Operations.findRoute), isEmpty);
+      await app.stop();
+    },
+  );
 
   testWidgets('another language gives both points their names again', (
     tester,

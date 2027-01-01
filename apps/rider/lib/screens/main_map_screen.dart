@@ -7,15 +7,22 @@ import 'package:taxi_own_location/taxi_own_location.dart';
 import 'package:taxi_rider/components/location_notice.dart';
 import 'package:taxi_rider/components/map_with_sheet.dart';
 import 'package:taxi_rider/components/point_row.dart';
+import 'package:taxi_rider/components/service_choice.dart';
+import 'package:taxi_rider/components/trip_words.dart';
 import 'package:taxi_rider/rider_places.dart';
 import 'package:taxi_rider/state/chosen_place.dart';
+import 'package:taxi_rider/state/open_trip.dart';
 import 'package:taxi_rider/state/own_location.dart';
 import 'package:taxi_rider/state/place_names.dart';
+import 'package:taxi_rider/state/trip_estimate.dart';
 import 'package:taxi_rider/state/trip_points.dart';
+import 'package:taxi_rider/state/trip_request.dart';
 import 'package:taxi_ui/taxi_ui.dart';
 
 /// The main map, «الخريطة الرئيسية» (S-R-05): the home of the rider. While no destination is chosen a pin stands
-/// in the middle, and it is the pickup point. It waits for nothing but the settings of the app (N-38).
+/// in the middle, and it is the pickup point. With both trip points the sheet has the service types and the
+/// button of the request (S-R-07), and with an open trip the way to it. The map waits for nothing but the
+/// settings of the app (N-38).
 class MainMapScreen extends ConsumerStatefulWidget {
   const MainMapScreen({super.key});
 
@@ -49,7 +56,7 @@ class _MainMapScreenState extends ConsumerState<MainMapScreen> {
   /// The trip points for which the map was moved.
   TripPoints _followed = const TripPoints();
 
-  /// The view of both points, until the rider moves the map.
+  /// The view of both points with the route between them, until the rider moves the map.
   MapView? _whole;
 
   @override
@@ -91,10 +98,7 @@ class _MainMapScreenState extends ConsumerState<MainMapScreen> {
         when !isSamePoint(whole.cameraFor(Size.zero).place, place)) {
       _whole = null;
     }
-    final TripPoints(:areBoth, :pickup, :destination) = ref.read(
-      tripPointsProvider,
-    );
-    if (areBoth) {
+    if (ref.read(tripPointsProvider).areBoth) {
       return;
     }
     if (_hasRested && (_aim == null || !isSamePoint(_aim!, place))) {
@@ -103,6 +107,13 @@ class _MainMapScreenState extends ConsumerState<MainMapScreen> {
       _isDecided = true;
     }
     _hasRested = true;
+    if (!ref.read(openTripProvider).isThere) {
+      _putPin(place);
+    }
+  }
+
+  void _putPin(GeoPoint place) {
+    final TripPoints(:pickup, :destination) = ref.read(tripPointsProvider);
     if (!_isAbout && pickup != null && isSamePoint(pickup.point, place)) {
       return;
     }
@@ -146,8 +157,7 @@ class _MainMapScreenState extends ConsumerState<MainMapScreen> {
           !identical(destination.point, before.destination?.point)) {
         _naming.stop();
         _isDecided = true;
-        _whole = MapView.whole([pickup.point, destination.point]);
-        _showWhole();
+        _lookAtBoth();
       }
       return;
     }
@@ -163,14 +173,57 @@ class _MainMapScreenState extends ConsumerState<MainMapScreen> {
     }
   }
 
+  List<GeoPoint> get _line => switch (ref.read(tripEstimateProvider)) {
+    EstimateShown(:final line) => line,
+    _ => const [],
+  };
+
+  /// Shows both trip points, and the route between them as soon as there is one.
+  void _lookAtBoth() {
+    final TripPoints(:pickup, :destination) = ref.read(tripPointsProvider);
+    _whole = MapView.whole([pickup!.point, ..._line, destination!.point]);
+    _showWhole();
+  }
+
+  void _onEstimate(TripEstimate? _, TripEstimate now) {
+    if (now is EstimateShown && _whole != null) {
+      _lookAtBoth();
+    }
+  }
+
+  /// The app follows a trip, or has let it go: then the home is as it was before.
+  void _onTrip(bool? _, bool isThere) {
+    if (isThere) {
+      _naming.stop();
+      _whole = null;
+    } else if (ref.read(tripPointsProvider).areBoth) {
+      _lookAtBoth();
+    } else if (_keeper.middle case final middle?) {
+      _putPin(middle);
+    }
+  }
+
+  Future<void> _request() async {
+    final hasTrip = await ref.read(tripRequestProvider.notifier).send();
+    // The rider may have gone to another screen in the meantime. The home has the way to the trip.
+    if (hasTrip && mounted && (ModalRoute.of(context)?.isCurrent ?? false)) {
+      context.push(RiderPlaces.trip).ignore();
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final texts = Texts.of(context);
-    final TripPoints(:pickup, :destination, :areBoth) = ref.watch(
-      tripPointsProvider,
-    );
+    final trip = ref.watch(openTripProvider).trip;
+    final points = ref.watch(tripPointsProvider);
+    final TripPoints(:pickup, :destination) = trip == null
+        ? points
+        : const TripPoints();
+    final areBoth = trip == null && points.areBoth;
     ref
       ..listen(tripPointsProvider, _follow)
+      ..listen(openTripProvider.select((now) => now.isThere), _onTrip)
+      ..listen(tripEstimateProvider, _onEstimate)
       // Without what reads it on this screen, the phone is not read for this alone.
       ..listen(ownLocationStateProvider, _onLocation, weak: true)
       ..listen(languageProvider, (_, _) => _naming.askAgain())
@@ -182,10 +235,15 @@ class _MainMapScreenState extends ConsumerState<MainMapScreen> {
       });
     // With its answer the server says whether the account may still use the app, and the core follows that.
     final isOffline = _isOfflineIn(ref.watch(profileProvider));
+    final estimate = ref.watch(tripEstimateProvider);
+    final request = ref.watch(tripRequestProvider);
+    // While a request is on its way, its points stay what they are.
+    final canChange = !request.isSending;
     return Scaffold(
       body: MapWithSheet(
         controller: _map,
-        hasPin: !areBoth,
+        hasPin: trip == null && !areBoth,
+        line: areBoth && estimate is EstimateShown ? estimate.line : const [],
         onRest: _onRest,
         onCovered: _showWhole,
         onOwnLocation: (found) {
@@ -218,6 +276,10 @@ class _MainMapScreenState extends ConsumerState<MainMapScreen> {
             onPressed: () => context.push(RiderPlaces.addresses).ignore(),
           ),
         ],
+        topic: areBoth
+            ? (estimate.runtimeType, estimate.selected == null, request.failure)
+            : trip == null,
+        footer: [if (areBoth) RequestButton(onPressed: _request)],
         sheet: [
           if (isOffline)
             FailureNotice(
@@ -230,44 +292,83 @@ class _MainMapScreenState extends ConsumerState<MainMapScreen> {
               text: texts.reconnecting,
               icon: Icons.sync_problem,
             ),
-          PointRow(
-            label: texts.pickupPoint,
-            icon: Icons.trip_origin,
-            place: pickup ?? _pin,
-            whenEmpty: texts.search,
-            onChange: () => context.push(RiderPlaces.searchPickup).ignore(),
-            onClear: areBoth ? () => _keeper.setPickup(null) : null,
-            clearLabel: texts.clearPickup,
-          ),
-          if (pickup == null && _pin != null) Text(texts.moveMapText),
-          if (destination != null)
+          if (trip != null)
+            _LinkToTrip(trip)
+          else ...[
+            if (areBoth) RequestNotice(onRequest: _request),
             PointRow(
-              label: texts.destination,
-              icon: Icons.stop_circle_outlined,
-              place: destination,
+              label: texts.pickupPoint,
+              icon: Icons.trip_origin,
+              place: pickup ?? _pin,
+              hasDetail: !areBoth,
               whenEmpty: texts.search,
-              onChange: () =>
-                  context.push(RiderPlaces.searchDestination).ignore(),
-              onClear: () => _keeper.setDestination(null),
-              clearLabel: texts.clearDestination,
-            )
-          else
-            MainButton(
-              label: texts.whereTo,
-              onPressed: () =>
-                  context.push(RiderPlaces.searchDestination).ignore(),
+              onChange: canChange
+                  ? () => context.push(RiderPlaces.searchPickup).ignore()
+                  : null,
+              onClear: areBoth && canChange
+                  ? () => _keeper.setPickup(null)
+                  : null,
+              clearLabel: texts.clearPickup,
             ),
-          if (areBoth)
-            TextButton(onPressed: _keeper.clear, child: Text(texts.startOver))
-          else if (destination != null)
-            MainButton(
-              label: texts.startFromHere,
-              onPressed: _pin == null ? null : () => _keeper.setPickup(_pin),
-            ),
+            if (pickup == null && _pin != null) Text(texts.moveMapText),
+            if (destination != null)
+              PointRow(
+                label: texts.destination,
+                icon: Icons.stop_circle_outlined,
+                place: destination,
+                hasDetail: !areBoth,
+                whenEmpty: texts.search,
+                onChange: canChange
+                    ? () => context.push(RiderPlaces.searchDestination).ignore()
+                    : null,
+                onClear: canChange ? () => _keeper.setDestination(null) : null,
+                clearLabel: texts.clearDestination,
+              )
+            else
+              MainButton(
+                label: texts.whereTo,
+                onPressed: () =>
+                    context.push(RiderPlaces.searchDestination).ignore(),
+              ),
+            if (areBoth) ...[
+              const ServiceChoice(),
+              TextButton(
+                onPressed: canChange ? _keeper.clear : null,
+                child: Text(texts.startOver),
+              ),
+            ] else if (destination != null)
+              MainButton(
+                label: texts.startFromHere,
+                onPressed: _pin == null ? null : () => _keeper.setPickup(_pin),
+              ),
+          ],
           // Both notices together would push its button below the edge.
           if (!areBoth && !isOffline) const LocationNotice(),
         ],
       ),
+    );
+  }
+}
+
+/// The way to the trip that the app follows (PLAN-24 section 3.14).
+class _LinkToTrip extends StatelessWidget {
+  const _LinkToTrip(this.trip);
+
+  final TripAnswer trip;
+
+  @override
+  Widget build(BuildContext context) {
+    final texts = Texts.of(context);
+    return Notice(
+      title: trip.hasEnded ? texts.lastTrip : texts.openTrip,
+      text: stateText(texts, trip),
+      icon: Icons.local_taxi_outlined,
+      children: [
+        MainButton(
+          label: texts.showTrip,
+          onPressed: () => context.push(RiderPlaces.trip).ignore(),
+        ),
+      ],
     );
   }
 }

@@ -13,6 +13,7 @@ class FailureNotice extends StatefulWidget {
   const FailureNotice(
     this.failure, {
     this.onTryAgain,
+    this.until,
     this.hasHelp = true,
     super.key,
   });
@@ -20,6 +21,10 @@ class FailureNotice extends StatefulWidget {
   /// An `ApiFailure`, or whatever else went wrong.
   final Object failure;
   final VoidCallback? onTryAgain;
+
+  /// When the pause of the server ends, by the clock of the phone. Null counts it from the moment at which the
+  /// notice appears. Who keeps the failure for longer than one notice says it.
+  final DateTime? until;
 
   /// Whether it may offer the help. A screen that has the button already says no.
   final bool hasHelp;
@@ -34,15 +39,18 @@ class _FailureNoticeState extends State<FailureNotice> {
   @override
   void didUpdateWidget(FailureNotice before) {
     super.didUpdateWidget(before);
-    if (!identical(before.failure, widget.failure)) {
+    if (!identical(before.failure, widget.failure) ||
+        before.until != widget.until) {
       _tryAgainAt = _pauseEnds();
     }
   }
 
-  DateTime _pauseEnds() => clock.now().add(switch (widget.failure) {
-    Refusal(:final retryAfter?) => retryAfter,
-    _ => Duration.zero,
-  });
+  DateTime _pauseEnds() =>
+      widget.until ??
+      clock.now().add(switch (widget.failure) {
+        Refusal(:final retryAfter?) => retryAfter,
+        _ => Duration.zero,
+      });
 
   @override
   Widget build(BuildContext context) {

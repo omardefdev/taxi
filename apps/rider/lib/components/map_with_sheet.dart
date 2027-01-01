@@ -17,6 +17,9 @@ class MapWithSheet extends ConsumerStatefulWidget {
     this.opening,
     this.buttons = const [],
     this.markers = const [],
+    this.line = const [],
+    this.footer = const [],
+    this.topic,
     this.hasPin = true,
     this.onRest,
     this.onCovered,
@@ -29,6 +32,12 @@ class MapWithSheet extends ConsumerStatefulWidget {
   /// One below the other. A sheet that is higher than its share of the screen scrolls.
   final List<Widget> sheet;
 
+  /// Below the sheet, where it stays in sight while the rest scrolls.
+  final List<Widget> footer;
+
+  /// What the sheet is about. With another one it begins again at its top, so that a new notice is seen.
+  final Object? topic;
+
   /// At the top, before the button of the own location.
   final List<Widget> buttons;
 
@@ -36,6 +45,9 @@ class MapWithSheet extends ConsumerStatefulWidget {
   final ValueChanged<OwnLocationFound> onOwnLocation;
 
   final List<MapMarker> markers;
+
+  /// The places of a route, from its beginning to its end.
+  final List<GeoPoint> line;
   final bool hasPin;
   final ValueChanged<GeoPoint>? onRest;
 
@@ -76,6 +88,7 @@ class _MapWithSheetState extends ConsumerState<MapWithSheet> {
               top: edges.top + Sizes.touch + 2 * Gaps.small,
               bottom: _sheetHeight,
             ),
+            line: widget.line,
             markers: [
               if (location is OwnLocationFound)
                 MapMarker(
@@ -113,6 +126,8 @@ class _MapWithSheetState extends ConsumerState<MapWithSheet> {
               },
               child: _Sheet(
                 height: limits.maxHeight * _shareOfSheet,
+                topic: widget.topic,
+                footer: widget.footer,
                 children: widget.sheet,
               ),
             ),
@@ -174,9 +189,16 @@ class _LocationButton extends StatelessWidget {
 }
 
 class _Sheet extends StatelessWidget {
-  const _Sheet({required this.height, required this.children});
+  const _Sheet({
+    required this.height,
+    required this.topic,
+    required this.footer,
+    required this.children,
+  });
 
   final double height;
+  final Object? topic;
+  final List<Widget> footer;
   final List<Widget> children;
 
   @override
@@ -190,19 +212,41 @@ class _Sheet extends StatelessWidget {
       top: false,
       child: ConstrainedBox(
         constraints: BoxConstraints(maxHeight: height),
-        child: SingleChildScrollView(
-          padding: const EdgeInsetsDirectional.all(Gaps.medium),
-          child: Center(
-            heightFactor: 1,
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: Sizes.form),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                spacing: Gaps.small,
-                children: children,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Flexible(
+              child: SingleChildScrollView(
+                key: ValueKey(topic),
+                child: _Part(children),
               ),
             ),
-          ),
+            if (footer.isNotEmpty) ...[const Divider(height: 1), _Part(footer)],
+          ],
+        ),
+      ),
+    ),
+  );
+}
+
+/// Widgets one below the other, no wider than a form.
+class _Part extends StatelessWidget {
+  const _Part(this.children);
+
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsetsDirectional.all(Gaps.medium),
+    child: Center(
+      heightFactor: 1,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: Sizes.form),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: Gaps.small,
+          children: children,
         ),
       ),
     ),

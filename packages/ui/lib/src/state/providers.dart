@@ -17,6 +17,9 @@ final languageProvider = _follow((core) => core.language);
 /// The time of the server. Only what compares a moment of the server with now asks for it.
 final serverTimeProvider = _follow((core) => core.serverTime);
 
+/// Whether the person sees the app.
+final isInFrontProvider = _follow((core) => core.isInFront);
+
 /// What the realtime channel does now.
 final channelProvider = _follow((core) => core.channel);
 

@@ -66,7 +66,11 @@ base class PlayedApp {
 
   /// Opens the app, as often as the test wants. It is closed before.
   Future<void> start() async {
+    final isHolding = server.isHolding;
     await stop();
+    if (isHolding) {
+      server.hold();
+    }
     _core = await phone.start();
     await tester.pumpWidget(
       TaxiApp(core: core, parts: parts, overrides: overrides),

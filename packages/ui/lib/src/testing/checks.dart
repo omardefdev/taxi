@@ -66,7 +66,7 @@ Future<void> expectUsable(WidgetTester tester) async {
 Future<void> _expectContrast(WidgetTester tester) async {
   final size = tester.view.physicalSize;
   final scale = tester.platformDispatcher.textScaleFactor;
-  tester.view.physicalSize = Size(size.width * 2, size.height * 5);
+  tester.view.physicalSize = Size(size.width * 2, size.height * 8);
   tester.platformDispatcher.textScaleFactorTestValue = 3;
   await tester.pump();
   // The guideline leaves out what is not on the screen.
