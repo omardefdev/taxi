@@ -13,9 +13,10 @@ One line for each step, with what a later step or a second session needs. Start:
 | P-6 The codes and the played trips | Done | `41139cd` |
 | P-7 to P-13 The app | Done | `4e65991`, one commit for the seven: the sheet, the request and the open trip were built together in the copy of P-2 |
 | P-14 Places, leaks, pictures and rules | Done | `1de4bc2` |
-| P-15 The trial | Done | `git log`, with "P-15" |
-| P-16 What must not have changed | Done | `git log`, with "P-16" |
-| P-17 Guide, specification, decisions, questions | Done | `git log`, with "P-17" |
+| P-15 The trial | Done | `7072d57` |
+| P-16 What must not have changed | Done | `7072d57` |
+| P-17 Guide, specification, decisions, questions | Done | `5289723` |
+| P-18 Pipeline, request and checks | In work | |
 
 The owner sent the prompt alone. No message names the test environment in words of its own, and none holds a word about a merge without checks of GitHub, or about a change or a restart of the neighbour.
 
@@ -140,3 +141,18 @@ The first run of `waiting` in the copy of P-2 failed at its end, by a fault of t
 - The guide, F-02, F-04, F-05, the lifecycle, the conventions, the screens, the glossary and N-08 say what this plan built. The register has D-581 to D-607, and D-568 names what takes its place.
 - Q-185 to Q-192 are new, all of `Team`. Q-126 and Q-179 have a note, and Q-133 stands before PLAN-41. No question was closed.
 - The checker passes with 24 of 24.
+
+## P-18 Pipeline, request and checks (AC-24-u, AC-24-w)
+
+`python tools/ci.py all` at `5289723`, from 04:58:47 on, without the variable set. It passed at its first run.
+
+| Stage | Seconds |
+| --- | --- |
+| `spec` | 1 |
+| `server` | 1,058: 67 for the build, the format check and the database scripts, 513 for `ar-SA` and 478 for `en-US`, 2,828 tests each |
+| `apps` | 180 |
+| `deploy` | 138 |
+
+- 16,199 of 16,384 ports were free before the run, and 15,141 right after the stage `server`. In P-3 it was 15,168.
+- The scan for secrets passed over every commit of the branch before the first push: the archive that `ci.yml` names, checked by its hash, in the image of the .NET SDK that `deploy/server/Dockerfile` pins, without a network.
+- The request holds 71 files. The largest new one is `apps/rider/test/trip_screen_test.dart` with 585 lines.
