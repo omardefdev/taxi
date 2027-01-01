@@ -12,6 +12,7 @@ export 'package:taxi_core/src/store/stores.dart';
 export 'package:taxi_core/src/testing/driven_line.dart';
 export 'package:taxi_core/src/testing/lines_of_log.dart';
 export 'package:taxi_core/src/testing/live_server.dart';
+export 'package:taxi_core/src/testing/lossy_connection.dart';
 export 'package:taxi_core/src/testing/memory_stores.dart';
 export 'package:taxi_core/src/testing/played_channel.dart';
 export 'package:taxi_core/src/testing/played_core.dart';

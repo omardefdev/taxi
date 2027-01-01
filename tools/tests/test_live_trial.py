@@ -65,7 +65,8 @@ class Codes(unittest.TestCase):
 class RecordsOfTheTrial(unittest.TestCase):
     def test_they_are_switched_off_however_the_trial_ended(self):
         for names, failure, expected in ((["trip"], None, True), (["apps", "trip"], live_trial.subprocess.CalledProcessError(1, "flutter"), True),
-                                         (["trip"], KeyboardInterrupt(), True), (["apps"], None, False)):
+                                         (["trip"], KeyboardInterrupt(), True), (["apps"], None, False),
+                                         (["waiting"], None, True), (["waiting"], KeyboardInterrupt(), True)):
             with self.subTest(names=names, failure=failure):
                 server = mock.Mock(url="http://127.0.0.1:1")
                 with mock.patch.object(live_trial, "run", side_effect=failure), mock.patch.object(live_trial, "get_packages"), \
@@ -75,6 +76,18 @@ class RecordsOfTheTrial(unittest.TestCase):
                     else:
                         live_trial.run_files(names, server, None)
                 self.assertEqual([mock.call("trial-catalog", "off")] if expected else [], server.run.mock_calls)
+
+
+class SettingsOfTheTrial(unittest.TestCase):
+    def test_only_the_trial_of_the_wait_has_a_short_search(self):
+        usual = {"cfg.auth.otp_max_sends": "4"}
+        for names in (["trip"], ["maps"], live_trial.USUAL):
+            self.assertEqual(usual, live_trial.settings_for(names))
+        self.assertEqual({**usual, "cfg.dispatch.search_timeout_s": "30"}, live_trial.settings_for(["waiting"]))
+
+    def test_every_trial_has_its_file(self):
+        for folder, file in live_trial.TRIALS.values():
+            self.assertTrue((ROOT / folder / file).is_file(), file)
 
 
 if __name__ == "__main__":
