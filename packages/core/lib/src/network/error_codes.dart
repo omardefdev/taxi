@@ -23,6 +23,8 @@ abstract final class ErrorCodes {
   static const activeTripExists = 'trips.active_trip_exists';
   static const estimateUsed = 'trips.estimate_used';
   static const invalidTransition = 'trips.invalid_transition';
+  static const ratingClosed = 'trips.rating_closed';
+  static const alreadyRated = 'trips.already_rated';
 
   static const all = [
     sessionExpired,
@@ -47,5 +49,7 @@ abstract final class ErrorCodes {
     activeTripExists,
     estimateUsed,
     invalidTransition,
+    ratingClosed,
+    alreadyRated,
   ];
 }

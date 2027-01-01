@@ -1063,7 +1063,7 @@ abstract class Texts {
   /// Below the estimated fares
   ///
   /// In ar, this message translates to:
-  /// **'السعر النهائي يتبع الرحلة الفعلية.'**
+  /// **'الأجرة النهائية تتبع الرحلة الفعلية.'**
   String get finalFareText;
 
   /// The button that requests a trip with the estimated fare above it
@@ -1240,23 +1240,317 @@ abstract class Texts {
   /// **'رقم الرحلة: {number}'**
   String tripNumber(String number);
 
-  /// Button during the search, and the title of its question
+  /// No description provided for @arrivalTime.
   ///
   /// In ar, this message translates to:
-  /// **'إلغاء الطلب'**
-  String get cancelRequest;
+  /// **'زمن الوصول: نحو {duration}'**
+  String arrivalTime(Object duration);
 
-  /// The question before the cancellation
+  /// No description provided for @timeToDestination.
   ///
   /// In ar, this message translates to:
-  /// **'يتوقف البحث عن سائق، وتبقى نقطتا الرحلة كما هما.'**
-  String get cancelRequestText;
+  /// **'الوقت المتبقي: نحو {duration}'**
+  String timeToDestination(Object duration);
 
-  /// Answers the question before the cancellation with no
+  /// No description provided for @driverPlaceUnknown.
   ///
   /// In ar, this message translates to:
-  /// **'متابعة البحث'**
-  String get keepSearching;
+  /// **'موقع السائق غير معروف بعد.'**
+  String get driverPlaceUnknown;
+
+  /// No description provided for @signalLost.
+  ///
+  /// In ar, this message translates to:
+  /// **'انقطعت إشارة السائق'**
+  String get signalLost;
+
+  /// No description provided for @lastPlaceOfDriver.
+  ///
+  /// In ar, this message translates to:
+  /// **'آخر موقع للسائق قبل {time}'**
+  String lastPlaceOfDriver(Object time);
+
+  /// No description provided for @driverWaits.
+  ///
+  /// In ar, this message translates to:
+  /// **'ينتظرك السائق عند نقطة الانطلاق.'**
+  String get driverWaits;
+
+  /// No description provided for @tripCode.
+  ///
+  /// In ar, this message translates to:
+  /// **'رمز الرحلة'**
+  String get tripCode;
+
+  /// No description provided for @tripCodeText.
+  ///
+  /// In ar, this message translates to:
+  /// **'أعطِ الرمز للسائق عند صعودك إلى المركبة.'**
+  String get tripCodeText;
+
+  /// No description provided for @codeNotShown.
+  ///
+  /// In ar, this message translates to:
+  /// **'تعذّر عرض رمز الرحلة'**
+  String get codeNotShown;
+
+  /// No description provided for @codeNotShownText.
+  ///
+  /// In ar, this message translates to:
+  /// **'تساعدك الشركة في الحصول عليه.'**
+  String get codeNotShownText;
+
+  /// No description provided for @driver.
+  ///
+  /// In ar, this message translates to:
+  /// **'السائق'**
+  String get driver;
+
+  /// No description provided for @averageRating.
+  ///
+  /// In ar, this message translates to:
+  /// **'متوسط التقييم: {average}'**
+  String averageRating(Object average);
+
+  /// No description provided for @newDriver.
+  ///
+  /// In ar, this message translates to:
+  /// **'جديد'**
+  String get newDriver;
+
+  /// No description provided for @plate.
+  ///
+  /// In ar, this message translates to:
+  /// **'رقم اللوحة'**
+  String get plate;
+
+  /// No description provided for @vehicleMark.
+  ///
+  /// In ar, this message translates to:
+  /// **'العلامة المميزة: {mark}'**
+  String vehicleMark(Object mark);
+
+  /// No description provided for @callDriver.
+  ///
+  /// In ar, this message translates to:
+  /// **'اتصال بالسائق'**
+  String get callDriver;
+
+  /// No description provided for @cancelTrip.
+  ///
+  /// In ar, this message translates to:
+  /// **'إلغاء الرحلة'**
+  String get cancelTrip;
+
+  /// No description provided for @cancellationReason.
+  ///
+  /// In ar, this message translates to:
+  /// **'سبب الإلغاء'**
+  String get cancellationReason;
+
+  /// No description provided for @riderChangedMind.
+  ///
+  /// In ar, this message translates to:
+  /// **'غيّرت رأيي'**
+  String get riderChangedMind;
+
+  /// No description provided for @riderDriverLate.
+  ///
+  /// In ar, this message translates to:
+  /// **'تأخر السائق'**
+  String get riderDriverLate;
+
+  /// No description provided for @riderWrongAddress.
+  ///
+  /// In ar, this message translates to:
+  /// **'العنوان غير صحيح'**
+  String get riderWrongAddress;
+
+  /// No description provided for @riderDriverAsked.
+  ///
+  /// In ar, this message translates to:
+  /// **'طلب السائق الإلغاء'**
+  String get riderDriverAsked;
+
+  /// No description provided for @riderOther.
+  ///
+  /// In ar, this message translates to:
+  /// **'سبب آخر'**
+  String get riderOther;
+
+  /// No description provided for @ownReason.
+  ///
+  /// In ar, this message translates to:
+  /// **'اكتب السبب'**
+  String get ownReason;
+
+  /// No description provided for @keepTrip.
+  ///
+  /// In ar, this message translates to:
+  /// **'الإبقاء على الرحلة'**
+  String get keepTrip;
+
+  /// No description provided for @cancellationTooLate.
+  ///
+  /// In ar, this message translates to:
+  /// **'لم يعد الإلغاء ممكناً'**
+  String get cancellationTooLate;
+
+  /// No description provided for @finalFare.
+  ///
+  /// In ar, this message translates to:
+  /// **'الأجرة النهائية: {amount}'**
+  String finalFare(Object amount);
+
+  /// No description provided for @payDriver.
+  ///
+  /// In ar, this message translates to:
+  /// **'ادفع للسائق نقداً'**
+  String get payDriver;
+
+  /// No description provided for @flagFall.
+  ///
+  /// In ar, this message translates to:
+  /// **'فتح العداد'**
+  String get flagFall;
+
+  /// No description provided for @fareOfDistance.
+  ///
+  /// In ar, this message translates to:
+  /// **'المسافة: {distance}'**
+  String fareOfDistance(Object distance);
+
+  /// No description provided for @fareOfTime.
+  ///
+  /// In ar, this message translates to:
+  /// **'الزمن: {duration}'**
+  String fareOfTime(Object duration);
+
+  /// No description provided for @upToMinimum.
+  ///
+  /// In ar, this message translates to:
+  /// **'التكملة إلى الحد الأدنى'**
+  String get upToMinimum;
+
+  /// No description provided for @rounding.
+  ///
+  /// In ar, this message translates to:
+  /// **'التقريب'**
+  String get rounding;
+
+  /// No description provided for @finalFareFollows.
+  ///
+  /// In ar, this message translates to:
+  /// **'تتبع الأجرة النهائية مسافة الرحلة وزمنها.'**
+  String get finalFareFollows;
+
+  /// No description provided for @driverConfirms.
+  ///
+  /// In ar, this message translates to:
+  /// **'يؤكد السائق استلام المبلغ، ولا يلزمك أي إجراء في التطبيق.'**
+  String get driverConfirms;
+
+  /// No description provided for @tripPaid.
+  ///
+  /// In ar, this message translates to:
+  /// **'دُفعت أجرة الرحلة نقداً.'**
+  String get tripPaid;
+
+  /// No description provided for @collectedCash.
+  ///
+  /// In ar, this message translates to:
+  /// **'النقد المحصَّل: {amount}'**
+  String collectedCash(Object amount);
+
+  /// No description provided for @invoiceNumber.
+  ///
+  /// In ar, this message translates to:
+  /// **'رقم الفاتورة: {number}'**
+  String invoiceNumber(Object number);
+
+  /// No description provided for @rateTrip.
+  ///
+  /// In ar, this message translates to:
+  /// **'تقييم الرحلة'**
+  String get rateTrip;
+
+  /// No description provided for @starsOfFive.
+  ///
+  /// In ar, this message translates to:
+  /// **'{count, plural, =1{نجمة واحدة من 5} =2{نجمتان من 5} few{{count} نجوم من 5} other{{count} نجمة من 5}}'**
+  String starsOfFive(num count);
+
+  /// No description provided for @safeDriving.
+  ///
+  /// In ar, this message translates to:
+  /// **'القيادة الآمنة'**
+  String get safeDriving;
+
+  /// No description provided for @goodTreatment.
+  ///
+  /// In ar, this message translates to:
+  /// **'حسن التعامل'**
+  String get goodTreatment;
+
+  /// No description provided for @cleanVehicle.
+  ///
+  /// In ar, this message translates to:
+  /// **'نظافة المركبة'**
+  String get cleanVehicle;
+
+  /// No description provided for @punctuality.
+  ///
+  /// In ar, this message translates to:
+  /// **'الالتزام بالموعد'**
+  String get punctuality;
+
+  /// No description provided for @markedGood.
+  ///
+  /// In ar, this message translates to:
+  /// **'{criterion}: جيد'**
+  String markedGood(Object criterion);
+
+  /// No description provided for @markedBad.
+  ///
+  /// In ar, this message translates to:
+  /// **'{criterion}: غير جيد'**
+  String markedBad(Object criterion);
+
+  /// No description provided for @comment.
+  ///
+  /// In ar, this message translates to:
+  /// **'التعليق'**
+  String get comment;
+
+  /// No description provided for @commentText.
+  ///
+  /// In ar, this message translates to:
+  /// **'سطر واحد. يمكنك تركه فارغاً.'**
+  String get commentText;
+
+  /// No description provided for @ratingIsFinal.
+  ///
+  /// In ar, this message translates to:
+  /// **'لا يمكن تغيير التقييم بعد إرساله.'**
+  String get ratingIsFinal;
+
+  /// No description provided for @sendRating.
+  ///
+  /// In ar, this message translates to:
+  /// **'إرسال التقييم'**
+  String get sendRating;
+
+  /// No description provided for @notNow.
+  ///
+  /// In ar, this message translates to:
+  /// **'ليس الآن'**
+  String get notNow;
+
+  /// No description provided for @ratingThanks.
+  ///
+  /// In ar, this message translates to:
+  /// **'شكراً على تقييمك'**
+  String get ratingThanks;
 
   /// Button after a search without a driver
   ///

@@ -12,7 +12,7 @@ abstract final class RiderPlaces {
   static const searchPickup = '/search/pickup';
   static const searchDestination = '/search/destination';
 
-  /// The trip that the app follows. PLAN-25 builds the rest of it into the same place.
+  /// The trip that the app follows, from its request to its rating.
   static const trip = '/trip';
 
   static final List<RouteBase> routes = [

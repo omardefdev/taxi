@@ -11,6 +11,8 @@ import 'package:taxi_rider/components/service_choice.dart';
 import 'package:taxi_rider/components/trip_words.dart';
 import 'package:taxi_rider/rider_places.dart';
 import 'package:taxi_rider/state/chosen_place.dart';
+import 'package:taxi_rider/state/driver_place.dart';
+import 'package:taxi_rider/state/driver_way.dart';
 import 'package:taxi_rider/state/open_trip.dart';
 import 'package:taxi_rider/state/own_location.dart';
 import 'package:taxi_rider/state/place_names.dart';
@@ -224,6 +226,9 @@ class _MainMapScreenState extends ConsumerState<MainMapScreen> {
       ..listen(tripPointsProvider, _follow)
       ..listen(openTripProvider.select((now) => now.isThere), _onTrip)
       ..listen(tripEstimateProvider, _onEstimate)
+      // Held for the place of the trip, which comes and goes.
+      ..listen(driverPlaceProvider, (_, _) {})
+      ..listen(wayMemoryProvider, (_, _) {})
       // Without what reads it on this screen, the phone is not read for this alone.
       ..listen(ownLocationStateProvider, _onLocation, weak: true)
       ..listen(languageProvider, (_, _) => _naming.askAgain())

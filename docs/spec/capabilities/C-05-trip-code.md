@@ -68,7 +68,9 @@ PLAN-16 built the first path, and PLAN-20 the codes behind it, at the server. Th
 - **The SMS** goes out once for each code, right after the transaction, and it is noted before. The code itself says what became of it: `Waiting`, `Sending`, `Taken`, `Impossible` or `Failed`. A provider that fails or needs more than 10 seconds holds nothing back.
 - **Staff** have two acts in `IStaffTrips`, both with the permission of section 8: to read the code, and to issue a new one. The entries are `trips.trip_code.opened` and `trips.trip_code.renewed`, and none holds a code. A new code can be issued whether the old one is locked or not. Both apps hear `TripCodeRenewed` and read the trip again.
 
-Still to come: PLAN-25 shows the code to the rider, PLAN-29 takes it from the driver, PLAN-32 builds the page of staff with AC-7, and PLAN-37 brings the provider and a second one behind it.
+**In the rider app PLAN-25 built the code on the screen,** which completes AC-1, and AC-6 for the rider. In `Accepted` and `Arrived` the place of the trip shows it in the largest digits of the app, from left to right, and it stays in sight while the rest of the sheet scrolls. After `TripCodeRenewed` and after a second driver accepted, the new one stands there. A trip whose code nobody can read says so, with the button for help. The app has the code in the last answer of the trip and nowhere else: in no store and in no log (BR-9). `Q-198` asks about a picture that the phone takes of the screen.
+
+Still to come: PLAN-29 takes it from the driver, PLAN-32 builds the page of staff with AC-7, and PLAN-37 brings the provider and a second one behind it.
 
 ## 8. Permissions
 

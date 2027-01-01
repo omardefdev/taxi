@@ -5,7 +5,7 @@ namespace Taxi.Modules.Tracking.Application;
 /// <summary>
 /// How the driver app records, keeps and sends its location, and how the server judges, writes, uses and keeps it (F-06
 /// section 9, F-07 section 9, C-10 section 9, C-11 section 9, C-15 section 9). Only the driver app receives the settings of the first kind, and no
-/// app one of the second.
+/// app one of the second. One is for the rider app alone: how old the place of a driver may be.
 /// </summary>
 internal static class TrackingSettings
 {
@@ -24,6 +24,10 @@ internal static class TrackingSettings
     /// <summary>How long the phone keeps a point that it could not send.</summary>
     private static readonly Setting<int> QueueHours =
         Setting.Number("cfg.tracking.queue_max_h", 24, from: 1, to: 72, SettingReceivers.Driver);
+
+    /// <summary>The rider app says that the signal is lost when the newest place of the driver is older (PLAN-25 section 3.9).</summary>
+    private static readonly Setting<int> SignalLostSeconds =
+        Setting.Number("cfg.tracking.signal_lost_s", 30, from: 10, to: 300, SettingReceivers.Rider);
 
     public static Setting<int> InTripSeconds { get; } =
         Setting.Number("cfg.tracking.interval_in_trip_s", 5, from: 2, to: 15, SettingReceivers.Driver);
@@ -57,7 +61,7 @@ internal static class TrackingSettings
 
     public static IReadOnlyList<Setting> All { get; } =
     [
-        InTripSeconds, IdleShortestSeconds, IdleLongestSeconds, BatchPoints, QueueHours,
+        InTripSeconds, IdleShortestSeconds, IdleLongestSeconds, BatchPoints, QueueHours, SignalLostSeconds,
         PresenceSeconds, MostAccuracyMetres, MostSpeedKmh, WriteSeconds, BlocksMocks, LeastConfidence, CompactionDays,
     ];
 

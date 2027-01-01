@@ -35,7 +35,13 @@ Usage, from any folder:
                                        and a second request is cancelled in the search. The server of the
                                        trial searches for 30 seconds. It makes the records of the catalog
                                        as `trip` does, needs the map services too, and takes two minutes
-  python tools/live_trial.py --environment <name> [apps] [sending] [notifications] [maps] [trip] [waiting]
+  python tools/live_trial.py ride      the state of the rider app, without its screens, with a driver (AC-25-u):
+                                       the number, the vehicle and the code of the driver, whose places come
+                                       without a reading, a cancellation with a reason, and a whole second
+                                       trip with its payment and its rating. It makes the records of the
+                                       catalog as `trip` does, needs the map services too, and takes up to
+                                       three minutes
+  python tools/live_trial.py --environment <name> [apps] [sending] [notifications] [maps] [trip] [waiting] [ride]
                                        the same against an environment (docs/dev/README.md section 11):
                                        through its proxy, with the codes from the page behind the door of
                                        the team, and with a driver whom tools/deploy.py makes. Nothing
@@ -89,9 +95,10 @@ TRIALS = {"apps": ("packages/core", "tool/live_trial.dart"),
           "notifications": ("packages/core", "tool/live_trial_notifications.dart"),
           "maps": ("packages/core", "tool/live_trial_maps.dart"),
           "trip": ("packages/core", "tool/live_trial_trip.dart"),
-          "waiting": ("apps/rider", "tool/live_trial_waiting.dart")}
+          "waiting": ("apps/rider", "tool/live_trial_waiting.dart"),
+          "ride": ("apps/rider", "tool/live_trial_ride.dart")}
 # These make the records of the catalog that a trip needs.
-WITH_RECORDS = {"trip", "waiting"}
+WITH_RECORDS = {"trip", "waiting", "ride"}
 
 
 def program(name):
@@ -218,6 +225,10 @@ class Server:
     def search_log(texts):
         search_log(texts)
 
+    @staticmethod
+    def search_codes(codes):
+        search_codes(codes)
+
     def page(self):
         """The page of the team."""
         with urllib.request.urlopen(self.url + "/dev/sms", timeout=10) as answer:
@@ -246,6 +257,18 @@ def search_log(texts):
     log = LOG.read_text(encoding="utf-8")
     if any(text in log for text in texts):
         sys.exit("live_trial.py: a secret is in {}".format(LOG))
+
+
+def has_code(text, code):
+    """Whether the code of a trip stands in a log. It has so few digits that they also stand in a moment, in a number or
+    in a duration, so only a word of its own counts."""
+    return re.search(r"(?<![\w:.+-]){}(?![\w:-]|\.\d| ms)".format(re.escape(code)), text) is not None
+
+
+def search_codes(codes):
+    log = LOG.read_text(encoding="utf-8")
+    if any(has_code(log, code) for code in codes):
+        sys.exit("live_trial.py: the code of a trip is in {}".format(LOG))
 
 
 def message_on(page, phone, kind):
@@ -333,6 +356,7 @@ def control(server, maps=None):
                     "start": lambda: server.start(),
                     "stop": lambda: server.stop(),
                     "search": lambda: server.search_log(words[1:]),
+                    "search-codes": lambda: server.search_codes(words[1:]),
                     "code": lambda: server.code_for(words[1]),
                     "message": lambda: message_on(server.page(), words[1], words[2]),
                     "pushes": lambda: json.dumps(pushes_on(server.page())),

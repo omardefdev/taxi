@@ -21,6 +21,7 @@ public sealed class SettingTests(TestDatabase database) : IClassFixture<TestData
     private const string Phone = "cfg.app.support_phone";
     private const string Minimum = "cfg.app.min_version_rider";
     private const string OfferTime = "cfg.dispatch.offer_timeout_s";
+    private const string SignalLost = "cfg.tracking.signal_lost_s";
     private const string Latest = "cfg.app.latest_version_rider";
     private const string Android = "platform:android";
 
@@ -98,6 +99,8 @@ public sealed class SettingTests(TestDatabase database) : IClassFixture<TestData
     [InlineData("cfg.fare.difference_alert_pct", "global", "201", "value: out_of_range")]
     [InlineData("cfg.retention.ping_compaction_days", "global", "6", "value: out_of_range")]
     [InlineData("cfg.retention.ping_compaction_days", "global", "91", "value: out_of_range")]
+    [InlineData(SignalLost, "global", "9", "value: out_of_range")]
+    [InlineData(SignalLost, "global", "301", "value: out_of_range")]
     public async Task A_wrong_change_is_refused_and_nothing_is_stored(string key, string scope, string value, string expected)
     {
         var failure = await Assert.ThrowsAsync<AppException>(() => ChangeAsync(new(key, scope, value, RowVersion: 0)));
@@ -240,7 +243,7 @@ public sealed class SettingTests(TestDatabase database) : IClassFixture<TestData
 
         Assert.Equal(
             """
-            {"minimumVersion":"1.0.0","updateRequired":false,"settings":{"cfg.app.config_refresh_min":"60","cfg.app.poll_interval_s":"5","cfg.app.support_phone":"","cfg.auth.otp_length":"6","cfg.auth.phone_prefix":"+9639","cfg.maps.search_min_chars":"2"},"flags":{"cfg.feature.announcements":false,"cfg.feature.chat":false,"cfg.feature.coupons":false,"cfg.feature.electronic_payment":false,"cfg.feature.favorite_driver":false,"cfg.feature.gift_cards":false,"cfg.feature.multi_stop":false,"cfg.feature.paid_waiting":false,"cfg.feature.push":true,"cfg.feature.ride_preferences":false,"cfg.feature.rider_web":false,"cfg.feature.round_trip":false,"cfg.feature.scheduled_booking":false,"cfg.feature.sos":false,"cfg.feature.tipping":false,"cfg.feature.trip_sharing":false},"map":{"address":"https://map.example.test/taxi","firstPlace":{"lat":33.5138,"lng":36.2765},"firstZoom":11.5}}
+            {"minimumVersion":"1.0.0","updateRequired":false,"settings":{"cfg.app.config_refresh_min":"60","cfg.app.poll_interval_s":"5","cfg.app.support_phone":"","cfg.auth.otp_length":"6","cfg.auth.phone_prefix":"+9639","cfg.maps.search_min_chars":"2","cfg.tracking.signal_lost_s":"30"},"flags":{"cfg.feature.announcements":false,"cfg.feature.chat":false,"cfg.feature.coupons":false,"cfg.feature.electronic_payment":false,"cfg.feature.favorite_driver":false,"cfg.feature.gift_cards":false,"cfg.feature.multi_stop":false,"cfg.feature.paid_waiting":false,"cfg.feature.push":true,"cfg.feature.ride_preferences":false,"cfg.feature.rider_web":false,"cfg.feature.round_trip":false,"cfg.feature.scheduled_booking":false,"cfg.feature.sos":false,"cfg.feature.tipping":false,"cfg.feature.trip_sharing":false},"map":{"address":"https://map.example.test/taxi","firstPlace":{"lat":33.5138,"lng":36.2765},"firstZoom":11.5}}
             """,
             rider.Text);
         Assert.Equal(
@@ -248,6 +251,23 @@ public sealed class SettingTests(TestDatabase database) : IClassFixture<TestData
             {"minimumVersion":"1.0.0","updateRequired":false,"settings":{"cfg.app.config_refresh_min":"60","cfg.app.poll_interval_s":"5","cfg.app.support_phone":"","cfg.auth.otp_length":"6","cfg.auth.phone_prefix":"+9639","cfg.tracking.batch_max_points":"100","cfg.tracking.interval_idle_max_s":"30","cfg.tracking.interval_idle_min_s":"15","cfg.tracking.interval_in_trip_s":"5","cfg.tracking.queue_max_h":"24"},"flags":{"cfg.feature.announcements":false,"cfg.feature.chat":false,"cfg.feature.distance_filter":false,"cfg.feature.driver_earnings":false,"cfg.feature.multi_stop":false,"cfg.feature.paid_waiting":false,"cfg.feature.push":true,"cfg.feature.rider_rating":false,"cfg.feature.round_trip":false},"map":{"address":"https://map.example.test/taxi","firstPlace":{"lat":33.5138,"lng":36.2765},"firstZoom":11.5}}
             """,
             driver.Text);
+    }
+
+    /// <summary>AC-25-e: each limit is a value, and only the rider app gets it (PLAN-25 section 3.2).</summary>
+    [Theory]
+    [InlineData("10")]
+    [InlineData("300")]
+    public async Task The_rider_app_gets_a_changed_time_of_a_lost_signal_with_its_next_question(string seconds)
+    {
+        using var client = _host.CreateClient();
+        await ChangeAsync(new(SignalLost, "global", seconds, RowVersion: 0));
+
+        var rider = await client.AskAsync("/api/v1/public/app-config", Http.RiderApp);
+        var driver = await client.AskAsync(
+            "/api/v1/public/app-config", ("X-App", "driver"), ("X-App-Version", "1.0.0"), ("X-App-Platform", "ios"));
+
+        Assert.Equal(seconds, rider.Json.GetProperty("settings").GetProperty(SignalLost).GetString());
+        Assert.DoesNotContain(SignalLost, driver.Text, StringComparison.Ordinal);
     }
 
     [Fact]

@@ -1,6 +1,6 @@
 # Open questions
 
-Every point that BUILD-PLAN leaves open and that somebody has to decide. Q-65 to Q-67 come from the reading of the regulation in PLAN-02, and Q-68 and Q-69 from the writing of its licensing file. Q-70 and Q-71 come from the first build of the apps in PLAN-03, Q-72 from the events of PLAN-04, Q-73 to Q-75 from the sign-in of PLAN-05, Q-76 to Q-81 from the staff accounts of PLAN-06, Q-82 to Q-84 from the apps of PLAN-07, Q-85 and Q-86 from the realtime channel of PLAN-08, Q-87 to Q-89 from the location of the driver in PLAN-09, Q-90 to Q-93 from the maps of PLAN-10, Q-94 to Q-97 from the routes and the search of PLAN-11, Q-98 to Q-100 from the map in the apps and in the panel of PLAN-12, Q-101 to Q-107 from the environments of PLAN-13, Q-108 to Q-113 from the records and the zones of PLAN-14, Q-114 to Q-120 from the fares of PLAN-15, Q-121 to Q-125 from the shared host of PLAN-13A, Q-126 to Q-133 from the trip of PLAN-16, Q-134 to Q-139 from the locations of PLAN-17, Q-140 to Q-146 from the dispatch of PLAN-18, Q-147 to Q-154 from the notifications of PLAN-19, Q-155 to Q-160 from the code, the invoice and the rating of PLAN-20, Q-161 to Q-166 from the measured distance and the tracks of PLAN-21, Q-167 to Q-175 from the acceptance and the account deletion of PLAN-22, Q-176 to Q-184 from the main map and the saved addresses of PLAN-23, and Q-185 to Q-192 from the estimate, the request and the wait of PLAN-24. Each one has a proposed default, and the specs are written with it. If the answer differs, the setting or the spec changes before the named plan starts.
+Every point that BUILD-PLAN leaves open and that somebody has to decide. Q-65 to Q-67 come from the reading of the regulation in PLAN-02, and Q-68 and Q-69 from the writing of its licensing file. Q-70 and Q-71 come from the first build of the apps in PLAN-03, Q-72 from the events of PLAN-04, Q-73 to Q-75 from the sign-in of PLAN-05, Q-76 to Q-81 from the staff accounts of PLAN-06, Q-82 to Q-84 from the apps of PLAN-07, Q-85 and Q-86 from the realtime channel of PLAN-08, Q-87 to Q-89 from the location of the driver in PLAN-09, Q-90 to Q-93 from the maps of PLAN-10, Q-94 to Q-97 from the routes and the search of PLAN-11, Q-98 to Q-100 from the map in the apps and in the panel of PLAN-12, Q-101 to Q-107 from the environments of PLAN-13, Q-108 to Q-113 from the records and the zones of PLAN-14, Q-114 to Q-120 from the fares of PLAN-15, Q-121 to Q-125 from the shared host of PLAN-13A, Q-126 to Q-133 from the trip of PLAN-16, Q-134 to Q-139 from the locations of PLAN-17, Q-140 to Q-146 from the dispatch of PLAN-18, Q-147 to Q-154 from the notifications of PLAN-19, Q-155 to Q-160 from the code, the invoice and the rating of PLAN-20, Q-161 to Q-166 from the measured distance and the tracks of PLAN-21, Q-167 to Q-175 from the acceptance and the account deletion of PLAN-22, Q-176 to Q-184 from the main map and the saved addresses of PLAN-23, Q-185 to Q-192 from the estimate, the request and the wait of PLAN-24, and Q-193 to Q-200 from the trip with its driver, the payment and the rating of PLAN-25. Each one has a proposed default, and the specs are written with it. If the answer differs, the setting or the spec changes before the named plan starts.
 
 - **Owner:** `Company` decides about business, `Team` about technology, `Authority` about the licensing rules.
 - **Needed before:** the plan that cannot be finished without the answer.
@@ -8,19 +8,19 @@ Every point that BUILD-PLAN leaves open and that somebody has to decide. Q-65 to
 
 ## 1. Overview
 
-192 questions: 42 for the company, 131 for the team, 19 for the authority. Eight are closed: Q-26, Q-40, Q-73, Q-74, Q-83, Q-86, Q-98 and Q-99.
+200 questions: 42 for the company, 139 for the team, 19 for the authority. Eight are closed: Q-26, Q-40, Q-73, Q-74, Q-83, Q-86, Q-98 and Q-99.
 
 | Owner | Questions |
 | --- | --- |
 | Company | Q-02, Q-03, Q-04, Q-05, Q-06, Q-07, Q-08, Q-09, Q-11, Q-12, Q-14, Q-16, Q-22, Q-23, Q-24, Q-27, Q-29, Q-30, Q-31, Q-32, Q-33, Q-36, Q-37, Q-41, Q-42, Q-43, Q-44, Q-45, Q-46, Q-47, Q-48, Q-49, Q-50, Q-52, Q-53, Q-54, Q-55, Q-56, Q-57, Q-61, Q-62, Q-64 |
-| Team | Q-01, Q-10, Q-13, Q-15, Q-25, Q-26, Q-28, Q-34, Q-35, Q-38, Q-39, Q-40, Q-51, Q-58, Q-59, Q-60, Q-63, Q-68, Q-70, Q-71, Q-72, Q-73, Q-74, Q-75, Q-76, Q-77, Q-78, Q-79, Q-80, Q-81, Q-83, Q-84, Q-85, Q-86, Q-87, Q-88, Q-89, Q-90, Q-91, Q-92, Q-93, Q-94, Q-95, Q-96, Q-97, Q-98, Q-99, Q-100, Q-101, Q-102, Q-103, Q-104, Q-105, Q-106, Q-107, Q-109, Q-110, Q-111, Q-112, Q-113, Q-114, Q-116, Q-117, Q-118, Q-119, Q-120, Q-121, Q-122, Q-123, Q-124, Q-125, Q-126, Q-127, Q-128, Q-129, Q-130, Q-131, Q-132, Q-133, Q-134, Q-135, Q-136, Q-137, Q-138, Q-139, Q-140, Q-141, Q-142, Q-143, Q-144, Q-145, Q-146, Q-147, Q-148, Q-149, Q-150, Q-151, Q-152, Q-153, Q-155, Q-156, Q-157, Q-158, Q-159, Q-160, Q-162, Q-163, Q-164, Q-165, Q-166, Q-169, Q-171, Q-172, Q-173, Q-174, Q-175, Q-178, Q-179, Q-180, Q-181, Q-182, Q-183, Q-184, Q-185, Q-186, Q-187, Q-188, Q-189, Q-190, Q-191, Q-192 |
+| Team | Q-01, Q-10, Q-13, Q-15, Q-25, Q-26, Q-28, Q-34, Q-35, Q-38, Q-39, Q-40, Q-51, Q-58, Q-59, Q-60, Q-63, Q-68, Q-70, Q-71, Q-72, Q-73, Q-74, Q-75, Q-76, Q-77, Q-78, Q-79, Q-80, Q-81, Q-83, Q-84, Q-85, Q-86, Q-87, Q-88, Q-89, Q-90, Q-91, Q-92, Q-93, Q-94, Q-95, Q-96, Q-97, Q-98, Q-99, Q-100, Q-101, Q-102, Q-103, Q-104, Q-105, Q-106, Q-107, Q-109, Q-110, Q-111, Q-112, Q-113, Q-114, Q-116, Q-117, Q-118, Q-119, Q-120, Q-121, Q-122, Q-123, Q-124, Q-125, Q-126, Q-127, Q-128, Q-129, Q-130, Q-131, Q-132, Q-133, Q-134, Q-135, Q-136, Q-137, Q-138, Q-139, Q-140, Q-141, Q-142, Q-143, Q-144, Q-145, Q-146, Q-147, Q-148, Q-149, Q-150, Q-151, Q-152, Q-153, Q-155, Q-156, Q-157, Q-158, Q-159, Q-160, Q-162, Q-163, Q-164, Q-165, Q-166, Q-169, Q-171, Q-172, Q-173, Q-174, Q-175, Q-178, Q-179, Q-180, Q-181, Q-182, Q-183, Q-184, Q-185, Q-186, Q-187, Q-188, Q-189, Q-190, Q-191, Q-192, Q-193, Q-194, Q-195, Q-196, Q-197, Q-198, Q-199, Q-200 |
 | Authority | Q-17, Q-18, Q-19, Q-20, Q-21, Q-65, Q-66, Q-67, Q-69, Q-82, Q-108, Q-115, Q-154, Q-161, Q-167, Q-168, Q-170, Q-176, Q-177 |
 
 | Needed for | Questions |
 | --- | --- |
 | Foundation (PLAN-01 to PLAN-13) | Q-01, Q-14, Q-15, Q-26, Q-34, Q-35, Q-39, Q-40, Q-43, Q-45, Q-73, Q-74, Q-83, Q-86, Q-93, Q-98, Q-99 |
-| Release 1 (PLAN-14 to PLAN-45) | Q-02, Q-03, Q-04, Q-05, Q-06, Q-08, Q-09, Q-10, Q-12, Q-16, Q-17, Q-18, Q-19, Q-20, Q-21, Q-22, Q-23, Q-25, Q-27, Q-28, Q-29, Q-30, Q-31, Q-32, Q-33, Q-36, Q-37, Q-38, Q-41, Q-42, Q-44, Q-59, Q-62, Q-63, Q-64, Q-65, Q-66, Q-67, Q-68, Q-69, Q-70, Q-71, Q-72, Q-75, Q-76, Q-77, Q-78, Q-79, Q-80, Q-81, Q-82, Q-84, Q-85, Q-87, Q-88, Q-89, Q-90, Q-91, Q-92, Q-94, Q-95, Q-96, Q-97, Q-100, Q-101, Q-102, Q-103, Q-104, Q-105, Q-106, Q-107, Q-108, Q-109, Q-110, Q-111, Q-112, Q-113, Q-114, Q-115, Q-116, Q-117, Q-118, Q-119, Q-120, Q-121, Q-122, Q-123, Q-124, Q-125, Q-126, Q-127, Q-128, Q-129, Q-130, Q-131, Q-132, Q-133, Q-134, Q-135, Q-136, Q-137, Q-138, Q-139, Q-140, Q-141, Q-142, Q-143, Q-144, Q-145, Q-146, Q-147, Q-148, Q-149, Q-150, Q-151, Q-152, Q-153, Q-154, Q-155, Q-156, Q-157, Q-158, Q-159, Q-160, Q-161, Q-162, Q-163, Q-164, Q-165, Q-166, Q-167, Q-168, Q-169, Q-170, Q-171, Q-172, Q-173, Q-174, Q-175, Q-176, Q-177, Q-178, Q-179, Q-180, Q-181, Q-182, Q-183, Q-184, Q-185, Q-186, Q-187, Q-188, Q-189, Q-190 |
-| Release 2 (PLAN-46 to PLAN-59) | Q-07, Q-24, Q-46, Q-47, Q-48, Q-49 |
+| Release 1 (PLAN-14 to PLAN-45) | Q-02, Q-03, Q-04, Q-05, Q-06, Q-08, Q-09, Q-10, Q-12, Q-16, Q-17, Q-18, Q-19, Q-20, Q-21, Q-22, Q-23, Q-25, Q-27, Q-28, Q-29, Q-30, Q-31, Q-32, Q-33, Q-36, Q-37, Q-38, Q-41, Q-42, Q-44, Q-59, Q-62, Q-63, Q-64, Q-65, Q-66, Q-67, Q-68, Q-69, Q-70, Q-71, Q-72, Q-75, Q-76, Q-77, Q-78, Q-79, Q-80, Q-81, Q-82, Q-84, Q-85, Q-87, Q-88, Q-89, Q-90, Q-91, Q-92, Q-94, Q-95, Q-96, Q-97, Q-100, Q-101, Q-102, Q-103, Q-104, Q-105, Q-106, Q-107, Q-108, Q-109, Q-110, Q-111, Q-112, Q-113, Q-114, Q-115, Q-116, Q-117, Q-118, Q-119, Q-120, Q-121, Q-122, Q-123, Q-124, Q-125, Q-126, Q-127, Q-128, Q-129, Q-130, Q-131, Q-132, Q-133, Q-134, Q-135, Q-136, Q-137, Q-138, Q-139, Q-140, Q-141, Q-142, Q-143, Q-144, Q-145, Q-146, Q-147, Q-148, Q-149, Q-150, Q-151, Q-152, Q-153, Q-154, Q-155, Q-156, Q-157, Q-158, Q-159, Q-160, Q-161, Q-162, Q-163, Q-164, Q-165, Q-166, Q-167, Q-168, Q-169, Q-170, Q-171, Q-172, Q-173, Q-174, Q-175, Q-176, Q-177, Q-178, Q-179, Q-180, Q-181, Q-182, Q-183, Q-184, Q-185, Q-186, Q-187, Q-188, Q-189, Q-190, Q-193, Q-194, Q-195, Q-196, Q-198, Q-199, Q-200 |
+| Release 2 (PLAN-46 to PLAN-59) | Q-07, Q-24, Q-46, Q-47, Q-48, Q-49, Q-197 |
 | Release 3 (PLAN-60 to PLAN-74) | Q-11, Q-13, Q-50, Q-51, Q-52, Q-53, Q-54, Q-55, Q-56, Q-57, Q-58, Q-60, Q-61, Q-191, Q-192 |
 
 **Three decisions with a deadline.** The SMS provider before PLAN-37 (Q-22), the hosting before PLAN-42 (Q-23, with Q-17 and Q-19), and the payment gateway before PLAN-49 (Q-24).
@@ -571,6 +571,8 @@ Every point that BUILD-PLAN leaves open and that somebody has to decide. Q-65 to
 **Why it matters:** The call works without a paid service, but both keep the number in their call list.
 
 **Proposed default:** Yes, from the acceptance until the trip is paid. After that the system shows no number.
+
+**What is built on it:** PLAN-25 builds the default at the server, for both directions, and the button of the rider (D-608, D-609, D-616). With the answer "no" the line of `TripSight` goes, the answer has no number, and the button is not there. Everything else works without it.
 
 **Owner:** Company
 
@@ -1617,6 +1619,8 @@ Every point that BUILD-PLAN leaves open and that somebody has to decide. Q-65 to
 **Why it matters:** A rider looks for the vehicle by its colour, in his own language. A free text would exist in one language alone.
 
 **Proposed default:** The list of PLAN-14. Each app gets a text for every colour, and a new colour is a change of the code.
+
+**What is built on it:** the server sends the name of the colour in the language of the app, and PLAN-25 shows this name with a dot for each of the twelve (D-615). The app has no text of its own for a colour. A colour that it does not know has its name and no dot.
 
 **Owner:** Team
 
@@ -2736,6 +2740,8 @@ Every point that BUILD-PLAN leaves open and that somebody has to decide. Q-65 to
 
 **Proposed default:** Yes, with the choice of S-R-10 that PLAN-25 builds. Until then every cancellation in the search carries `rider_changed_mind`, so nobody reads a reason out of these.
 
+**What is built on it:** PLAN-25 asks for a reason in the search too, with three of the five (D-620). See Q-194.
+
 **Owner:** Team
 
 **Needed before:** PLAN-25
@@ -2778,6 +2784,8 @@ Every point that BUILD-PLAN leaves open and that somebody has to decide. Q-65 to
 
 **Proposed default:** Groups of three with a comma, two decimals after a point only when the amount is not whole, and the whole name behind it: «25,000 ليرة سورية», "25,000 Syrian pounds".
 
+**What is built on it:** PLAN-25 writes the final fare, its parts and the collected cash in the form of the default.
+
 **Owner:** Team
 
 **Needed before:** PLAN-25
@@ -2809,5 +2817,117 @@ Every point that BUILD-PLAN leaves open and that somebody has to decide. Q-65 to
 **Owner:** Team
 
 **Needed before:** PLAN-60
+
+**Status:** Open
+
+### Q-193 — The digits of the number on the screen
+
+**Question:** Does a rider read the digits of the number of the driver on the screen?
+
+**Why it matters:** A rider whose phone has no balance could type the number into another phone. A number on a screen is also read by whoever looks over a shoulder, and it stands in a picture of the screen.
+
+**Proposed default:** No. The button opens the phone app with the number, and only a phone without one gets a short message with it.
+
+**Owner:** Team
+
+**Needed before:** PLAN-44
+
+**Status:** Open
+
+### Q-194 — The reasons in the search
+
+**Question:** Which reasons is a rider offered who cancels in the search?
+
+**Why it matters:** Two of the five name a driver, and nobody has one in the search. The server takes all five there, because they belong to the rider and not to a state.
+
+**Proposed default:** Three: a changed mind, a wrong address, and another reason with a text.
+
+**Owner:** Team
+
+**Needed before:** PLAN-44
+
+**Status:** Open
+
+### Q-195 — Who asks for the arrival time
+
+**Question:** Does the app or the server ask the route service for the arrival time?
+
+**Why it matters:** Every rider who waits asks up to four times a minute. The server could ask once for each driver who moves and send the time with the place, but then it would also ask for riders whose app is closed.
+
+**Proposed default:** The app, at most once in 15 seconds, while the place of the trip is in front and after the vehicle moved. PLAN-43 measures the load.
+
+**Owner:** Team
+
+**Needed before:** PLAN-43
+
+**Status:** Open
+
+### Q-196 — The rating of a trip that ended while the app was closed
+
+**Question:** Does the rating open by itself when a trip was completed while the app was closed?
+
+**Why it matters:** Most riders close the app before they pay. A form that opens by itself collects more ratings. It also stands in the way of a rider who wants the next trip.
+
+**Proposed default:** No. The history of PLAN-26 offers the rating until its time ends.
+
+**Owner:** Team
+
+**Needed before:** PLAN-26
+
+**Status:** Open
+
+### Q-197 — A fee before a cancellation
+
+**Question:** Does a rider see the fee before a cancellation?
+
+**Why it matters:** Nobody should pay for a press that they did not understand. The app knows no fee today, because release 1 has none.
+
+**Proposed default:** No fee exists in release 1, so the screen names none. The plan that brings one sends it to the app, and the rider reads it before they confirm.
+
+**Owner:** Team
+
+**Needed before:** PLAN-46
+
+**Status:** Open
+
+### Q-198 — The trip code in a picture of the screen
+
+**Question:** Is the trip code kept out of a picture that the phone takes of its screen?
+
+**Why it matters:** Whoever has the code can begin the ride in the place of the rider. A picture of the screen goes into a cloud or to another person. A screen that refuses pictures also refuses them to a rider who wants to show a fault, and to some helpers for people who see little.
+
+**Proposed default:** No. The code opens one trip for some minutes, and only the driver of this trip can use it.
+
+**Owner:** Team
+
+**Needed before:** PLAN-41
+
+**Status:** Open
+
+### Q-199 — A vehicle whose signal was lost
+
+**Question:** How long does a vehicle stay on the map after its signal was lost?
+
+**Why it matters:** The last place helps a rider to look in the right direction. After some minutes the driver is somewhere else.
+
+**Proposed default:** As long as the state of the trip lasts, with the words of a lost signal and the age of the place.
+
+**Owner:** Team
+
+**Needed before:** PLAN-44
+
+**Status:** Open
+
+### Q-200 — The parts of the final fare
+
+**Question:** Does the place of the trip show the parts of the final fare, or the total alone?
+
+**Why it matters:** The parts explain an amount that differs from the estimate. At the moment of the payment most people read one number.
+
+**Proposed default:** The parts, below the total and the estimate, as the invoice has them.
+
+**Owner:** Team
+
+**Needed before:** PLAN-26
 
 **Status:** Open

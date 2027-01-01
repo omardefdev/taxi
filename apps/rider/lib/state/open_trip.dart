@@ -40,6 +40,18 @@ extension StateOfTrip on TripAnswer {
   bool get isSearching =>
       state == TripState.requested || state == TripState.searching;
 
+  /// Whether the rider may cancel it: in the search, and until the ride begins.
+  bool get canBeCancelled => switch (state) {
+    TripState.searching || TripState.accepted || TripState.arrived => true,
+    _ => false,
+  };
+
+  /// Whether the rider may see where the driver is (RL-5).
+  bool get isFollowed => switch (state) {
+    TripState.accepted || TripState.arrived || TripState.inProgress => true,
+    _ => false,
+  };
+
   /// Whether a driver took the trip and gave it back. The first search begins at the moment of the request.
   bool get isSearchingAgain => switch (moments.searchingAt) {
     final since? => isSearching && since.isAfter(moments.requestedAt),
@@ -97,26 +109,45 @@ final class OpenTripFollower extends Notifier<FollowedTrip> {
     }
   }
 
-  /// The rider cancels the search. The trip stays as it is until the server has said yes.
-  Future<void> cancel() async {
+  /// The rider cancels the trip for a reason. It stays as it is until the server has said yes. Answers whether it
+  /// did: it says no when the trip went on in the same moment, and then the app reads what it is now.
+  Future<bool> cancel(CancellationReason reason, {String? text}) async {
     final id = state.trip!.id;
     try {
       await _core.client.cancelTrip(
-        const CancelTripBody(reason: CancellationReason.riderChangedMind),
+        CancelTripBody(reason: reason, text: text),
         id: id,
       );
     } on Refusal catch (refusal) {
       if (refusal.code != ErrorCodes.invalidTransition) {
         rethrow;
       }
-      // The trip changed in the same moment, and the server knows what it is now.
       if (ref.mounted && state.trip?.id == id) {
         _readAgain();
       }
-      return;
+      return false;
     }
     if (ref.mounted && state.trip?.id == id) {
       letGo();
+    }
+    return true;
+  }
+
+  /// The rider rates the completed trip, once. When the server has a rating already, because the answer to the
+  /// first try was lost, the trip shows that one.
+  Future<void> rate(RateTripBody rating) async {
+    final id = state.trip!.id;
+    TripAnswer trip;
+    try {
+      trip = await _core.client.rateTrip(rating, id: id);
+    } on Refusal catch (refusal) {
+      if (refusal.code != ErrorCodes.alreadyRated) {
+        rethrow;
+      }
+      trip = await _core.client.getTrip(id: id);
+    }
+    if (ref.mounted && state.trip?.id == id) {
+      state = FollowedTrip(trip: trip);
     }
   }
 
@@ -142,8 +173,13 @@ final class OpenTripFollower extends Notifier<FollowedTrip> {
     final live = _live = _core.live<TripAnswer>(
       read: () => _core.client.getTrip(id: trip.id),
       sequenceOf: (trip) => trip.sequence,
-      change: (trip, event) =>
-          event.tripId == trip.id ? const ReadAgain() : const Unrelated(),
+      // The place of the driver comes whole with its event, and a notification changes no trip (PLAN-25
+      // section 3.3).
+      change: (trip, event) => switch (event.data) {
+        TripStatusChanged() ||
+        TripCodeRenewed() when event.tripId == trip.id => const ReadAgain(),
+        _ => const Unrelated(),
+      },
     );
     live.current.addListener(() => _onReading(live.current.value));
   }

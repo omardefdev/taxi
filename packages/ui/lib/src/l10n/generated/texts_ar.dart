@@ -591,7 +591,7 @@ class TextsAr extends Texts {
   String get paymentInCash => 'طريقة الدفع: نقداً';
 
   @override
-  String get finalFareText => 'السعر النهائي يتبع الرحلة الفعلية.';
+  String get finalFareText => 'الأجرة النهائية تتبع الرحلة الفعلية.';
 
   @override
   String get requestTrip => 'طلب الرحلة';
@@ -689,14 +689,195 @@ class TextsAr extends Texts {
   }
 
   @override
-  String get cancelRequest => 'إلغاء الطلب';
+  String arrivalTime(Object duration) {
+    return 'زمن الوصول: نحو $duration';
+  }
 
   @override
-  String get cancelRequestText =>
-      'يتوقف البحث عن سائق، وتبقى نقطتا الرحلة كما هما.';
+  String timeToDestination(Object duration) {
+    return 'الوقت المتبقي: نحو $duration';
+  }
 
   @override
-  String get keepSearching => 'متابعة البحث';
+  String get driverPlaceUnknown => 'موقع السائق غير معروف بعد.';
+
+  @override
+  String get signalLost => 'انقطعت إشارة السائق';
+
+  @override
+  String lastPlaceOfDriver(Object time) {
+    return 'آخر موقع للسائق قبل $time';
+  }
+
+  @override
+  String get driverWaits => 'ينتظرك السائق عند نقطة الانطلاق.';
+
+  @override
+  String get tripCode => 'رمز الرحلة';
+
+  @override
+  String get tripCodeText => 'أعطِ الرمز للسائق عند صعودك إلى المركبة.';
+
+  @override
+  String get codeNotShown => 'تعذّر عرض رمز الرحلة';
+
+  @override
+  String get codeNotShownText => 'تساعدك الشركة في الحصول عليه.';
+
+  @override
+  String get driver => 'السائق';
+
+  @override
+  String averageRating(Object average) {
+    return 'متوسط التقييم: $average';
+  }
+
+  @override
+  String get newDriver => 'جديد';
+
+  @override
+  String get plate => 'رقم اللوحة';
+
+  @override
+  String vehicleMark(Object mark) {
+    return 'العلامة المميزة: $mark';
+  }
+
+  @override
+  String get callDriver => 'اتصال بالسائق';
+
+  @override
+  String get cancelTrip => 'إلغاء الرحلة';
+
+  @override
+  String get cancellationReason => 'سبب الإلغاء';
+
+  @override
+  String get riderChangedMind => 'غيّرت رأيي';
+
+  @override
+  String get riderDriverLate => 'تأخر السائق';
+
+  @override
+  String get riderWrongAddress => 'العنوان غير صحيح';
+
+  @override
+  String get riderDriverAsked => 'طلب السائق الإلغاء';
+
+  @override
+  String get riderOther => 'سبب آخر';
+
+  @override
+  String get ownReason => 'اكتب السبب';
+
+  @override
+  String get keepTrip => 'الإبقاء على الرحلة';
+
+  @override
+  String get cancellationTooLate => 'لم يعد الإلغاء ممكناً';
+
+  @override
+  String finalFare(Object amount) {
+    return 'الأجرة النهائية: $amount';
+  }
+
+  @override
+  String get payDriver => 'ادفع للسائق نقداً';
+
+  @override
+  String get flagFall => 'فتح العداد';
+
+  @override
+  String fareOfDistance(Object distance) {
+    return 'المسافة: $distance';
+  }
+
+  @override
+  String fareOfTime(Object duration) {
+    return 'الزمن: $duration';
+  }
+
+  @override
+  String get upToMinimum => 'التكملة إلى الحد الأدنى';
+
+  @override
+  String get rounding => 'التقريب';
+
+  @override
+  String get finalFareFollows => 'تتبع الأجرة النهائية مسافة الرحلة وزمنها.';
+
+  @override
+  String get driverConfirms =>
+      'يؤكد السائق استلام المبلغ، ولا يلزمك أي إجراء في التطبيق.';
+
+  @override
+  String get tripPaid => 'دُفعت أجرة الرحلة نقداً.';
+
+  @override
+  String collectedCash(Object amount) {
+    return 'النقد المحصَّل: $amount';
+  }
+
+  @override
+  String invoiceNumber(Object number) {
+    return 'رقم الفاتورة: $number';
+  }
+
+  @override
+  String get rateTrip => 'تقييم الرحلة';
+
+  @override
+  String starsOfFive(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count نجمة من 5',
+      few: '$count نجوم من 5',
+      two: 'نجمتان من 5',
+      one: 'نجمة واحدة من 5',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get safeDriving => 'القيادة الآمنة';
+
+  @override
+  String get goodTreatment => 'حسن التعامل';
+
+  @override
+  String get cleanVehicle => 'نظافة المركبة';
+
+  @override
+  String get punctuality => 'الالتزام بالموعد';
+
+  @override
+  String markedGood(Object criterion) {
+    return '$criterion: جيد';
+  }
+
+  @override
+  String markedBad(Object criterion) {
+    return '$criterion: غير جيد';
+  }
+
+  @override
+  String get comment => 'التعليق';
+
+  @override
+  String get commentText => 'سطر واحد. يمكنك تركه فارغاً.';
+
+  @override
+  String get ratingIsFinal => 'لا يمكن تغيير التقييم بعد إرساله.';
+
+  @override
+  String get sendRating => 'إرسال التقييم';
+
+  @override
+  String get notNow => 'ليس الآن';
+
+  @override
+  String get ratingThanks => 'شكراً على تقييمك';
 
   @override
   String get requestAgain => 'الطلب من جديد';

@@ -12,8 +12,8 @@ import 'package:taxi_ui/testing.dart';
 
 import 'played_rider_app.dart';
 
-/// The place of the trip: the wait for a driver (S-R-08), its two ends, and the words about a trip that has a
-/// driver (AC-24-k to AC-24-p).
+/// The place of the trip: the wait for a driver (S-R-08) and its two ends (AC-24-k to AC-24-p). What comes with a
+/// driver stands in `ridden_trip_test.dart` and the files beside it.
 void main() {
   const start = PlayedMapApp.startPlace;
   final cafe = PlayedRiderApp.cafe.place;
@@ -62,7 +62,7 @@ void main() {
           ...facts().take(2),
           texts.paymentInCash,
           facts().last,
-          texts.cancelRequest,
+          texts.cancelTrip,
         ]);
         expect(app.map.markers!['start']!.place.lat, start.lat);
         expect(app.map.markers!['end']!.place.lat, cafe.lat);
@@ -288,121 +288,6 @@ void main() {
         }
       });
 
-      testWidgets('the question before a cancellation, with a no', (
-        tester,
-      ) async {
-        await open(tester);
-        await app.tap(texts.cancelRequest);
-        expect(find.text(texts.cancelRequestText), findsOneWidget);
-        await app.tap(texts.keepSearching);
-        expect(app.server.of(Operations.cancelTrip), isEmpty);
-        expect(find.text(texts.tripSearching), findsOneWidget);
-        await app.stop();
-      });
-
-      Future<void> cancel(WidgetTester tester) async {
-        await app.tap(texts.cancelRequest);
-        await tester.tap(
-          find.widgetWithText(FilledButton, texts.cancelRequest),
-        );
-        await tester.pumpAndSettle();
-      }
-
-      testWidgets('a cancellation leads home, with both points', (
-        tester,
-      ) async {
-        await open(tester);
-        final estimates = app.estimates;
-        await cancel(tester);
-        final request = app.server.of(Operations.cancelTrip).single;
-        expect(request.uri.path, endsWith('/trips/${trip.id}/cancel'));
-        expect(request.body, {'reason': 'rider_changed_mind'});
-        expect(trip.state, TripState.cancelled);
-        await app.rest();
-        expect(find.byType(TripScreen), findsNothing);
-        expect(find.byType(MainMapScreen), findsOneWidget);
-        expect(find.text(texts.openTrip), findsNothing);
-        expect(find.text(texts.lastTrip), findsNothing);
-        expect(
-          find.text(PlayedRiderApp.isolated(PlayedRiderApp.cafe.name)),
-          findsOneWidget,
-        );
-        expect(
-          find.text(PlayedRiderApp.isolated(PlayedRiderApp.street.name!)),
-          findsOneWidget,
-        );
-        // A new estimate, and nothing that is requested by itself.
-        expect(app.estimates, estimates + 1);
-        expect(app.canRequest, isTrue);
-        expect(app.server.of(Operations.requestTrip), hasLength(1));
-        await app.stop();
-      });
-
-      testWidgets('a cancellation that came too late shows the trip as it is', (
-        tester,
-      ) async {
-        await open(tester);
-        app.server.instead[Operations.cancelTrip] = (request) {
-          trips.accept(trip);
-          return request.refuse(ErrorCodes.invalidTransition);
-        };
-        await cancel(tester);
-        expect(find.byType(TripScreen), findsOneWidget);
-        expect(find.text(texts.tripAccepted), findsOneWidget);
-        expect(find.text(texts.cancelRequest), findsNothing);
-        await app.stop();
-      });
-
-      testWidgets('without the channel the app reads the trip right after such '
-          'a refusal', (tester) async {
-        await open(tester);
-        app.phone.channel
-          ..isReachable = false
-          ..drop();
-        await tester.pumpAndSettle();
-        app.server.instead[Operations.cancelTrip] = (request) {
-          trips.accept(trip);
-          return request.refuse(ErrorCodes.invalidTransition);
-        };
-        final before = readings();
-        await cancel(tester);
-        expect(readings(), before + 1);
-        expect(find.text(texts.tripAccepted), findsOneWidget);
-        await app.stop();
-      });
-
-      testWidgets('a driver who comes before the yes ends the cancellation', (
-        tester,
-      ) async {
-        await open(tester);
-        await app.tap(texts.cancelRequest);
-        trips.accept(trip);
-        await tester.pumpAndSettle();
-        await tester.tap(
-          find.widgetWithText(FilledButton, texts.cancelRequest),
-        );
-        await tester.pumpAndSettle();
-        expect(app.server.of(Operations.cancelTrip), isEmpty);
-        expect(find.text(texts.tripAccepted), findsOneWidget);
-        await app.stop();
-      });
-
-      testWidgets('without an answer the trip stays as it was', (tester) async {
-        await open(tester);
-        app.server.isOnline = false;
-        await cancel(tester);
-        expect(find.byType(TripScreen), findsOneWidget);
-        expect(find.text(texts.noConnection), findsOneWidget);
-        expect(find.text(texts.tripSearching), findsOneWidget);
-        expect(find.text(texts.tripCancelled), findsNothing);
-        app.server.isOnline = true;
-        await app.tap(texts.tryAgain);
-        await app.rest();
-        expect(trip.state, TripState.cancelled);
-        expect(find.byType(MainMapScreen), findsOneWidget);
-        await app.stop();
-      });
-
       testWidgets('no driver found has a way to a new request', (tester) async {
         play(tester);
         await app.chooseBoth();
@@ -417,7 +302,7 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.text(texts.noDriverFound), findsOneWidget);
         expect(find.text(texts.tripSearching), findsNothing);
-        expect(find.text(texts.cancelRequest), findsNothing);
+        expect(find.text(texts.cancelTrip), findsNothing);
 
         await app.tap(texts.requestAgain);
         await app.rest();
@@ -517,46 +402,6 @@ void main() {
         });
       }
 
-      /// What PLAN-25 builds, and nothing of it is here yet.
-      void expectNothingOfTheDriver() {
-        expect(find.text(texts.cancelRequest), findsNothing);
-        expect(app.map.markers!.keys, unorderedEquals(['start', 'end']));
-      }
-
-      testWidgets('a trip that has a driver says its state', (tester) async {
-        await open(tester);
-        for (final (move, words) in [
-          (trips.accept, texts.tripAccepted),
-          (trips.arrive, texts.tripArrived),
-          (trips.start, texts.tripInProgress),
-          (trips.end, texts.tripAwaitingPayment),
-        ]) {
-          move(trip);
-          await tester.pumpAndSettle();
-          expect(app.words, [
-            ...app.words.where((text) => text.contains('©')),
-            words,
-            ...facts(),
-          ]);
-          expect(find.byType(FilledButton), findsNothing);
-          expect(find.byType(OutlinedButton), findsNothing);
-          expectNothingOfTheDriver();
-        }
-        trips.complete(trip);
-        await tester.pumpAndSettle();
-        expect(app.words, [
-          ...app.words.where((text) => text.contains('©')),
-          texts.tripCompleted,
-          texts.backToMap,
-        ]);
-        expectNothingOfTheDriver();
-        await app.tap(texts.backToMap);
-        await app.rest();
-        expect(find.byType(MainMapScreen), findsOneWidget);
-        expect(find.text(texts.lastTrip), findsNothing);
-        await app.stop();
-      });
-
       for (final (name, by) in [
         ('the administration', TripActorKind.staff),
         ('another phone of the rider', TripActorKind.rider),
@@ -576,7 +421,7 @@ void main() {
                 : texts.tripCancelled,
             texts.backToMap,
           ]);
-          expectNothingOfTheDriver();
+          expect(app.map.markers!.keys, unorderedEquals(['start', 'end']));
           await app.stop();
         });
       }

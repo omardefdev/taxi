@@ -58,7 +58,8 @@ At the end of the trip both apps show the final fare. The rider pays the driver 
 - `GET /trips/{id}`
 - `TripStatusChanged` on RiderHub and DriverHub
 - For staff: `IStaffTrips` confirms the cash for a driver, with a reason
-- PLAN-16 built the confirmation, the payment and the round that notes a payment which nobody confirms. This completes AC-1 to AC-4 and AC-6. AC-5 has its event, and since PLAN-19 the alert for the staff who assign trips, which PLAN-31 and PLAN-32 show. PLAN-20 built the invoice at the server, with the final fare and the received amount for BR-5. Since PLAN-21 the final fare counts the measured way, and the time of a late payment begins with the arrival of the end, not with an earlier press. PLAN-25 shows AC-7, PLAN-30 builds the screen of the driver, and PLAN-32 the page of staff.
+- PLAN-16 built the confirmation, the payment and the round that notes a payment which nobody confirms. This completes AC-1 to AC-4 and AC-6. AC-5 has its event, and since PLAN-19 the alert for the staff who assign trips, which PLAN-31 and PLAN-32 show. PLAN-20 built the invoice at the server, with the final fare and the received amount for BR-5. Since PLAN-21 the final fare counts the measured way, and the time of a late payment begins with the arrival of the end, not with an earlier press. PLAN-30 builds the screen of the driver, and PLAN-32 the page of staff.
+- **In the rider app PLAN-25 built the payment,** the first part of S-R-11, which completes AC-7. In `AwaitingPayment` the place of the trip shows «ادفع للسائق نقداً», the final fare, the estimated fare below it, and the parts that add up to the final fare. The amount up to the minimum and the rounding appear only when they are not zero. It says that the driver confirms the payment, and has no button for it (BR-1). After T-08 it shows that the trip is paid, the number of the invoice, and the received amount when that is another one (BR-5)
 
 ## 8. Permissions
 
@@ -88,4 +89,4 @@ The amounts are test values in currency units.
 
 ## 12. Open questions
 
-- `Q-30` decides what happens when the rider pays less than the fare. `Q-33` confirms the help from staff. `Q-130` asks whether the reason of a lower amount is a free text or one of a list.
+- `Q-30` decides what happens when the rider pays less than the fare. `Q-33` confirms the help from staff. `Q-130` asks whether the reason of a lower amount is a free text or one of a list. `Q-200` asks whether the rider sees the parts of the final fare or the total alone.

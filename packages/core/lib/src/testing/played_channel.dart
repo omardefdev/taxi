@@ -9,12 +9,26 @@ import 'package:taxi_core/src/testing/played_server.dart';
 /// real code. They accept whom the real hubs accept.
 final class PlayedChannel implements ChannelConnector {
   PlayedChannel(this._server) {
-    _server.trips.onChange = (trip) => send(
-      TripStatusChanged(state: trip.state).toJson(),
-      type: 'TripStatusChanged',
-      sequence: trip.sequence,
-      tripId: trip.id,
-    );
+    _server.trips
+      ..onChange = ((trip) => send(
+        TripStatusChanged(state: trip.state).toJson(),
+        type: 'TripStatusChanged',
+        sequence: trip.sequence,
+        tripId: trip.id,
+      ))
+      ..onCode = ((trip) => send(
+        const TripCodeRenewed().toJson(),
+        type: 'TripCodeRenewed',
+        sequence: trip.sequence,
+        tripId: trip.id,
+      ))
+      // The sequence of a place is its moment, and no version of the trip.
+      ..onPlace = ((trip, place) => send(
+        place.toJson(),
+        type: 'DriverLocationUpdated',
+        sequence: place.at.microsecondsSinceEpoch,
+        tripId: trip.id,
+      ));
   }
 
   final PlayedServer _server;

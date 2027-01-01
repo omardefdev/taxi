@@ -137,6 +137,22 @@ const playedTexts = {
       'The state of the trip has changed or does not allow this. Refresh the trip, then go on.',
     ),
   ),
+  'trips.already_rated': PlayedText(
+    409,
+    title: ('قيّمت هذه الرحلة من قبل', 'You have rated this trip'),
+    detail: (
+      'لكل رحلة تقييم واحد، ولا يمكن تغييره.',
+      'A trip has one rating, and it cannot be changed.',
+    ),
+  ),
+  'trips.rating_closed': PlayedText(
+    409,
+    title: ('انتهت مدة التقييم', 'The time for a rating is over'),
+    detail: (
+      'لم يعد تقييم هذه الرحلة ممكناً.',
+      'This trip can no longer be rated.',
+    ),
+  ),
   'common.idempotency_key_reused': PlayedText(
     422,
     title: ('مفتاح الطلب مستخدم', 'The request key was used before'),

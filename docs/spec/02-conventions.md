@@ -66,6 +66,7 @@ These rules hold for every interface of the system. What BUILD-PLAN decides is m
 | `codeEntry` with `length` and `attemptsLeft` | The driver | In `Arrived`. 0 attempts say that the code is locked |
 | `vehicle`, `driver` with `firstName` and `averageRating` | The rider | While a driver holds the trip, and in `Completed`. There the average is null |
 | `rider` with `firstName` | The driver | Always |
+| `phone` in `driver`, and `phone` in `rider` | The rider has the one of the driver, and the driver the one of the rider | While a driver holds the trip: in `Accepted`, `Arrived`, `InProgress` and `AwaitingPayment`. In the form E.164. Null at every other time, and when the account is gone. No list, no invoice, no offer and no event has one |
 | `invoiceNumber` | Both | In `Completed` |
 | `rating` with `stars`, `criteria` and `comment` | The rider | After the rating |
 | `ratingOpenUntil` | The rider | In `Completed`, while a rating is possible. This moment still counts |
@@ -169,6 +170,17 @@ These rules hold for every interface of the system. What BUILD-PLAN decides is m
 The `sequence` of both is 1, because neither changes, and `tripId` of the envelope is null.
 
 `ChannelOpened` holds nothing, and its `sequence` is 0.
+
+`[proposed]` What the rider app does with an event while it follows a trip:
+
+| Event | What the app does |
+| --- | --- |
+| `TripStatusChanged` of this trip | Reads the trip, because a new state brings more than its name |
+| `TripStatusChanged` of another trip, or while it follows none | Asks `GET /trips/current` |
+| `TripCodeRenewed` of this trip | Reads the trip |
+| `DriverLocationUpdated` of this trip | Shows the place, when it is newer than the one that it has. **Reads nothing:** the event brings all there is, and one comes every few seconds |
+| `DriverLocationUpdated` of another trip, or in a state without a place for the rider | Nothing |
+| `NotificationCreated` | Nothing until PLAN-26 |
 
 ## 3. Domain events and the outbox
 
@@ -375,6 +387,7 @@ The checker reads these three forms. Areas, modules, resources, names and events
 - `[proposed]` A trip holds two places of a person and the way between them, and its first answer is kept with them for the hours of `cfg.security.idempotency_ttl_h`. No place, no line and no trip code is in a log, in the text of an error, in an event or in the audit log. The text of a reason stands in the trip event, and for an act of staff in the entry of the audit log too. It stands nowhere else.
 - `[proposed]` A trip code stands encrypted in one table until its trip has ended, and nowhere as a text that somebody can read. It is in the answer of a trip for its rider, in the SMS, and in what a staff member with the permission opens. No answer for a driver, no kept answer, no push and no list of notifications holds one.
 - `[proposed]` The other party of a trip sees a first name and never a whole one. The first name of a driver stands in the trip and in its invoice, and the one of a rider is asked at each reading. Both are in the answers of a trip and in the text of a notification, and nowhere else.
+- `[proposed]` The number of the other party of a trip is asked from the module Identity at each reading, and stands in that answer alone. The module Trips keeps none: no table, no kept answer, no event, no entry of the audit log and no log line has one.
 - `[proposed]` The comment of a rating stands in its row and in the answer to its rider.
 - `[proposed]` After the deletion of an account its name and its number stand nowhere any more. The number fingerprint and the number key are in no log, in no text of an error, in no event and in no answer.
 - `[proposed]` A location of a driver is where a person is. It stands in the table of the locations, in the fast store, in the answer of a trip for its rider, and in `DriverLocationUpdated`, which is stored nowhere. It is in no log, in no text of an error, in no event of section 3 and in no entry of the audit log. The fast store writes no command into its log and nothing to a disk.
@@ -424,6 +437,8 @@ The checker reads these three forms. Areas, modules, resources, names and events
 - `[proposed]` **The clock of the phone decides nothing.** An app compares a moment that the server named with the time of the server: the clock of the phone and the difference that the header `Date` of the newest answer showed. An answer without the header, or one that did not come from this server, changes nothing, and before the first answer the phone is believed. The difference is right to a few seconds, and the server stays the judge. A length of time that the server names in seconds is counted from the arrival of its answer.
 - `[proposed]` The rider app makes one key for one press of the button that requests a trip (section 7). A try after a request without an answer sends the same key with the same body. Another point, another service type or another estimate ends the key. The app requests no trip by itself, and none with an estimate that has ended or that the screen does not show.
 - `[proposed]` The rider app stores no estimate, no trip, no key of a request and no amount, and writes neither a place nor a line of a route into the log of the phone. After a start it asks `GET /trips/current`. The state of a trip comes from the server alone.
+- `[proposed]` The rider app has the number of the driver, the trip code, the place of the driver and the comment of a rating in its memory, and nowhere else on the phone: in no store and in no log. The number and the code are what the newest answer of the trip has, and go with it. The place goes with the last state that shows it. The number reaches the phone app of the device by a press, and is not written on the screen.
+- `[proposed]` While a driver is on the way, and in the ride, the rider app asks `GET /maps/route` from the place of the driver to the next point of the trip: at most once in 15 seconds, after a move of more than 50 metres, and only while the place of the trip is in sight.
 - `[proposed]` An amount has its digits in groups of three, separated by a comma, and the name of its currency behind it. It has two decimals when it is not whole. An app makes it from the text of the server and never through a float. A distance is in metres below one kilometre, and in kilometres with one decimal from there on. The duration of a route has whole minutes, and one at least.
 - `[proposed]` The rider app asks one question for a text that a person types, 300 ms after the last letter, and one for the name of a point, 400 ms after the map came to rest. Only the answer to the newest question is shown.
 - `[proposed]` A failure that the app does not know shows the trace number, so that the support can find it.

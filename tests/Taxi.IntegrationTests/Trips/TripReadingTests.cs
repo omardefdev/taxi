@@ -93,9 +93,12 @@ public sealed class TripReadingTests(IdentityServer server) : IClassFixture<Iden
         Assert.Equal(("380.00", "0.00"), (Text(arabic, "collectedCash", "received", "amount"), Text(arabic, "collectedCash", "uncollected", "amount")));
     }
 
-    /// <summary>F-10/AC-3 and F-10/BR-3: the first name alone, and never a phone number.</summary>
+    /// <summary>
+    /// F-10/AC-3 and F-10/BR-3: the first name alone, and a phone number only while the driver holds the trip (PLAN-25
+    /// section 3.1). In which answers it stands is in <see cref="PartyNumberTests"/>.
+    /// </summary>
     [Fact]
-    public async Task Each_party_reads_the_first_name_of_the_other_one_and_no_number()
+    public async Task Each_party_reads_the_first_name_of_the_other_one_and_the_number_only_while_the_driver_holds_the_trip()
     {
         var (person, chauffeur) = (await _host.RiderAsync(), await _host.DriverAsync());
         var driver = await _host.AccountOfAsync(chauffeur);
@@ -108,8 +111,9 @@ public sealed class TripReadingTests(IdentityServer server) : IClassFixture<Iden
         {
             await _host.MoveAsync(id, state, driver);
             var (rider, holder) = (await person.AskAsync($"{Address}/{id}"), await chauffeur.AskAsync($"{Address}/{id}"));
-            Assert.Equal("""{"firstName":"عبد الرحمن","averageRating":null}""", Unescaped(rider, "driver"));
-            Assert.Equal("""{"firstName":"ليلى"}""", Unescaped(holder, "rider"));
+            var (ofDriver, ofRider) = state == TripState.Completed ? ("null", "null") : ($"\"{chauffeur.Phone}\"", $"\"{person.Phone}\"");
+            Assert.Equal($$"""{"firstName":"عبد الرحمن","averageRating":null,"phone":{{ofDriver}}}""", Unescaped(rider, "driver"));
+            Assert.Equal($$"""{"firstName":"ليلى","phone":{{ofRider}}}""", Unescaped(holder, "rider"));
             texts.AddRange([rider.Text, holder.Text, (await person.AskAsync($"{Address}/current")).Text, (await chauffeur.AskAsync($"{Address}/current")).Text]);
         }
 
@@ -121,7 +125,7 @@ public sealed class TripReadingTests(IdentityServer server) : IClassFixture<Iden
         texts.AddRange([after.Text, later.Text]);
 
         Assert.All(
-            (string[])["الحمصي", "الحلبي", "حداد", person.Phone[4..], chauffeur.Phone[4..], (await _host.AccountOfAsync(person)).ToString(), driver.ToString()],
+            (string[])["الحمصي", "الحلبي", "حداد", (await _host.AccountOfAsync(person)).ToString(), driver.ToString()],
             part => Assert.DoesNotContain(texts, text => Regex.Unescape(text).Contains(part, StringComparison.Ordinal)));
     }
 
@@ -179,7 +183,7 @@ public sealed class TripReadingTests(IdentityServer server) : IClassFixture<Iden
 
         Assert.Equal(AcceptOutcome.Done, await _host.AcceptAsync(id, Guid.NewGuid(), await _host.AddVehicleAsync()));
 
-        Assert.Equal("""{"firstName":null,"averageRating":null}""", Text(await person.AskAsync($"{Address}/{id}"), "driver"));
+        Assert.Equal("""{"firstName":null,"averageRating":null,"phone":null}""", Text(await person.AskAsync($"{Address}/{id}"), "driver"));
     }
 
     /// <summary>The path of one trip, the list of the open ones and the answer to a step say the same.</summary>

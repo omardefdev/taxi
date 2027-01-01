@@ -98,3 +98,8 @@ class Environment:
             for text in texts:
                 if text in log:
                     raise LookupError("the log of `{}` has something that no log may have".format(name))
+
+    def search_codes(self, codes):
+        for name, log in self.logs().items():
+            if any(live_trial.has_code(log, code) for code in codes):
+                raise LookupError("the log of `{}` has the code of a trip".format(name))

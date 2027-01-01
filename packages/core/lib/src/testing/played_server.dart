@@ -302,6 +302,7 @@ final class PlayedServer implements HttpClientAdapter {
       Operations.listCurrentTrips => trips.listOpen(request),
       Operations.getTrip => trips.read(request),
       Operations.cancelTrip => trips.cancel(request),
+      Operations.rateTrip => trips.rate(request),
       Operations.searchPlaces => PlayedAnswer.json(
         find(request.uri.queryParameters['q']!),
       ),

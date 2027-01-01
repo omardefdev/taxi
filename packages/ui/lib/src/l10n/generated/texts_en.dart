@@ -689,14 +689,196 @@ class TextsEn extends Texts {
   }
 
   @override
-  String get cancelRequest => 'Cancel the request';
+  String arrivalTime(Object duration) {
+    return 'Arrival time: about $duration';
+  }
 
   @override
-  String get cancelRequestText =>
-      'The search for a driver stops, and the trip points stay as they are.';
+  String timeToDestination(Object duration) {
+    return 'Time left: about $duration';
+  }
 
   @override
-  String get keepSearching => 'Keep searching';
+  String get driverPlaceUnknown => 'The place of the driver is not known yet.';
+
+  @override
+  String get signalLost => 'The signal of the driver is lost';
+
+  @override
+  String lastPlaceOfDriver(Object time) {
+    return 'Last place of the driver: $time ago';
+  }
+
+  @override
+  String get driverWaits =>
+      'The driver is waiting for you at the pickup point.';
+
+  @override
+  String get tripCode => 'Trip code';
+
+  @override
+  String get tripCodeText =>
+      'Give the code to the driver when you get into the vehicle.';
+
+  @override
+  String get codeNotShown => 'The trip code cannot be shown';
+
+  @override
+  String get codeNotShownText => 'The company helps you to get it.';
+
+  @override
+  String get driver => 'Driver';
+
+  @override
+  String averageRating(Object average) {
+    return 'Average rating: $average';
+  }
+
+  @override
+  String get newDriver => 'New';
+
+  @override
+  String get plate => 'Plate';
+
+  @override
+  String vehicleMark(Object mark) {
+    return 'Distinguishing mark: $mark';
+  }
+
+  @override
+  String get callDriver => 'Call the driver';
+
+  @override
+  String get cancelTrip => 'Cancel the trip';
+
+  @override
+  String get cancellationReason => 'Reason of the cancellation';
+
+  @override
+  String get riderChangedMind => 'I changed my mind';
+
+  @override
+  String get riderDriverLate => 'The driver is late';
+
+  @override
+  String get riderWrongAddress => 'The address is wrong';
+
+  @override
+  String get riderDriverAsked => 'The driver asked me to cancel';
+
+  @override
+  String get riderOther => 'Another reason';
+
+  @override
+  String get ownReason => 'Write the reason';
+
+  @override
+  String get keepTrip => 'Keep the trip';
+
+  @override
+  String get cancellationTooLate => 'The trip can no longer be cancelled';
+
+  @override
+  String finalFare(Object amount) {
+    return 'Final fare: $amount';
+  }
+
+  @override
+  String get payDriver => 'Pay the driver in cash';
+
+  @override
+  String get flagFall => 'Flag-fall';
+
+  @override
+  String fareOfDistance(Object distance) {
+    return 'Distance: $distance';
+  }
+
+  @override
+  String fareOfTime(Object duration) {
+    return 'Time: $duration';
+  }
+
+  @override
+  String get upToMinimum => 'Up to the minimum fare';
+
+  @override
+  String get rounding => 'Rounding';
+
+  @override
+  String get finalFareFollows =>
+      'The final fare follows the distance and the time of the ride.';
+
+  @override
+  String get driverConfirms =>
+      'The driver confirms the payment. You have nothing to confirm in the app.';
+
+  @override
+  String get tripPaid => 'The trip is paid in cash.';
+
+  @override
+  String collectedCash(Object amount) {
+    return 'Collected cash: $amount';
+  }
+
+  @override
+  String invoiceNumber(Object number) {
+    return 'Invoice number: $number';
+  }
+
+  @override
+  String get rateTrip => 'Rate the trip';
+
+  @override
+  String starsOfFive(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count stars of 5',
+      one: '1 star of 5',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get safeDriving => 'Safe driving';
+
+  @override
+  String get goodTreatment => 'Good treatment';
+
+  @override
+  String get cleanVehicle => 'Clean vehicle';
+
+  @override
+  String get punctuality => 'Punctuality';
+
+  @override
+  String markedGood(Object criterion) {
+    return '$criterion: good';
+  }
+
+  @override
+  String markedBad(Object criterion) {
+    return '$criterion: not good';
+  }
+
+  @override
+  String get comment => 'Comment';
+
+  @override
+  String get commentText => 'One line. You can leave it empty.';
+
+  @override
+  String get ratingIsFinal => 'A rating cannot be changed after it was sent.';
+
+  @override
+  String get sendRating => 'Send the rating';
+
+  @override
+  String get notNow => 'Not now';
+
+  @override
+  String get ratingThanks => 'Thank you for your rating';
 
   @override
   String get requestAgain => 'Request again';

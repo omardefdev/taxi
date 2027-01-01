@@ -102,6 +102,9 @@ The identifier is the name to use in code. The Arabic term is the one to use on 
 | `OfferTimeout` | Offer deadline | مهلة العرض | The time a driver has to answer an offer |
 | `Candidate` | Candidate | المرشح | A driver who may receive the offer |
 | `ArrivalTime` | Arrival time | زمن الوصول | Estimated driving time from the driver to the pickup point |
+| `TimeToDestination` | Time left | الوقت المتبقي | The driving time from the vehicle to the destination, in a ride |
+| `DriverPlace` | Place of the driver | موقع السائق | The newest place of the driver that the rider app knows, with its moment |
+| `LostSignal` | Lost signal | انقطاع إشارة السائق | No new place of the driver for longer than the setting |
 | `Pickup` | Pickup point | نقطة الانطلاق | Where the rider is picked up |
 | `Dropoff` | Destination | نقطة الوصول | Where the trip ends |
 | `TripCode` | Trip code | رمز الرحلة | The code the rider gives to the driver before the trip starts |
@@ -110,6 +113,8 @@ The identifier is the name to use in code. The Arabic term is the one to use on 
 | `TripEvent` | Trip event | حدث الرحلة | The record of one state change |
 | — | Open trip | رحلة مفتوحة | A trip in a state from `Requested` to `AwaitingPayment` |
 | — | Party of a trip | طرف الرحلة | Its rider, or the driver who holds it |
+| `Phone` | Number of the other party | رقم الطرف الآخر | The phone number that a rider and a driver read of each other while a driver holds the trip |
+| `CancellationReason` | Reason of a cancellation | سبب الإلغاء | One of the reasons of the lifecycle, which the rider chooses |
 | — | Trip number | رقم الرحلة | The number of a trip that people see |
 | — | Invoice number | رقم الفاتورة | The number of an invoice that people see. It grows by one, without a gap |
 | — | Trip history | سجل الرحلات | The trips of a person that have ended |
@@ -123,6 +128,7 @@ The identifier is the name to use in code. The Arabic term is the one to use on 
 | `CleanVehicle` | Clean vehicle | نظافة المركبة | A criterion of a rating |
 | `Punctuality` | Punctuality | الالتزام بالموعد | A criterion of a rating |
 | `AverageRating` | Average rating | متوسط التقييم | The mean of all stars of a driver, with one decimal |
+| — | New | جديد | What stands in place of the average of a driver with fewer than five ratings |
 | `Comment` | Comment | التعليق | What a rider writes beside the stars |
 | `ServiceType` | Service type | نوع الخدمة | A class of trip with a vehicle capacity and its own fare rules |
 | `Capacity` | Capacity | عدد الركاب | How many passengers a service type takes, without the driver |

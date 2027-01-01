@@ -62,7 +62,15 @@ PLAN-20 built this at the server, which completes AC-1 to AC-6 there. How it wor
 - **The average** goes to the rider while a driver holds the trip, as `averageRating` of `driver`. It is null before the fifth rating, and a half goes up: 4.65 is 4.7. The driver gets neither a rating nor the average.
 - **No event** tells of a rating, because no module needs one yet.
 
-Still to come: PLAN-25 builds the screen with AC-7, PLAN-32 shows the ratings on the page of a trip, and PLAN-33 on the page of a driver.
+**In the rider app PLAN-25 built the rating,** the second part of S-R-11. This completes AC-7, and AC-2 and AC-5 on the screen:
+
+- **When it is there:** after T-08 the place of the trip shows it below the amount, while the answer has `ratingOpenUntil`. The rider did nothing to open it.
+- **What it has:** five stars, the four criteria with «جيد» and «غير جيد», and a comment of one line. A second press takes the mark of a criterion away again. The button that sends is off without a star, and the place says that a rating cannot be changed afterwards (BR-5).
+- **A rating that is there already** is shown in place of the form, also when the answer to the first try was lost: the app reads the trip after `trips.already_rated`. After `trips.rating_closed` the form goes.
+- **«ليس الآن»** leaves the rating out, and so does the way back. The app then follows the trip no more.
+- **The average** of the driver stands beside the first name while a driver holds the trip, or «جديد» before the fifth rating (BR-7).
+
+Still to come: PLAN-26 offers the rating again in the history, also of a trip that was completed while the app was closed (`Q-196`). PLAN-32 shows the ratings on the page of a trip, and PLAN-33 on the page of a driver. Nobody has rated a real trip.
 
 ## 8. Permissions
 
@@ -90,4 +98,4 @@ Still to come: PLAN-25 builds the screen with AC-7, PLAN-32 shows the ratings on
 
 ## 12. Open questions
 
-- `Q-08` confirms the criteria.
+- `Q-08` confirms the criteria. `Q-196` asks whether the rating opens by itself after a trip that was completed while the app was closed.
