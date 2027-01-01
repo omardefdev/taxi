@@ -46,6 +46,13 @@ abstract final class Settings {
     _searchMinLetters,
   );
 
+  /// How old the place of the driver may be before the rider app says that the signal is lost.
+  static const signalLostSeconds = Setting(
+    'cfg.tracking.signal_lost_s',
+    30,
+    _signalLostSeconds,
+  );
+
   /// The seconds between two points of a driver in a trip. The server sends this one and the next
   /// four only to the driver app.
   static const inTripSeconds = Setting(
@@ -89,6 +96,7 @@ abstract final class Settings {
     pollSeconds,
     supportPhone,
     searchMinLetters,
+    signalLostSeconds,
     inTripSeconds,
     idleMovingSeconds,
     idleStandingSeconds,
@@ -110,6 +118,9 @@ abstract final class Settings {
       RegExp(r'^(\+[1-9][0-9]{6,14})?$').hasMatch(text) ? text : null;
 
   static int? _searchMinLetters(String text) => _whole(text, from: 1, to: 5);
+
+  static int? _signalLostSeconds(String text) =>
+      _whole(text, from: 10, to: 300);
 
   static int? _inTripSeconds(String text) => _whole(text, from: 2, to: 15);
 

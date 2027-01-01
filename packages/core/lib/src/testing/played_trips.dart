@@ -1,8 +1,10 @@
 import 'dart:async';
 import 'dart:math';
 
+import 'package:taxi_core/src/client/realtime_events.dart';
 import 'package:taxi_core/src/client/taxi_client.dart';
 import 'package:taxi_core/src/network/error_codes.dart';
+import 'package:taxi_core/src/testing/played_driver.dart';
 import 'package:taxi_core/src/testing/played_server.dart';
 
 /// The estimates and the trips of the rider of a [PlayedServer]. It refuses for the reasons of the real server,
@@ -58,6 +60,15 @@ final class PlayedTrips {
   /// Tells every open channel of the rider what became of a trip. The played channel sets it.
   void Function(PlayedTrip trip)? onChange;
 
+  /// Tells every open channel of the rider that a trip has a new code.
+  void Function(PlayedTrip trip)? onCode;
+
+  /// Tells every open channel of the rider where the driver of a trip is.
+  void Function(PlayedTrip trip, DriverLocationUpdated place)? onPlace;
+
+  /// How long a completed trip can be rated.
+  Duration ratingWindow = const Duration(days: 7);
+
   /// Every trip of the rider, in the order in which they were requested.
   final List<PlayedTrip> all = [];
 
@@ -66,12 +77,14 @@ final class PlayedTrips {
       if (trip.isOpen) trip,
   ];
 
-  /// Every identifier of an estimate and every key of a request. None may be in the log or in a store.
+  /// What is a person's or opens something: identifiers, keys, numbers, codes, plates, places of a driver and
+  /// comments. None may be in the log or in a store.
   final List<String> secrets = [];
 
   final _estimates = <String, _Estimate>{};
   final _answers = <String, (String body, PlayedAnswer answer)>{};
   int _made = 0;
+  int _codes = 0;
 
   PlayedAnswer estimate(PlayedRequest request) {
     final EstimateFaresBody(:pickup, :dropoff) = EstimateFaresBody.fromJson(
@@ -188,7 +201,7 @@ final class PlayedTrips {
     } else {
       Timer.run(() => onChange?.call(trip));
     }
-    return PlayedAnswer.json(trip.toAnswer(request.language!), status: 201);
+    return PlayedAnswer.json(_answerOf(trip, request), status: 201);
   }
 
   /// A trip that searches, as if its rider had requested it. Nobody is told.
@@ -214,23 +227,21 @@ final class PlayedTrips {
 
   PlayedAnswer listOpen(PlayedRequest request) => PlayedAnswer.json(
     CurrentTripsAnswer(
-      items: [
-        for (final trip in open.reversed) trip.toAnswer(request.language!),
-      ],
+      items: [for (final trip in open.reversed) _answerOf(trip, request)],
     ),
   );
 
   PlayedAnswer read(PlayedRequest request) =>
       switch (_find(request.uri.pathSegments.last)) {
-        final trip? => PlayedAnswer.json(trip.toAnswer(request.language!)),
+        final trip? => PlayedAnswer.json(_answerOf(trip, request)),
         null => request.refuse(ErrorCodes.notFound),
       };
 
   PlayedAnswer cancel(PlayedRequest request) {
-    final reason = CancelTripBody.fromJson(request.body).reason;
-    final trip = _find(
-      request.uri.pathSegments.elementAt(request.uri.pathSegments.length - 2),
+    final CancelTripBody(:reason, :text) = CancelTripBody.fromJson(
+      request.body,
     );
+    final trip = _ofStep(request);
     if (trip == null) {
       return request.refuse(ErrorCodes.notFound);
     }
@@ -241,23 +252,170 @@ final class PlayedTrips {
     }.contains(trip.state)) {
       return request.refuse(ErrorCodes.invalidTransition);
     }
+    if (!reason.value.startsWith('rider_')) {
+      return _refuseFields(request, {'reason': _unknownValue});
+    }
+    if (reason == CancellationReason.riderOther) {
+      final line = _clean(text);
+      if (line.isEmpty || line.length > 200) {
+        return _refuseFields(request, {
+          'text': line.isEmpty ? _required : _outOfRange(1, 200),
+        });
+      }
+      secrets.add(line);
+    }
     _cancel(trip, TripActorKind.rider, reason);
     return const PlayedAnswer(204, []);
   }
 
+  /// One rating for each trip, in the order of refusals of the real server.
+  PlayedAnswer rate(PlayedRequest request) {
+    final RateTripBody(:stars, :criteria, :comment) = RateTripBody.fromJson(
+      request.body,
+    );
+    final line = _clean(comment);
+    final marks = criteria ?? const <CriterionMark>[];
+    final wrong = {
+      if (stars < 1 || stars > 5) 'stars': _outOfRange(1, 5),
+      if ({for (final mark in marks) mark.criterion}.length < marks.length)
+        'criteria': _twice,
+      if (line.length > 500) 'comment': _outOfRange(0, 500),
+    };
+    if (wrong.isNotEmpty) {
+      return _refuseFields(request, wrong);
+    }
+    final trip = _ofStep(request);
+    if (trip == null) {
+      return request.refuse(ErrorCodes.notFound);
+    }
+    if (trip.state != TripState.completed) {
+      return request.refuse(ErrorCodes.invalidTransition);
+    }
+    if (trip.rating != null) {
+      return request.refuse(ErrorCodes.alreadyRated);
+    }
+    if (!_canBeRated(trip)) {
+      return request.refuse(ErrorCodes.ratingClosed);
+    }
+    if (line.isNotEmpty) {
+      secrets.add(line);
+    }
+    // No version of the trip: the real server keeps a rating beside it.
+    trip._rating = RatingAnswer(
+      stars: stars,
+      criteria: marks,
+      comment: line.isEmpty ? null : line,
+    );
+    return PlayedAnswer.json(_answerOf(trip, request));
+  }
+
+  bool _canBeRated(PlayedTrip trip) =>
+      trip.ratingEndsAt?.isAfter(_server.now) ?? false;
+
+  /// The trip of a step: `/trips/{id}/cancel` and its like.
+  PlayedTrip? _ofStep(PlayedRequest request) => _find(
+    request.uri.pathSegments.elementAt(request.uri.pathSegments.length - 2),
+  );
+
+  TripAnswer _answerOf(PlayedTrip trip, PlayedRequest request) =>
+      trip.toAnswer(request.language!, canBeRated: _canBeRated(trip));
+
   PlayedTrip? _find(String id) =>
       all.where((trip) => trip.id == id).firstOrNull;
 
-  /// A driver takes the trip.
-  void accept(PlayedTrip trip) => _move(trip, TripState.accepted, {
-    TripState.searching,
-  }, (moments) => moments.acceptedAt = _server.now);
+  /// [driver] takes the trip, who was last seen [at] a place. Each acceptance makes a new code.
+  void accept(
+    PlayedTrip trip, {
+    PlayedDriver driver = PlayedDriver.first,
+    GeoPoint? at,
+  }) => _move(trip, TripState.accepted, {TripState.searching}, (moments) {
+    moments.acceptedAt = _server.now;
+    trip
+      .._driver = driver
+      .._code = _newCode()
+      .._driverPlace = at == null
+          ? null
+          : DriverPlaceAnswer(place: at, at: _server.now);
+    secrets.addAll([
+      ?driver.phone,
+      // As the phone app gets it, and as a person writes it.
+      ?driver.phone?.replaceFirst('+963', '0'),
+      driver.plate,
+      if (at != null) ..._textsOf(at),
+    ]);
+  });
 
   /// The driver gives the trip back, and the search begins anew.
-  void giveBack(PlayedTrip trip) => _move(trip, TripState.searching, {
-    TripState.accepted,
-    TripState.arrived,
-  }, (moments) => moments.searchingAt = _server.now);
+  void giveBack(PlayedTrip trip) => _move(
+    trip,
+    TripState.searching,
+    {TripState.accepted, TripState.arrived},
+    (moments) {
+      moments
+        ..searchingAt = _server.now
+        ..acceptedAt = null
+        ..arrivedAt = null;
+      trip
+        .._driver = null
+        .._code = null
+        .._driverPlace = null;
+    },
+  );
+
+  /// The driver is at [place] since [at], or since now. The rider hears of it while the driver is followed.
+  /// A place that is older than the last one goes out too, as one that was late on its way.
+  void driveTo(
+    PlayedTrip trip,
+    GeoPoint place, {
+    double? direction,
+    DateTime? at,
+    bool isTold = true,
+  }) {
+    final moment = at ?? _server.now;
+    secrets.addAll(_textsOf(place));
+    if (!(trip._driverPlace?.at.isAfter(moment) ?? false)) {
+      trip._driverPlace = DriverPlaceAnswer(place: place, at: moment);
+    }
+    if (isTold && trip.isFollowed) {
+      onPlace?.call(
+        trip,
+        DriverLocationUpdated(
+          place: place,
+          directionDegrees: direction,
+          at: moment,
+        ),
+      );
+    }
+  }
+
+  /// Staff give the trip a new code. The state stays, and the version grows.
+  void renewCode(PlayedTrip trip) {
+    trip
+      .._code = _newCode()
+      .._sequence += 1;
+    onCode?.call(trip);
+  }
+
+  /// The server can read the code of the trip no more.
+  void loseCode(PlayedTrip trip) => trip._code = null;
+
+  /// The trip has this code, of any length.
+  void setCode(PlayedTrip trip, String code) {
+    trip._code = code;
+    secrets.add(code);
+  }
+
+  /// Codes that stand in nothing else of a test.
+  String _newCode() {
+    final code = '${(4831 + 1297 * _codes++) % 9000 + 1000}';
+    secrets.add(code);
+    return code;
+  }
+
+  static List<String> _textsOf(GeoPoint place) => [
+    '${place.lat}',
+    '${place.lng}',
+  ];
 
   void arrive(PlayedTrip trip) => _move(trip, TripState.arrived, {
     TripState.accepted,
@@ -267,13 +425,37 @@ final class PlayedTrips {
     TripState.arrived,
   }, (moments) => moments.startedAt = _server.now);
 
-  void end(PlayedTrip trip) => _move(trip, TripState.awaitingPayment, {
-    TripState.inProgress,
-  }, (moments) => moments.endedAt = _server.now);
+  /// The ride ends with [fare].
+  void end(PlayedTrip trip, {FinalFareAnswer fare = playedFinalFare}) =>
+      _move(trip, TripState.awaitingPayment, {TripState.inProgress}, (moments) {
+        moments.endedAt = _server.now;
+        trip._finalFare = fare;
+      });
 
-  void complete(PlayedTrip trip) => _move(trip, TripState.completed, {
-    TripState.awaitingPayment,
-  }, (moments) => moments.completedAt = _server.now);
+  /// The driver received the final fare, or [received] in its place, which is no more than it.
+  void complete(PlayedTrip trip, {Money? received}) =>
+      _move(trip, TripState.completed, {TripState.awaitingPayment}, (moments) {
+        moments.completedAt = _server.now;
+        final total = trip._finalFare!.total;
+        final cash = received ?? total;
+        trip
+          .._collectedCash = CollectedCashAnswer(
+            received: cash,
+            uncollected: Money(
+              amount: _difference(total.amount, cash.amount),
+              currency: total.currency,
+            ),
+          )
+          .._invoiceNumber = 5300 + all.indexOf(trip) + 1
+          ..ratingEndsAt = _server.now.add(ratingWindow);
+      });
+
+  static String _difference(String one, String other) {
+    int hundredths(String amount) => int.parse(amount.replaceFirst('.', ''));
+    final left = '${hundredths(one) - hundredths(other)}'.padLeft(3, '0');
+    final end = left.length - 2;
+    return '${left.substring(0, end)}.${left.substring(end)}';
+  }
 
   /// Nobody took the trip in the whole search time.
   void endSearch(PlayedTrip trip) => _move(trip, TripState.noDriverFound, {
@@ -287,9 +469,6 @@ final class PlayedTrips {
   /// The rider cancels the trip on another phone.
   void cancelElsewhere(PlayedTrip trip) =>
       _cancel(trip, TripActorKind.rider, CancellationReason.riderOther);
-
-  /// The state of [trip] stays, and its version grows, as with a new trip code.
-  void touch(PlayedTrip trip) => trip._sequence++;
 
   void _cancel(PlayedTrip trip, TripActorKind by, CancellationReason reason) {
     trip._cancellation = CancellationAnswer(cancelledBy: by, reason: reason);
@@ -315,6 +494,51 @@ final class PlayedTrips {
       .._sequence += 1;
     onChange?.call(trip);
   }
+
+  PlayedAnswer _refuseFields(
+    PlayedRequest request,
+    Map<String, (String code, String arabic, String english)> wrong,
+  ) => request.refuse(
+    ErrorCodes.validationFailed,
+    errors: {
+      for (final MapEntry(key: field, value: (code, arabic, english))
+          in wrong.entries)
+        field: [
+          ProblemField(
+            code: code,
+            message: request.language == 'en' ? english : arabic,
+          ),
+        ],
+    },
+  );
+
+  static const _required = (
+    'required',
+    'هذا الحقل مطلوب.',
+    'This field is required.',
+  );
+
+  static const _unknownValue = (
+    'unknown_value',
+    'القيمة غير معروفة.',
+    'The value is not known.',
+  );
+
+  static const _twice = (
+    'malformed',
+    'لكل معيار علامة واحدة.',
+    'Each criterion has one mark.',
+  );
+
+  static (String, String, String) _outOfRange(int from, int to) => (
+    'out_of_range',
+    'القيمة المسموحة من $from إلى $to.',
+    'The value must be $from to $to.',
+  );
+
+  /// One line, as the real server keeps it.
+  static String _clean(String? text) =>
+      (text ?? '').split(RegExp(r'\s+')).where((word) => word != '').join(' ');
 
   PlayedAnswer? _limited(PlayedRequest request, DateTime? until) =>
       until != null && until.isAfter(_server.now)
@@ -382,8 +606,27 @@ final class PlayedTrip {
   /// The first version is the request, and the second one the start of its search.
   int _sequence = 2;
   CancellationAnswer? _cancellation;
+  PlayedDriver? _driver;
+  String? _code;
+  DriverPlaceAnswer? _driverPlace;
+  FinalFareAnswer? _finalFare;
+  CollectedCashAnswer? _collectedCash;
+  int? _invoiceNumber;
+  RatingAnswer? _rating;
+
+  /// Until when the trip can be rated. Null before it is completed.
+  DateTime? ratingEndsAt;
 
   TripState get state => _state;
+
+  PlayedDriver? get driver => _driver;
+
+  /// What the rider tells the driver. Null when no driver has the trip, and when the server lost it.
+  String? get code => _code;
+
+  DriverPlaceAnswer? get driverPlace => _driverPlace;
+
+  RatingAnswer? get rating => _rating;
 
   int get sequence => _sequence;
 
@@ -393,38 +636,72 @@ final class PlayedTrip {
     TripState.noDriverFound,
   }.contains(_state);
 
-  TripAnswer toAnswer(String language) => TripAnswer(
-    id: id,
-    number: number,
-    state: _state,
-    sequence: _sequence,
-    moments: TripMoments(
-      requestedAt: _moments.requestedAt,
-      searchingAt: _moments.searchingAt,
-      acceptedAt: _state == TripState.searching ? null : _moments.acceptedAt,
-      arrivedAt: _state == TripState.searching ? null : _moments.arrivedAt,
-      startedAt: _moments.startedAt,
-      endedAt: _moments.endedAt,
-      completedAt: _moments.completedAt,
-      cancelledAt: _moments.cancelledAt,
-      noDriverFoundAt: _moments.noDriverFoundAt,
-    ),
-    pickup: pickup,
-    dropoff: destination,
-    plannedRoute: PlannedRouteAnswer(
-      distanceMetres: route.distanceMetres,
-      durationSeconds: route.durationSeconds,
-      line: route.line,
-    ),
-    serviceType: TripServiceTypeAnswer(
-      id: type.id,
-      name: type.nameIn(language),
-      capacity: type.capacity,
-    ),
-    estimatedFare: type.fare,
-    paymentMethod: PaymentMethod.cash,
-    cancellation: _cancellation,
-  );
+  /// Whether a driver has the trip now.
+  bool get isHeld => isFollowed || _state == TripState.awaitingPayment;
+
+  /// Whether the rider may see where the driver is.
+  bool get isFollowed => const {
+    TripState.accepted,
+    TripState.arrived,
+    TripState.inProgress,
+  }.contains(_state);
+
+  /// What the rider sees of the trip in its state, as the real server decides it.
+  TripAnswer toAnswer(String language, {bool canBeRated = false}) {
+    final isCompleted = _state == TripState.completed;
+    final driver = isHeld || isCompleted ? _driver : null;
+    return TripAnswer(
+      id: id,
+      number: number,
+      state: _state,
+      sequence: _sequence,
+      moments: TripMoments(
+        requestedAt: _moments.requestedAt,
+        searchingAt: _moments.searchingAt,
+        acceptedAt: _moments.acceptedAt,
+        arrivedAt: _moments.arrivedAt,
+        startedAt: _moments.startedAt,
+        endedAt: _moments.endedAt,
+        completedAt: _moments.completedAt,
+        cancelledAt: _moments.cancelledAt,
+        noDriverFoundAt: _moments.noDriverFoundAt,
+      ),
+      pickup: pickup,
+      dropoff: destination,
+      plannedRoute: PlannedRouteAnswer(
+        distanceMetres: route.distanceMetres,
+        durationSeconds: route.durationSeconds,
+        line: route.line,
+      ),
+      serviceType: TripServiceTypeAnswer(
+        id: type.id,
+        name: type.nameIn(language),
+        capacity: type.capacity,
+      ),
+      estimatedFare: type.fare,
+      paymentMethod: PaymentMethod.cash,
+      vehicle: driver?.vehicleIn(language),
+      driver: driver == null
+          ? null
+          : TripDriverAnswer(
+              firstName: driver.firstName,
+              averageRating: isHeld ? driver.average : null,
+              phone: isHeld ? driver.phone : null,
+            ),
+      code: const {TripState.accepted, TripState.arrived}.contains(_state)
+          ? _code
+          : null,
+      driverPlace: isFollowed ? _driverPlace : null,
+      finalFare: _finalFare,
+      collectedCash: _collectedCash,
+      invoiceNumber: _invoiceNumber,
+      rating: _rating,
+      ratingOpenUntil: isCompleted && _rating == null && canBeRated
+          ? ratingEndsAt
+          : null,
+      cancellation: _cancellation,
+    );
+  }
 }
 
 final class _Moments {

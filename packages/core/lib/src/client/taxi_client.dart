@@ -3007,6 +3007,7 @@ final class TripDriverAnswer {
   const TripDriverAnswer({
     required this.firstName,
     required this.averageRating,
+    required this.phone,
   });
 
   factory TripDriverAnswer.fromJson(
@@ -3017,15 +3018,18 @@ final class TripDriverAnswer {
     return TripDriverAnswer(
       firstName: object.nullable('firstName', readText),
       averageRating: object.nullable('averageRating', readNumber),
+      phone: object.nullable('phone', readText),
     );
   }
 
   final String? firstName;
   final double? averageRating;
+  final String? phone;
 
   Map<String, Object?> toJson() => {
     'firstName': firstName,
     'averageRating': averageRating,
+    'phone': phone,
   };
 }
 
@@ -3130,19 +3134,23 @@ enum TripResult {
 }
 
 final class TripRiderAnswer {
-  const TripRiderAnswer({required this.firstName});
+  const TripRiderAnswer({required this.firstName, required this.phone});
 
   factory TripRiderAnswer.fromJson(
     Object? json, [
     String place = 'TripRiderAnswer',
   ]) {
     final object = JsonObject(json, place);
-    return TripRiderAnswer(firstName: object.nullable('firstName', readText));
+    return TripRiderAnswer(
+      firstName: object.nullable('firstName', readText),
+      phone: object.nullable('phone', readText),
+    );
   }
 
   final String? firstName;
+  final String? phone;
 
-  Map<String, Object?> toJson() => {'firstName': firstName};
+  Map<String, Object?> toJson() => {'firstName': firstName, 'phone': phone};
 }
 
 final class TripServiceTypeAnswer {

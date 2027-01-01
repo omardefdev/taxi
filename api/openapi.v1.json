@@ -6476,7 +6476,8 @@
       "TripDriverAnswer": {
         "required": [
           "firstName",
-          "averageRating"
+          "averageRating",
+          "phone"
         ],
         "type": "object",
         "properties": {
@@ -6487,6 +6488,10 @@
           "averageRating": {
             "type": "number",
             "format": "double",
+            "nullable": true
+          },
+          "phone": {
+            "type": "string",
             "nullable": true
           }
         }
@@ -6581,11 +6586,16 @@
       },
       "TripRiderAnswer": {
         "required": [
-          "firstName"
+          "firstName",
+          "phone"
         ],
         "type": "object",
         "properties": {
           "firstName": {
+            "type": "string",
+            "nullable": true
+          },
+          "phone": {
             "type": "string",
             "nullable": true
           }
