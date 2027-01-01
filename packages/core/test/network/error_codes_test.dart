@@ -26,6 +26,7 @@ void main() {
       '../../src/Taxi.Shared/Errors/CommonErrors.cs',
       '../../src/Taxi.Modules.Identity/Application/IdentityErrors.cs',
       '../../src/Taxi.Modules.Catalog/Application/CatalogErrors.cs',
+      '../../src/Taxi.Modules.Trips/Domain/TripErrors.cs',
     ].map((path) => File(path).readAsStringSync()).join();
     final real = {
       for (final match in RegExp(

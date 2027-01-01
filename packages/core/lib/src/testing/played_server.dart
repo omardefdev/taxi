@@ -11,6 +11,7 @@ import 'package:taxi_core/src/network/error_codes.dart';
 import 'package:taxi_core/src/network/server_time.dart';
 import 'package:taxi_core/src/settings/settings.dart';
 import 'package:taxi_core/src/testing/played_texts.dart';
+import 'package:taxi_core/src/testing/played_trips.dart';
 
 /// A server that lives in the memory of a test. It behaves as the real one does for one account of
 /// each app, and the test changes the situation through its fields. It takes the place of the network
@@ -47,6 +48,8 @@ final class PlayedServer implements HttpClientAdapter {
 
   /// From now on no request gets its answer, so that a test sees what a screen shows meanwhile.
   void hold() => _held ??= Completer();
+
+  bool get isHolding => _held != null;
 
   /// The requests that were held get their answers.
   void letGo() {
@@ -118,6 +121,9 @@ final class PlayedServer implements HttpClientAdapter {
   /// What the rider accepted, with the number of the version.
   final Map<DocumentType, int> accepted = {};
 
+  /// The estimates and the trips of the rider.
+  late final PlayedTrips trips = PlayedTrips(this);
+
   /// Whether a trip of the rider is open, which keeps the account.
   bool hasOpenTrip = false;
 
@@ -141,6 +147,9 @@ final class PlayedServer implements HttpClientAdapter {
 
   /// What came, in its order.
   final List<PlayedRequest> requests = [];
+
+  /// The server does what these ask for, and its answer does not reach the phone.
+  final Set<ApiOperation> losesAnswerTo = {};
 
   /// Answers of the test in place of those of the server, until the test takes them away.
   final Map<ApiOperation, PlayedAnswer Function(PlayedRequest request)>
@@ -218,6 +227,12 @@ final class PlayedServer implements HttpClientAdapter {
     }
     final answer =
         instead[request.operation]?.call(request) ?? _answer(request);
+    if (losesAnswerTo.contains(request.operation)) {
+      throw DioException.receiveTimeout(
+        timeout: options.receiveTimeout!,
+        requestOptions: options,
+      );
+    }
     return ResponseBody.fromBytes(
       answer.bytes,
       answer.status,
@@ -282,6 +297,11 @@ final class PlayedServer implements HttpClientAdapter {
         final route? => PlayedAnswer.json(route),
         null => request.refuse(ErrorCodes.routeNotFound),
       },
+      Operations.estimateFares => trips.estimate(request),
+      Operations.requestTrip => trips.take(request),
+      Operations.listCurrentTrips => trips.listOpen(request),
+      Operations.getTrip => trips.read(request),
+      Operations.cancelTrip => trips.cancel(request),
       Operations.searchPlaces => PlayedAnswer.json(
         find(request.uri.queryParameters['q']!),
       ),
@@ -370,7 +390,7 @@ final class PlayedServer implements HttpClientAdapter {
     if (_tryCode(request, typed, deletes: true) case final refusal?) {
       return refusal;
     }
-    if (hasOpenTrip) {
+    if (hasOpenTrip || trips.open.isNotEmpty) {
       return request.refuse(ErrorCodes.openTripExists);
     }
     name = null;

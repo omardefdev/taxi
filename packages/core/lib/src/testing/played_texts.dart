@@ -89,6 +89,62 @@ const playedTexts = {
       'No road connects the points. Choose a point closer to a road.',
     ),
   ),
+  'catalog.outside_service_area': PlayedText(
+    422,
+    title: ('خارج منطقة الخدمة', 'Outside the service area'),
+    detail: (
+      'لا تبدأ رحلة من نقطة الانطلاق هذه. اختر نقطة داخل منطقة الخدمة.',
+      'No trip starts at this pickup point. Choose one inside the service area.',
+    ),
+  ),
+  'catalog.estimate_expired': PlayedText(
+    409,
+    title: ('انتهت صلاحية السعر التقديري', 'The estimate has expired'),
+    detail: (
+      'اطلب سعراً تقديرياً جديداً ثم أعد المحاولة.',
+      'Ask for a new estimate, then try again.',
+    ),
+  ),
+  'catalog.service_type_unavailable': PlayedText(
+    409,
+    title: ('نوع الخدمة غير متاح', 'The service type is not available'),
+    detail: (
+      'لم يعد نوع الخدمة هذا متاحاً. اختر نوعاً آخر.',
+      'This service type is no longer available. Choose another one.',
+    ),
+  ),
+  'trips.active_trip_exists': PlayedText(
+    409,
+    title: ('لديك رحلة مفتوحة', 'You have an open trip'),
+    detail: (
+      'أكمل رحلتك الحالية أو ألغها قبل أن تطلب رحلة أخرى.',
+      'Finish or cancel your current trip before you request another one.',
+    ),
+  ),
+  'trips.estimate_used': PlayedText(
+    409,
+    title: ('السعر التقديري مستخدم', 'The estimate was used'),
+    detail: (
+      'بدأت رحلة بهذا السعر التقديري من قبل. اطلب سعراً تقديرياً جديداً.',
+      'A trip was started with this estimate already. Ask for a new estimate.',
+    ),
+  ),
+  'trips.invalid_transition': PlayedText(
+    409,
+    title: ('لا يمكن تنفيذ هذا الإجراء الآن', 'This is not possible now'),
+    detail: (
+      'تغيّرت حالة الرحلة أو لا تسمح بهذا الإجراء. حدّث الرحلة ثم تابع.',
+      'The state of the trip has changed or does not allow this. Refresh the trip, then go on.',
+    ),
+  ),
+  'common.idempotency_key_reused': PlayedText(
+    422,
+    title: ('مفتاح الطلب مستخدم', 'The request key was used before'),
+    detail: (
+      'استُخدم المفتاح نفسه مع محتوى مختلف.',
+      'The same key came with another content.',
+    ),
+  ),
   'identity.session_expired': PlayedText(
     401,
     title: ('انتهت الجلسة', 'The session has ended'),

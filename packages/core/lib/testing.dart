@@ -17,3 +17,4 @@ export 'package:taxi_core/src/testing/played_channel.dart';
 export 'package:taxi_core/src/testing/played_core.dart';
 export 'package:taxi_core/src/testing/played_server.dart';
 export 'package:taxi_core/src/testing/played_texts.dart';
+export 'package:taxi_core/src/testing/played_trips.dart';
