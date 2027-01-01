@@ -62,11 +62,31 @@ class Codes(unittest.TestCase):
         self.assertIn("the driver O'Neil at pickup", live_trial.message_on(without_the_first, PHONE, kind))
 
 
+class CodesInALog(unittest.TestCase):
+    def test_a_code_is_a_word_of_its_own(self):
+        for line in ('{"code":"4821"}', "the code is 4821.", "code 4821", "(4821)", "4821", "code=4821"):
+            self.assertTrue(live_trial.has_code("before\n" + line + "\nafter", "4821"), line)
+
+    def test_the_same_digits_of_something_else_are_none(self):
+        for line in ("2027-01-01T09:58:53.4821Z", '{"elapsed":4821}', "01a2d0b0-4821-7678-b09d-7d84acb2a5e2", "127.0.0.1:4821",
+                     "GET /trips 200 4821 ms", "482100", "148210", "4821.5", "a4821"):
+            self.assertFalse(live_trial.has_code(line, "4821"), line)
+
+    def test_the_log_of_the_server_is_searched(self):
+        log = mock.Mock()
+        with mock.patch.object(live_trial, "LOG", log):
+            log.read_text.return_value = "port 127.0.0.1:4821"
+            live_trial.Server.search_codes(["4821", "9100"])
+            log.read_text.return_value = 'a code "9100"'
+            self.assertRaises(SystemExit, live_trial.Server.search_codes, ["4821", "9100"])
+
+
 class RecordsOfTheTrial(unittest.TestCase):
     def test_they_are_switched_off_however_the_trial_ended(self):
         for names, failure, expected in ((["trip"], None, True), (["apps", "trip"], live_trial.subprocess.CalledProcessError(1, "flutter"), True),
                                          (["trip"], KeyboardInterrupt(), True), (["apps"], None, False),
-                                         (["waiting"], None, True), (["waiting"], KeyboardInterrupt(), True)):
+                                         (["waiting"], None, True), (["waiting"], KeyboardInterrupt(), True),
+                                         (["ride"], None, True), (["ride"], KeyboardInterrupt(), True)):
             with self.subTest(names=names, failure=failure):
                 server = mock.Mock(url="http://127.0.0.1:1")
                 with mock.patch.object(live_trial, "run", side_effect=failure), mock.patch.object(live_trial, "get_packages"), \
@@ -81,7 +101,7 @@ class RecordsOfTheTrial(unittest.TestCase):
 class SettingsOfTheTrial(unittest.TestCase):
     def test_only_the_trial_of_the_wait_has_a_short_search(self):
         usual = {"cfg.auth.otp_max_sends": "4"}
-        for names in (["trip"], ["maps"], live_trial.USUAL):
+        for names in (["trip"], ["ride"], ["maps"], live_trial.USUAL):
             self.assertEqual(usual, live_trial.settings_for(names))
         self.assertEqual({**usual, "cfg.dispatch.search_timeout_s": "30"}, live_trial.settings_for(["waiting"]))
 
