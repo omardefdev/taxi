@@ -12,7 +12,10 @@ One line for each step, with what a later step or a second session needs. Start:
 | P-5 The numbers on a screen | Done | `d60ac07` |
 | P-6 The codes and the played trips | Done | `41139cd` |
 | P-7 to P-13 The app | Done | `4e65991`, one commit for the seven: the sheet, the request and the open trip were built together in the copy of P-2 |
-| P-14 Places, leaks, pictures and rules | Done | `git log`, with "P-14" |
+| P-14 Places, leaks, pictures and rules | Done | `1de4bc2` |
+| P-15 The trial | Done | `git log`, with "P-15" |
+| P-16 What must not have changed | Done | `git log`, with "P-16" |
+| P-17 Guide, specification, decisions, questions | Done | `git log`, with "P-17" |
 
 The owner sent the prompt alone. No message names the test environment in words of its own, and none holds a word about a merge without checks of GitHub, or about a change or a restart of the neighbour.
 
@@ -110,3 +113,30 @@ In P-0 each culture took 739 s with 4 processors, both beside each other.
 
   Each has a test now, and each was broken again and noticed. No rule of the app itself was wrong.
 - The test of the channel that is away waits 5 seconds for a new state now, as `cfg.app.poll_interval_s` says, and no longer 11.
+
+## P-15 The trial (AC-24-v)
+
+The map services did not run before, so they were started with `python tools/maps.py start` in 47 s, and stopped after the trial `trip`.
+
+| Trial | Result | Seconds |
+| --- | --- | --- |
+| `waiting`, first run | Passed. An estimate after 15 s, and the search ended after 30 s | 118 |
+| `waiting`, second run | Passed. An estimate after 35 s, and the search ended after 30 s | 116 |
+| `maps` | Passed | 92 |
+| `trip` | Passed | 230 |
+| `apps`, `sending`, `notifications`, together | Passed | 181 |
+
+The first run of `waiting` in the copy of P-2 failed at its end, by a fault of the trial: it counted a refused request of its own with those of the app. It counts from before the new request now. No log of the app and of the server holds a place, a name, a number or a token: the trial looks for them itself.
+
+## P-16 What must not have changed (AC-24-w)
+
+- Nothing under `src/` and `api/` differs from `main`, and the interface has its 50 operations. No page of the panel, no list of the permissions or of the roles, no state of a trip and no way between two states changed. `apps/driver` has no changed file, no manifest, no build file and no lock file changed, and `apps/permissions.json` is as it was.
+- The read-only files are as they were at `0b87847`.
+- The stage `apk` passed in 121 s: both apps have the permissions of the list and no other one.
+- The tests of the tools run in the stage `apps`, which passed.
+
+## P-17 Guide, specification, decisions, questions (AC-24-x)
+
+- The guide, F-02, F-04, F-05, the lifecycle, the conventions, the screens, the glossary and N-08 say what this plan built. The register has D-581 to D-607, and D-568 names what takes its place.
+- Q-185 to Q-192 are new, all of `Team`. Q-126 and Q-179 have a note, and Q-133 stands before PLAN-41. No question was closed.
+- The checker passes with 24 of 24.

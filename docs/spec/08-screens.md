@@ -148,13 +148,23 @@ Every table page also has the states "no permission" and "too many rows for an e
 
 | Place in the app | Screen | States as they are built |
 | --- | --- | --- |
-| `/home` | S-R-05. The map fills the screen, with the ways to the profile, to the saved addresses and back to the own location at its top. A sheet below has the pickup point under the pin with its name, and the way to the destination. With both points it shows both markers and both names, and offers to clear each and to begin anew | Loading of the map, the map cannot be shown, offline, the channel is late. For the location: nobody was asked, refused, switched off on the phone, on its way, found, and known only about. The state "outside the service area" and the link to an open trip come with PLAN-24 |
+| `/home` | S-R-05. The map fills the screen, with the ways to the profile, to the saved addresses and back to the own location at its top. A sheet below has the pickup point under the pin with its name, and the way to the destination. With both points it shows both markers and both names, and offers to clear each and to begin anew | Loading of the map, the map cannot be shown, offline, the channel is late. For the location: nobody was asked, refused, switched off on the phone, on its way, found, and known only about |
 | `/search/pickup`, `/search/destination` | S-R-06 with a field for each point, the results, the saved addresses and the way to the pin | Before a text, loading with the results of before, results, nothing found, the search is not available, an error, offline. The pin and the saved addresses stay in each |
 | Behind the search, without a place of its own | The pin of S-R-06 | With a name, and without one |
 | `/addresses` | S-R-13 | Loading, no address yet, an error, offline, the question before a deletion |
 | Behind the list and behind the search, without a place of its own | The form of an address of S-R-13 | A new one, a changed one, the search for its point, a refused description, the question before a home or a work is replaced, the limit is reached |
 
 No place of the app has a point, a text or an address in it.
+
+**Built by PLAN-24, in the rider app:**
+
+| Place in the app | Screen | States as they are built |
+| --- | --- | --- |
+| `/home` with both points | S-R-07, in the sheet of the main map. The service types with their capacity and their estimated fare, the distance and the duration of the route, cash, and that the final fare follows the actual trip. The map shows the line. The button of the request stays in sight with the fare of the selected type above it | The estimate is on its way, it is shown, it has ended, it is a new one after a refusal. Outside the service area, no service type at this point, no route, two points too close, the limit with its time, the service is not available, offline. The request is on its way, and its failures |
+| `/home` while a trip is open | S-R-05 with the link to the trip in place of the trip points | The state of the trip in words. An end that the rider has not seen |
+| `/trip` | S-R-08, and the place of the trip. The map with both places and the line, and a sheet with the time of the search, the service type, the estimated fare, cash, the number of the trip and the button that cancels | Searching, searching again after a driver gave the trip back, no driver found with the way to a new request, the question before the cancellation, the channel is late, offline, an error. From the acceptance on only the state in words with the service type, the fare and the number, until PLAN-25 brings S-R-09, S-R-10 and S-R-11. A completed trip, and a cancelled one |
+
+Without an open trip `/trip` leads to the home. S-R-08 has no state "loading" of its own: the app has read a trip before it shows its place.
 
 **Built by PLAN-14:**
 

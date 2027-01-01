@@ -125,6 +125,7 @@ The identifier is the name to use in code. The Arabic term is the one to use on 
 | `AverageRating` | Average rating | متوسط التقييم | The mean of all stars of a driver, with one decimal |
 | `Comment` | Comment | التعليق | What a rider writes beside the stars |
 | `ServiceType` | Service type | نوع الخدمة | A class of trip with a vehicle capacity and its own fare rules |
+| `Capacity` | Capacity | عدد الركاب | How many passengers a service type takes, without the driver |
 | `Vehicle` | Vehicle | المركبة | A car of the company |
 | `VehicleType` | Vehicle type | نوع المركبة | A model with its number of seats |
 | `DispatchMode` | Dispatch mode | نمط الإسناد | How a trip of a service type looks for its driver: `Broadcast`, `Sequential` or `Manual` |
@@ -141,6 +142,11 @@ The identifier is the name to use in code. The Arabic term is the one to use on 
 | — | Main map | الخريطة الرئيسية | The home of the rider app: the map with the pickup point and the way to the destination |
 | `OwnLocation` | Own location | موقعي | Where the phone of the rider is now, as the phone says it |
 | `TripPoints` | Trip points | نقطتا الرحلة | The pickup point and the destination that the rider chose in the app |
+| — | Place of the trip | شاشة الرحلة | Where the rider app shows the open trip that it follows |
+| — | Search time | مدة البحث | How long the search of a trip has run |
+| — | Searching again | البحث عن سائق آخر | A search that began after a driver gave the trip back |
+| — | Request again | الطلب من جديد | The way from a trip without a driver to a new estimate for the same points |
+| `ServerTime` | Time of the server | وقت الخادم | The clock of the server, as an app measures it from the answers |
 | `ChosenPlace` | Chosen place | المكان المختار | A point with what the app knows of it: a name, a description, or the type of a saved address |
 | — | Point on the map | نقطة على الخريطة | What the app calls a point that has no name |
 | `Pin` | Pin | الدبوس | The marker that sets a point on the map by hand |
@@ -188,6 +194,7 @@ The identifier is the name to use in code. The Arabic term is the one to use on 
 | `ApprovalReference` | Approval reference | مرجع الموافقة | The reference of the approval for a price or a promotion |
 | `EstimatedFare` | Estimated fare | السعر التقديري | The fare shown before the request, from the planned route |
 | `FinalFare` | Final fare | الأجرة النهائية | The fare due at the end, from the actual distance and time |
+| `PaymentMethod` | Payment method | طريقة الدفع | How the rider pays. In release 1 it is cash |
 | `Cash` | Cash | النقد | Payment by hand to the driver |
 | `CollectedCash` | Collected cash | النقد المحصَّل | The amount the driver confirmed as received |
 | `Uncollected` | Uncollected | غير محصَّل | What the received cash is below the final fare |

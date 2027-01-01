@@ -64,6 +64,7 @@ Run them in the root folder.
 | Run a list of addresses or of trips against the running map services | `python tools/maps.py cases [<file>]` |
 | Try places, addresses and routes through a real server, beside the running map services | `python tools/live_trial.py maps` |
 | Try one whole trip through the code of both apps, from the estimate to the rating and the history, beside the running map services. The driver drives the planned line, and the way on the roads counts for the fare. It takes four minutes, because a new fare rule has to begin and the ride lasts two minutes | `python tools/live_trial.py trip` |
+| Try the request of a trip and the wait for a driver through the state of the rider app, without its screens, beside the running map services: an answer that gets lost, a trip that a driver gives back, the end of a search, a new request and its cancellation. Its server searches for 30 seconds only. It takes two to three minutes | `python tools/live_trial.py waiting` |
 | Add places of the company, list them, remove one | `dotnet run --project src/Taxi.Host -- add-places <file>`, `list-places`, `remove-place <identifier>`. See section 7 |
 | Check the letters, the styles with the order of their names, the pins, the lists and the credit of the maps, and that no output of them is in git | `python tools/maps.py check` |
 | Try the sending of the location on an emulator or on a phone with a cable, for half an hour | `python tools/device_trial.py`. See section 6 |
@@ -98,7 +99,9 @@ Run them in the root folder.
 | `src/Taxi.Modules.Identity/Application/PushTokens.cs` | The push token of a device. What another module may ask of an account is in `AccountContacts.cs` and `FirstNames.cs` beside it, and the rule of a first name in `Domain/FirstName.cs` |
 | `src/Taxi.Modules.Identity`, the registration and the deletion of a rider | `Domain/Document.cs` says which version is in force. In `Application/`, `SampleDocuments.cs` has the sample texts, `Consents.cs` the acceptance and the one place that makes an account active, `CodeRequests.cs` and `CodeUse.cs` the codes with their purpose, `AccountDeletion.cs` the one step of a deletion, and `NumberFingerprints.cs` what stays of a number. `Infrastructure/NumberKeys.cs` has the number key, and `FirstRows.cs` what a server writes at its start |
 | `src/Taxi.Modules.Identity`, the saved addresses | `Domain/SavedAddress.cs` with its types, its order and the rules of a description, `Application/SavedAddresses.cs` with the steps, `Application/AddressSettings.cs` with the limit, and `Api/SavedAddressEndpoints.cs`. The triggers are in the migration `SavedAddressesGoWithTheAccount` |
-| `apps/rider/lib/screens` | The main map, the search, the pin, the saved addresses with their form, the registration, a document, the profile and the deletion. What they know is in `lib/state` beside it, and what several of them show in `lib/components`. `lib/rider_places.dart` has the places behind the home |
+| `apps/rider/lib/screens` | The main map, the trip, the search, the pin, the saved addresses with their form, the registration, a document, the profile and the deletion. What they know is in `lib/state` beside it, and what several of them show in `lib/components`. `lib/rider_places.dart` has the places behind the home |
+| `apps/rider/lib/state`, the request of a trip | `trip_points.dart`, `trip_estimate.dart`, `trip_request.dart` and `open_trip.dart`, in the order in which a rider meets them. `components/service_choice.dart` and `components/trip_words.dart` show them |
+| `apps/rider/tool` | The pictures of the app, and the trial `waiting` |
 | `src/Taxi.Modules.Payments` | One payment for each trip that was completed. The module makes it from the event |
 | `src/Taxi.Shared/Requests`, `src/Taxi.Host/Requests`, `src/Taxi.Persistence/Requests` | A request that is sent twice: the interface, the check before the endpoint, and the kept answers with their removal |
 | `src/Taxi.Shared/Api/CursorList.cs` | The part of a list that an app asks for, and its cursor |
@@ -113,8 +116,8 @@ Run them in the root folder.
 | `tests/Taxi.IntegrationTests/Messaging` | The tests of the notifications. `NoticeHost` starts a server whose round and whose events run only when the test asks for them, with a played push service and questions that a test lets fail. `PlayedFcm` plays the two servers of Google |
 | `tests/Common` | Tests that every test project runs, such as the culture of the run, and the way to a file of the repository |
 | `apps/rider`, `apps/driver` | The two apps, Android only for now |
-| `packages/core` | `taxi_core`: the client of the interface, the realtime channel, the session, the settings, the errors, the log of the phone. No screen |
-| `packages/ui` | `taxi_ui`: the theme, the components, the texts of both apps, the screens that both share, the start and the navigation |
+| `packages/core` | `taxi_core`: the client of the interface, the time of the server, the realtime channel, the session, the settings, the errors, the log of the phone. No screen |
+| `packages/ui` | `taxi_ui`: the theme, the components, the texts of both apps with the forms of their numbers, the screens that both share, the start and the navigation |
 | `packages/driver_location` | `taxi_driver_location`: records the location of the driver, keeps the points on the phone and sends them, also while the app is hidden. Only the driver app names it. No screen |
 | `packages/own_location` | `taxi_own_location`: where the phone of the rider is, only while a screen shows it. It keeps nothing. Only the rider app names it. No screen |
 | `packages/maps` | `taxi_maps`: the map of both apps with markers, a line, a pin and its credit line. One file of it, `lib/src/library/maplibre.dart`, names the map library |
@@ -315,6 +318,20 @@ By hand: start the server, the map services and an app as above, and sign in. Th
 6. An emulator takes its place from its own window, "Extended controls", "Location".
 
 What only a phone can show: how long the first location takes without Google Play services, whether it is accurate to 100 metres inside a house, what the questions of an older Android look like, and the 4 seconds of N-38.
+
+### A request on a device
+
+**Nobody has tried it yet:** the tests play the phone, and the trial `waiting` has no screen. PLAN-44 has a phone. By hand, with the rider app on a phone or an emulator, against a server as above with the map services, or with the rider test app against the test environment:
+
+1. The server needs records for a trip: `trial-catalog <phone of a driver> <latitude> <longitude>`, as in section 11. Its fare rule begins with the next full minute.
+2. Sign in, put the pin near that place, and choose a destination. The sheet shows the service types with their fares, and the map the line.
+3. Press «طلب الرحلة». The app goes to the place of the trip, and the time of the search runs. Go back, and use the link on the home.
+4. Cancel, and request again. Then wait for the whole search time without a driver: «لا يوجد سائق متاح الآن», and «الطلب من جديد» leads to the home with both points.
+5. Set the clock of the phone an hour ahead and an hour behind, with the app open. The estimate ends after the same time, and the search counts on.
+6. Take the phone off the network before the press, and try again with it. There is one trip.
+7. Switch the records off at the end: `trial-catalog off`.
+
+What only a phone can show: whether the sheet leaves enough of the map on a small screen, what happens to the channel while the phone sleeps, and how the time of a search looks after it woke up.
 
 ### The map of the panel in a browser
 
@@ -1046,10 +1063,11 @@ A new version of `maplibre_gl` changes one line in `packages/maps/pubspec.yaml` 
 
 `MapWithSheet` in the rider app puts a map, round buttons at its top and a sheet at its bottom together. The main map and the pin use it.
 
-1. Give the parts of the sheet as `sheet`. It is as high as they are, 60 percent of the screen at most, and scrolls from there on. The middle of the map, and with it the pin, is the middle of the part that stays free.
+1. Give the parts of the sheet as `sheet`. It is as high as they are, 60 percent of the screen at most, and scrolls from there on. What must stay in sight, such as the button of a request with its amount, goes into `footer`: it stands below the part that scrolls, and counts for the 60 percent. The middle of the map, and with it the pin, is the middle of the part that stays free.
 2. The sheet tells its height after the frame that built it. A view of several places that you show at the same moment is one for the old height. Show it again in `onCovered`, as the main map does with both trip points, and stop when the person moves the map.
 3. Never write one side of the screen: the buttons turn with the language.
-4. PLAN-24 puts the services and the fare of a trip into the sheet of the main map. Look at the pictures with 130 percent then, because a phone of 360 by 640 has little room.
+4. `line` is the route on the map. Give `topic` another value when the sheet begins to speak of something else, and the sheet begins at its top again.
+5. A screen with a map can stand above another one. In a test `PlayedMapApp.map` speaks for the one in front.
 
 ### The location of the phone on a screen
 
@@ -1069,7 +1087,41 @@ A new version of `maplibre_gl` changes one line in `packages/maps/pubspec.yaml` 
 
 ### The trip points
 
-`tripPointsProvider` in `apps/rider/lib/state/trip_points.dart` has the pickup point and the destination. Each is a `ChosenPlace`, whose class says where it came from and what the app knows of it. The main map holds the provider, so both go with it. **Never store them.** PLAN-24 watches it on the main map: with `areBoth` it asks for the estimate. A pickup point can be missing although a pin stands there, when the location is known only about.
+`tripPointsProvider` in `apps/rider/lib/state/trip_points.dart` has the pickup point and the destination. Each is a `ChosenPlace`, whose class says where it came from and what the app knows of it. The main map holds the provider, so both go with it. **Never store them.** With both of them the app asks for the estimate: see the next part. A pickup point can be missing although a pin stands there, when the location is known only about.
+
+### The estimate and the request on a screen
+
+- `tripEstimateProvider` asks for an estimate by itself when both trip points are there, and when one of them or the language changes. Its value is one of four classes: `NoEstimate`, `EstimateAwaited`, `EstimateShown` with the answer, the line and the chosen type, and `EstimateFailed`. Only the answer for the points of now arrives there.
+- **An estimate that has ended asks for nothing.** `askAgain()` belongs to a press. `EstimateShown.hasEnded` takes the amounts away, and `selected` is null then.
+- `tripRequestProvider` sends the request. `send()` is called from one place, the press on the button, and answers whether the app follows a trip now. **It makes the key of the press and keeps it beside the estimate.** A try after a lost answer has the same key, and another estimate, another type or another point throws it away. Nobody else makes a key.
+- `HeldBack` is a limit of the server with its end. It stays when the rider changes a point, because the server counts the rider and not the points. Give its `until` to `FailureNotice`.
+- What a refusal leads to stands in `_learn` of `trip_request.dart`. A new code that the app decides by gets its case there, and a test in `request_test.dart`.
+
+### The open trip of the rider
+
+- `openTripProvider` has the trip that the app follows, one at most. It asks `GET /trips/current` at five moments, which stand in PLAN-24 section 3.9, and follows the newest one as a live value. Use `find()` for a sixth moment, and never ask that path from a screen.
+- **Nothing on the phone changes the state of a trip.** `cancel()` lets the trip go only after the server said yes. `follow(…)` takes a trip that the server has just answered.
+- A trip that has ended stays until `letGo()`, which the buttons of its place call.
+- `isSearchingAgain` compares two moments of the trip. `TripReadingTests` holds the server to them.
+- **PLAN-25 builds into `TripScreen`.** It shows what belongs to `state` in one `switch`. What a rider sees from the acceptance on replaces the part `TripFacts` there: the driver, the vehicle, the code, the vehicle on the map, and the choice of a reason in place of the question in `_cancel`. The link on the home needs nothing for it, because it has the words of every state from `stateText`.
+- The way to a new request is `requestTripAgain(…)`. It sets the trip points, and requests nothing.
+
+### The time of the server
+
+**Every moment in an answer is one of the server, and the clock of a phone can be wrong.** So no screen compares a moment of an answer with `clock.now()`.
+
+1. `core.serverTime`, in a widget `ref.watch(serverTimeProvider)`, has the difference between the two clocks. The core measures it with the header `Date` of each answer. Nothing stores it, and before the first answer it is zero.
+2. Two moments of the server need nothing of this. For the time of now take `serverTime.now`. For `Countdown` and `RunningTime`, which count by the phone, take `serverTime.onPhone(moment)`.
+3. A length of time, such as `Retry-After` or `resendInSeconds`, has no moment. Count it from the arrival of the answer.
+4. The difference is right to about two seconds. Where less than that matters, the server decides.
+5. In a test `server.clockAhead` sets the two clocks apart. Try a new screen with an hour in both directions.
+
+### A number on a screen
+
+- `amountText(texts, money)` writes an amount with the name of its currency: groups of three with a comma, and two decimals only when there are some. It works on the text of the server. **Never turn an amount into a `double`.**
+- `distanceText(texts, metres)` and `durationText(texts, seconds)` write a distance and a duration, `timeText` a time that runs, and `texts.passengers(number)` a capacity.
+- A word that follows a number has forms. Write them into the ARB files as `{count, plural, =1{…} =2{…} few{…} many{…} other{…}}`. Arabic needs them all, and English `=1` and `other`. Both languages have the same placeholders, and a form may leave the number out. `number_texts_test.dart` has the cases.
+- Digits are Western in both languages.
 
 ### A text of an app
 
@@ -1086,7 +1138,7 @@ The words of an error come from the server, not from here.
 3. A call throws only an `ApiFailure`: `NoAnswer`, `Refusal` with its code, `UnreadableAnswer` or `NotSignedIn`. Decide by the code and never by a text. A code that the app decides by goes into `ErrorCodes`, and a test compares it with the conventions.
 4. Teach `PlayedServer` in `packages/core/lib/src/testing/` the answer, and test the screen with it. One other answer in one test: `server.instead[Operations.<name>] = …`.
 
-**A path with a key**, such as `requestTrip`, asks for `idempotencyKey`. Make the UUID when the person presses the button, keep it with what the form says, and send the same one with every repeat. A new press makes a new one. The client never makes it, because only the screen knows which press it is.
+**A path with a key**, such as `requestTrip`, asks for `idempotencyKey`. Make the UUID with `newIdentifier()` when the person presses the button, keep it with what the form says, and send the same one with every repeat. `TripRequester` in the rider app is the example. A new press makes a new one. The client never makes it, because only the screen knows which press it is.
 
 An enumeration can have the value `unknown`, from a newer server. Never send it, and show it as "not supported".
 
@@ -1111,6 +1163,17 @@ final trip = core.live<TripAnswer>(
 4. Test it with `PlayedPhone.channel`: `send(…)` sends an event, `drop()` ends the connections, and `isReachable = false` keeps the channel away while REST works. `packages/core/test/realtime/live_value_test.dart` has one test for each rule.
 
 Never read `core.events` for a state that a screen shows. An event alone may be missing, late or repeated.
+
+### A trial that drives the state of an app
+
+`apps/rider/tool/live_trial_waiting.dart` is the example. It proves more than the client of `packages/core`: when the app asks, which key it sends, and what it does with a refusal.
+
+1. Put the file into `tool/` of the app and its line into `TRIALS` of `tools/live_trial.py`. When it needs the records of a trip, add its name to `WITH_RECORDS`: the tool then asks for the map services, and switches the records off however the trial ended.
+2. Make a `ProviderContainer` with `coreProvider` overridden by a real `TaxiCore` over `LiveServer.url`, and `listen` to every provider that the screens watch. What nobody listens to is gone at once.
+3. Call what the buttons call, and nothing below it. Play the other app with its own `TaxiCore`.
+4. `LossyConnection` is the real network with one answer that gets lost: set `losesNext` to an operation.
+5. A setting that the trial needs at its own server goes into `SETTINGS_OF`. At an environment the trial waits for what stands there.
+6. Print no place, no name, no number, no code and no token, and look for them in the log of the app and of the server at the end.
 
 ### A setting that an app reads
 
@@ -1210,6 +1273,15 @@ For the map, in both apps:
 - One release runs at a time and none is broken off. When a newer commit is on `main` already, the run of the older one releases nothing.
 - **Whoever can change the workflow on a branch can use these secrets.** The key can release any image, and an image runs on the host. So give the right to write to the repository only to people who may change the test environment.
 - When the computers of GitHub do not reach the host, a person releases with the same three commands.
+
+### The stage `server` on a large computer
+
+A test program of .NET runs as many classes at one time as it sees processors. With 32 of them the tests that measure real time missed their limits, again and again, and each time it was another one. So `tools/ci.py` gives the tests of the stage `server` the variable `DOTNET_PROCESSOR_COUNT` with 8 on a computer with more processors, and prints it with the command. The build takes all of them. A computer with 8 or fewer, as the machines of GitHub, runs as before.
+
+- To try another number, set the variable yourself: the tool leaves it alone.
+- **Let nothing heavy run beside the stage:** no second stage, no trial, no build of an app. A test with a limit of 2 seconds does not know that the computer is busy.
+- One test that fails alone, with a limit of time in its message: run its part again, `python tools/ci.py server ar-SA`. When the same one fails again, it is a fault.
+- **A computer that slept or was started anew in the middle of a stage or of a trial gives no result.** The containers stand still and the clock jumps, so what failed says nothing, and what passed neither. Run it again.
 
 ### The ports of the tests
 
@@ -1321,6 +1393,7 @@ How to read a failure: open the failed job and go to the last line that begins w
 | `An SMS ntf.trip_code_rider ended as Failed (…). Nobody tries again` in the log | The provider failed or gave no answer in 10 seconds. The rider has the code in the trip. The word is the kind of the failure |
 | `The trip codes that wait for their SMS could not be read (…)` in the log | The round found no database. It tries again every second |
 | `TrialCatalogTests` or `trial-catalog` with a code of the catalog | A record of the trial meets one that somebody made. The code says which rule refused it |
+| `The service type of the trial has no estimate` from the trial `waiting` | As the next line says for the trial `trip` |
 | `There is not an estimate of the service type of the trial after … s` from the trial `trip` | The fare rule of the trial did not begin, or no road leads between its two places. The answer of `trial-catalog` says from when on the rule counts |
 | `client.py: the two descriptions differ in the schema …` | A type is in the interface and in an event, with two forms. Give the event a type with a name of its own, or make both the same |
 | `RecordLeakTests` names a word | This planted name, plate, corner, place, amount or reference is in the log. A page or a service wrote it there, or gave it to an exception |
@@ -1341,6 +1414,9 @@ How to read a failure: open the failed job and go to the last line that begins w
 | `The map service … failed: …` in the log of the server | The service gave no answer, or one that nobody can read. The line has the kind and how many failures came in a row. From the fifth on the server leaves the service alone for 10 seconds |
 | `Nothing was added. The file is wrong:` from `add-places` | The lines below name each wrong line of the file. Correct them and run it again |
 | `live_trial.py: the map service … does not answer` | Run `python tools/maps.py start` first |
+| `app_rules.py: … the text … has other placeholders` at a text with forms of a number | One form names a placeholder that the other language does not have. A form may leave the number out, and the text as a whole may not |
+| `TripReadingTests.The_first_search_begins_at_the_request…` | The server sets `searchingAt` of a first search to another moment than `requestedAt`. The rider app would then say that a driver gave the trip back. See T-01 in [05-trip-lifecycle.md](../spec/05-trip-lifecycle.md) |
+| `It did not happen within 960 seconds` from the trial `waiting` at an environment | The search did not end. `cfg.dispatch.search_timeout_s` is 900 at most, so look whether the dispatch runs |
 | `apk_check.py: … the identifier is …` or `… the icon … is not the one of this kind of app` | A test app lost what tells it apart, or another build has it. See "The test apps" in section 6 |
 | `apk_check.py: … does not know the address of the test environment` | The build got no `TAXI_SERVER_URL`, or another one |
 | `deploy.py: … has another digest than in …` or `… has no digest` | Two files of the repository pin one image differently, or a file pins none. Take the digest from the page of the image, and change every file |
@@ -1604,6 +1680,7 @@ The three commands take the commit that you have checked out. `bring` sends only
 - **A release that makes the table of the locations anew** holds the server away for longer: 1.5 seconds for 100,000 points and 9.3 seconds for a million, on a computer with 32 processors. The release of PLAN-21 does it once. A way back without the copy keeps the split table, and the version of before works with it.
 - **The release of PLAN-22** adds tables and columns to `identity`, and changes no row. At its first start the server writes the number key, and outside `Production` a sample of the terms and of the privacy policy. The rider app of before PLAN-22 cannot finish a registration there, because it shows no documents: install the new test app. A rider who was active goes on with either app. A way back keeps working with the new tables: the version of before registers a rider without an acceptance, and does not see the block of a deleted account.
 - **The release of PLAN-23** adds the table of the saved addresses and two triggers to `identity`, and changes no row. An environment that lacks PLAN-22 gets it with this release: see the line before. The rider app of before goes on as it was. Install the new test app for the main map. A way back keeps the table, and the version of before removes the addresses of an account with it, because the database does it.
+- **The release of PLAN-24** brings no migration and no change of the server. Install the new rider test app: with it a rider requests a trip and waits for a driver. What a rider sees from the acceptance on comes with PLAN-25.
 - **The first compaction** of an environment comes when its oldest month ended more than `cfg.retention.ping_compaction_days` ago, by default 30 days. Points of December 2026 are due at the end of January 2027. `tracking.compaction_runs` says how it went.
 - One release runs at a time. A second one is refused.
 - **A change of `deploy/host/` needs `setup`** before the release, as above. A host with the older programs releases a newer version too, in the older way and with the longer pause.
@@ -1673,7 +1750,7 @@ python tools/deploy.py server test add-places <file>
 
 - `add-staff` prints the setup link, once.
 - `set-vehicle` gives a driver his vehicle, and `none` in place of the plate takes it away. Without a vehicle he gets no offer. A host knows this command only after a `setup` with a version from PLAN-18 on, because the list of the commands belongs to the program of the host. Until then it answers `only these commands of the server pass`.
-- `trial-catalog` makes what the trial of a whole trip needs, and `off` takes it from the riders again. The trial does both by itself: `python tools/live_trial.py trip --environment test`. A host knows this command after a `setup` with a version from PLAN-20 on.
+- `trial-catalog` makes what the trial of a whole trip needs, and `off` takes it from the riders again. The trials `trip` and `waiting` do both by themselves: `python tools/live_trial.py --environment test trip`. **Run one of the two at a time:** each switches the records off at its end. `waiting` waits there for the whole search time of the environment, 180 seconds by default, and leaves an invented rider with trips that ended. A host knows this command after a `setup` with a version from PLAN-20 on.
 - **No real person is in the test environment:** no real name, and no number that somebody uses. Take numbers from `0955000100` on.
 - `python tools/deploy.py reset test <public name>` empties the database and applies every migration again. The public name is there twice so that nobody empties the wrong one. The map, the certificate and the secrets stay.
 

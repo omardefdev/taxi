@@ -46,7 +46,7 @@ The rider chooses among the service types that the company offers at the pickup 
 ## 6. Data
 
 - `ServiceType`: name in Arabic and English, capacity, order, active. The dispatch mode is a field of the type too (C-02).
-- PLAN-14 built the record. Other modules ask for one type or for the active ones in their order. PLAN-15 added the fare rule and the path of section 7. PLAN-16 refuses a type that was switched off since, which completes AC-5, and copies the names, the capacity and the mode to the trip for BR-7. PLAN-24 builds the list of the app.
+- PLAN-14 built the record. Other modules ask for one type or for the active ones in their order. PLAN-15 added the fare rule and the path of section 7. PLAN-16 refuses a type that was switched off since, which completes AC-5, and copies the names, the capacity and the mode to the trip for BR-7. PLAN-24 built the list of the rider app in the sheet of the main map (S-R-07), which completes AC-1, AC-4 and AC-5 on the screen: the order of staff with the first one selected, the capacity beside the name, the name in the language of the app, and the list that is loaded again after a type was switched off. AC-2, AC-3 and AC-6 hold at the server.
 - `Vehicle`: service type.
 - `FareRule`: service type, zone, effective date.
 
