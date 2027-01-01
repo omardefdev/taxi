@@ -4,43 +4,53 @@ import 'package:taxi_maps/src/library/map_library.dart';
 import 'package:taxi_maps/src/map_marker.dart';
 import 'package:taxi_maps/src/map_view.dart';
 
-/// A map that the test plays (PLAN-12 section 3.6). It keeps what the package asked for, and on the
-/// screen it is a plain area. It fails when something is asked of a map without a style, when a layer
+/// The maps that the test plays (PLAN-12 section 3.6). It keeps what the package asked for, and on the
+/// screen each of them is a plain area. It fails when something is asked of a map without a style, when a layer
 /// comes twice, and when something changes that is not there.
-final class PlayedMap implements MapLibrary, DrawnMap {
+///
+/// A screen with a map may stand above another one, and each has its own style, markers and camera. What is said
+/// here is said of the map that came last and is still there.
+final class PlayedMap implements MapLibrary {
   /// Whether the map service answers. While it does not, neither a style nor a tile arrives.
   bool isReachable = true;
 
   /// Whether the area of a map can be made at all.
   bool canBeMade = true;
 
-  /// What was asked, in its order: the name of the question, and what it is about.
+  /// What was asked of every map, in its order: the name of the question, and what it is about.
   final List<String> asked = [];
 
-  /// How the last area began, and how many there were.
-  MapStart? start;
+  /// How many areas there were.
   int areas = 0;
 
+  /// How often each marker came onto a map without being there before.
+  final Map<String, int> made = {};
+
+  final List<_PlayedArea> _open = [];
+  _PlayedArea? _front;
+
+  /// How the area began.
+  MapStart? get start => _front?.start;
+
   /// The style that the map has. Null until it arrives.
-  String? style;
-  String? _coming;
+  String? get style => _front?.style;
 
   /// The layers of the present style, with those of the package.
-  List<String> get layersNow => List.unmodifiable(_layers);
-  List<String> _layers = [];
+  List<String> get layersNow => List.unmodifiable(_front!._layers);
 
-  final Set<String> pictures = {};
-  List<GeoPoint>? line;
-  LineLook? look;
-  Map<String, MapMarker>? markers;
+  Set<String> get pictures => _front!.pictures;
 
-  /// How often each marker came onto the map without being there before.
-  final Map<String, int> made = {};
-  EdgeInsets covered = EdgeInsets.zero;
-  MapCamera? camera;
-  bool isAnimated = false;
+  List<GeoPoint>? get line => _front!.line;
 
-  MapListener? _listener;
+  LineLook? get look => _front!.look;
+
+  Map<String, MapMarker>? get markers => _front!.markers;
+
+  EdgeInsets get covered => _front!.covered;
+
+  MapCamera? get camera => _front?.camera;
+
+  bool get isAnimated => _front!.isAnimated;
 
   /// The layers of a style: the roads, and the names above them.
   static const layersOfStyle = [
@@ -53,59 +63,88 @@ final class PlayedMap implements MapLibrary, DrawnMap {
 
   @override
   Widget area(MapStart start, MapListener listener) =>
-      _Plain(() => _begin(start, listener));
+      _Plain(() => _PlayedArea(this, start, listener));
 
-  void _begin(MapStart start, MapListener listener) {
+  void _begin(_PlayedArea area) {
     areas++;
-    this.start = start;
-    camera = MapCamera(start.place, start.zoom);
-    _listener = listener;
-    style = null;
-    _coming = start.style;
+    _open.add(area);
+    _front = area;
     if (canBeMade) {
-      listener.mapMade(this);
-      arrive();
+      area.listener.mapMade(area);
+      area.arrive();
     }
+  }
+
+  void _end(_PlayedArea area) {
+    _open.remove(area);
+    _front = _open.lastOrNull ?? area;
   }
 
   /// The style and the tiles arrive now, when the service is there.
-  void arrive() {
-    if (isReachable && _coming != null) {
-      loadOnlyStyle();
-      _listener!.mapDrawn();
-    }
-  }
+  void arrive() => _front!.arrive();
 
   /// The style arrives, and the tiles do not.
-  void loadOnlyStyle() {
-    style = _coming;
-    _coming = null;
-    _layers = [...layersOfStyle];
-    pictures.clear();
-    line = null;
-    markers = null;
-    _listener!
-      ..styleLoaded()
-      ..mapRests(camera!.place);
-  }
+  void loadOnlyStyle() => _front!.loadOnlyStyle();
 
   /// The tiles arrive too.
-  void mapDrawnNow() => _listener!.mapDrawn();
+  void mapDrawnNow() => _front!.listener.mapDrawn();
 
   /// A person has moved the map, and it rests over [place].
   void restOver(GeoPoint place) {
-    camera = MapCamera(place, camera?.zoom);
-    _listener!.mapRests(place);
+    _front!
+      ..camera = MapCamera(place, _front!.camera.zoom)
+      ..listener.mapRests(place);
   }
 
   /// The library says that it failed.
-  void fail() => _listener!.mapFailed();
+  void fail() => _front!.listener.mapFailed();
+}
+
+/// One map on a screen.
+final class _PlayedArea implements DrawnMap {
+  _PlayedArea(this._map, this.start, this.listener)
+    : camera = MapCamera(start.place, start.zoom),
+      _coming = start.style;
+
+  final PlayedMap _map;
+  final MapStart start;
+  final MapListener listener;
+
+  String? style;
+  String? _coming;
+  List<String> _layers = [];
+  final Set<String> pictures = {};
+  List<GeoPoint>? line;
+  LineLook? look;
+  Map<String, MapMarker>? markers;
+  EdgeInsets covered = EdgeInsets.zero;
+  MapCamera camera;
+  bool isAnimated = false;
+
+  void arrive() {
+    if (_map.isReachable && _coming != null) {
+      loadOnlyStyle();
+      listener.mapDrawn();
+    }
+  }
+
+  void loadOnlyStyle() {
+    style = _coming;
+    _coming = null;
+    _layers = [...PlayedMap.layersOfStyle];
+    pictures.clear();
+    line = null;
+    markers = null;
+    listener
+      ..styleLoaded()
+      ..mapRests(camera.place);
+  }
 
   void _ask(String question, {bool needsStyle = true}) {
     if (needsStyle && style == null) {
       throw StateError('Asked before a style: $question');
     }
-    asked.add(question);
+    _map.asked.add(question);
   }
 
   static T _there<T>(T? value) =>
@@ -133,7 +172,7 @@ final class PlayedMap implements MapLibrary, DrawnMap {
   @override
   Future<List<String>> layers() async {
     _ask('layers');
-    return layersNow;
+    return List.unmodifiable(_layers);
   }
 
   @override
@@ -183,7 +222,7 @@ final class PlayedMap implements MapLibrary, DrawnMap {
         throw StateError('No picture: ${marker.kind.name}');
       }
       if (!(before?.containsKey(marker.id) ?? false)) {
-        made.update(marker.id, (times) => times + 1, ifAbsent: () => 1);
+        _map.made.update(marker.id, (times) => times + 1, ifAbsent: () => 1);
       }
     }
   }
@@ -198,26 +237,40 @@ final class PlayedMap implements MapLibrary, DrawnMap {
   Future<void> moveTo(MapCamera camera, {required bool isAnimated}) async {
     _ask('move');
     this.isAnimated = isAnimated;
-    this.camera = MapCamera(camera.place, camera.zoom ?? this.camera?.zoom);
-    _listener!.mapRests(camera.place);
+    this.camera = MapCamera(camera.place, camera.zoom ?? this.camera.zoom);
+    listener.mapRests(camera.place);
   }
 }
 
 class _Plain extends StatefulWidget {
   const _Plain(this.onMade);
 
-  final VoidCallback onMade;
+  final _PlayedArea Function() onMade;
 
   @override
   State<_Plain> createState() => _PlainState();
 }
 
 class _PlainState extends State<_Plain> {
+  late final _PlayedArea _area = widget.onMade();
+  bool _hasBegun = false;
+
   @override
   void initState() {
     super.initState();
     // The area of a real map answers later than the frame that builds it.
-    WidgetsBinding.instance.addPostFrameCallback((_) => widget.onMade());
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _hasBegun = true;
+      _area._map._begin(_area);
+    });
+  }
+
+  @override
+  void dispose() {
+    if (_hasBegun) {
+      _area._map._end(_area);
+    }
+    super.dispose();
   }
 
   @override

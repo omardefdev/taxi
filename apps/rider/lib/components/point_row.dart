@@ -12,6 +12,7 @@ class PointRow extends StatelessWidget {
     this.onChange,
     this.onClear,
     this.clearLabel,
+    this.hasDetail = true,
     super.key,
   });
 
@@ -27,11 +28,14 @@ class PointRow extends StatelessWidget {
   final VoidCallback? onClear;
   final String? clearLabel;
 
+  /// Whether the second line of the place stands there. A sheet with much more to say leaves it out.
+  final bool hasDetail;
+
   @override
   Widget build(BuildContext context) {
     final texts = Texts.of(context);
     final theme = Theme.of(context).textTheme;
-    final detail = place?.detailIn(texts);
+    final detail = hasDetail ? place?.detailIn(texts) : null;
     return ListTile(
       contentPadding: EdgeInsetsDirectional.zero,
       minTileHeight: Sizes.touch,

@@ -29,13 +29,19 @@ Usage, from any folder:
                                        (AC-21-t). It makes the records of the catalog that such a trip
                                        needs, and switches them off at the end. It needs the map services
                                        too, and takes up to four minutes
-  python tools/live_trial.py --environment <name> [apps] [sending] [notifications] [maps] [trip]
+  python tools/live_trial.py waiting   the state of the rider app, without its screens, requests a trip and waits
+                                       (AC-24-v): an answer that gets lost and a new try make one trip, a
+                                       driver takes it and gives it back, the search ends without a driver,
+                                       and a second request is cancelled in the search. The server of the
+                                       trial searches for 30 seconds. It makes the records of the catalog
+                                       as `trip` does, needs the map services too, and takes two minutes
+  python tools/live_trial.py --environment <name> [apps] [sending] [notifications] [maps] [trip] [waiting]
                                        the same against an environment (docs/dev/README.md section 11):
                                        through its proxy, with the codes from the page behind the door of
                                        the team, and with a driver whom tools/deploy.py makes. Nothing
                                        there stops or starts for a trial, and no time is measured.
                                        `apps` waits there for the limit of the messages of one number,
-                                       up to ten minutes
+                                       up to ten minutes, and `waiting` waits for the whole search time
   python tools/live_trial.py serve     only starts the server at http://localhost:5135, for an app on
                                        an emulator, until Ctrl+C
 
@@ -82,7 +88,10 @@ TRIALS = {"apps": ("packages/core", "tool/live_trial.dart"),
           "sending": ("packages/driver_location", "tool/live_trial.dart"),
           "notifications": ("packages/core", "tool/live_trial_notifications.dart"),
           "maps": ("packages/core", "tool/live_trial_maps.dart"),
-          "trip": ("packages/core", "tool/live_trial_trip.dart")}
+          "trip": ("packages/core", "tool/live_trial_trip.dart"),
+          "waiting": ("apps/rider", "tool/live_trial_waiting.dart")}
+# These make the records of the catalog that a trip needs.
+WITH_RECORDS = {"trip", "waiting"}
 
 
 def program(name):
@@ -131,12 +140,23 @@ def start_database(name, password):
     return port_of(name, "5432")
 
 
-def allow_messages(name):
-    """One number of the trial `apps` gets four codes, and the setting allows three in ten minutes. Here
-    the trial does not wait for the fourth. At an environment, whose settings are not its own, it does."""
-    run("docker", "exec", name, "psql", "--username=taxi_app", "--dbname=taxi", "--quiet", "--command",
-        "INSERT INTO admin.settings (id, key, scope, value, updated_at, row_version) "
-        "VALUES (gen_random_uuid(), 'cfg.auth.otp_max_sends', 'global', '4', now(), 1)")
+# The settings that differ from their defaults for some trials. An environment has its own, and a trial waits there.
+# One number of the trial `apps` gets four codes, and the setting allows three in ten minutes.
+SETTINGS = {"cfg.auth.otp_max_sends": "4"}
+# The shortest total search time that the setting allows.
+SETTINGS_OF = {"waiting": {"cfg.dispatch.search_timeout_s": "30"}}
+
+
+def settings_for(names):
+    """What the server of these trials gets. `trip` searches as long as every server does."""
+    return {**SETTINGS, **{key: value for name in names for key, value in SETTINGS_OF.get(name, {}).items()}}
+
+
+def write_settings(name, settings):
+    for key, value in settings.items():
+        run("docker", "exec", name, "psql", "--username=taxi_app", "--dbname=taxi", "--quiet", "--command",
+            "INSERT INTO admin.settings (id, key, scope, value, updated_at, row_version) "
+            "VALUES (gen_random_uuid(), '{}', 'global', '{}', now(), 1)".format(key, value))
 
 
 def port_of(name, inside):
@@ -341,7 +361,7 @@ def control(server, maps=None):
 
 
 @contextlib.contextmanager
-def server_on(port):
+def server_on(port, settings=SETTINGS):
     """A server with its database and its fast store, and a driver who can sign in. Everything is gone at the end."""
     started = time.monotonic()
     url = "http://127.0.0.1:{}".format(port)
@@ -372,7 +392,7 @@ def server_on(port):
             server = Server(url, environment, log)
             # It applies the migrations too.
             server.run("add-driver", DRIVER_PHONE, DRIVER_NAME)
-            allow_messages(name)
+            write_settings(name, settings)
             server.start()
             print("live_trial.py: the server is ready after {:.0f} s".format(
                 time.monotonic() - started), flush=True)
@@ -426,14 +446,14 @@ def run_files(names, server, maps, *values):
                 cwd=str(ROOT / folder))
     finally:
         # However it ended: no rider of an environment may meet the service type of the trial.
-        if "trip" in names:
+        if WITH_RECORDS & set(names):
             server.run("trial-catalog", "off")
 
 
 def try_code(names):
     started = time.monotonic()
-    maps = Maps() if {"maps", "trip"} & set(names) else None
-    with server_on(free_port()) as server, services_again(maps):
+    maps = Maps() if ({"maps"} | WITH_RECORDS) & set(names) else None
+    with server_on(free_port(), settings_for(names)) as server, services_again(maps):
         run_files(names, server, maps, "DRIVER_PHONE=" + DRIVER_PHONE)
         print("live_trial.py: passed in {:.0f} s".format(time.monotonic() - started))
 

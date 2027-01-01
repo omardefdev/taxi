@@ -17,6 +17,12 @@ abstract final class ErrorCodes {
   static const rateLimited = 'common.rate_limited';
   static const temporarilyUnavailable = 'common.temporarily_unavailable';
   static const routeNotFound = 'catalog.route_not_found';
+  static const outsideServiceArea = 'catalog.outside_service_area';
+  static const estimateExpired = 'catalog.estimate_expired';
+  static const serviceTypeUnavailable = 'catalog.service_type_unavailable';
+  static const activeTripExists = 'trips.active_trip_exists';
+  static const estimateUsed = 'trips.estimate_used';
+  static const invalidTransition = 'trips.invalid_transition';
 
   static const all = [
     sessionExpired,
@@ -35,5 +41,11 @@ abstract final class ErrorCodes {
     rateLimited,
     temporarilyUnavailable,
     routeNotFound,
+    outsideServiceArea,
+    estimateExpired,
+    serviceTypeUnavailable,
+    activeTripExists,
+    estimateUsed,
+    invalidTransition,
   ];
 }

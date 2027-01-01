@@ -8,7 +8,14 @@ import 'package:taxi_core/src/testing/played_server.dart';
 /// The hubs of a [PlayedServer]. They take the place of the package, so everything above it is the
 /// real code. They accept whom the real hubs accept.
 final class PlayedChannel implements ChannelConnector {
-  PlayedChannel(this._server);
+  PlayedChannel(this._server) {
+    _server.trips.onChange = (trip) => send(
+      TripStatusChanged(state: trip.state).toJson(),
+      type: 'TripStatusChanged',
+      sequence: trip.sequence,
+      tripId: trip.id,
+    );
+  }
 
   final PlayedServer _server;
 
@@ -80,7 +87,7 @@ final class PlayedChannel implements ChannelConnector {
     eventId: 'played-opening-${attempts.length}',
     type: 'ChannelOpened',
     version: 1,
-    occurredAt: clock.now(),
+    occurredAt: _server.now,
     tripId: null,
     sequence: 0,
     data: const ChannelOpened().toJson(),
@@ -125,7 +132,7 @@ final class PlayedChannel implements ChannelConnector {
       eventId: 'played-event-${++_sent}',
       type: type,
       version: version,
-      occurredAt: clock.now(),
+      occurredAt: _server.now,
       tripId: tripId,
       sequence: sequence,
       data: data,

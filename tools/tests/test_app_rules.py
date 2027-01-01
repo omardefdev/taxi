@@ -164,6 +164,19 @@ class RuleTests(unittest.TestCase):
         arb("en", {"help": "b", "code": "{time} b", "new": "c"})
         self.assertIn("texts_ar.arb: the text new is missing", list(app_rules.violations(self.root))[0])
 
+    def test_APP_3_each_form_of_a_number_may_leave_the_number_out(self):
+        def found(arabic, english):
+            self.plant(app_rules.TEXTS["ar"], json.dumps({"seats": arabic}))
+            self.plant(app_rules.TEXTS["en"], json.dumps({"seats": english}))
+            return list(app_rules.violations(self.root))
+
+        english = "{count, plural, =1{one seat} other{{count} seats}}"
+        self.assertEqual(found("{count, plural, =1{مقعد} =2{مقعدان} few{{count} مقاعد} other{{count} مقعد}}", english), [])
+        self.assertEqual(found("{count} مقعد", english), [])
+        for arabic in ("مقعد", "{number} مقعد", "{count, plural, =1{مقعد} other{{number} مقعد}}",
+                       "{count, plural, =1{مقعد {row}} other{{count} مقعد}}"):
+            self.assertEqual(len(found(arabic, english)), 2, arabic)
+
     def test_APP_4_only_the_theme_names_a_colour_or_a_text_style(self):
         violations = ("final a = Color(0xFF000000);\n", "final a = Colors.red;\n",
                       "final a = TextStyle(b);\n", "final a = b.copyWith(fontSize: 12);\n")

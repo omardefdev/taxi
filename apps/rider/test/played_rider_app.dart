@@ -6,6 +6,7 @@ import 'package:taxi_core/testing.dart';
 import 'package:taxi_maps/testing.dart';
 import 'package:taxi_own_location/taxi_own_location.dart';
 import 'package:taxi_own_location/testing.dart';
+import 'package:taxi_rider/components/service_choice.dart';
 import 'package:taxi_rider/rider_app.dart';
 import 'package:taxi_rider/state/own_location.dart';
 import 'package:taxi_rider/state/place_names.dart';
@@ -65,6 +66,7 @@ final class PlayedRiderApp extends PlayedMapApp {
       cafe.place,
       park.place,
     ]) ...['$lat', '$lng'],
+    ...server.trips.secrets,
     for (final PlayedDocument(:arabic, :english) in server.documents.values)
       for (final text in [arabic, english]) ...text.split('\n\n'),
   ];
@@ -183,6 +185,52 @@ final class PlayedRiderApp extends PlayedMapApp {
     await tap(isolated(cafe.name));
   }
 
+  /// Whether a press of the rider would request a trip now.
+  bool get canRequest {
+    final button = tester.widget<MainButton>(
+      find.descendant(
+        of: find.byType(RequestButton),
+        matching: find.byType(MainButton),
+      ),
+    );
+    return button.onPressed != null && !button.isBusy;
+  }
+
+  /// So long that a screen has come, while something on it moves on and on.
+  Future<void> wait() async {
+    for (var i = 0; i < 20; i++) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+  }
+
+  /// How often the app asked for an estimate.
+  int get estimates => server.of(Operations.estimateFares).length;
+
+  /// Requests a trip with the first service type. Then the app shows the place of the trip.
+  Future<PlayedTrip> requestTrip() async {
+    await chooseBoth();
+    await tap(texts.requestTrip);
+    return server.trips.all.single;
+  }
+
+  /// The rider requested this trip before the test, on this phone or on another one.
+  PlayedTrip keepTrip({PlayedServiceType? type}) => server.trips.add(
+    type ?? server.trips.types.first,
+    pickup: PlayedMapApp.startPlace,
+    destination: cafe.place,
+  );
+
+  /// The way back of the phone itself.
+  Future<void> goBack() async {
+    await tester.binding.handlePopRoute();
+    await rest();
+  }
+
+  /// The whole screen in words, in its order.
+  List<String> get words => [
+    for (final text in tester.widgetList<Text>(find.byType(Text))) ?text.data,
+  ];
+
   /// Text of a person stands between two signs that nobody sees.
   static String isolated(String text) => DirectionOfText.own(text);
 
@@ -257,6 +305,160 @@ final List<PlayedScreen> riderScreens = [
     await app.rest();
   }),
   _screen('home-both', (app) => app.chooseBoth()),
+  _screen('estimate-awaited', (app) async {
+    await app.chooseBoth();
+    app.server.hold();
+    await app.tester.tap(find.byTooltip(app.texts.clearDestination));
+    await app.tester.pumpAndSettle();
+    await app.tester.tap(find.text(app.texts.whereTo));
+    await app.tester.pumpAndSettle();
+    await app.tester.tap(find.text(app.texts.chooseOnMap));
+    await app.tester.pumpAndSettle();
+    app.map.restOver(PlayedMapApp.endPlace);
+    await app.tester.pumpAndSettle();
+    await app.tester.tap(find.text(app.texts.takePoint));
+    await app.wait();
+  }),
+  _screen('estimate-selected', (app) async {
+    await app.chooseBoth();
+    final last = find.text(
+      PlayedRiderApp.isolated(
+        app.server.trips.types.last.nameIn(app.core.language.value.code),
+      ),
+    );
+    await app.tester.ensureVisible(last);
+    await app.tester.pumpAndSettle();
+    await app.tester.tap(last);
+    await app.tester.pumpAndSettle();
+  }),
+  _screen('estimate-ended', (app) async {
+    await app.chooseBoth();
+    await app.tester.pump(const Duration(minutes: 6));
+    await app.tester.pumpAndSettle();
+  }),
+  _screen('estimate-outside', (app) async {
+    app.server.trips.isServed = (_) => false;
+    await app.chooseBoth();
+  }),
+  _screen('estimate-no-type', (app) async {
+    app.server.trips.types.clear();
+    await app.chooseBoth();
+  }),
+  _screen('estimate-no-route', (app) async {
+    app.server.route = null;
+    await app.chooseBoth();
+  }),
+  _screen('estimate-too-near', (app) async {
+    app.knowPlaces();
+    await app.enter();
+    await app.movePinTo(PlayedRiderApp.cafe.place);
+    await app.tap(app.texts.whereTo);
+    await app.search(app.texts.destination);
+    await app.tap(PlayedRiderApp.isolated(PlayedRiderApp.cafe.name));
+  }),
+  _screen('estimate-limit', (app) async {
+    app.server.instead[Operations.estimateFares] = _limit;
+    await app.chooseBoth();
+  }),
+  _screen('estimate-not-available', (app) async {
+    app.server.trips.isRouteServiceAway = true;
+    await app.chooseBoth();
+  }),
+  _screen('estimate-offline', (app) async {
+    await app.chooseBoth();
+    app.server.isOnline = false;
+    await app.tester.pump(const Duration(minutes: 6));
+    await app.tap(app.texts.newEstimate);
+    await app.giveUp();
+  }),
+  _screen('estimate-new', (app) async {
+    await app.chooseBoth();
+    app.server.instead[Operations.requestTrip] = (request) =>
+        request.refuse(ErrorCodes.estimateExpired);
+    await app.tap(app.texts.requestTrip);
+  }),
+  _screen('request-sending', (app) async {
+    await app.chooseBoth();
+    app.server.hold();
+    await app.tester.tap(find.text(app.texts.requestTrip));
+    await app.tester.pump();
+    await app.tester.pump(const Duration(milliseconds: 300));
+  }),
+  _screen('request-offline', (app) async {
+    await app.chooseBoth();
+    app.server.isOnline = false;
+    await app.tap(app.texts.requestTrip);
+  }),
+  _screen('request-limit', (app) async {
+    await app.chooseBoth();
+    app.server.instead[Operations.requestTrip] = _limit;
+    await app.tap(app.texts.requestTrip);
+  }),
+  _screen('home-trip', (app) async {
+    await app.requestTrip();
+    await app.goBack();
+  }),
+  _screen('home-trip-ended', (app) async {
+    final trip = await app.requestTrip();
+    await app.goBack();
+    app.server.trips.endSearch(trip);
+    await app.tester.pumpAndSettle();
+  }),
+  _screen('trip-search', (app) async {
+    await app.requestTrip();
+    await app.tester.pump(const Duration(seconds: 65));
+    await app.tester.pumpAndSettle();
+  }),
+  _screen('trip-search-again', (app) async {
+    final trip = await app.requestTrip();
+    await app.tester.pump(const Duration(seconds: 20));
+    app.server.trips
+      ..accept(trip)
+      ..giveBack(trip);
+    await app.tester.pumpAndSettle();
+  }),
+  _screen('trip-search-offline', (app) async {
+    await app.requestTrip();
+    app.server.isOnline = false;
+    app.phone.channel
+      ..isReachable = false
+      ..drop();
+    await app.tester.pump(const Duration(seconds: 20));
+    await app.giveUp();
+  }),
+  _screen('trip-cancel', (app) async {
+    await app.requestTrip();
+    await app.tap(app.texts.cancelRequest);
+  }),
+  _screen('trip-cancel-offline', (app) async {
+    await app.requestTrip();
+    app.server.isOnline = false;
+    await app.tap(app.texts.cancelRequest);
+    await app.tester.tap(find.text(app.texts.cancelRequest).last);
+    await app.tester.pumpAndSettle();
+  }),
+  _screen('trip-no-driver', (app) async {
+    app.server.trips.endSearch(await app.requestTrip());
+    await app.tester.pumpAndSettle();
+  }),
+  _screen('trip-accepted', (app) async {
+    app.server.trips.accept(await app.requestTrip());
+    await app.tester.pumpAndSettle();
+  }),
+  _screen('trip-completed', (app) async {
+    final trip = await app.requestTrip();
+    app.server.trips
+      ..accept(trip)
+      ..arrive(trip)
+      ..start(trip)
+      ..end(trip)
+      ..complete(trip);
+    await app.tester.pumpAndSettle();
+  }),
+  _screen('trip-cancelled', (app) async {
+    app.server.trips.cancelByStaff(await app.requestTrip());
+    await app.tester.pumpAndSettle();
+  }),
   _screen('search', _openSearch),
   _screen('search-loading', (app) async {
     await _openSearch(app);

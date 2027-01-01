@@ -224,7 +224,7 @@ A driver who gave a trip back is no party of it any more. A driver who held a tr
 
 | Step | Comes through | As it is built | Still to come |
 | --- | --- | --- | --- |
-| `StartSearch` | `POST /trips` | The trip is created and searches in one transaction, so nobody reads a trip in `Requested`. The dispatch begins its search from the event | Built |
+| `StartSearch` | `POST /trips` | The trip is created and searches in one transaction, so nobody reads a trip in `Requested`. The dispatch begins its search from the event. The app shows the wait since PLAN-24 | Built |
 | `Accept` | `ITripDispatch` | The trip gets its driver and the vehicle as it is then. A driver holds one trip at most, and never gets one that he gave back. The dispatch calls it for `POST /driver/offers/{id}/accept`, after it asked whether the offer is in time and the vehicle still fits, and withdraws the other offers. The trip keeps the first name of the driver as it is then. The code is made in the same transaction, and its SMS goes out right after it | Built |
 | `EndSearch` | `ITripDispatch` | The search ends. The round of the dispatch calls it when the time is over. When an acceptance comes at the same moment, the trip decides between them | Built |
 | `Arrive` | `POST /trips/{id}/arrive` | The newest location of the driver that counts decides, when it is at most 60 seconds old. A mock location counts only while `cfg.security.mock_location_block` is off. What the request says does not count | Built |
@@ -234,6 +234,8 @@ A driver who gave a trip back is no party of it any more. A driver who held a tr
 | `Cancel` | `POST /trips/{id}/cancel`, `IStaffTrips` | The trip keeps who cancelled and the code of the reason. Its driver is free at once | PLAN-32 builds the page of staff |
 | `GiveBack` | `POST /trips/{id}/cancel` by the driver | The driver, the vehicle and the note of a report leave the trip. The code of the trip ends. The time of the search begins again, with a new search that never asks this driver | Built |
 | `ReportNoShow` | `POST /trips/{id}/no-show` | The report is noted once, and the event `trips.trip.attention_needed.v1` goes out. PLAN-19 alerts staff with it | Built |
+
+`[proposed]` **The two moments of a search.** The first search of a trip begins at the moment of its request, so `moments.searchingAt` equals `moments.requestedAt`. After a driver gave the trip back `moments.searchingAt` is the later moment at which the new search began. The rider app tells the two apart by nothing else, and a test of the server holds it since PLAN-24. A booking becomes a request at a later moment than the one at which it was made, so PLAN-60 gives the answer of a trip a sign of its own (`Q-192`).
 
 PLAN-19 built the notifications that sections 2 and 3 name, from the events. No step waits for one, and a notification that lacks a value goes out without it. A payment that nobody confirms is noted once by a round that reads the database every minute, and tells the same event `trips.trip.attention_needed.v1` with the reason `PaymentNotConfirmed`.
 

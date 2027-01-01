@@ -1005,6 +1005,270 @@ abstract class Texts {
   /// In ar, this message translates to:
   /// **'حُذف العنوان.'**
   String get addressDeleted;
+
+  /// An amount with the name of its currency. The number in front of it decides the word
+  ///
+  /// In ar, this message translates to:
+  /// **'{count, plural, few{{amount} ليرات سورية} other{{amount} ليرة سورية}}'**
+  String syrianPounds(int count, String amount);
+
+  /// An amount in a currency that the apps have no name for
+  ///
+  /// In ar, this message translates to:
+  /// **'{amount} {currency}'**
+  String otherCurrency(String amount, String currency);
+
+  /// A distance below one kilometre
+  ///
+  /// In ar, this message translates to:
+  /// **'{count} م'**
+  String metres(String count);
+
+  /// A distance from one kilometre on, with one decimal
+  ///
+  /// In ar, this message translates to:
+  /// **'{count} كم'**
+  String kilometres(String count);
+
+  /// The duration of a route
+  ///
+  /// In ar, this message translates to:
+  /// **'{count, plural, =1{دقيقة واحدة} =2{دقيقتان} few{{count} دقائق} many{{count} دقيقة} other{{count} دقيقة}}'**
+  String minutes(int count);
+
+  /// How many passengers a service type takes, without the driver
+  ///
+  /// In ar, this message translates to:
+  /// **'{count, plural, =1{راكب واحد} =2{راكبان} few{{count} ركاب} many{{count} راكباً} other{{count} راكب}}'**
+  String passengers(int count);
+
+  /// No other word stands for this amount (F-04/BR-9)
+  ///
+  /// In ar, this message translates to:
+  /// **'السعر التقديري: {amount}'**
+  String estimatedFare(String amount);
+
+  /// Of the planned route between the trip points
+  ///
+  /// In ar, this message translates to:
+  /// **'المسار: {distance}، {duration}'**
+  String plannedRoute(String distance, String duration);
+
+  /// No description provided for @paymentInCash.
+  ///
+  /// In ar, this message translates to:
+  /// **'طريقة الدفع: نقداً'**
+  String get paymentInCash;
+
+  /// Below the estimated fares
+  ///
+  /// In ar, this message translates to:
+  /// **'السعر النهائي يتبع الرحلة الفعلية.'**
+  String get finalFareText;
+
+  /// The button that requests a trip with the estimated fare above it
+  ///
+  /// In ar, this message translates to:
+  /// **'طلب الرحلة'**
+  String get requestTrip;
+
+  /// No description provided for @estimateAwaited.
+  ///
+  /// In ar, this message translates to:
+  /// **'جارٍ حساب السعر التقديري'**
+  String get estimateAwaited;
+
+  /// No description provided for @estimateEnded.
+  ///
+  /// In ar, this message translates to:
+  /// **'انتهت صلاحية السعر التقديري'**
+  String get estimateEnded;
+
+  /// No description provided for @estimateEndedText.
+  ///
+  /// In ar, this message translates to:
+  /// **'اطلب سعراً تقديرياً جديداً قبل أن تطلب الرحلة.'**
+  String get estimateEndedText;
+
+  /// Button that asks for it
+  ///
+  /// In ar, this message translates to:
+  /// **'سعر تقديري جديد'**
+  String get newEstimate;
+
+  /// After the server refused a request with the one of before
+  ///
+  /// In ar, this message translates to:
+  /// **'هذا سعر تقديري جديد'**
+  String get estimateIsNew;
+
+  /// No description provided for @estimateIsNewText.
+  ///
+  /// In ar, this message translates to:
+  /// **'لم يعد السعر التقديري السابق صالحاً، ولم تُطلب أي رحلة. اقرأ الجديد ثم اطلب الرحلة.'**
+  String get estimateIsNewText;
+
+  /// No service type is offered at the pickup point
+  ///
+  /// In ar, this message translates to:
+  /// **'لا توجد خدمة عند هذه النقطة'**
+  String get noServiceType;
+
+  /// No description provided for @otherPickupText.
+  ///
+  /// In ar, this message translates to:
+  /// **'اختر نقطة انطلاق أخرى.'**
+  String get otherPickupText;
+
+  /// No road connects the trip points, or they are too close
+  ///
+  /// In ar, this message translates to:
+  /// **'غيّر إحدى النقطتين.'**
+  String get otherPointText;
+
+  /// No description provided for @changePickup.
+  ///
+  /// In ar, this message translates to:
+  /// **'تغيير نقطة الانطلاق'**
+  String get changePickup;
+
+  /// Title of the link on the main map
+  ///
+  /// In ar, this message translates to:
+  /// **'رحلة مفتوحة'**
+  String get openTrip;
+
+  /// Title of the link to a trip whose end the rider has not seen
+  ///
+  /// In ar, this message translates to:
+  /// **'رحلتك الأخيرة'**
+  String get lastTrip;
+
+  /// Button that leads to the trip
+  ///
+  /// In ar, this message translates to:
+  /// **'عرض الرحلة'**
+  String get showTrip;
+
+  /// State of a trip
+  ///
+  /// In ar, this message translates to:
+  /// **'طُلبت'**
+  String get tripRequested;
+
+  /// State of a trip
+  ///
+  /// In ar, this message translates to:
+  /// **'البحث عن سائق'**
+  String get tripSearching;
+
+  /// State of a trip
+  ///
+  /// In ar, this message translates to:
+  /// **'قبِل السائق'**
+  String get tripAccepted;
+
+  /// State of a trip
+  ///
+  /// In ar, this message translates to:
+  /// **'وصل السائق'**
+  String get tripArrived;
+
+  /// State of a trip
+  ///
+  /// In ar, this message translates to:
+  /// **'الرحلة جارية'**
+  String get tripInProgress;
+
+  /// State of a trip
+  ///
+  /// In ar, this message translates to:
+  /// **'بانتظار الدفع'**
+  String get tripAwaitingPayment;
+
+  /// State of a trip
+  ///
+  /// In ar, this message translates to:
+  /// **'اكتملت الرحلة'**
+  String get tripCompleted;
+
+  /// State of a trip
+  ///
+  /// In ar, this message translates to:
+  /// **'أُلغيت الرحلة'**
+  String get tripCancelled;
+
+  /// No description provided for @tripCancelledByStaff.
+  ///
+  /// In ar, this message translates to:
+  /// **'ألغت الإدارة رحلتك'**
+  String get tripCancelledByStaff;
+
+  /// State of a trip
+  ///
+  /// In ar, this message translates to:
+  /// **'لا يوجد سائق متاح الآن'**
+  String get noDriverFound;
+
+  /// No description provided for @noDriverFoundText.
+  ///
+  /// In ar, this message translates to:
+  /// **'يمكنك الطلب من جديد بسعر تقديري جديد.'**
+  String get noDriverFoundText;
+
+  /// The search began anew after a driver gave the trip back
+  ///
+  /// In ar, this message translates to:
+  /// **'ألغى السائق الرحلة، ونبحث عن سائق آخر'**
+  String get searchingAgain;
+
+  /// How long the search for a driver has run
+  ///
+  /// In ar, this message translates to:
+  /// **'مدة البحث: {time}'**
+  String searchTime(String time);
+
+  /// No description provided for @serviceType.
+  ///
+  /// In ar, this message translates to:
+  /// **'نوع الخدمة: {name}'**
+  String serviceType(String name);
+
+  /// No description provided for @tripNumber.
+  ///
+  /// In ar, this message translates to:
+  /// **'رقم الرحلة: {number}'**
+  String tripNumber(String number);
+
+  /// Button during the search, and the title of its question
+  ///
+  /// In ar, this message translates to:
+  /// **'إلغاء الطلب'**
+  String get cancelRequest;
+
+  /// The question before the cancellation
+  ///
+  /// In ar, this message translates to:
+  /// **'يتوقف البحث عن سائق، وتبقى نقطتا الرحلة كما هما.'**
+  String get cancelRequestText;
+
+  /// Answers the question before the cancellation with no
+  ///
+  /// In ar, this message translates to:
+  /// **'متابعة البحث'**
+  String get keepSearching;
+
+  /// Button after a search without a driver
+  ///
+  /// In ar, this message translates to:
+  /// **'الطلب من جديد'**
+  String get requestAgain;
+
+  /// Button from a trip that has ended
+  ///
+  /// In ar, this message translates to:
+  /// **'العودة إلى الخريطة'**
+  String get backToMap;
 }
 
 class _TextsDelegate extends LocalizationsDelegate<Texts> {

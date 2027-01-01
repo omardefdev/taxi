@@ -522,4 +522,185 @@ class TextsAr extends Texts {
 
   @override
   String get addressDeleted => 'حُذف العنوان.';
+
+  @override
+  String syrianPounds(int count, String amount) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$amount ليرة سورية',
+      few: '$amount ليرات سورية',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String otherCurrency(String amount, String currency) {
+    return '$amount $currency';
+  }
+
+  @override
+  String metres(String count) {
+    return '$count م';
+  }
+
+  @override
+  String kilometres(String count) {
+    return '$count كم';
+  }
+
+  @override
+  String minutes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count دقيقة',
+      many: '$count دقيقة',
+      few: '$count دقائق',
+      two: 'دقيقتان',
+      one: 'دقيقة واحدة',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String passengers(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count راكب',
+      many: '$count راكباً',
+      few: '$count ركاب',
+      two: 'راكبان',
+      one: 'راكب واحد',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String estimatedFare(String amount) {
+    return 'السعر التقديري: $amount';
+  }
+
+  @override
+  String plannedRoute(String distance, String duration) {
+    return 'المسار: $distance، $duration';
+  }
+
+  @override
+  String get paymentInCash => 'طريقة الدفع: نقداً';
+
+  @override
+  String get finalFareText => 'السعر النهائي يتبع الرحلة الفعلية.';
+
+  @override
+  String get requestTrip => 'طلب الرحلة';
+
+  @override
+  String get estimateAwaited => 'جارٍ حساب السعر التقديري';
+
+  @override
+  String get estimateEnded => 'انتهت صلاحية السعر التقديري';
+
+  @override
+  String get estimateEndedText =>
+      'اطلب سعراً تقديرياً جديداً قبل أن تطلب الرحلة.';
+
+  @override
+  String get newEstimate => 'سعر تقديري جديد';
+
+  @override
+  String get estimateIsNew => 'هذا سعر تقديري جديد';
+
+  @override
+  String get estimateIsNewText =>
+      'لم يعد السعر التقديري السابق صالحاً، ولم تُطلب أي رحلة. اقرأ الجديد ثم اطلب الرحلة.';
+
+  @override
+  String get noServiceType => 'لا توجد خدمة عند هذه النقطة';
+
+  @override
+  String get otherPickupText => 'اختر نقطة انطلاق أخرى.';
+
+  @override
+  String get otherPointText => 'غيّر إحدى النقطتين.';
+
+  @override
+  String get changePickup => 'تغيير نقطة الانطلاق';
+
+  @override
+  String get openTrip => 'رحلة مفتوحة';
+
+  @override
+  String get lastTrip => 'رحلتك الأخيرة';
+
+  @override
+  String get showTrip => 'عرض الرحلة';
+
+  @override
+  String get tripRequested => 'طُلبت';
+
+  @override
+  String get tripSearching => 'البحث عن سائق';
+
+  @override
+  String get tripAccepted => 'قبِل السائق';
+
+  @override
+  String get tripArrived => 'وصل السائق';
+
+  @override
+  String get tripInProgress => 'الرحلة جارية';
+
+  @override
+  String get tripAwaitingPayment => 'بانتظار الدفع';
+
+  @override
+  String get tripCompleted => 'اكتملت الرحلة';
+
+  @override
+  String get tripCancelled => 'أُلغيت الرحلة';
+
+  @override
+  String get tripCancelledByStaff => 'ألغت الإدارة رحلتك';
+
+  @override
+  String get noDriverFound => 'لا يوجد سائق متاح الآن';
+
+  @override
+  String get noDriverFoundText => 'يمكنك الطلب من جديد بسعر تقديري جديد.';
+
+  @override
+  String get searchingAgain => 'ألغى السائق الرحلة، ونبحث عن سائق آخر';
+
+  @override
+  String searchTime(String time) {
+    return 'مدة البحث: $time';
+  }
+
+  @override
+  String serviceType(String name) {
+    return 'نوع الخدمة: $name';
+  }
+
+  @override
+  String tripNumber(String number) {
+    return 'رقم الرحلة: $number';
+  }
+
+  @override
+  String get cancelRequest => 'إلغاء الطلب';
+
+  @override
+  String get cancelRequestText =>
+      'يتوقف البحث عن سائق، وتبقى نقطتا الرحلة كما هما.';
+
+  @override
+  String get keepSearching => 'متابعة البحث';
+
+  @override
+  String get requestAgain => 'الطلب من جديد';
+
+  @override
+  String get backToMap => 'العودة إلى الخريطة';
 }

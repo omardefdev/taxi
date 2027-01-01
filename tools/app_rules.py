@@ -188,6 +188,10 @@ def arb_rule(root):
 
 
 def places(text):
+    """The names of the placeholders. In a text with forms of a number each form stands in braces too, and its first
+    word is no name: `{count, plural, =1{one} other{{count} more}}` has one placeholder."""
+    if re.search(r"\{\w+, plural,", text):
+        text = re.sub(r"(=\d+|\b(?:zero|one|two|few|many|other))\{", r"\1 ", text)
     return set(re.findall(r"\{(\w+)", text))
 
 

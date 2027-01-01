@@ -42,12 +42,29 @@ final class TripPointsKeeper extends Notifier<TripPoints> {
 
   void clear() => state = const TripPoints();
 
+  /// The two places of an earlier trip. What the memory knows of them stays, and any other place is named as
+  /// the point under a pin is.
+  void takeAgain(GeoPoint pickup, GeoPoint destination) {
+    state = TripPoints(
+      pickup: _known(state.pickup, pickup),
+      destination: _known(state.destination, destination),
+    );
+    _nameAgain(onlyUnnamed: true).ignore();
+  }
+
+  static ChosenPlace _known(ChosenPlace? known, GeoPoint point) =>
+      known != null && isSamePoint(known.point, point)
+      ? known
+      : PlaceOnMap(point, isUnderPin: true);
+
   /// The name that the app asked for has the language of its question. The main map itself asks again for the
   /// point under its pin, which stands there until both points are chosen.
-  Future<void> _nameAgain() async {
+  Future<void> _nameAgain({bool onlyUnnamed = false}) async {
     final names = ref.read(placeNamesProvider);
+    bool isAsked(PlaceOnMap place) =>
+        place.isUnderPin && !(onlyUnnamed && place.name != null);
     if (state.pickup case final PlaceOnMap pickup
-        when pickup.isUnderPin && state.areBoth) {
+        when isAsked(pickup) && state.areBoth) {
       final named = await names.of(pickup.point);
       if (ref.mounted && identical(state.pickup, pickup)) {
         setPickup(named);
@@ -56,7 +73,7 @@ final class TripPointsKeeper extends Notifier<TripPoints> {
     if (!ref.mounted) {
       return;
     }
-    if (state.destination case final PlaceOnMap end when end.isUnderPin) {
+    if (state.destination case final PlaceOnMap end when isAsked(end)) {
       final named = await names.of(end.point);
       if (ref.mounted && identical(state.destination, end)) {
         setDestination(named);

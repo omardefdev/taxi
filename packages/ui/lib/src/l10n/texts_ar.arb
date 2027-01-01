@@ -635,5 +635,216 @@
   "addressDeleted": "حُذف العنوان.",
   "@addressDeleted": {
     "description": "A short message"
+  },
+  "syrianPounds": "{count, plural, few{{amount} ليرات سورية} other{{amount} ليرة سورية}}",
+  "@syrianPounds": {
+    "description": "An amount with the name of its currency. The number in front of it decides the word",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "otherCurrency": "{amount} {currency}",
+  "@otherCurrency": {
+    "description": "An amount in a currency that the apps have no name for",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "currency": {
+        "type": "String"
+      }
+    }
+  },
+  "metres": "{count} م",
+  "@metres": {
+    "description": "A distance below one kilometre",
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "kilometres": "{count} كم",
+  "@kilometres": {
+    "description": "A distance from one kilometre on, with one decimal",
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "minutes": "{count, plural, =1{دقيقة واحدة} =2{دقيقتان} few{{count} دقائق} many{{count} دقيقة} other{{count} دقيقة}}",
+  "@minutes": {
+    "description": "The duration of a route",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "passengers": "{count, plural, =1{راكب واحد} =2{راكبان} few{{count} ركاب} many{{count} راكباً} other{{count} راكب}}",
+  "@passengers": {
+    "description": "How many passengers a service type takes, without the driver",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "estimatedFare": "السعر التقديري: {amount}",
+  "@estimatedFare": {
+    "description": "No other word stands for this amount (F-04/BR-9)",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "plannedRoute": "المسار: {distance}، {duration}",
+  "@plannedRoute": {
+    "description": "Of the planned route between the trip points",
+    "placeholders": {
+      "distance": {
+        "type": "String"
+      },
+      "duration": {
+        "type": "String"
+      }
+    }
+  },
+  "paymentInCash": "طريقة الدفع: نقداً",
+  "finalFareText": "السعر النهائي يتبع الرحلة الفعلية.",
+  "@finalFareText": {
+    "description": "Below the estimated fares"
+  },
+  "requestTrip": "طلب الرحلة",
+  "@requestTrip": {
+    "description": "The button that requests a trip with the estimated fare above it"
+  },
+  "estimateAwaited": "جارٍ حساب السعر التقديري",
+  "estimateEnded": "انتهت صلاحية السعر التقديري",
+  "estimateEndedText": "اطلب سعراً تقديرياً جديداً قبل أن تطلب الرحلة.",
+  "newEstimate": "سعر تقديري جديد",
+  "@newEstimate": {
+    "description": "Button that asks for it"
+  },
+  "estimateIsNew": "هذا سعر تقديري جديد",
+  "@estimateIsNew": {
+    "description": "After the server refused a request with the one of before"
+  },
+  "estimateIsNewText": "لم يعد السعر التقديري السابق صالحاً، ولم تُطلب أي رحلة. اقرأ الجديد ثم اطلب الرحلة.",
+  "noServiceType": "لا توجد خدمة عند هذه النقطة",
+  "@noServiceType": {
+    "description": "No service type is offered at the pickup point"
+  },
+  "otherPickupText": "اختر نقطة انطلاق أخرى.",
+  "otherPointText": "غيّر إحدى النقطتين.",
+  "@otherPointText": {
+    "description": "No road connects the trip points, or they are too close"
+  },
+  "changePickup": "تغيير نقطة الانطلاق",
+  "openTrip": "رحلة مفتوحة",
+  "@openTrip": {
+    "description": "Title of the link on the main map"
+  },
+  "lastTrip": "رحلتك الأخيرة",
+  "@lastTrip": {
+    "description": "Title of the link to a trip whose end the rider has not seen"
+  },
+  "showTrip": "عرض الرحلة",
+  "@showTrip": {
+    "description": "Button that leads to the trip"
+  },
+  "tripRequested": "طُلبت",
+  "@tripRequested": {
+    "description": "State of a trip"
+  },
+  "tripSearching": "البحث عن سائق",
+  "@tripSearching": {
+    "description": "State of a trip"
+  },
+  "tripAccepted": "قبِل السائق",
+  "@tripAccepted": {
+    "description": "State of a trip"
+  },
+  "tripArrived": "وصل السائق",
+  "@tripArrived": {
+    "description": "State of a trip"
+  },
+  "tripInProgress": "الرحلة جارية",
+  "@tripInProgress": {
+    "description": "State of a trip"
+  },
+  "tripAwaitingPayment": "بانتظار الدفع",
+  "@tripAwaitingPayment": {
+    "description": "State of a trip"
+  },
+  "tripCompleted": "اكتملت الرحلة",
+  "@tripCompleted": {
+    "description": "State of a trip"
+  },
+  "tripCancelled": "أُلغيت الرحلة",
+  "@tripCancelled": {
+    "description": "State of a trip"
+  },
+  "tripCancelledByStaff": "ألغت الإدارة رحلتك",
+  "noDriverFound": "لا يوجد سائق متاح الآن",
+  "@noDriverFound": {
+    "description": "State of a trip"
+  },
+  "noDriverFoundText": "يمكنك الطلب من جديد بسعر تقديري جديد.",
+  "searchingAgain": "ألغى السائق الرحلة، ونبحث عن سائق آخر",
+  "@searchingAgain": {
+    "description": "The search began anew after a driver gave the trip back"
+  },
+  "searchTime": "مدة البحث: {time}",
+  "@searchTime": {
+    "description": "How long the search for a driver has run",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "serviceType": "نوع الخدمة: {name}",
+  "@serviceType": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "tripNumber": "رقم الرحلة: {number}",
+  "@tripNumber": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "cancelRequest": "إلغاء الطلب",
+  "@cancelRequest": {
+    "description": "Button during the search, and the title of its question"
+  },
+  "cancelRequestText": "يتوقف البحث عن سائق، وتبقى نقطتا الرحلة كما هما.",
+  "@cancelRequestText": {
+    "description": "The question before the cancellation"
+  },
+  "keepSearching": "متابعة البحث",
+  "@keepSearching": {
+    "description": "Answers the question before the cancellation with no"
+  },
+  "requestAgain": "الطلب من جديد",
+  "@requestAgain": {
+    "description": "Button after a search without a driver"
+  },
+  "backToMap": "العودة إلى الخريطة",
+  "@backToMap": {
+    "description": "Button from a trip that has ended"
   }
 }

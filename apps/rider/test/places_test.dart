@@ -8,12 +8,13 @@ import 'package:taxi_rider/screens/main_map_screen.dart';
 import 'package:taxi_rider/screens/profile_screen.dart';
 import 'package:taxi_rider/screens/registration_screen.dart';
 import 'package:taxi_rider/screens/search_screen.dart';
+import 'package:taxi_rider/screens/trip_screen.dart';
 import 'package:taxi_ui/taxi_ui.dart';
 import 'package:taxi_ui/testing.dart';
 
 import 'played_rider_app.dart';
 
-/// The ways from the home, and who reaches none of them (AC-23-t).
+/// The ways from the home, and who reaches none of them (AC-23-t, AC-24-r).
 void main() {
   PlayedRiderApp play(WidgetTester tester) {
     final app = PlayedRiderApp(tester);
@@ -31,6 +32,7 @@ void main() {
     RiderPlaces.addresses: AddressesScreen,
     RiderPlaces.searchPickup: TripSearchScreen,
     RiderPlaces.searchDestination: TripSearchScreen,
+    RiderPlaces.trip: TripScreen,
   };
 
   void expectNothingBehindIt() {
@@ -60,6 +62,34 @@ void main() {
       await app.rest();
     }
     expect(find.byType(MainMapScreen), findsOneWidget);
+    await app.stop();
+  });
+
+  testWidgets('without a trip the place of the trip is the home', (
+    tester,
+  ) async {
+    final app = play(tester);
+    await app.enter();
+    await goTo(tester, RiderPlaces.trip);
+    expect(find.byType(TripScreen), findsNothing);
+    expect(find.byType(MainMapScreen), findsOneWidget);
+    await app.stop();
+  });
+
+  testWidgets('with a trip there is a way to it, and back', (tester) async {
+    final app = play(tester);
+    app.keepTrip();
+    await app.enter();
+    for (final goBack in <Future<void> Function()>[
+      () => app.tapSign('رجوع'),
+      app.goBack,
+    ]) {
+      await app.tap(app.texts.showTrip);
+      expect(find.byType(TripScreen), findsOneWidget);
+      await goBack();
+      expect(find.byType(TripScreen), findsNothing);
+      expect(find.byType(MainMapScreen), findsOneWidget);
+    }
     await app.stop();
   });
 
