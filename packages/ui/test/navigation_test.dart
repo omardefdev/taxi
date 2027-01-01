@@ -6,8 +6,13 @@ void main() {
   const blocked = AccountBlocked(title: 't', detail: 'd');
   const registering = OpenSession(isRegistering: true);
   const active = OpenSession(isRegistering: false);
-  // The home of the rider is the main map, and the search and the addresses stand behind it.
-  const behindHome = {'/home/trips', '/search/destination', '/addresses'};
+  // The home of the rider is the main map, and the search, the trip and the addresses stand behind it.
+  const behindHome = {
+    '/home/trips',
+    '/search/destination',
+    '/trip',
+    '/addresses',
+  };
   const all = [
     Places.welcome,
     Places.signIn,

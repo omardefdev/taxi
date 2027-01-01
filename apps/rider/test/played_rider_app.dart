@@ -214,8 +214,8 @@ final class PlayedRiderApp extends PlayedMapApp {
   }
 
   /// The rider requested this trip before the test, on this phone or on another one.
-  PlayedTrip keepTrip() => server.trips.add(
-    server.trips.types.first,
+  PlayedTrip keepTrip({PlayedServiceType? type}) => server.trips.add(
+    type ?? server.trips.types.first,
     pickup: PlayedMapApp.startPlace,
     destination: cafe.place,
   );

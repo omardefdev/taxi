@@ -148,7 +148,8 @@ void main() {
         expect(find.text(texts.connectionLost), findsOneWidget);
         expect(find.text(texts.tripSearching), findsOneWidget);
         trips.accept(trip);
-        await tester.pump(const Duration(seconds: 11));
+        // No longer than `cfg.app.poll_interval_s` (N-08).
+        await tester.pump(const Duration(seconds: 5));
         await tester.pumpAndSettle();
         expect(find.text(texts.tripAccepted), findsOneWidget);
         app.phone.channel.isReachable = true;
@@ -191,6 +192,17 @@ void main() {
         await app.leaveAndComeBack();
         await tester.pump(const Duration(seconds: 2));
         await tester.pumpAndSettle();
+        expect(find.text(texts.tripAccepted), findsOneWidget);
+        expect(find.text(texts.tripSearching), findsNothing);
+        // Another language reads the trip from the beginning.
+        final before = readings();
+        final change = app.core.account.chooseLanguage(
+          AppLanguage.values.firstWhere((other) => other != language),
+        );
+        await tester.pumpAndSettle();
+        await change;
+        texts = app.texts;
+        expect(readings(), greaterThan(before));
         expect(find.text(texts.tripAccepted), findsOneWidget);
         expect(find.text(texts.tripSearching), findsNothing);
         await app.stop();
@@ -341,6 +353,24 @@ void main() {
         await app.stop();
       });
 
+      testWidgets('without the channel the app reads the trip right after such '
+          'a refusal', (tester) async {
+        await open(tester);
+        app.phone.channel
+          ..isReachable = false
+          ..drop();
+        await tester.pumpAndSettle();
+        app.server.instead[Operations.cancelTrip] = (request) {
+          trips.accept(trip);
+          return request.refuse(ErrorCodes.invalidTransition);
+        };
+        final before = readings();
+        await cancel(tester);
+        expect(readings(), before + 1);
+        expect(find.text(texts.tripAccepted), findsOneWidget);
+        await app.stop();
+      });
+
       testWidgets('a driver who comes before the yes ends the cancellation', (
         tester,
       ) async {
@@ -440,6 +470,25 @@ void main() {
           trips.types.first.id,
         );
         expect(app.server.of(Operations.requestTrip), isEmpty);
+        await app.stop();
+      });
+
+      testWidgets('a new request after a start of the app selects the type of '
+          'before', (tester) async {
+        trip = play(tester).keepTrip(type: trips.types.last);
+        await app.enter();
+        texts = app.texts;
+        await app.tap(texts.showTrip);
+        trips.endSearch(trip);
+        await tester.pumpAndSettle();
+        await app.tap(texts.requestAgain);
+        await app.rest();
+        expect(
+          tester
+              .widget<RadioGroup<String>>(find.byType(RadioGroup<String>))
+              .groupValue,
+          trips.types.last.id,
+        );
         await app.stop();
       });
 

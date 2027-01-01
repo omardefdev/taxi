@@ -57,9 +57,10 @@ void main() {
       }) async {
         final row = find.text(texts.destination);
         await tester.ensureVisible(row);
-        await tester.pumpAndSettle();
+        // An answer may be on its way, and the sign of it never comes to rest.
+        await app.wait();
         await tester.tap(row);
-        await tester.pumpAndSettle();
+        await app.wait();
         await app.tap(texts.chooseOnMap);
         await app.movePinTo(to);
         await tester.tap(find.text(texts.takePoint));
@@ -162,7 +163,7 @@ void main() {
         final old = types.first;
         // The answer for these points is a slow one, and it has one type alone.
         types.removeRange(1, 3);
-        app.server.delay = const Duration(seconds: 5);
+        app.server.delay = const Duration(minutes: 1);
         await moveDestination(tester);
         expectNoEstimate();
         app.server.delay = Duration.zero;
@@ -175,11 +176,14 @@ void main() {
         );
         await moveDestination(tester, to: PlayedRiderApp.park.place);
         await tester.pumpAndSettle();
-        expect(find.text(nameOf(types.single)), findsOneWidget);
-        await tester.pump(const Duration(seconds: 6));
+        final shown = types.single;
+        expect(find.text(nameOf(shown)), findsOneWidget);
+        // The slow answer comes now, and has the type of before.
+        types[0] = old;
+        await tester.pump(const Duration(minutes: 1));
         await tester.pumpAndSettle();
         expect(app.estimates, 3);
-        expect(find.text(nameOf(types.single)), findsOneWidget);
+        expect(find.text(nameOf(shown)), findsOneWidget);
         expect(find.text(nameOf(old)), findsNothing);
         await app.stop();
       });

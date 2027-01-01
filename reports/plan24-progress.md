@@ -6,7 +6,13 @@ One line for each step, with what a later step or a second session needs. Start:
 | --- | --- | --- |
 | P-0 Preflight | Done | with the commit of P-2 |
 | P-1 Branch and input commit | Done | `0b87847` |
-| P-2 First try | Done | `git log`, with "P-2" |
+| P-2 First try | Done | `7c5bcec` |
+| P-3 The guard at the server and the stage `server` | Done | `a96c0c4` |
+| P-4 The time of the server | Done | `83601dc` |
+| P-5 The numbers on a screen | Done | `d60ac07` |
+| P-6 The codes and the played trips | Done | `41139cd` |
+| P-7 to P-13 The app | Done | `4e65991`, one commit for the seven: the sheet, the request and the open trip were built together in the copy of P-2 |
+| P-14 Places, leaks, pictures and rules | Done | `git log`, with "P-14" |
 
 The owner sent the prompt alone. No message names the test environment in words of its own, and none holds a word about a merge without checks of GitHub, or about a change or a restart of the neighbour.
 
@@ -75,3 +81,32 @@ Everything ran in `build/plan24`, inside the repository: a copy of `f7718fb` in 
 | A cancellation after the end | 409 `trips.invalid_transition` |
 
 No fact of PLAN-24 section 2 was wrong. The copy in `build/plan24` stays until P-19, because the later checks use it.
+
+## P-3 The guard at the server and the stage `server` (AC-24-m, AC-24-u)
+
+- The new test, `TripReadingTests.The_first_search_begins_at_the_request_and_one_after_a_driver_gave_the_trip_back_begins_later`, takes 12 s alone. It failed, as it should, with a server in the scratch copy whose first `searchingAt` lay 5 ms later.
+- `tools/ci.py` prints the variable before the command, and the tests of the tool try a computer with 32, with 8 and with 4 processors, and one where somebody set the variable.
+- **First run of the whole stage without setting the variable**, from 04:07:55 on. The tests of the units passed after 70 s and those of the architecture after 82 s. After 279 s `EventServerTests.An_event_of_another_server_is_handled_within_two_seconds_too` failed with its limit of 2 seconds. In the same minute, at 04:12, another project on this computer started four containers, one of them with a sign-in server that takes much of the processors at its start. Three map services of this plan ran too, without work, and 3.9 GB of memory were free. Nothing of the other project was stopped. The map services were, and an idle helper of Gradle from the build of P-0.
+- **Second run, `ar-SA` and then `en-US`, without the variable set: every test passed.** Another project started its containers anew beside it, and no test minded.
+
+| Part | First run | Second run |
+| --- | --- | --- |
+| Build, format check and database scripts | 67 s | not again |
+| `ar-SA`, 2,828 tests | 482 s, one failed | 478 s, all passed |
+| `en-US`, 2,828 tests | did not begin | 491 s, all passed |
+| Free ports before and after, of 16,384 | 16,332 and 15,211 | 16,094 and 15,168 |
+
+In P-0 each culture took 739 s with 4 processors, both beside each other.
+
+## P-14 Places, leaks, pictures and rules (AC-24-r, AC-24-s)
+
+- The stage `apps` passed in 177 s: 593 tests of the rider app, 118 of the driver app, 193 of `packages/core`, 65 of `packages/ui`, 26 of `packages/maps`, 72 of `packages/driver_location` and 18 of `packages/own_location`. Together 1,085, and 838 before this plan.
+- 25 screens and states are new in `playedScreens`. All 50 pictures of them were looked at: no text is cut, no button is below the edge, every number has its direction, and the sheet hides no marker in the tests of the view.
+- **30 rules of this plan were broken on purpose in copies:** 26 of the rider app, 2 of `packages/core` and 2 of `packages/ui`. The tests noticed 25 at once. For one of the other five a second guard holds the same rule, and with both broken the tests notice it: a second press while a request is on its way. **Four rules were broken without a test that noticed:**
+  - an answer for points of before could show. The test had a slow answer, and it came before the second choice. It comes after it now;
+  - a new request after a start of the app could forget the service type of the trip;
+  - a cancellation that came too late could stand there as a failure while the channel is away;
+  - an older reading could take the place of a newer state after a change of the language.
+
+  Each has a test now, and each was broken again and noticed. No rule of the app itself was wrong.
+- The test of the channel that is away waits 5 seconds for a new state now, as `cfg.app.poll_interval_s` says, and no longer 11.
