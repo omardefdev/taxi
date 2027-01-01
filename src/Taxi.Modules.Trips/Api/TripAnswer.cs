@@ -112,8 +112,10 @@ internal sealed class TripAnswer
         EstimatedFare = trip.MoneyOf(trip.EstimatedFare),
         PaymentMethod = trip.PaymentMethod,
         Vehicle = seen.Sight.Vehicle ? VehicleOf(trip, language) : null,
-        Driver = seen.Sight.Driver ? new() { FirstName = trip.DriverFirstName, AverageRating = seen.DriverAverage } : null,
-        Rider = seen.Sight.Rider ? new() { FirstName = seen.RiderFirstName } : null,
+        Driver = seen.Sight.Driver
+            ? new() { FirstName = trip.DriverFirstName, AverageRating = seen.DriverAverage, Phone = seen.Phone?.Value }
+            : null,
+        Rider = seen.Sight.Rider ? new() { FirstName = seen.RiderFirstName, Phone = seen.Phone?.Value } : null,
         Code = seen.Code,
         CodeEntry = seen.AttemptsLeft is { } attempts ? new(trip.CodeLength, attempts) : null,
         DriverPlace = seen.DriverPlace is { } place ? new() { Place = place.Place, At = place.At } : null,
@@ -156,7 +158,7 @@ internal sealed class TripAnswer
         : null;
 }
 
-/// <summary>The driver as the rider may see him. It is no record, because it holds a name.</summary>
+/// <summary>The driver as the rider may see him. It is no record, because it holds a name and a number.</summary>
 internal sealed class TripDriverAnswer
 {
     /// <summary>The first name alone, as it was when he took the trip. Null when it is not known.</summary>
@@ -167,13 +169,25 @@ internal sealed class TripDriverAnswer
     /// says then that the driver is new.
     /// </summary>
     public required decimal? AverageRating { get; init; }
+
+    /// <summary>
+    /// The phone number in the international form, for a call about this trip. Only while the driver holds the trip, and null
+    /// in a completed trip or when it is not known. An app calls with the newest answer alone and keeps no number.
+    /// </summary>
+    public required string? Phone { get; init; }
 }
 
-/// <summary>The rider as the driver may see them. It is no record, because it holds a name.</summary>
+/// <summary>The rider as the driver may see them. It is no record, because it holds a name and a number.</summary>
 internal sealed class TripRiderAnswer
 {
     /// <summary>The first name alone. Null when it is not known.</summary>
     public required string? FirstName { get; init; }
+
+    /// <summary>
+    /// The phone number in the international form, for a call about this trip. Only while the driver holds the trip, and null
+    /// in a completed or a cancelled trip or when it is not known. An app calls with the newest answer alone and keeps no number.
+    /// </summary>
+    public required string? Phone { get; init; }
 }
 
 /// <summary>What the driver needs to type the code of the rider. It never says the code.</summary>

@@ -4,8 +4,9 @@ using Taxi.Shared.Requests;
 namespace Taxi.Shared.Identity;
 
 /// <summary>
-/// How the module Messaging reaches the person of an account (PLAN-19 section 3.15). Every answer holds something of a
-/// person: write none of it into a log, an event or the text of an error.
+/// How the module Messaging reaches the person of an account (PLAN-19 section 3.15), and where the module Trips reads the
+/// number of the other party of a trip (PLAN-25 section 3.1). Every answer holds something of a person: write none of it
+/// into a log, an event or the text of an error.
 /// </summary>
 public interface IAccountContacts
 {

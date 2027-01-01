@@ -1,6 +1,7 @@
 using Taxi.Modules.Trips.Domain;
 using Taxi.Shared.Errors;
 using Taxi.Shared.Identity;
+using Taxi.Shared.Primitives;
 using Taxi.Shared.Requests;
 using Taxi.Shared.Tracking;
 using Taxi.Shared.Trips;
@@ -8,8 +9,8 @@ using Taxi.Shared.Trips;
 namespace Taxi.Modules.Trips.Application;
 
 /// <summary>
-/// A trip as a party reads it, with what the reader sees in its state. It is no record, because it holds places and names of
-/// persons and the code of the trip.
+/// A trip as a party reads it, with what the reader sees in its state. It is no record, because it holds places, names and
+/// the number of a person and the code of the trip.
 /// </summary>
 internal sealed class SeenTrip
 {
@@ -31,6 +32,9 @@ internal sealed class SeenTrip
 
     public string? RiderFirstName { get; init; }
 
+    /// <summary>The number of the other party. Null when the reader does not see it in this state, or nobody knows it.</summary>
+    public PhoneNumber? Phone { get; init; }
+
     public Rating? Rating { get; init; }
 
     /// <summary>Until when the rider may rate the trip. Null when he may not, or has done it.</summary>
@@ -38,11 +42,17 @@ internal sealed class SeenTrip
 }
 
 /// <summary>
-/// Shows a trip to its parties (PLAN-16 section 3.7, PLAN-20 section 3.7). For everybody else it does not exist. Every
-/// answer with a trip comes from here, and <see cref="TripSight"/> decides what is asked for.
+/// Shows a trip to its parties (PLAN-16 section 3.7, PLAN-20 section 3.7, PLAN-25 section 3.1). For everybody else it does
+/// not exist. Every answer with a trip comes from here, and <see cref="TripSight"/> decides what is asked for.
 /// </summary>
 internal sealed class TripReading(
-    ITripStore store, ITripCodes codes, IRatingStore ratings, IDriverPlaces places, IFirstNames names, TimeProvider clock)
+    ITripStore store,
+    ITripCodes codes,
+    IRatingStore ratings,
+    IDriverPlaces places,
+    IFirstNames names,
+    IAccountContacts contacts,
+    TimeProvider clock)
 {
     public async Task<SeenTrip> GetAsync(Guid tripId, TripActor reader, CancellationToken cancellationToken) =>
         await store.ReadAsync(tripId, cancellationToken) is { } trip && trip.IsParty(reader)
@@ -67,16 +77,24 @@ internal sealed class TripReading(
             ? await AskNameAsync(trip.RiderId, cancellationToken)
             : null;
 
-    /// <summary>A trip as its party sees it after a step.</summary>
-    public async Task<SeenTrip> SeeAsync(Trip trip, TripActor reader, CancellationToken cancellationToken) =>
-        await SeeAsync(
-            trip, reader, SightOf(trip, reader).Rider ? await AskNameAsync(trip.RiderId, cancellationToken) : null, cancellationToken);
+    /// <summary>A trip as its party sees it after a step. It asks the module Identity, so it has no place inside a transaction.</summary>
+    public async Task<SeenTrip> SeeAsync(Trip trip, TripActor reader, CancellationToken cancellationToken)
+    {
+        var sight = SightOf(trip, reader);
+        var phone = sight.Phone ? await AskPhoneAsync(trip, reader, cancellationToken) : null;
+        var riderFirstName = sight.Rider ? await AskNameAsync(trip.RiderId, cancellationToken) : null;
+        return await SeeAsync(trip, reader, riderFirstName, phone, cancellationToken);
+    }
 
     /// <summary>
-    /// The same for somebody who has asked for the name before, with <see cref="FindRiderNameAsync"/>: no other module is
-    /// asked inside a transaction.
+    /// The completed trip for the driver who confirms its cash, and who has asked for the name before with
+    /// <see cref="FindRiderNameAsync"/>: no other module is asked inside a transaction. A completed trip has no number.
     /// </summary>
-    public async Task<SeenTrip> SeeAsync(Trip trip, TripActor reader, string? riderFirstName, CancellationToken cancellationToken)
+    public Task<SeenTrip> SeeCompletedAsync(Trip trip, TripActor driver, string? riderFirstName, CancellationToken cancellationToken) =>
+        SeeAsync(trip, driver, riderFirstName, phone: null, cancellationToken);
+
+    private async Task<SeenTrip> SeeAsync(
+        Trip trip, TripActor reader, string? riderFirstName, PhoneNumber? phone, CancellationToken cancellationToken)
     {
         var sight = SightOf(trip, reader);
         var code = sight.Code || sight.CodeEntry ? await codes.FindAsync(trip, cancellationToken) : null;
@@ -90,6 +108,7 @@ internal sealed class TripReading(
             Code = sight.Code ? code?.Digits : null,
             AttemptsLeft = sight.CodeEntry ? code?.AttemptsLeft ?? 0 : null,
             RiderFirstName = sight.Rider ? riderFirstName : null,
+            Phone = sight.Phone ? phone : null,
             Rating = rating,
             RatingOpenUntil = sight.Rating && rating is null && trip.CanBeRated(clock.GetUtcNow()) ? trip.RatingEndsAt : null,
         };
@@ -100,4 +119,13 @@ internal sealed class TripReading(
 
     private async Task<string?> AskNameAsync(Guid rider, CancellationToken cancellationToken) =>
         (await names.FindAsync(AccountKind.Rider, [rider], cancellationToken)).GetValueOrDefault(rider);
+
+    /// <summary>The number of the other party as it is now. Null when nobody has the account any more.</summary>
+    private async Task<PhoneNumber?> AskPhoneAsync(Trip trip, TripActor reader, CancellationToken cancellationToken)
+    {
+        var (kind, account) = reader.Kind == TripActorKind.Rider
+            ? (AccountKind.Driver, trip.DriverId!.Value)
+            : (AccountKind.Rider, trip.RiderId);
+        return (await contacts.FindAsync(kind, account, cancellationToken))?.Phone;
+    }
 }

@@ -200,7 +200,7 @@ internal static class TripEndpoints
                     {
                         var trip = await ride.ConfirmCashAsync(
                             request.Party(), id, new(body.Received, body.LowerAmountReason), cancellationToken);
-                        var seen = await reading.SeeAsync(trip, request.Party(), rider, cancellationToken);
+                        var seen = await reading.SeeCompletedAsync(trip, request.Party(), rider, cancellationToken);
                         return KeptAnswer.Of(StatusCodes.Status200OK, TripAnswer.Of(seen, request.Language));
                     },
                     cancellationToken);
