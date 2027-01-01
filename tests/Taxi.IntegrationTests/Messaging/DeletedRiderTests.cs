@@ -457,6 +457,8 @@ public sealed class DeletedRiderTests(DispatchServer fixture, TestStore store)
                 RedisType.Set => string.Join(' ', await database.SetMembersAsync(key)),
                 RedisType.List => string.Join(' ', await database.ListRangeAsync(key)),
                 RedisType.Stream => string.Join(' ', (await database.StreamRangeAsync(key)).SelectMany(entry => entry.Values)),
+                // Its time ended between the two questions, so it has a name and no value any more.
+                RedisType.None => "",
                 var other => throw new InvalidOperationException($"The search does not know a {other} of the fast store."),
             };
             found.Add($"{key} {value}");
