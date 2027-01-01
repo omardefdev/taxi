@@ -65,7 +65,15 @@
 - `POST /driver/locations`, `GET /trips/{id}`
 - RiderHub `DriverLocationUpdated`, `TripStatusChanged`
 - One entry inside the server takes locations, `ILocationIngest`. The path of the driver app is its only caller today, so a device in a vehicle can become a second one
-- PLAN-17 built the checks, the storing in groups, the message to the rider, `driverPlace` in the answer of a trip and the alert for a silent driver: BR-2 to BR-4 and BR-9 to BR-12, AC-3 and AC-5 on the server. AC-6 stands since PLAN-16. PLAN-19 tells staff with `TripNeedsAttention` and the reason `SignalLost`. PLAN-25 shows the vehicle and its age (AC-4) with the time that is left (BR-5), PLAN-28 and PLAN-29 bring the call. PLAN-44 measures AC-1 and AC-2 on real phones
+- PLAN-17 built the checks, the storing in groups, the message to the rider, `driverPlace` in the answer of a trip and the alert for a silent driver: BR-2 to BR-4 and BR-9 to BR-12, AC-3 and AC-5 on the server. AC-6 stands since PLAN-16. PLAN-19 tells staff with `TripNeedsAttention` and the reason `SignalLost`
+- **PLAN-25 built the numbers of both parties at the server:** `phone` in `driver` for the rider, and `phone` in `rider` for the driver, while a driver holds the trip and at no other time (BR-6, BR-7). This completes AC-8
+- **In the rider app PLAN-25 built S-R-09:** the vehicle on the map, the way to the next point, the time that is left (BR-5), the lost signal with the age of the last place (AC-4), and the call (BR-8). How it works:
+  - A place that the channel brings is shown as it comes, and nothing is read for it. An older one never replaces a newer one. The app keeps the newest one in its memory alone, and only in the three states of BR-4.
+  - The vehicle looks where the event says. Without a direction it looks along its last move of more than 10 metres, and before any direction the map shows the sign of a place.
+  - The app asks `GET /maps/route` for the time and the way: to the pickup point in `Accepted`, and to the destination in `InProgress`. It asks at most once in 15 seconds, after a move of more than 50 metres, while the place of the trip is in sight and the signal is not lost. Without an answer no time is shown, and everything else works.
+  - The signal is lost when the newest place is older than `cfg.tracking.signal_lost_s` in the time of the server. The vehicle stays where it was seen last, and the time since then runs.
+  - The button opens the phone app with the number. The number itself is not written on the screen (`Q-193`)
+- Still to come: PLAN-28 and PLAN-29 bring the call of the driver with AC-7 and AC-9, and PLAN-44 measures AC-1 and AC-2 on real phones. No vehicle drove for what PLAN-25 built, and nobody called
 
 ## 8. Permissions
 
@@ -96,4 +104,4 @@
 
 ## 12. Open questions
 
-- `Q-36` confirms the phone numbers that the parties see. `Q-18` asks whether tracking by phone is enough. `Q-59` covers the location thresholds, `Q-134` the clock that stamps a point on the phones of the drivers, and `Q-139` how long a point is kept that does not count.
+- `Q-36` confirms the phone numbers that the parties see, and `Q-193` asks whether the rider reads the digits. `Q-195` asks who calculates the arrival time, and `Q-199` how long a vehicle stays on the map without a signal. `Q-18` asks whether tracking by phone is enough. `Q-59` covers the location thresholds, `Q-134` the clock that stamps a point on the phones of the drivers, and `Q-139` how long a point is kept that does not count.

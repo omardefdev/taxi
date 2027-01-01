@@ -28,6 +28,8 @@ The five roles come from BUILD-PLAN. The administrator can create more roles fro
 | RL-8 | Driver | The trip history shows the rider's first name and no phone number | proposed |
 | RL-9 | Visitor | The complaint tracking page shows the status, the dates and the reply, and no name, phone number or trip detail | proposed |
 
+RL-3, RL-4 and RL-5 are built at the server: the names, the average, the vehicle and the place by PLAN-16 to PLAN-20, and the two phone numbers by PLAN-25. One place decides what a party sees in a state, and the numbers have one rule for both directions there. The rider app shows its part since PLAN-25, with a button that calls in place of the digits (`Q-193`). The driver app shows its part with PLAN-28 and PLAN-29. `Q-36` asks the company about the numbers.
+
 ## 3. Rules about roles
 
 - A staff member can hold several roles. The rights add up.

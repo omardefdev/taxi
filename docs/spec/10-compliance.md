@@ -117,7 +117,7 @@ R-01 to R-20 come from the compliance table of BUILD-PLAN, in its order. R-21 to
 
 **Plans:** PLAN-20, PLAN-29, PLAN-37
 
-**Built so far:** PLAN-20 built the code at the server, from the acceptance to the start, with its SMS through the test provider. The screens and a real provider come with the other two plans.
+**Built so far:** PLAN-20 built the code at the server, from the acceptance to the start, with its SMS through the test provider. PLAN-25 shows the code to the rider in the app, beside the SMS. The screen of the driver and a real provider come with the other two plans.
 
 **Evidence expected:** One trip from the acceptance to the start, with the SMS and the confirmed code.
 
@@ -352,6 +352,8 @@ R-01 to R-20 come from the compliance table of BUILD-PLAN, in its order. R-21 to
 **Met by:** F-07, F-01
 
 **Plans:** PLAN-05, PLAN-25, PLAN-29
+
+**Built so far:** PLAN-25 built the number at the server: the driver who holds a trip gets the number of its rider, from the acceptance until the cash is confirmed, and at no other time. In the other direction the rider gets the number of the driver in the same time. The button of the driver app comes with PLAN-29.
 
 **Evidence expected:** A call from the driver app to the rider after the acceptance, and a trip page without the number after the payment.
 

@@ -75,7 +75,7 @@ PLAN-16 built the first two paths, and PLAN-21 the measured distance. How it wor
 - `IStaffTrips` gives the trace, the method, both distances, the confidence and both fares of a ride that has ended, for `perm.tracking.track.view`. PLAN-32 makes the page of it.
 - No path and no interface changes a final fare, and since PLAN-20 the database refuses every change of a trip that has ended.
 
-This completes AC-1, AC-2, AC-4, AC-6 and AC-7, and the part of the server in AC-3, AC-5 and AC-8. PLAN-25 and PLAN-26 show the final fare and both amounts to the rider, PLAN-29 lets the driver app send its queue and then the end with the moment of its press, also after a time without a connection, and PLAN-32 shows the route, the method and the difference to staff. No vehicle drove for any of it: every trace of a test is made up. PLAN-44 looks at the confidence, the cleaning and the gap on real roads.
+This completes AC-1, AC-2, AC-4, AC-6 and AC-7, and the part of the server in AC-3, AC-5 and AC-8. **In the rider app PLAN-25 shows both amounts in `AwaitingPayment`,** the final fare with its parts and the estimated fare below it (BR-5), which completes AC-5. Its parts carry the metres and the duration that the fare counts. PLAN-26 shows them in the invoice, PLAN-29 lets the driver app send its queue and then the end with the moment of its press, also after a time without a connection, and PLAN-32 shows the route, the method and the difference to staff. No vehicle drove for any of it: every trace of a test is made up. PLAN-44 looks at the confidence, the cleaning and the gap on real roads.
 
 ## 8. Permissions
 

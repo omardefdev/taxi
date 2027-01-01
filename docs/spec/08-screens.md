@@ -162,7 +162,17 @@ No place of the app has a point, a text or an address in it.
 | --- | --- | --- |
 | `/home` with both points | S-R-07, in the sheet of the main map. The service types with their capacity and their estimated fare, the distance and the duration of the route, cash, and that the final fare follows the actual trip. The map shows the line. The button of the request stays in sight with the fare of the selected type above it | The estimate is on its way, it is shown, it has ended, it is a new one after a refusal. Outside the service area, no service type at this point, no route, two points too close, the limit with its time, the service is not available, offline. The request is on its way, and its failures |
 | `/home` while a trip is open | S-R-05 with the link to the trip in place of the trip points | The state of the trip in words. An end that the rider has not seen |
-| `/trip` | S-R-08, and the place of the trip. The map with both places and the line, and a sheet with the time of the search, the service type, the estimated fare, cash, the number of the trip and the button that cancels | Searching, searching again after a driver gave the trip back, no driver found with the way to a new request, the question before the cancellation, the channel is late, offline, an error. From the acceptance on only the state in words with the service type, the fare and the number, until PLAN-25 brings S-R-09, S-R-10 and S-R-11. A completed trip, and a cancelled one |
+| `/trip` | S-R-08, and the place of the trip. The map with both places and the line, and a sheet with the time of the search, the service type, the estimated fare, cash, the number of the trip and the button that cancels | Searching, searching again after a driver gave the trip back, no driver found with the way to a new request, the channel is late, offline, an error. What stands there from the acceptance on is in the next table. A cancelled trip |
+
+**Built by PLAN-25, in the rider app:**
+
+| Place in the app | Screen | States as they are built |
+| --- | --- | --- |
+| `/trip` from the acceptance to the end of the ride | S-R-09. The map with the vehicle, the next point and the way to it. A sheet with the state, the arrival time or the time that is left, the first name and the average of the driver, the vehicle with its colour, plate and mark, what the rider asked for, and the buttons for the cancellation and for help. The trip code and the call stay in sight below it | The driver is on the way, the driver waits at the pickup point, the ride. No place of the driver yet, no time, the signal is lost with the age of the last place. A code that cannot be shown. The channel is late, offline, an error |
+| Above `/trip`, without a place of its own | S-R-10. The reasons, the text of "another reason", the button that cancels, and the one that keeps the trip | In the search with three reasons, and with a driver with five. No reason yet, a refused text, no longer possible with the state of now, offline, an error |
+| `/trip` after the ride | S-R-11. First the final fare with its parts beside the estimated one, cash, and that the driver confirms. Then that the trip is paid, the number of the invoice, and the rating with stars, criteria and a comment | The driver has not confirmed yet, which is the state "waiting" of the table above. Another amount was received. The rating is open, sent, there already, refused, or its time is over. Offline, an error |
+
+The pictures of these states are played. No phone has shown one.
 
 Without an open trip `/trip` leads to the home. S-R-08 has no state "loading" of its own: the app has read a trip before it shows its place.
 

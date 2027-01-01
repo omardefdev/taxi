@@ -297,4 +297,6 @@ A flag hides a feature in the apps and refuses its requests. `[proposed]` Every 
 | 7 to 365 | `cfg.messaging.inbox_days` |
 | The keys of kinds in `07-notifications.md`, with a comma between two of them and each one once: always the verification code of a sign-in and the one of a deletion, and beside them the trip code and the kinds of the list that have a push. A list that was stored before a kind had to be in it gets that kind when it is read | `cfg.messaging.sms_events` |
 
+`[proposed]` `cfg.tracking.signal_lost_s` goes to the rider app alone, since PLAN-25. The server reads it nowhere: what staff hear of a silent driver follows `cfg.trip.attention_no_signal_min`.
+
 `[proposed]` Of the retention only `cfg.retention.ping_compaction_days` is built. `cfg.retention.track_days` and `cfg.retention.log_days` wait for PLAN-40, with the jobs that read them.

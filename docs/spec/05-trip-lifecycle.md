@@ -155,6 +155,8 @@ BUILD-PLAN names the states and the actors. The rest is `[proposed]`: see `Q-02`
 | Administration | `admin_duplicate` | طلب مكرر | Duplicate request |
 | Administration | `admin_other` | سبب آخر | Another reason |
 
+`[proposed]` **What the rider app offers.** In `Searching`, also after a driver gave the trip back, it leaves out `rider_driver_late` and `rider_driver_asked`, because there is no driver who could be late or ask. In `Accepted` and `Arrived` it offers all five, in the order of this table, and none is chosen at the beginning. The server takes each of them in each of these states (`Q-194`).
+
 **Fee.** `[proposed]` No cancellation costs the rider anything. `cfg.trip.cancel_fee` is 0, and the matrix lists no such fee.
 
 **No-show.** `[proposed]` BUILD-PLAN sends a trip back to the search when the driver cancels. For a rider who did not come, that would send a second driver to the same empty place. Therefore the driver does not cancel in this case:
@@ -230,8 +232,8 @@ A driver who gave a trip back is no party of it any more. A driver who held a tr
 | `Arrive` | `POST /trips/{id}/arrive` | The newest location of the driver that counts decides, when it is at most 60 seconds old. A mock location counts only while `cfg.security.mock_location_block` is off. What the request says does not count | Built |
 | `Start` | `POST /trips/{id}/start` | The state is checked before the code. A wrong code takes one attempt, which is stored although the request is refused. The last attempt locks the code | Built |
 | `End` | `POST /trips/{id}/end`, `IStaffTrips` | The ride ends at the press of the driver when the request says how long ago that was, and otherwise with its arrival. The final fare uses the measured metres, the whole seconds since the start, and the version of the fare rule that the trip keeps. The trip stores the method: `Matched`, `CleanedPoints`, or `Planned` for a ride without a usable point. The measurement takes 3 seconds at most and never makes the end fail. The event `trips.trip.attention_needed.v1` tells `FareDifference` and `NoUsablePoints` | PLAN-29 sends the moment of the press |
-| `Complete` | `POST /trips/{id}/cash-payment`, `IStaffTrips` | The trip keeps the received amount and what is uncollected. The module Payments stores the payment from the event. The trip gets the next number of an invoice in the same transaction, and the rider can rate it from then on | PLAN-25 asks for the rating on the screen |
-| `Cancel` | `POST /trips/{id}/cancel`, `IStaffTrips` | The trip keeps who cancelled and the code of the reason. Its driver is free at once | PLAN-32 builds the page of staff |
+| `Complete` | `POST /trips/{id}/cash-payment`, `IStaffTrips` | The trip keeps the received amount and what is uncollected. The module Payments stores the payment from the event. The trip gets the next number of an invoice in the same transaction, and the rider can rate it from then on. The rider app shows the payment and asks for the rating since PLAN-25 | Built |
+| `Cancel` | `POST /trips/{id}/cancel`, `IStaffTrips` | The trip keeps who cancelled and the code of the reason. Its driver is free at once. The rider chooses the reason in the app since PLAN-25 | PLAN-32 builds the page of staff |
 | `GiveBack` | `POST /trips/{id}/cancel` by the driver | The driver, the vehicle and the note of a report leave the trip. The code of the trip ends. The time of the search begins again, with a new search that never asks this driver | Built |
 | `ReportNoShow` | `POST /trips/{id}/no-show` | The report is noted once, and the event `trips.trip.attention_needed.v1` goes out. PLAN-19 alerts staff with it | Built |
 
