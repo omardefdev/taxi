@@ -84,6 +84,8 @@ abstract final class TaxiTheme {
       color: colors.onSurface,
     );
     return TextTheme(
+      // A code that one person reads to another one.
+      displaySmall: style(34, 1.3, _strong).copyWith(letterSpacing: 4),
       headlineMedium: style(26, 1.4, _strong),
       headlineSmall: style(22, 1.4, _strong),
       titleLarge: style(20, 1.4, _strong),
@@ -114,6 +116,9 @@ abstract final class Sizes {
   static const double touch = 52;
   static const double corner = 12;
   static const double icon = 24;
+
+  /// The dot of a colour beside its name.
+  static const double dot = 16;
 
   /// A wide screen does not stretch a form.
   static const double form = 440;

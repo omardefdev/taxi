@@ -3,16 +3,24 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:taxi_core/taxi_core.dart';
 import 'package:taxi_maps/taxi_maps.dart';
+import 'package:taxi_rider/components/driver_card.dart';
+import 'package:taxi_rider/components/driver_signal.dart';
+import 'package:taxi_rider/components/final_fare.dart';
 import 'package:taxi_rider/components/map_with_sheet.dart';
-import 'package:taxi_rider/components/question.dart';
+import 'package:taxi_rider/components/rating_form.dart';
+import 'package:taxi_rider/components/trip_code.dart';
 import 'package:taxi_rider/components/trip_words.dart';
-import 'package:taxi_rider/state/chosen_place.dart';
+import 'package:taxi_rider/screens/cancellation_screen.dart';
+import 'package:taxi_rider/state/driver_place.dart';
+import 'package:taxi_rider/state/driver_way.dart';
+import 'package:taxi_rider/state/map_lead.dart';
 import 'package:taxi_rider/state/open_trip.dart';
 import 'package:taxi_rider/state/trip_request.dart';
 import 'package:taxi_ui/taxi_ui.dart';
 
 /// The place of the trip that the app follows. What it shows follows the state of the trip: the wait for a
-/// driver (S-R-08) with its end, and until PLAN-25 a few words about the rest (PLAN-24 sections 3.10 to 3.13).
+/// driver (S-R-08), the trip with its driver (S-R-09), and the payment with the rating (S-R-11). The state comes
+/// from the server alone (PLAN-24 sections 3.10 to 3.13, PLAN-25 sections 3.5 to 3.12).
 class TripScreen extends ConsumerStatefulWidget {
   const TripScreen({super.key});
 
@@ -24,20 +32,27 @@ class _TripScreenState extends ConsumerState<TripScreen> with Sending {
   static const _near = 16.0;
 
   final _map = TaxiMapController();
+  final _lead = MapLead();
+  final _rating = RatingDraft();
 
   /// The trip stays on the screen while the screen goes away.
   TripAnswer? _trip;
-  List<GeoPoint> _line = const [];
+  List<GeoPoint> _plannedLine = const [];
+  late final MapView? _opening;
 
-  /// The view of the whole trip, until the rider moves the map.
-  MapView? _whole;
+  /// Whether the server said that the time for a rating has ended.
+  bool _isRatingClosed = false;
 
   @override
   void initState() {
     super.initState();
     _take(ref.read(openTripProvider).trip);
-    if (_trip == null) {
+    if (_trip case final trip?) {
+      _opening = _viewOf(trip);
+      _lead.leadTo(_middleOf(_opening!));
+    } else {
       // Nothing to show here.
+      _opening = null;
       WidgetsBinding.instance.addPostFrameCallback((_) => _goHome());
     }
   }
@@ -45,15 +60,28 @@ class _TripScreenState extends ConsumerState<TripScreen> with Sending {
   @override
   void dispose() {
     _map.dispose();
+    _rating.comment.dispose();
     super.dispose();
   }
 
   void _take(TripAnswer? trip) {
     if (trip != null && trip.id != _trip?.id) {
-      _line = readRouteLine(trip.plannedRoute.line) ?? const [];
-      _whole = MapView.whole([trip.pickup, ..._line, trip.dropoff]);
+      _plannedLine = readRouteLine(trip.plannedRoute.line) ?? const [];
     }
     _trip = trip ?? _trip;
+  }
+
+  void _onTrip(FollowedTrip now) {
+    if (!now.isThere) {
+      _goHome();
+      return;
+    }
+    final before = _trip;
+    setState(() => _take(now.trip));
+    // Each state of a trip has its own points to look at.
+    if (before?.state != _trip!.state) {
+      _look();
+    }
   }
 
   void _goHome() {
@@ -62,60 +90,117 @@ class _TripScreenState extends ConsumerState<TripScreen> with Sending {
     }
   }
 
-  void _showWhole() {
-    if (_whole case final whole?) {
-      _map.show(whole);
+  /// While a driver is on the way: the vehicle and the next point of the trip, with the way between them. Otherwise the
+  /// whole trip.
+  MapView _viewOf(TripAnswer trip) {
+    final whole = [trip.pickup, ..._plannedLine, trip.dropoff];
+    final vehicle = ref.read(driverPlaceProvider)?.place;
+    final way = ref.read(driverWayProvider)?.line ?? const <GeoPoint>[];
+    return MapView.whole(switch (trip.state) {
+      TripState.accepted ||
+      TripState.arrived when vehicle != null => [vehicle, ...way, trip.pickup],
+      TripState.arrived => [trip.pickup],
+      TripState.inProgress when vehicle != null => [
+        vehicle,
+        ...way,
+        trip.dropoff,
+      ],
+      _ => whole,
+    });
+  }
+
+  static GeoPoint _middleOf(MapView view) => view.cameraFor(Size.zero).place;
+
+  void _look() {
+    if (_trip case final trip?) {
+      final view = _viewOf(trip);
+      _lead.leadTo(_middleOf(view));
+      _map.show(view);
     }
   }
 
-  void _onRest(GeoPoint place) {
-    if (_whole case final whole?
-        when !isSamePoint(whole.cameraFor(Size.zero).place, place)) {
-      _whole = null;
+  void _lookOn() {
+    if (_lead.isOfApp) {
+      _look();
     }
   }
-
-  OpenTripFollower get _follower => ref.read(openTripProvider.notifier);
 
   /// The rider has seen the end of a trip that has ended. Any other one goes on.
   void _leave() => ref.read(openTripProvider).hasEnded
-      ? _follower.letGo()
+      ? ref.read(openTripProvider.notifier).letGo()
       : Navigator.of(context).pop();
 
-  Future<void> _cancel() async {
-    final texts = Texts.of(context);
-    final isSure = await ask(
-      context,
-      title: texts.cancelRequest,
-      text: texts.cancelRequestText,
-      yes: texts.cancelRequest,
-      no: texts.keepSearching,
-    );
-    // A driver may have taken the trip in the meantime.
-    if (isSure && mounted) {
-      await _sendCancellation();
+  Future<void> _rate() async {
+    await send(() => ref.read(openTripProvider.notifier).rate(_rating.body));
+    if (failure case Refusal(code: ErrorCodes.ratingClosed) when mounted) {
+      setState(() => _isRatingClosed = true);
+    }
+    if (_refusedComment != null) {
+      // The words of the server stand below the comment, wherever the sheet is.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (_rating.placeOfComment.currentContext case final place?) {
+          Scrollable.ensureVisible(place, alignment: 0.5).ignore();
+        }
+      });
     }
   }
 
-  Future<void> _sendCancellation() async {
-    if (ref.read(openTripProvider).trip?.isSearching ?? false) {
-      await send(_follower.cancel);
-    }
+  /// The words of the server about the comment.
+  String? get _refusedComment => switch (failure) {
+    Refusal(:final problem) => problem.errors?['comment']?.firstOrNull?.message,
+    _ => null,
+  };
+
+  List<GeoPoint> _lineOf(TripAnswer trip) {
+    final way = ref.watch(driverWayProvider)?.line ?? const <GeoPoint>[];
+    return switch (trip.state) {
+      TripState.accepted || TripState.arrived => way,
+      TripState.inProgress when way.isNotEmpty => way,
+      _ => _plannedLine,
+    };
   }
+
+  List<MapMarker> _markersOf(TripAnswer trip, DriverPlace? driver) => [
+    if (trip.state != TripState.inProgress)
+      MapMarker(
+        id: MarkerKind.start.name,
+        place: trip.pickup,
+        kind: MarkerKind.start,
+      ),
+    if (trip.state != TripState.arrived)
+      MapMarker(
+        id: MarkerKind.end.name,
+        place: trip.dropoff,
+        kind: MarkerKind.end,
+      ),
+    if (driver case DriverPlace(:final place, :final direction))
+      direction == null
+          // Before anything says where it looks, a vehicle on the map would look somewhere.
+          ? MapMarker(
+              id: MarkerKind.vehicle.name,
+              place: place,
+              kind: MarkerKind.place,
+            )
+          : MapMarker.vehicle(
+              id: MarkerKind.vehicle.name,
+              place: place,
+              direction: direction,
+            ),
+  ];
 
   @override
   Widget build(BuildContext context) {
     final texts = Texts.of(context);
     forgetFailureWithLanguage();
-    ref.listen(openTripProvider, (_, now) {
-      if (now.isThere) {
-        setState(() => _take(now.trip));
-      } else {
-        _goHome();
-      }
-    });
+    ref
+      ..listen(openTripProvider, (_, now) => _onTrip(now))
+      ..listen(driverPlaceProvider, (_, _) => _lookOn())
+      // What is watched rests while another screen covers this one, and this alone would keep it awake.
+      ..listen(driverWayProvider, (_, _) => _lookOn(), weak: true);
     final reading = ref.watch(openTripProvider.select((now) => now.failure));
     final isLate = ref.watch(isChannelLateProvider);
+    final driver = ref.watch(driverPlaceProvider);
+    final isLost = ref.watch(isSignalLostProvider);
     final trip = _trip;
     if (trip == null) {
       return Scaffold(
@@ -124,7 +209,6 @@ class _TripScreenState extends ConsumerState<TripScreen> with Sending {
         ),
       );
     }
-    final cancelling = trip.isSearching ? failure : null;
     return PopScope(
       canPop: !trip.hasEnded,
       onPopInvokedWithResult: (hasPopped, _) {
@@ -135,27 +219,17 @@ class _TripScreenState extends ConsumerState<TripScreen> with Sending {
       child: Scaffold(
         body: MapWithSheet(
           controller: _map,
-          opening: _whole,
+          opening: _opening,
           hasPin: false,
-          onRest: _onRest,
-          onCovered: _showWhole,
+          isTyping: MediaQuery.viewInsetsOf(context).bottom > 0,
+          onRest: _lead.rest,
+          onCovered: _lookOn,
           onOwnLocation: (found) {
-            _whole = null;
+            _lead.leave();
             _map.show(MapView.place(found.place, zoom: _near));
           },
-          line: _line,
-          markers: [
-            MapMarker(
-              id: MarkerKind.start.name,
-              place: trip.pickup,
-              kind: MarkerKind.start,
-            ),
-            MapMarker(
-              id: MarkerKind.end.name,
-              place: trip.dropoff,
-              kind: MarkerKind.end,
-            ),
-          ],
+          line: _lineOf(trip),
+          markers: _markersOf(trip, driver),
           buttons: [
             MapButton(
               icon: Icons.arrow_back,
@@ -163,12 +237,17 @@ class _TripScreenState extends ConsumerState<TripScreen> with Sending {
               onPressed: _leave,
             ),
           ],
-          topic: (trip.state, cancelling, reading, isLate),
+          topic: (
+            trip.state,
+            trip.rating == null,
+            _refusedComment == null ? failure : null,
+            reading,
+            isLate,
+            isLost,
+          ),
           sheet: [
-            if (cancelling != null)
-              FailureNotice(cancelling, onTryAgain: _sendCancellation)
             // The app reads again by itself, so there is no button for it.
-            else if (reading is NoAnswer || reading == null && isLate)
+            if (reading is NoAnswer || reading == null && isLate)
               Notice(
                 title: reading == null
                     ? texts.connectionLost
@@ -178,35 +257,105 @@ class _TripScreenState extends ConsumerState<TripScreen> with Sending {
               )
             else if (reading != null)
               FailureNotice(reading),
-            if (trip.isSearching) ...[
-              _Search(trip),
-              TripFacts(trip, hasPayment: true),
-            ] else ...[
-              _Title(stateText(texts, trip)),
-              if (trip.state == TripState.noDriverFound)
-                Text(texts.noDriverFoundText)
-              else if (!trip.hasEnded)
-                TripFacts(trip),
-            ],
+            if (isLost && driver != null) LostSignalNotice(driver),
+            ..._sheetOf(texts, trip),
           ],
-          footer: [
-            if (trip.isSearching)
-              OutlinedButton(
-                onPressed: isSending ? null : _cancel,
-                child: Text(texts.cancelRequest),
-              )
-            else if (trip.state == TripState.noDriverFound) ...[
-              MainButton(
-                label: texts.requestAgain,
-                onPressed: () => requestTripAgain(ref.read, trip),
-              ),
-              TextButton(onPressed: _leave, child: Text(texts.backToMap)),
-            ] else if (trip.hasEnded)
-              MainButton(label: texts.backToMap, onPressed: _leave),
-          ],
+          footer: _footerOf(texts, trip),
         ),
       ),
     );
+  }
+
+  List<Widget> _sheetOf(Texts texts, TripAnswer trip) => switch (trip.state) {
+    TripState.requested ||
+    TripState.searching => [_Search(trip), TripFacts(trip, hasPayment: true)],
+    TripState.accepted || TripState.arrived || TripState.inProgress => [
+      _Title(stateText(texts, trip)),
+      if (trip.state == TripState.arrived) Text(texts.driverWaits),
+      if (trip.state != TripState.arrived ||
+          ref.watch(driverPlaceProvider) == null)
+        DrivingTime(trip.state),
+      DriverCard(trip),
+      const Divider(height: 1),
+      TripFacts(trip),
+      if (trip.canBeCancelled) _cancelButton(texts),
+      const HelpButton(),
+    ],
+    TripState.awaitingPayment => [
+      _Title(stateText(texts, trip)),
+      PaymentPart(trip),
+      const HelpButton(),
+    ],
+    TripState.completed => [
+      _Title(stateText(texts, trip)),
+      PaidPart(trip),
+      ..._ratingOf(texts, trip),
+    ],
+    TripState.noDriverFound => [
+      _Title(stateText(texts, trip)),
+      Text(texts.noDriverFoundText),
+    ],
+    TripState.cancelled => [_Title(stateText(texts, trip))],
+    TripState.unknown => [_Title(stateText(texts, trip)), TripFacts(trip)],
+  };
+
+  List<Widget> _footerOf(Texts texts, TripAnswer trip) => [
+    if (trip.isSearching) ...[
+      if (trip.canBeCancelled) _cancelButton(texts),
+    ] else if (trip.state == TripState.noDriverFound) ...[
+      MainButton(
+        label: texts.requestAgain,
+        onPressed: () => requestTripAgain(ref.read, trip),
+      ),
+      TextButton(onPressed: _leave, child: Text(texts.backToMap)),
+    ] else if (_canRate(trip)) ...[
+      MainButton(
+        label: texts.sendRating,
+        isBusy: isSending,
+        onPressed: _rating.stars == 0 ? null : _rate,
+      ),
+      TextButton(
+        onPressed: isSending ? null : _leave,
+        child: Text(texts.notNow),
+      ),
+    ] else if (trip.hasEnded)
+      MainButton(label: texts.backToMap, onPressed: _leave)
+    else if (CodeAndCall.isNeeded(trip))
+      CodeAndCall(trip),
+  ];
+
+  Widget _cancelButton(Texts texts) => OutlinedButton(
+    onPressed: () => showCancellation(context),
+    child: Text(texts.cancelTrip),
+  );
+
+  bool _canRate(TripAnswer trip) =>
+      trip.state == TripState.completed &&
+      trip.rating == null &&
+      trip.ratingOpenUntil != null &&
+      !_isRatingClosed;
+
+  List<Widget> _ratingOf(Texts texts, TripAnswer trip) {
+    final refused = _refusedComment;
+    return [
+      if (failure case final failure? when refused == null)
+        FailureNotice(failure),
+      if (trip.rating case final rating?)
+        Notice(
+          title: texts.ratingThanks,
+          icon: Icons.check_circle_outline,
+          children: [Stars(rating.stars, isShownOnly: true)],
+        )
+      else if (_canRate(trip)) ...[
+        const Divider(height: 1),
+        RatingForm(
+          _rating,
+          isEnabled: !isSending,
+          refused: refused,
+          onChanged: () => setState(() {}),
+        ),
+      ],
+    ];
   }
 }
 

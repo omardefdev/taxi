@@ -16,6 +16,8 @@ void main() {
   const other = PlayedMapApp.endPlace;
   final cafe = PlayedRiderApp.cafe.place;
 
+  const finalFare = 'الأجرة النهائية';
+
   /// No other word stands for the estimated fare (F-04/BR-9).
   const otherWords = [
     'تقديرية',
@@ -106,7 +108,9 @@ void main() {
         expect(words, contains(texts.finalFareText));
         for (final word in otherWords) {
           for (final text in words) {
-            expect(text.toLowerCase(), isNot(contains(word)));
+            // The final fare has a name of its own in the glossary (D-625).
+            final rest = text.replaceAll(finalFare, '').toLowerCase();
+            expect(rest, isNot(contains(word)));
           }
         }
 

@@ -91,9 +91,40 @@ String typeName(Texts texts, AddressType type) => switch (type) {
 
 /// Whether two points are the same for a person: less than five metres apart. A map that was sent to a point
 /// tells its middle in numbers that differ a little.
-bool isSamePoint(GeoPoint one, GeoPoint other) {
+bool isSamePoint(GeoPoint one, GeoPoint other) => metresBetween(one, other) < 5;
+
+/// The straight distance of two points of one city.
+double metresBetween(GeoPoint one, GeoPoint other) {
+  final (north, east) = _step(one, other);
+  return sqrt(north * north + east * east);
+}
+
+/// How far a point is from the straight way between two other ones.
+double metresFromWay(GeoPoint place, GeoPoint from, GeoPoint to) {
+  final (north, east) = _step(from, to);
+  final (placeNorth, placeEast) = _step(from, place);
+  final length = north * north + east * east;
+  final part = length == 0
+      ? 0.0
+      : ((placeNorth * north + placeEast * east) / length).clamp(0.0, 1.0);
+  final (awayNorth, awayEast) = (
+    placeNorth - part * north,
+    placeEast - part * east,
+  );
+  return sqrt(awayNorth * awayNorth + awayEast * awayEast);
+}
+
+/// The direction from one point to another one, in degrees from the north to the east.
+double directionBetween(GeoPoint from, GeoPoint to) {
+  final (north, east) = _step(from, to);
+  return atan2(east, north) * 180 / pi % 360;
+}
+
+/// How many metres one goes to the north and to the east.
+(double north, double east) _step(GeoPoint from, GeoPoint to) {
   const metresOfDegree = 111320;
-  final north = (one.lat - other.lat) * metresOfDegree;
-  final east = (one.lng - other.lng) * metresOfDegree * cos(one.lat * pi / 180);
-  return north * north + east * east < 25;
+  return (
+    (to.lat - from.lat) * metresOfDegree,
+    (to.lng - from.lng) * metresOfDegree * cos(from.lat * pi / 180),
+  );
 }

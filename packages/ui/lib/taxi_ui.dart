@@ -1,3 +1,4 @@
+export 'package:taxi_ui/src/components/call_button.dart';
 export 'package:taxi_ui/src/components/code_entry.dart';
 export 'package:taxi_ui/src/components/code_field.dart';
 export 'package:taxi_ui/src/components/connection_notice.dart';
@@ -32,3 +33,4 @@ export 'package:taxi_ui/src/state/links.dart';
 export 'package:taxi_ui/src/state/providers.dart';
 export 'package:taxi_ui/src/state/sending.dart';
 export 'package:taxi_ui/src/theme/taxi_theme.dart';
+export 'package:taxi_ui/src/theme/vehicle_colours.dart';

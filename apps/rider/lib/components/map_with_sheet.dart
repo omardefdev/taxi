@@ -20,6 +20,7 @@ class MapWithSheet extends ConsumerStatefulWidget {
     this.line = const [],
     this.footer = const [],
     this.topic,
+    this.isTyping = false,
     this.hasPin = true,
     this.onRest,
     this.onCovered,
@@ -37,6 +38,10 @@ class MapWithSheet extends ConsumerStatefulWidget {
 
   /// What the sheet is about. With another one it begins again at its top, so that a new notice is seen.
   final Object? topic;
+
+  /// Whether the keyboard covers a part of the screen. The sheet may take all that is left then, so that a person
+  /// sees what is typed.
+  final bool isTyping;
 
   /// At the top, before the button of the own location.
   final List<Widget> buttons;
@@ -125,7 +130,8 @@ class _MapWithSheetState extends ConsumerState<MapWithSheet> {
                 }
               },
               child: _Sheet(
-                height: limits.maxHeight * _shareOfSheet,
+                height:
+                    limits.maxHeight * (widget.isTyping ? 1 : _shareOfSheet),
                 topic: widget.topic,
                 footer: widget.footer,
                 children: widget.sheet,

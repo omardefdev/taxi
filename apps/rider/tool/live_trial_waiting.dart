@@ -1,15 +1,10 @@
-import 'dart:convert';
-
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:taxi_core/taxi_core.dart';
 import 'package:taxi_core/testing.dart';
 import 'package:taxi_rider/state/chosen_place.dart';
 import 'package:taxi_rider/state/open_trip.dart';
-import 'package:taxi_rider/state/trip_estimate.dart';
-import 'package:taxi_rider/state/trip_points.dart';
-import 'package:taxi_rider/state/trip_request.dart';
-import 'package:taxi_ui/taxi_ui.dart';
+
+import 'rider_of_trial.dart';
 
 /// A rider requests a trip, waits, and cancels (PLAN-24 section 3.20, AC-24-v). The rider is the state
 /// of the app itself, which the screens watch, with a real core and without a screen. The driver is
@@ -32,16 +27,16 @@ void main() {
     addTearDown(log.stop);
     final tokens = <String>{};
     final connection = LossyConnection();
-    final rider = await _core(AppKind.rider, tokens, connection);
-    final driver = await _core(AppKind.driver, tokens, null);
+    final rider = await coreOfTrial(AppKind.rider, tokens, connection);
+    final driver = await coreOfTrial(AppKind.driver, tokens, null);
     final (riderPhone, driverPhone) = (
-      _phone('0955000911'),
-      _phone('0955000912'),
+      phoneOfTrial('0955000911'),
+      phoneOfTrial('0955000912'),
     );
     await LiveServer.ask(['add-driver', driverPhone.e164, driverName]);
-    await _signIn(rider, riderPhone);
+    await signIn(rider, riderPhone);
     await finishRegistration(rider.account, riderName);
-    await _signIn(driver, driverPhone);
+    await signIn(driver, driverPhone);
     final records = await LiveServer.ask([
       'trial-catalog',
       driverPhone.e164,
@@ -59,7 +54,7 @@ void main() {
     expect(rider.serverTime.value, isNot(ServerTime.unknown));
     _say('both signed in, and the app knows the time of the server');
 
-    final app = _RiderApp(rider);
+    final app = RiderOfTrial(rider);
     app.points
       ..setPickup(const PlaceOnMap(pickup))
       ..setDestination(const PlaceOnMap(dropoff));
@@ -84,7 +79,7 @@ void main() {
     final another = await rider.client.estimateFares(
       const EstimateFaresBody(pickup: pickup, dropoff: dropoff),
     );
-    final refusal = await _refusalOf(
+    final refusal = await refusalOf(
       rider.client.requestTrip(
         RequestTripBody(
           estimateId: another.items.first.id,
@@ -102,9 +97,9 @@ void main() {
 
     // From here on the app hears of everything by itself.
     expect((await driver.client.goOnline()).wish, DriverWish.online);
-    await _sendPlace(driver, beside);
+    await sendPlace(driver, beside);
     late CurrentOfferAnswer current;
-    await _untilTrue(
+    await untilTrue(
       () async =>
           (current = await driver.client.getCurrentOffer()).offer != null,
     );
@@ -146,7 +141,7 @@ void main() {
     final last = app.trip!;
     expect(last.id, isNot(open.id));
     expect(last.isSearching, isTrue);
-    await app.cancel();
+    expect(await app.cancel(CancellationReason.riderChangedMind), isTrue);
     expect(app.trip, isNull);
     final cancelled = await rider.client.getTrip(id: last.id);
     expect(
@@ -175,142 +170,6 @@ void main() {
     await LiveServer.ask(['search', ...secrets]);
     _say('no log has a place, a name, a number or a token');
   }, timeout: const Timeout(Duration(minutes: 25)));
-}
-
-/// What the screens of the rider app do with its state, without the screens.
-final class _RiderApp {
-  _RiderApp(TaxiCore core)
-    : _container = ProviderContainer(
-        overrides: [coreProvider.overrideWithValue(core)],
-        retry: (_, _) => null,
-      ) {
-    addTearDown(_container.dispose);
-    _container
-      ..listen(openTripProvider, (_, _) {})
-      ..listen(tripPointsProvider, (_, _) {})
-      ..listen(tripEstimateProvider, (_, _) {})
-      ..listen(tripRequestProvider, (_, _) {});
-  }
-
-  static const _typeOfTrial = 'رحلة تجريبية';
-
-  final ProviderContainer _container;
-
-  TripPointsKeeper get points => _container.read(tripPointsProvider.notifier);
-
-  TripPoints get pointsNow => _container.read(tripPointsProvider);
-
-  TripAnswer? get trip => _container.read(openTripProvider).trip;
-
-  TripRequest get requestNow => _container.read(tripRequestProvider);
-
-  TripEstimateKeeper get _estimates =>
-      _container.read(tripEstimateProvider.notifier);
-
-  /// Asks until there is a fare of the service type of the trial, and selects it. An environment has
-  /// others too.
-  Future<void> estimateOfTrial() async {
-    for (var tries = 0; ; tries++) {
-      await until(
-        () => _container.read(tripEstimateProvider) is! EstimateAwaited,
-      );
-      if (_container.read(tripEstimateProvider) case EstimateShown(
-        :final answer,
-      )) {
-        if (answer.items.where((type) => type.name == _typeOfTrial).firstOrNull
-            case final type?) {
-          _estimates.select(type);
-          return;
-        }
-      }
-      if (tries == 18) {
-        fail('The service type of the trial has no estimate');
-      }
-      await Future<void>.delayed(const Duration(seconds: 5));
-      _estimates.askAgain();
-    }
-  }
-
-  Future<bool> request() =>
-      _container.read(tripRequestProvider.notifier).send();
-
-  Future<void> cancel() => _container.read(openTripProvider.notifier).cancel();
-
-  void requestAgain() => requestTripAgain(_container.read, trip!);
-}
-
-Future<TaxiCore> _core(
-  AppKind app,
-  Set<String> tokens,
-  LossyConnection? connection,
-) async {
-  final secure = MemorySecureStore();
-  secure.onWrite = (_, _) {
-    if (secure.values[SecretKey.tokens] case final kept?) {
-      final read = SessionTokens.fromJson(jsonDecode(kept));
-      tokens.addAll([read.accessToken, read.refreshToken]);
-    }
-  };
-  final core = TaxiCore(
-    app: app,
-    version: const AppVersion(1, 0, 0),
-    address: ServerAddress.read(LiveServer.url, isDebug: true),
-    secure: secure,
-    plain: MemoryPlainStore(),
-    adapter: connection,
-  );
-  await core.load();
-  addTearDown(core.close);
-  core.comeToFront();
-  return core;
-}
-
-Future<void> _signIn(TaxiCore core, PhoneNumber phone) async {
-  await core.account.requestCode(phone);
-  await core.account.verifyCode(phone, await LiveServer.codeFor(phone));
-}
-
-Future<void> _sendPlace(TaxiCore driver, GeoPoint place) async {
-  final now = DateTime.now().toUtc();
-  final received = await driver.client.sendLocations(
-    LocationBatchBody(
-      sentAt: now,
-      points: [
-        LocationPointBody(
-          measuredAt: now,
-          place: place,
-          accuracyMetres: 8,
-          isMock: false,
-        ),
-      ],
-    ),
-  );
-  expect((received.newPoints, received.refusedPoints), (1, 0));
-}
-
-PhoneNumber _phone(String typed) => PhoneNumber.tryParse(
-  LiveServer.number(typed),
-  prefix: Settings.phonePrefix.fallback,
-)!;
-
-/// Asks the server once a second until it is true.
-Future<void> _untilTrue(Future<bool> Function() ask) async {
-  final time = Stopwatch()..start();
-  while (!await ask()) {
-    if (time.elapsed > const Duration(seconds: 40)) {
-      fail('It did not happen within ${time.elapsed.inSeconds} seconds');
-    }
-    await Future<void>.delayed(const Duration(seconds: 1));
-  }
-}
-
-Future<Refusal> _refusalOf(Future<Object?> asking) async {
-  try {
-    await asking;
-  } on Refusal catch (refusal) {
-    return refusal;
-  }
-  fail('The server did not refuse');
 }
 
 // ignore: avoid_print, this is the output of a tool

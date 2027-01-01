@@ -1,8 +1,11 @@
+import 'dart:math';
+
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:taxi_core/taxi_core.dart';
 import 'package:taxi_core/testing.dart';
+import 'package:taxi_maps/taxi_maps.dart';
 import 'package:taxi_maps/testing.dart';
 import 'package:taxi_own_location/taxi_own_location.dart';
 import 'package:taxi_own_location/testing.dart';
@@ -13,6 +16,18 @@ import 'package:taxi_rider/state/place_names.dart';
 import 'package:taxi_rider/state/place_search.dart';
 import 'package:taxi_ui/taxi_ui.dart';
 import 'package:taxi_ui/testing.dart';
+
+/// A test of the app in each language.
+void testInBoth(String name, Future<void> Function(PlayedRiderApp app) body) {
+  for (final language in AppLanguage.values) {
+    testWidgets('$name, in ${language.name}', (tester) async {
+      final app = PlayedRiderApp(tester);
+      preparePhone(app, language);
+      await body(app);
+      await app.stop();
+    });
+  }
+}
 
 /// The app of the rider on a phone that the test plays, with its map and its location.
 final class PlayedRiderApp extends PlayedMapApp {
@@ -34,6 +49,11 @@ final class PlayedRiderApp extends PlayedMapApp {
     name: 'حديقة من تجريبي',
     place: GeoPoint(lat: 33.521637, lng: 36.309274),
   );
+
+  /// On the way of a driver to the pickup point, and on the way to [cafe].
+  static const farAway = GeoPoint(lat: 33.526483, lng: 36.264719);
+  static const nearby = GeoPoint(lat: 33.526915, lng: 36.279436);
+  static const onRoad = GeoPoint(lat: 33.518206, lng: 36.289467);
 
   /// A saved address, and the word of its rider.
   static const house = GeoPoint(lat: 33.486291, lng: 36.247816);
@@ -81,6 +101,15 @@ final class PlayedRiderApp extends PlayedMapApp {
   Future<void> openAccount() => openProfile();
 
   MainButton get button => tester.widget(find.byType(MainButton));
+
+  /// Presses the one button that leads on.
+  Future<void> press() async {
+    final target = find.byType(MainButton);
+    await tester.ensureVisible(target);
+    await tester.pumpAndSettle();
+    await tester.tap(target);
+    await tester.pumpAndSettle();
+  }
 
   Future<void> typeName(String typed) async {
     await tester.enterText(find.byType(EditableText), typed);
@@ -212,6 +241,79 @@ final class PlayedRiderApp extends PlayedMapApp {
     await tap(texts.requestTrip);
     return server.trips.all.single;
   }
+
+  /// Requests a trip that a driver takes, who is [at] a place or nowhere yet.
+  Future<PlayedTrip> rideWith({
+    PlayedDriver driver = PlayedDriver.first,
+    GeoPoint? at = farAway,
+  }) async {
+    final trip = await requestTrip();
+    server.trips.accept(trip, driver: driver, at: at);
+    await tester.pumpAndSettle();
+    return trip;
+  }
+
+  /// A trip with a driver after its arrival, in the ride, before the payment or after it.
+  Future<PlayedTrip> rideTo(
+    TripState state, {
+    FinalFareAnswer fare = playedFinalFare,
+    Money? received,
+  }) async {
+    final trip = await rideWith();
+    final trips = server.trips;
+    for (final (reached, move) in [
+      (TripState.arrived, () => trips.arrive(trip)),
+      (TripState.inProgress, () => trips.start(trip)),
+      (TripState.awaitingPayment, () => trips.end(trip, fare: fare)),
+      (TripState.completed, () => trips.complete(trip, received: received)),
+    ]) {
+      move();
+      await tester.pumpAndSettle();
+      if (reached == state) {
+        return trip;
+      }
+    }
+    throw ArgumentError.value(state);
+  }
+
+  PlayedTrips get trips => server.trips;
+
+  /// The driver is at [place] now, and the rider hears of it.
+  Future<void> drive(
+    PlayedTrip trip,
+    GeoPoint place, {
+    double? direction,
+  }) async {
+    trips.driveTo(trip, place, direction: direction);
+    await tester.pumpAndSettle();
+  }
+
+  /// A place so many metres to the north and to the east of another one.
+  static GeoPoint beside(GeoPoint place, {double north = 0, double east = 0}) =>
+      GeoPoint(
+        lat: place.lat + north / 111320,
+        lng: place.lng + east / (111320 * cos(place.lat * pi / 180)),
+      );
+
+  /// The vehicle of the driver on the map.
+  MapMarker? get vehicle => map.markers![MarkerKind.vehicle.name];
+
+  /// How often the app read a trip, and how often it asked for a way.
+  int get readings => server.of(Operations.getTrip).length;
+  int get routes => server.of(Operations.findRoute).length;
+
+  /// The code on the screen.
+  Finder codeOf(PlayedTrip trip) => find.text(trip.code!);
+
+  /// A text that may have several styles.
+  static Finder withText(String text) =>
+      find.textContaining(text, findRichText: true);
+
+  /// Opens «إلغاء الرحلة».
+  Future<void> openCancellation() => tap(texts.cancelTrip);
+
+  /// Presses the star with this number.
+  Future<void> giveStars(int count) => tapSign(texts.starsOfFive(count));
 
   /// The rider requested this trip before the test, on this phone or on another one.
   PlayedTrip keepTrip({PlayedServiceType? type}) => server.trips.add(
@@ -428,32 +530,120 @@ final List<PlayedScreen> riderScreens = [
   }),
   _screen('trip-cancel', (app) async {
     await app.requestTrip();
-    await app.tap(app.texts.cancelRequest);
+    await app.openCancellation();
   }),
   _screen('trip-cancel-offline', (app) async {
     await app.requestTrip();
+    await app.openCancellation();
+    await app.tap(app.texts.riderChangedMind);
     app.server.isOnline = false;
-    await app.tap(app.texts.cancelRequest);
-    await app.tester.tap(find.text(app.texts.cancelRequest).last);
+    await app.tester.tap(find.byType(MainButton));
+    await app.tester.pumpAndSettle();
+  }),
+  _screen('trip-cancel-driver', (app) async {
+    await app.rideWith();
+    await app.openCancellation();
+    await app.tap(app.texts.riderDriverLate);
+  }),
+  _screen('trip-cancel-refused', (app) async {
+    await app.rideWith();
+    await app.openCancellation();
+    await app.tap(app.texts.riderOther);
+    await app.tester.enterText(app.field(app.texts.ownReason), 'س' * 201);
+    await app.tester.pumpAndSettle();
+    await app.press();
+  }),
+  _screen('trip-cancel-too-late', (app) async {
+    final trip = await app.rideTo(TripState.arrived);
+    await app.openCancellation();
+    await app.tap(app.texts.riderChangedMind);
+    app.server.trips.start(trip);
     await app.tester.pumpAndSettle();
   }),
   _screen('trip-no-driver', (app) async {
     app.server.trips.endSearch(await app.requestTrip());
     await app.tester.pumpAndSettle();
   }),
-  _screen('trip-accepted', (app) async {
-    app.server.trips.accept(await app.requestTrip());
+  _screen('trip-accepted', (app) => app.rideWith()),
+  _screen(
+    'trip-accepted-without-place',
+    (app) => app.rideWith(driver: PlayedDriver.second, at: null),
+  ),
+  _screen('trip-accepted-late', (app) async {
+    await app.rideWith();
+    app.phone.channel
+      ..isReachable = false
+      ..drop();
+    await app.tester.pump(const Duration(seconds: 6));
     await app.tester.pumpAndSettle();
   }),
-  _screen('trip-completed', (app) async {
+  _screen('trip-long-code', (app) async {
     final trip = await app.requestTrip();
     app.server.trips
-      ..accept(trip)
-      ..arrive(trip)
-      ..start(trip)
-      ..end(trip)
-      ..complete(trip);
+      ..accept(trip, at: PlayedRiderApp.farAway)
+      ..setCode(trip, '48315976');
     await app.tester.pumpAndSettle();
+  }),
+  _screen('trip-without-code', (app) async {
+    final trip = await app.requestTrip();
+    app.server.trips
+      ..accept(trip, at: PlayedRiderApp.farAway)
+      ..loseCode(trip);
+    await app.tester.pumpAndSettle();
+  }),
+  _screen('trip-signal-lost', (app) async {
+    final trip = await app.rideWith();
+    app.server.trips.driveTo(trip, PlayedRiderApp.nearby);
+    await app.tester.pump(const Duration(seconds: 95));
+    await app.tester.pumpAndSettle();
+  }),
+  _screen('trip-arrived', (app) async {
+    final trip = await app.rideTo(TripState.arrived);
+    app.server.trips.driveTo(trip, PlayedMapApp.startPlace, direction: 140);
+    await app.tester.pumpAndSettle();
+  }),
+  _screen('trip-ride', (app) async {
+    final trip = await app.rideTo(TripState.inProgress);
+    app.server.trips.driveTo(trip, PlayedRiderApp.onRoad, direction: 105);
+    await app.tester.pump(const Duration(seconds: 16));
+    await app.tester.pumpAndSettle();
+  }),
+  _screen('trip-payment', (app) => app.rideTo(TripState.awaitingPayment)),
+  _screen(
+    'trip-payment-minimum',
+    (app) => app.rideTo(TripState.awaitingPayment, fare: smallestFare),
+  ),
+  _screen('trip-completed', (app) => app.rideTo(TripState.completed)),
+  _screen('trip-rating', (app) async {
+    await app.rideTo(
+      TripState.completed,
+      received: const Money(amount: '25000.00', currency: 'SYP'),
+    );
+    await _fillRating(app);
+  }),
+  _screen('trip-rating-refused', (app) async {
+    await app.rideTo(TripState.completed);
+    await app.giveStars(5);
+    await app.tester.enterText(app.field(app.texts.comment), 'س' * 501);
+    await app.tester.pumpAndSettle();
+    await app.press();
+  }),
+  _screen('trip-rating-offline', (app) async {
+    await app.rideTo(TripState.completed);
+    await _fillRating(app);
+    app.server.isOnline = false;
+    await app.press();
+  }),
+  _screen('trip-rating-closed', (app) async {
+    final trip = await app.rideTo(TripState.completed);
+    await app.giveStars(3);
+    trip.ratingEndsAt = app.server.now;
+    await app.press();
+  }),
+  _screen('trip-rated', (app) async {
+    await app.rideTo(TripState.completed);
+    await _fillRating(app);
+    await app.press();
   }),
   _screen('trip-cancelled', (app) async {
     app.server.trips.cancelByStaff(await app.requestTrip());
@@ -696,6 +886,19 @@ final List<PlayedScreen> riderScreens = [
   }),
 ];
 
+/// A short ride that costs the minimum. Nothing was rounded.
+const smallestFare = FinalFareAnswer(
+  total: Money(amount: '15000.00', currency: 'SYP'),
+  flagFall: Money(amount: '5000.00', currency: 'SYP'),
+  distance: Money(amount: '1850.25', currency: 'SYP'),
+  time: Money(amount: '480.00', currency: 'SYP'),
+  minimum: Money(amount: '7669.75', currency: 'SYP'),
+  rounding: Money(amount: '0.00', currency: 'SYP'),
+  distanceMetres: 834,
+  durationSeconds: 240,
+  distanceMethod: DistanceMethod.matched,
+);
+
 /// The version that comes into force while a rider reads the first one.
 const secondTerms = PlayedDocument(
   2,
@@ -703,6 +906,15 @@ const secondTerms = PlayedDocument(
   english: 'The second text of the terms.',
   isSample: false,
 );
+
+Future<void> _fillRating(PlayedRiderApp app) async {
+  final texts = app.texts;
+  await app.giveStars(4);
+  await app.tapSign(texts.markedGood(texts.safeDriving));
+  await app.tapSign(texts.markedBad(texts.cleanVehicle));
+  await app.tester.enterText(app.field(texts.comment), 'تعليق للاختبار');
+  await app.tester.pumpAndSettle();
+}
 
 Future<void> _openSearch(PlayedRiderApp app) async {
   app
