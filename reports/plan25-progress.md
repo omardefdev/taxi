@@ -14,7 +14,7 @@ One line for each step, with what a later step or a second session needs. Start:
 | P-13 The trial | Done | `d90dacc` |
 | P-14 What must not have changed | Done | nothing to change |
 | P-15 Guide, specification, decisions, questions | Done | `5b0900e` |
-| P-16 Pipeline, request and checks | See below | |
+| P-16 Pipeline, request and checks | Done, and AC-25-w fails in one point: no run of `ci.py all` passed as a whole here | the commit of this log before the last one |
 | P-17 Final report and merge | This file ends before the merge | the last commit of the branch |
 | P-18 The test environment | Not yet: no message of the owner names it | |
 
@@ -106,7 +106,7 @@ Everything ran in `build/plan25`, inside the repository: a copy of `6e59075` in 
 | `estimate_test.dart`: the sheet shows what the rider can request | It forbids «الأجرة» for the estimate as before, and allows the name of the final fare, «الأجرة النهائية» | D-625 |
 | The pictures `trip-cancel`, `trip-cancel-offline`, `trip-accepted`, `trip-completed`, `trip-cancelled` | They show what stands there now | D-613 to D-623 |
 
-- A last look at the finished screens found one more thing: «الإبقاء على الرحلة» could be pressed while the cancellation was on its way. It is off in that moment now, with a check that was seen to fail first.
+- A last look at the finished screens found one more thing: «الإبقاء على الرحلة» could be pressed while the cancellation was on its way. It is off in that moment now, with a check whose first form did not notice the fault, and whose second one was seen to fail.
 - The first run of the stage `apps` in the main tree failed by that one test of `estimate_test.dart`: I had changed the sentence and not seen its rule.
 
 ## P-13 The trial (AC-25-u)
@@ -152,20 +152,28 @@ Two runs, and another test in each: section 4 of the prompt asks for a third run
 
 **Third run of the stage `server`, from 14:42:36 on, with `DOTNET_PROCESSOR_COUNT=4`: no result, a third test failed.** Under `ar-SA` 2,845 of 2,846 passed in 624 s, and `EventServerTests.An_event_is_handled_within_two_seconds_of_its_commit` missed its two seconds. The stage ended there, so `en-US` did not run. 7.4 GB of memory were free. The trial of the other project still ran with nine containers, and its map server and one of its helpers were started anew during the run.
 
-**What holds now.** Section 4 of the prompt says to go on, and AC-25-w fails in this point: no run of the stage `server` passed as a whole on this computer, and the three parts of `server` on GitHub are the proof. What the three runs show together:
+**What holds now.** Section 4 of the prompt says to go on, and AC-25-w fails in this point: no run of the stage `server` passed as a whole on this computer, and the three parts of `server` on GitHub are the proof. So each part of `all` passed on this computer, and never all of them in one run. What the runs show together:
 
 | Run | `ar-SA` | `en-US` |
 | --- | --- | --- |
 | 1, with 8 processors | 2,846 of 2,846 in 458 s | 2,845 in 529 s, `AcceptanceRaceTests` |
 | 2, with 8 | 2,845 in 549 s, `EventServerTests`, the event of another server | Did not run |
 | 3, with 4 | 2,845 in 624 s, `EventServerTests`, the event of the same server | Did not run |
+| 4, with 8, `python tools/ci.py server en-US` alone, from 14:57:34 on, while the request waited for its checks | Not asked for | 2,846 of 2,846 in 481 s, with the build 507 s |
 
 - The build, the format check and `python tools/db.py check` passed in each run.
 - The two classes alone passed right after it in both cultures, 6 of 6 each, in 47 and 50 s. They belong to PLAN-04 and PLAN-18, and this plan changed neither them nor what they test.
 - That an event comes after two seconds under load is known from PLAN-23 and PLAN-24. The one answer 503 of the first run is new, and its cause is not known. No test was made weaker.
-- 15,174 of 16,384 ports were free right after the tests of both cultures in the first run.
+- 15,174 of 16,384 ports were free right after the tests of both cultures in the first run, and 15,181 after the fourth.
 
 **The request**
 
 - The scan for secrets passed over every commit of the branch before the first push: the archive that `ci.yml` names, checked by its hash, in the image of the .NET SDK that `deploy/server/Dockerfile` pins, without a network.
 - The request holds 83 files before the final report. The largest new one is `apps/rider/test/ridden_trip_test.dart` with 429 lines.
+- The branch was pushed at 14:56, and the request is number 44.
+- The run 53135078845 at `2aa98c4` is green in every job: `spec` 4 s, `secrets` 7 s, `server (checks)` 133 s, `server (ar-SA)` 990 s, `server (en-US)` 938 s, `apps` 299 s, `deploy` 275 s. Two jobs took more than 14 minutes. The two new classes of this plan take 21 and 14 s alone, with the start of their database.
+
+## P-17 Final report and merge (AC-25-y)
+
+- The containers, the map services, the helpers of Gradle and the four images of this plan are gone, and no program of it runs. The scratch folder goes with the push of this commit.
+- The merge, the run on `main` and the state of the tree stand in the answer to the owner.
