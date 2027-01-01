@@ -143,6 +143,33 @@ public sealed class TripReadingTests(IdentityServer server) : IClassFixture<Iden
         Assert.Equal("نور", Text(await person.AskAsync($"{Address}/{id}"), "driver", "firstName"));
     }
 
+    /// <summary>
+    /// A rider app tells a search that began after a driver gave the trip back from the first one by these
+    /// two moments alone (PLAN-24 section 3.16).
+    /// </summary>
+    [Fact]
+    public async Task The_first_search_begins_at_the_request_and_one_after_a_driver_gave_the_trip_back_begins_later()
+    {
+        var (person, driver) = (await _host.RiderAsync(), await _host.AccountOfAsync(await _host.DriverAsync()));
+        var id = await _host.SearchAsync(person);
+        var requested = _host.Clock.GetUtcNow();
+        Assert.Equal((requested, requested), await ReadMomentsAsync());
+
+        _host.Clock.Advance(TimeSpan.FromSeconds(7));
+        Assert.Equal(AcceptOutcome.Done, await _host.AcceptAsync(id, driver, await _host.AddVehicleAsync()));
+        Assert.Equal((requested, requested), await ReadMomentsAsync());
+
+        _host.Clock.Advance(TimeSpan.FromSeconds(5));
+        await _host.GiveBackAsync(id, driver);
+        Assert.Equal((requested, requested.AddSeconds(12)), await ReadMomentsAsync());
+
+        async Task<(DateTimeOffset Requested, DateTimeOffset Searching)> ReadMomentsAsync()
+        {
+            var moments = (await person.AskAsync($"{Address}/{id}")).Json.GetProperty("moments");
+            return (moments.GetProperty("requestedAt").GetDateTimeOffset(), moments.GetProperty("searchingAt").GetDateTimeOffset());
+        }
+    }
+
     /// <summary>A driver whom nobody knows takes the trip all the same.</summary>
     [Fact]
     public async Task A_name_that_nobody_knows_is_null_and_holds_up_nothing()

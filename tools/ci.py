@@ -5,7 +5,8 @@ Usage, from any folder:  python tools/ci.py <stage> [<part>]
 
   spec      the checker of the documents
   server    restore in locked mode, build, format check, check of the database scripts, tests
-            under two cultures. The tests start PostgreSQL in a container, so Docker must run.
+            under two cultures. The tests start PostgreSQL in a container, so Docker must run. On a
+            computer with more than 8 processors they get DOTNET_PROCESSOR_COUNT=8, unless it is set.
             With ar-SA or en-US behind it, the build and the tests of that culture alone, and with
             checks behind it, the build and the two checks alone. CI has a job for each of the three
   apps      packages in locked mode, format check, check of the generated client and texts, the
@@ -47,6 +48,11 @@ ENVIRONMENT = {
     "DOTNET_GENERATE_ASPNET_CERTIFICATE": "false",
     "DOTNET_NOLOGO": "1",
 }
+
+# How many processors a test program of .NET sees, and so how many of its classes run at one time.
+PROCESSORS = "DOTNET_PROCESSOR_COUNT"
+# With more classes at one time, tests that measure real time miss their limits (PLAN-24 section 3.16).
+MOST_PROCESSORS = 8
 
 
 def announce(command, folder, variables):
@@ -92,6 +98,13 @@ def run_together(*items):
         sys.exit("ci.py: failed: {}".format("; ".join(failed)))
 
 
+def fewer_processors():
+    """The variable of the tests of the server on a large computer, unless somebody has set it."""
+    if os.environ.get(PROCESSORS) or (os.cpu_count() or 1) <= MOST_PROCESSORS:
+        return {}
+    return {PROCESSORS: str(MOST_PROCESSORS)}
+
+
 def spec():
     run(sys.executable, "tools/spec_check.py")
 
@@ -108,7 +121,7 @@ def server(cultures=CULTURES, checks=True):
     # One after the other: some tests measure time, and each run has a database of its own.
     for culture in cultures:
         run("dotnet", "test", "--solution", SOLUTION, "--configuration", "Release",
-            "--no-build", "--culture", culture, TAXI_TEST_CULTURE=culture)
+            "--no-build", "--culture", culture, TAXI_TEST_CULTURE=culture, **fewer_processors())
 
 
 def pub_get():
