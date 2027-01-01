@@ -270,6 +270,7 @@ A flag hides a feature in the apps and refuses its requests. `[proposed]` Every 
 | 10 to 500 | `cfg.tracking.max_accuracy_m` |
 | 60 to 300 | `cfg.tracking.max_speed_kmh` |
 | 1 to 5 | `cfg.tracking.write_batch_s` |
+| 10 to 300 | `cfg.tracking.signal_lost_s` |
 | Three capital letters, the code of ISO 4217 | `cfg.fare.currency` |
 | 1 to 10000 | `cfg.fare.rounding_unit` |
 | 1 to 60 | `cfg.fare.estimate_ttl_min` |
