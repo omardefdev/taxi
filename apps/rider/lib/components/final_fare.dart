@@ -50,7 +50,8 @@ class _PartsOfFare extends StatelessWidget {
   final FinalFareAnswer fare;
 
   /// The minimum and the rounding are often nothing, and then they say nothing.
-  static bool _isNothing(Money part) => double.parse(part.amount) == 0;
+  static bool _isNothing(Money part) => !part.amount.contains(_notZero);
+  static final _notZero = RegExp('[1-9]');
 
   @override
   Widget build(BuildContext context) {
